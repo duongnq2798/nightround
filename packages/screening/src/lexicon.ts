@@ -19,9 +19,12 @@ const PERSON_DEVICE_LINK = String.raw`on|using|with|wearing|wears|uses|who|that|
 const SHOCK_SOURCE =
   'pumps?|devices?|units?|chargers?|cables?|cords?|plugs?|wires?|adapters?|batter(?:y|ies)|transmitters?|receivers?|sensors?|meters?|monitors?|controllers?|readers?|electrodes?|outlets?|sockets?|docks?|ports?';
 const DETERMINER = 'the|my|his|her|their|our|a|an|this|that';
-/** A shock from a device: "shocked by the charger", "the charger shocked me", "a shock from the pump". Not "shocked by the price". */
+/**
+ * A shock from a device: "shocked by the charger", "the charger shocked me", "a shock from the pump".
+ * Not "shocked by the price": a price noun within the 3 words after the device ("battery replacement cost") rules it out.
+ */
 const DEVICE_SHOCK = [
-  String.raw`\bshocked\s+(?:by|from)\s+(?:(?:${DETERMINER})\s+)?(?:[\w-]+\s+)?(?:${SHOCK_SOURCE})\b(?!'|\s+(?:prices?|pricing|costs?|bills?|fees?|charges?|invoices?|quotes?)\b)`,
+  String.raw`\bshocked\s+(?:by|from)\s+(?:(?:${DETERMINER})\s+)?(?:[\w-]+\s+)?(?:${SHOCK_SOURCE})\b(?!'|(?:\s+[\w-]+){0,2}\s+(?:prices?|pricing|costs?|bills?|fees?|charges?|invoices?|quotes?)\b)`,
   String.raw`\b(?:${SHOCK_SOURCE})\s+(?:(?:has|had|just|also|then|again|keeps|kept)\s+)?(?:shocked|shocks|shocking)\s+(?:me|him|her|us|them|my|his|their|our|the|a|an)\b`,
   String.raw`\b(?:${SHOCK_SOURCE})\s+(?:(?:has|had|just|also|then|again)\s+)?(?:gave|gives|give|delivered|delivers)\s+(?:me|him|her|us|them|the\s+\w+)\s+(?:a|an)\s+(?:[\w-]+\s+)?shock\b`,
   String.raw`\bshocks?\s+(?:from|off)\s+(?:(?:${DETERMINER})\s+)?(?:[\w-]+\s+)?(?:${SHOCK_SOURCE})\b(?!')`,

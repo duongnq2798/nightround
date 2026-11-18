@@ -481,3 +481,20 @@ describe('screenRules: low glucose and marked model numbers', () => {
     },
   );
 });
+
+describe('screenRules: shocked by a compound price noun', () => {
+  it.each([
+    'I was shocked by the battery replacement cost.',
+    'I was shocked by the sensor subscription price.',
+    'I was shocked by the charger cable price.',
+  ])('does not raise harm for surprise at a price: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+
+  it.each([
+    'I was shocked by the charger.',
+    'I was shocked by the charger while it was plugged in.',
+  ])('keeps harm for a shock from a device: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+});
