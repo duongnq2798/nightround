@@ -6,9 +6,11 @@ const entry = (id: string, kind: MatchKind, source: string, flags = 'gi'): Lexic
   pattern: new RegExp(source, flags),
 });
 
-/** Device nouns: a death or found-dead phrase right after one of these is about the device. */
-const DEVICE_SUBJECT =
-  'batter(?:y|ies)|cartridges?|pumps?|devices?|sensors?|units?|chargers?|transmitters?|receivers?|motors?|screens?|displays?|controllers?|meters?|monitors?|readers?|phones?|apps?|it';
+/** Device nouns, without the pronoun `it`. */
+const DEVICE_NOUN =
+  'batter(?:y|ies)|cartridges?|pumps?|devices?|sensors?|units?|chargers?|transmitters?|receivers?|motors?|screens?|displays?|controllers?|meters?|monitors?|readers?|phones?|apps?';
+/** Device nouns and `it`: a death or found-dead phrase right after one of these is about the device. */
+const DEVICE_SUBJECT = `${DEVICE_NOUN}|it`;
 /** Person nouns, with plural or possessive endings and a child's age. An age followed by a device noun ("a 2-year-old pump") is a device age, not a child. */
 const PERSON_NOUN = String.raw`patient|user|wearer|person|child|children|kid|son|daughter|husband|wife|man|men|woman|women|mother|father|mom|dad|baby|boy|girl|resident|client|brother|sister|grandmother|grandfather|grandparent|friend|customer|people|infant|toddler|teen|teenager|adult|individual|someone|lady|ladies|gentleman|gentlemen|relative|parent|spouse|partner|\d{1,3}-year-old(?!\s+(?:${DEVICE_SUBJECT})\b)`;
 /** Words that tie a person to a device within about 15 characters. */
@@ -116,10 +118,11 @@ export const LEXICON: readonly LexiconEntry[] = [
     String.raw`\bstopped\s+(?:working|functioning|responding|delivering|reading)\b`,
   ),
   // The match starts at the device noun, so the negator inside it does not negate the match.
+  // A device noun (not `it`) may be followed directly by "not working", as in a summary line.
   entry(
     'r.not-working',
     'reliability',
-    String.raw`\b(?:${DEVICE_SUBJECT})(?:'s\s+not\s+working|\b(?:\s+[\w'-]+){0,3}?\s+(?:(?:is|are|was|were)\s+not\s+working|(?:isn't|aren't|wasn't|weren't)\s+working|(?:does|do|did)\s+not\s+work|(?:doesn't|don't|didn't)\s+work|no\s+longer\s+works?))\b`,
+    String.raw`\b(?:${DEVICE_NOUN})\s+not\s+working\b|\b(?:${DEVICE_SUBJECT})(?:'s\s+not\s+working|\b(?:\s+[\w'-]+){0,3}?\s+(?:(?:is|are|was|were)\s+(?:not|no\s+longer)\s+working|(?:isn't|aren't|wasn't|weren't)\s+working|(?:does|do|did)\s+not\s+work|(?:doesn't|don't|didn't)\s+work|no\s+longer\s+works?))\b`,
   ),
   entry(
     'r.device-died',

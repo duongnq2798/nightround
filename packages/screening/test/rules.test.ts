@@ -423,3 +423,22 @@ describe('screenRules: high glucose, counts and model numbers', () => {
     },
   );
 });
+
+describe('screenRules: telegraphic and "no longer" not-working phrasing', () => {
+  it.each([
+    'Pump not working',
+    'Pump not working properly since this morning',
+    'The pump is no longer working.',
+    'Sensor stopped working.',
+  ])('flags a device that is not working: %s', (text) => {
+    expect(run(text).verdict).not.toBe('unlikely');
+  });
+
+  it.each([
+    'The pump is not broken.',
+    'Is the pump working? Yes, the pump works fine.',
+    'Your website not working is annoying.',
+  ])('leaves a working device or a non-device unflagged: %s', (text) => {
+    expect(run(text).verdict).toBe('unlikely');
+  });
+});
