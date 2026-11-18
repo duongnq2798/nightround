@@ -23,7 +23,8 @@ export interface RuleResult {
 
 /**
  * Non-negated matches. A match that starts inside an earlier counted match of the same kind and
- * source is skipped.
+ * source is skipped. At the same start the longest match is counted first, so lexicon order does
+ * not decide which span counts.
  */
 function countedMatches(matches: Match[]): Match[] {
   const groups = new Map<string, Match[]>();
@@ -36,7 +37,7 @@ function countedMatches(matches: Match[]): Match[] {
   }
   const counted: Match[] = [];
   for (const group of groups.values()) {
-    group.sort((a, b) => a.start - b.start);
+    group.sort((a, b) => a.start - b.start || b.end - a.end);
     let end = 0;
     for (const m of group) {
       if (m.start < end) continue;

@@ -1,4 +1,4 @@
-import { screenRules } from '@nightround/screening';
+import { type LexiconEntry, screenRules } from '@nightround/screening';
 import { describe, expect, it } from 'vitest';
 
 const run = (text: string) => screenRules([{ source: 'description', text }]);
@@ -115,5 +115,94 @@ describe('screenRules: device phrasing, overlaps and negated harm', () => {
       harmSignal: false,
       verdict: 'unlikely',
     });
+  });
+});
+
+describe('screenRules: patient deaths, surgical harm and device plurals', () => {
+  it.each([
+    'The patient on the pump has died.',
+    'The patient wearing the pump died.',
+    'the patient who uses the pump died overnight',
+    'A user of the device died.',
+    'The patient in the care unit died.',
+    'The patient using the app died.',
+    'The patient with the phone died.',
+  ])('keeps harm when a patient dies with a device mentioned: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+
+  it.each([
+    "The patient's pump died.",
+    'The battery in the pump died.',
+    'The patient said the pump died.',
+  ])('does not raise harm when the device, not a person, died: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+
+  it.each([
+    'My son died.',
+    'He died.',
+    'She died last night.',
+    'The patient unfortunately died.',
+    'Mr Smith has died.',
+    'The patient was found dead.',
+  ])('keeps harm for a bare death: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+
+  it.each([
+    'The cannula had to be surgically removed.',
+    'The infusion set was surgically removed from her thigh.',
+    'She needed a surgical correction.',
+    'He required surgical treatment for the infection.',
+    'Surgical site infection after the implant.',
+    'Emergency surgical extraction of the broken tip.',
+  ])('keeps harm for surgical treatment: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+
+  it('rates plural batteries that died as a durability complaint', () => {
+    expect(run('The batteries died.')).toMatchObject({
+      harmSignal: false,
+      verdict: 'possible',
+      categories: ['durability'],
+    });
+  });
+
+  it.each(['All three pumps died.', 'Both sensors died within a week.'])(
+    'does not raise harm for plural devices that died: %s',
+    (text) => {
+      expect(run(text)).toMatchObject({ harmSignal: false, categories: ['reliability'] });
+    },
+  );
+
+  it('rates an app that died as a reliability complaint', () => {
+    expect(run('The app died.')).toMatchObject({
+      verdict: 'possible',
+      categories: ['reliability'],
+    });
+  });
+
+  it('counts two matches that share a start once and keeps both in matches', () => {
+    const lexicon: LexiconEntry[] = [
+      { id: 'x.short', kind: 'performance', pattern: /\bpump\b/gi },
+      { id: 'x.long', kind: 'performance', pattern: /\bpump\s+failed\b/gi },
+    ];
+    const r = screenRules([{ source: 'description', text: 'The pump failed.' }], lexicon);
+    expect(r.score).toBe(25);
+    expect(r.matches.map((m) => m.entryId).sort()).toEqual(['x.long', 'x.short']);
+  });
+
+  it('keeps the longest of matches that share a start', () => {
+    const lexicon: LexiconEntry[] = [
+      { id: 'x.short', kind: 'performance', pattern: /\bpump\b/gi },
+      { id: 'x.long', kind: 'performance', pattern: /\bpump\s+failed\b/gi },
+      { id: 'x.next', kind: 'performance', pattern: /\bfailed\s+to\s+deliver\b/gi },
+    ];
+    const r = screenRules(
+      [{ source: 'description', text: 'The pump failed to deliver.' }],
+      lexicon,
+    );
+    expect(r.score).toBe(25);
   });
 });

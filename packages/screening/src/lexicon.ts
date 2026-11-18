@@ -77,7 +77,7 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'd.battery',
     'durability',
-    String.raw`\bbattery\b[^.]{0,30}\b(?:drain(?:s|ed|ing)?|died|dies|dead|only\s+lasts?|swell(?:ing|ed)?)\b`,
+    String.raw`\bbatter(?:y|ies)\b[^.]{0,30}\b(?:drain(?:s|ed|ing)?|died|dies|dead|only\s+lasts?|swell(?:ing|ed)?)\b`,
   ),
   entry(
     'd.adhesive',
@@ -98,7 +98,7 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'r.device-died',
     'reliability',
-    String.raw`\b(?:pump|device|sensor|unit|charger|transmitter|receiver|motor|screen|display|controller|meter|monitor|reader)\s+(?:(?:has|had|just|completely|suddenly|already|then)\s+)?died\b`,
+    String.raw`\b(?:pumps?|devices?|sensors?|units?|chargers?|transmitters?|receivers?|motors?|screens?|displays?|controllers?|meters?|monitors?|readers?|apps?)\s+(?:(?:has|had|just|completely|suddenly|already|then)\s+)?died\b`,
   ),
   entry(
     'r.keeps',
@@ -229,12 +229,12 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'h.death',
     'harm',
-    String.raw`\b(?:death|deceased|passed\s+away)\b|(?<!\b(?:battery|batteries|pump|device|sensor|unit|charger|transmitter|receiver|motor|screen|display|phone|app|controller|meter|monitor|reader|it)\s+(?:(?:has|had|just|completely|suddenly|already|then)\s+)?)\bdied\b|\bfatal(?:ity)?\b(?!\s+(?:error|errors|exception|fault|crash|bug)\b)`,
+    String.raw`\b(?:death|deceased|passed\s+away)\b|\bfound\s+dead\b|\b(?=died\b)(?<=\b(?:patient|user|wearer|person|child|kid|son|daughter|husband|wife|man|woman|mother|father|mom|dad|baby|boy|girl|resident|client)(?:'s|s'|s)?(?![a-z])[^.!?\n]{0,15}\b(?:on|using|with|wearing|wears|uses|who|that|of|in)\b[^.!?\n]{0,40})died\b|\b(?=died\b)(?<!\b(?:batter(?:y|ies)|pumps?|devices?|sensors?|units?|chargers?|transmitters?|receivers?|motors?|screens?|displays?|controllers?|meters?|monitors?|readers?|phones?|apps?|it)\s+(?:(?:has|had|just|completely|suddenly|already|then)\s+)?)died\b|\bfatal(?:ity)?\b(?!\s+(?:error|errors|exception|fault|crash|bug)\b)`,
   ),
   entry(
     'h.surgery',
     'harm',
-    String.raw`\bsurgery\b|\bsurgical(?:ly)?\s+(?:removal|intervention|procedure|repair|revision|explant|excision)\b|\bstitches\b|\bsutures?\b`,
+    String.raw`\bsurgery\b|\bsurgical\s+(?:removal|intervention|procedure|repair|revision|explant|excision|correction|treatment|extraction|site\s+infection)\b|\bsurgically\s+(?:removed|repaired|revised|explanted|excised|extracted|drained|treated)\b|\bstitches\b|\bsutures?\b`,
   ),
   entry(
     'h.injury',
