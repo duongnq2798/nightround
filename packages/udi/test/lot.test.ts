@@ -1,4 +1,4 @@
-import { extractDeviceIdentifiers, findLotMentions } from '@nightround/udi';
+import { extractDeviceIdentifiers, findLotMentions, hibccCheckChar } from '@nightround/udi';
 import { describe, expect, it } from 'vitest';
 
 describe('findLotMentions', () => {
@@ -21,6 +21,13 @@ describe('findLotMentions', () => {
     expect(findLotMentions(text)).toEqual([]);
     expect(performance.now() - start).toBeLessThan(250);
   });
+
+  it('does not backtrack on a long run of lot- repeats', () => {
+    const text = 'lot-'.repeat(20000);
+    const start = performance.now();
+    findLotMentions(text);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
 });
 
 describe('extractDeviceIdentifiers', () => {
@@ -36,5 +43,41 @@ describe('extractDeviceIdentifiers', () => {
   it('de-duplicates a HIBCC code repeated in the text', () => {
     const code = '+H123CRVTIDAL010/$$72406AT';
     expect(extractDeviceIdentifiers(`${code} ${code}`).udis).toHaveLength(1);
+  });
+});
+
+describe('extractDeviceIdentifiers does not read free-text lots inside a UDI', () => {
+  it('keeps only the GS1 lot when the lot text starts with LOT', () => {
+    expect(extractDeviceIdentifiers('(01)09520000123451(10)LOT2406A').lots).toEqual(['LOT2406A']);
+  });
+
+  it('does not add a lot that includes the HIBCC check character', () => {
+    const data = '+H123CRVTIDAL010/$LOT1234';
+    expect(extractDeviceIdentifiers(data + hibccCheckChar(data)).lots).toEqual(['LOT1234']);
+  });
+
+  it('blanks every occurrence of a repeated code', () => {
+    const code = '(01)09520000123451(10)LOT2406A';
+    expect(extractDeviceIdentifiers(`${code} then ${code}`).lots).toEqual(['LOT2406A']);
+  });
+
+  it('still finds a free-text lot next to a UDI', () => {
+    expect(
+      extractDeviceIdentifiers('(01)09520000123451(10)LOT2406A, customer wrote lot 7781B').lots,
+    ).toEqual(['LOT2406A', '7781B']);
+  });
+
+  it('keeps the README example', () => {
+    expect(extractDeviceIdentifiers('UDI (01)09520000123451(17)280531(10)2406A').lots).toEqual([
+      '2406A',
+    ]);
+  });
+
+  it('reads a HIBCC serial as a serial and adds no lot', () => {
+    const data = '+A123BJC5D6E71/$+SN12345';
+    expect(extractDeviceIdentifiers(data + hibccCheckChar(data))).toMatchObject({
+      udis: [{ serial: 'SN12345' }],
+      lots: [],
+    });
   });
 });

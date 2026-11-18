@@ -15,7 +15,7 @@ const { udis, lots } = extractDeviceIdentifiers('UDI (01)09520000123451(17)28053
 // lots    => ['2406A']
 ```
 
-Invalid codes are returned with `valid: false` and a reason in `errors`, so a reviewer can see a mistyped UDI instead of losing it. Raw digit runs are only reported when the GTIN check digit is valid.
+Invalid codes that clearly look like UDIs are returned with `valid: false` and a reason in `errors`, so a reviewer can see a mistyped UDI instead of losing it; lowercase HIBCC-like text and raw digit runs are reported only when they validate. Raw digit runs are only reported when the GTIN check digit is valid.
 
 Limits: a raw GS1 string without GS separators is only reliable when the variable-length field (lot or serial) comes last. GS1 Digital Link URLs are not parsed yet.
 
