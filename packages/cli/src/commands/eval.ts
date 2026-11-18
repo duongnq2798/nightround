@@ -3,6 +3,7 @@ import { EvalCaseSchema, type EvalMetrics, runEval } from '@nightround/screening
 import { type Command, InvalidArgumentError } from 'commander';
 import { formatPath } from '../format-path.js';
 import type { Io } from '../io.js';
+import { cannotRead } from '../read-text.js';
 
 const pct = (v: number | null) => (v === null ? 'n/a' : `${(v * 100).toFixed(1)}%`);
 
@@ -53,7 +54,7 @@ export function registerEval(program: Command, io: Io): void {
       try {
         text = await readFile(file, 'utf8');
       } catch (error) {
-        io.err(`Cannot read ${file}: ${errorText(error)}\n`);
+        io.err(`${cannotRead(file, error)}\n`);
         io.setExitCode(1);
         return;
       }

@@ -28,6 +28,8 @@ interface ScanOptions {
 
 const isEmit = (s: string): s is Emit => s === 'html' || s === 'json' || s === 'csv';
 
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
 /** Parses `html,json,csv`. Every name must be one of the three outputs. */
 export function parseEmit(value: string): Emit[] {
   const items = value.split(',').map((s) => s.trim());
@@ -95,11 +97,20 @@ export function registerScan(program: Command, io: Io): void {
         io.setExitCode(1);
         return;
       }
+      let content: string;
+      try {
+        content = await readTextFile(file);
+      } catch (error) {
+        io.err(`${errorText(error)}\n`);
+        io.setExitCode(1);
+        return;
+      }
       let loaded: TicketRecord[];
       try {
-        loaded = load(await readTextFile(file), file, opts.format, opts.map);
+        loaded = load(content, file, opts.format, opts.map);
       } catch (error) {
-        io.err(`${error instanceof Error ? error.message : String(error)}\n`);
+        // Parse and load errors come from the adapters and do not name the file.
+        io.err(`${file}: ${errorText(error)}\n`);
         io.setExitCode(1);
         return;
       }

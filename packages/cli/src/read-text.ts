@@ -26,7 +26,30 @@ export function decodeText(bytes: Buffer): string | null {
   return text === null || text.includes('\u0000') ? null : text;
 }
 
-const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+/**
+ * A file system error's message without Node's trailing `, open '<path>'`: the caller prints the
+ * path as the user typed it, and Node may have resolved it to an absolute path.
+ */
+function systemMessage(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  const path = 'path' in error ? error.path : undefined;
+  const syscall = 'syscall' in error ? error.syscall : undefined;
+  if (typeof path !== 'string' || typeof syscall !== 'string') return error.message;
+  const suffix = `, ${syscall} '${path}'`;
+  return error.message.endsWith(suffix) ? error.message.slice(0, -suffix.length) : error.message;
+}
+
+/** The message for a file that cannot be read, naming the file as the user typed it. */
+export function cannotRead(file: string, error: unknown): string {
+  const code = error instanceof Error && 'code' in error ? error.code : undefined;
+  const reason =
+    code === 'ENOENT'
+      ? 'file not found'
+      : code === 'EISDIR'
+        ? 'is a directory'
+        : systemMessage(error);
+  return `Cannot read ${file}: ${reason}`;
+}
 
 /** Reads and decodes a text file. Throws an Error whose message is ready to print. */
 export async function readTextFile(file: string): Promise<string> {
@@ -34,7 +57,7 @@ export async function readTextFile(file: string): Promise<string> {
   try {
     bytes = await readFile(file);
   } catch (error) {
-    throw new Error(`Cannot read ${file}: ${errorText(error)}`);
+    throw new Error(cannotRead(file, error));
   }
   const text = decodeText(bytes);
   if (text === null) throw new Error(`Cannot read ${file}: not a text file`);
