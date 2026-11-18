@@ -19,7 +19,7 @@ export function registerUdi(program: Command, io: Io): void {
         return;
       }
       for (const u of result.udis) {
-        const parts = [`${u.issuer.padEnd(5)}di=${u.di}`];
+        const parts = [`${u.issuer.padEnd(4)} di=${u.di}`];
         if (u.lot) parts.push(`lot=${u.lot}`);
         if (u.serial) parts.push(`serial=${u.serial}`);
         if (u.expiry) parts.push(`expiry=${u.expiry}`);
