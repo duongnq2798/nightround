@@ -69,7 +69,6 @@ export function registerScan(program: Command, io: Io): void {
           await writeFile(`${opts.out}.csv`, renderCsv(report));
           written.push(`${opts.out}.csv`);
         }
-        // Renamed from the brief's `tickets`, which clashed with the `let tickets` above in this scope.
         const ticketWord = report.total === 1 ? 'ticket' : 'tickets';
         const noun =
           report.flagged === 1 ? 'possible missed complaint' : 'possible missed complaints';
