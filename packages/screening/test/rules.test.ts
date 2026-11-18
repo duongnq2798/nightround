@@ -498,3 +498,24 @@ describe('screenRules: shocked by a compound price noun', () => {
     expect(run(text).harmSignal).toBe(true);
   });
 });
+
+describe('screenRules: figurative burn', () => {
+  it.each([
+    'We have a burn rate problem with supplies.',
+    'Do you have burn cream in the kit?',
+    'I got burned by the price increase.',
+    'I got burned by my previous vendor.',
+  ])('does not raise harm for a figurative or product burn: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+
+  it.each([
+    'I got burned by the pump.',
+    'I got burned when the charger overheated.',
+    'I got a burn from the pump.',
+    'He suffered burns.',
+    'She has a second-degree burn where the pump sits.',
+  ])('keeps harm for a burn injury: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+});

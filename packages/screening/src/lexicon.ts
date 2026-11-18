@@ -15,7 +15,10 @@ const DEVICE_SUBJECT = `${DEVICE_NOUN}|it`;
 const PERSON_NOUN = String.raw`patient|user|wearer|person|child|children|kid|son|daughter|husband|wife|man|men|woman|women|mother|father|mom|dad|baby|boy|girl|resident|client|brother|sister|grandmother|grandfather|grandparent|friend|customer|people|infant|toddler|teen|teenager|adult|individual|someone|lady|ladies|gentleman|gentlemen|relative|parent|spouse|partner|\d{1,3}-year-old(?!\s+(?:${DEVICE_SUBJECT})\b)`;
 /** Words that tie a person to a device within about 15 characters. */
 const PERSON_DEVICE_LINK = String.raw`on|using|with|wearing|wears|uses|who|that|of|in|connected\s+to|attached\s+to|hooked\s+up\s+to`;
-/** Things that can give an electric shock. Leaves out `it`, apps and phones: "it shocked me how ..." is surprise. */
+/**
+ * Things that can give an electric shock or a burn. Leaves out `it`, apps and phones: "it shocked me
+ * how ..." is surprise, and "burned by the app" is figurative.
+ */
 const SHOCK_SOURCE =
   'pumps?|devices?|units?|chargers?|cables?|cords?|plugs?|wires?|adapters?|batter(?:y|ies)|transmitters?|receivers?|sensors?|meters?|monitors?|controllers?|readers?|electrodes?|outlets?|sockets?|docks?|ports?';
 const DETERMINER = 'the|my|his|her|their|our|a|an|this|that';
@@ -287,11 +290,12 @@ export const LEXICON: readonly LexiconEntry[] = [
     'harm',
     String.raw`\bburn(?:ed|t)?\s+(?:on|to)\s+(?:my|his|her|the|their)\b`,
   ),
-  // Injury forms only: a burn someone got or has, not "burns out" or "burn the logs to a CD".
+  // Injury forms only: a burn someone got or has, not "burns out", "burn cream" or "burn rate".
+  // "Got burned by" counts only when a device follows ("by the pump", not "by the price increase").
   entry(
     'h.burn',
     'harm',
-    String.raw`\b(?:got|get|gets|getting|have|has|had|having|suffered|suffers|suffering|sustained|sustains|received)\s+(?:(?:a|an|some|several|multiple|two|three|small|minor|mild|bad|severe|serious|nasty|painful|deep|blistering|chemical|thermal|electrical|${BURN_DEGREE})\s+){0,3}burns?\b(?!-in\b|\s+marks?\b)|\b${BURN_DEGREE}\s+burns?\b|\b(?:i|he|she|we|they)\s+(?:got|get|gets|was|were|have\s+been|has\s+been|had\s+been)\s+burn(?:ed|t)\b(?!\s+out\b)`,
+    String.raw`\b(?:got|get|gets|getting|have|has|had|having|suffered|suffers|suffering|sustained|sustains|received)\s+(?:(?:a|an|some|several|multiple|two|three|small|minor|mild|bad|severe|serious|nasty|painful|deep|blistering|chemical|thermal|electrical|${BURN_DEGREE})\s+){0,3}burns?\b(?!-in\b|\s+(?:marks?|rate|cream|gel|ointment|notice|out|in|down|through)\b)|\b${BURN_DEGREE}\s+burns?\b|\b(?:i|he|she|we|they)\s+(?:got|get|gets|was|were|have\s+been|has\s+been|had\s+been)\s+burn(?:ed|t)\b(?:(?!\s+(?:out|by)\b)|\s+by\s+(?:(?:${DETERMINER})\s+)?(?:[\w-]+\s+)?(?:${SHOCK_SOURCE})\b)`,
   ),
   // Injury forms only: a shock someone got from a device, not surprise at a price.
   entry(
