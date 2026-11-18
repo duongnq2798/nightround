@@ -1,6 +1,17 @@
+export { evidenceFromMatches, verifyEvidence } from './evidence.js';
 export { LEXICON } from './lexicon.js';
+export {
+  buildUserPrompt,
+  type LlmAssessment,
+  type LlmClient,
+  type LlmRequest,
+  parseLlmAssessment,
+  SYSTEM_PROMPT,
+} from './llm.js';
 export { findMatches, isNegated } from './match.js';
+export { type FallbackReason, mergeVerdicts, type TriageResult } from './merge.js';
 export { normalizeSegments, normalizeText, truncateForLlm } from './normalize.js';
 export { HOW_TO_RE, type RuleResult, screenRules } from './rules.js';
+export { type TriageOptions, triage } from './triage.js';
 export type { LexiconEntry, Match, MatchKind, TextSegment } from './types.js';
 export { RULES_VERSION } from './version.js';
