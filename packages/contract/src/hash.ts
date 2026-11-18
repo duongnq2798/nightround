@@ -29,7 +29,8 @@ function serialize(input: unknown): string | undefined {
   }
   if (typeof value === 'bigint') throw new TypeError('Cannot canonicalize a bigint.');
   if (Array.isArray(value)) {
-    return `[${value.map((item) => serialize(item) ?? 'null').join(',')}]`;
+    // Array.from reads holes as undefined; map would skip them and leave gaps in the output.
+    return `[${Array.from(value, (item) => serialize(item) ?? 'null').join(',')}]`;
   }
   const members: [string, string][] = [];
   for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {

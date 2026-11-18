@@ -132,6 +132,18 @@ describe('canonicalJson follows JSON.stringify and never collides silently', () 
   it('writes undefined inside an array as null', () => {
     expect(canonicalJson([1, undefined, 2])).toBe('[1,null,2]');
   });
+  it('writes array holes as null, as JSON.stringify does', () => {
+    const holey = new Array<number>(3);
+    holey[0] = 1;
+    holey[2] = 2;
+    expect(canonicalJson(holey)).toBe('[1,null,2]');
+    expect(canonicalJson(holey)).toBe(JSON.stringify(holey));
+    expect(canonicalJson(new Array(1))).toBe('[null]');
+    expect(canonicalJson(new Array(3))).toBe('[null,null,null]');
+  });
+  it('does not let a sparse array collide with an empty array', () => {
+    expect(hashRecord(new Array(1))).not.toBe(hashRecord([]));
+  });
   it('omits functions and symbols from objects and writes them as null in arrays', () => {
     expect(canonicalJson({ a: () => 1, b: Symbol('x'), c: [() => 1, Symbol('y')] })).toBe(
       '{"c":[null,null]}',
