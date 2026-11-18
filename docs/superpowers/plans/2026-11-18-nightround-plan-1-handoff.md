@@ -6,6 +6,7 @@ Records the decisions (rulings) the controller made while running Plan 1, the wo
 
 - Dev (rules only): recall 100% (10/10), false alarm 25% (2/8), harm recall 100%. Gated in `npm run check`.
 - Blind (rules only, measured after the fix wave, not tuned on blind): recall 61.1% (11/18), false alarm 25.0% (3/12), precision 78.6%, harm recall 75.0%.
+- Results after the recall work (live-triage `llmPolicy` and the dev2 set) are in the last section, "Recall work after Plan 1".
 
 ## Moved to Plan 3
 
@@ -170,3 +171,89 @@ Records the decisions (rulings) the controller made while running Plan 1, the wo
 - `eval` reads plain UTF-8 only; "Nobody got shocked" (NEGATORS unchanged); `s.burn` labels "burn-in"/"burns out" as safety.
 - 20,000 distinct UDIs in one text ≈5 s; "burned by" with non-electrical devices (cartridge, patch, adhesive).
 - The read-errors test assumes cwd is the repo root.
+
+## Recall work after Plan 1 (18 Nov)
+
+The rules missed 7 of the 18 complaints in the blind set (recall 61.1%). The design was amended (spec §5.1 step 4, §15 item 9) in two ways:
+- live triage always asks the LLM;
+- the lexicon was widened against a new working set, dev2.
+
+### Measured results (rules only)
+
+| Set | Before | After |
+|---|---|---|
+| dev (18) | recall 10/10, false alarm 2/8 | unchanged |
+| dev2 (40, new) | recall 6/24 (25.0%), false alarm 3/16, harm recall 50% | recall 22/24 (91.7%), false alarm 3/16, harm recall 100% |
+| blind (30, measured once, aggregates only) | recall 11/18 (61.1%), false alarm 3/12, harm recall 75.0% | recall 12/18 (66.7%), false alarm 3/12, harm recall 87.5% |
+
+On blind, the lexicon gain transfers only in part. The main lever is live triage calling the LLM on every ticket, and that cannot be measured offline.
+
+### What changed
+
+- `triage(segments, { llm, llmPolicy })`. The `'always'` policy calls the LLM even when the rules say `unlikely` with no harm. Any other value, including none, keeps `'when-flagged'`. With no client the result is still `'no-llm'`.
+- `eval/dev2/cases.json`:
+  - written by an author who never saw the lexicon, dev or blind;
+  - seven complaint styles and seven negative styles;
+  - labels confirmed by a second reviewer;
+  - committed before any rule change.
+- `npm run check` now also gates on `eval:dev2` (`--min-recall 0.85`).
+- The lexicon gained:
+  - harm terms for emergency care (ED, EMS, admitted), rescue drugs given to a person, ketone levels, and glucose values written as a range or after a fingerstick;
+  - deficiency phrasings for an unexpected shutdown, a blank screen, a failed setup step, parts that separate, leaks, mismatched labels and lost connections;
+  - guards against supply, lesson, question, date and count contexts.
+- `RULES_VERSION` stays `1.0.0`, because it names the rule set at the Plan 1 merge. The pinned hash was updated.
+
+### Moved to Plan 3
+
+- Call `triage` with `llmPolicy: 'always'` from the issue-created trigger, "Re-run triage" and the Resolve gate. Night round uses the default.
+- The `triage_cache` key is `(content_hash, llm_policy)`.
+- Do not cache a live-triage result that fell back to rules only because the cap was hit (the app passed no client, giving `'no-llm'`) or because the LLM failed (`'llm-error'`, `'llm-unparseable'`). Night round `'not-needed'` results can be cached.
+- Live triage and Night round share the 300 calls/day cap, and live triage costs one call per new ticket. Watch whether a large scan starves live triage, and consider reserving part of the cap if it does.
+- Measure the live path on the demo site:
+  - run the blind set through hybrid triage with `llmPolicy: 'always'`;
+  - record recall and false alarms next to the rules-only numbers above.
+- Decimal mmol/L readings ("3.2 mmol") do not count as abnormal values; only mg/dL-style integers do. Decide whether EU/UK traffic needs them.
+
+### Decisions (Rulings)
+
+- Ruling: the engine change (T1) and the dev2 author ran in parallel — disjoint files, and the author wrote one file without committing — cost if wrong: none.
+- Ruling: the controller wrote the spec amendment itself — a short docs change to the controller's own design text — cost if wrong: a docs edit.
+- Ruling: only an exact `'always'` opts into calling the LLM; anything else is `'when-flagged'` — calling the LLM costs budget and must be explicit — cost if wrong: a caller typo silently keeps rules-first.
+- Ruling: the dev2 author got no example phrasings, only abstract style letters — sample phrases from the controller would seed dev2 with the controller's own vocabulary — cost if wrong: dev2 is harder than typical traffic, which only makes the gate stricter.
+- Ruling: the dev2 author never ran the engine; a format-only check script stood in — knowing what the engine catches would let the author write to it — cost if wrong: one extra format-fix round.
+- Ruling: rules-only results from a cap hit or an LLM error are never cached — otherwise a ticket triaged during an outage would keep its rules-only verdict until its text changes, which defeats `'always'` — cost if wrong: one extra LLM call per retried ticket.
+- Ruling: the three Minor T1 test gaps were fixed (other policy values, the flagged-ticket precondition, `'always'` with no client) — the brief states "any other value is when-flagged" and no test pinned it — cost if wrong: one small extra commit.
+- Ruling: the E18 and E36 roll-call negations stay as written — optional polish, and editing after review would put the controller's hand in the set — cost if wrong: two slightly stiff hard negatives.
+- Ruling: had 85% been out of reach with general patterns, the gate would have been set at the achieved floor — `check` must pass to commit, and generality matters more than the number — cost if wrong: a weaker gate (not needed; 91.7% was reached).
+- Ruling: the docs were translated into English on this branch rather than on `main` — `main` is an ancestor, so the merge carries them — cost if wrong: `main` shows the old docs until PR #1 merges.
+- Ruling: lexicon review round 1 narrowed the harm and deficiency patterns that fired on routine traffic and removed two alternatives that mirrored single dev2 tickets — a harm hit sets a floor the LLM cannot clear, so harm false alarms reach a reviewer — cost if wrong: none; dev2 recall held at 22/24.
+- Ruling: round 2 added guards for supply nouns, lessons, dates and "our ED", plus terse shutdown cues — the same reason — cost if wrong: residual harm false alarms on a diabetes help desk (below).
+- Ruling: round 3 restored common failure and shutdown openers ("I get a pairing failure", "we can see the pump shut off") and added two one-token harm guards — Night round relies on the rules alone to decide whether the LLM is called — cost if wrong: one more small commit.
+
+### Rules-only residuals (parked)
+
+**Deliberately missed in dev2:**
+- E16 (one button press logged as two boluses). Catching it would need that ticket's own wording.
+- E26 (the battery lasts 3 hours against a stated 24). Catching it would need a comparison across sentences.
+
+**Still flagged, no harm** (the LLM can clear these):
+- a serial number on the account that does not match;
+- "it went dead" about a phone;
+- "the screen stays blank until I press a button";
+- "Bluetooth is disconnected in airplane mode";
+- "tips for preventing kinked cannulas";
+- a demo or a training text with a count ("turned off twice", "two pairing failures");
+- "if the pump is switched off, no alarm sounds";
+- a question whose subject runs longer than three words.
+
+**Still flagged as harm** (these reach a reviewer):
+- "Glucagon given at school has to be logged";
+- "Should we be giving him glucagon";
+- ketones in questions ("exercise with ketones", "high ketones");
+- "a training session in the ED";
+- a caregiver's "we have been running in the 200s";
+- D10 given through the Pulse.
+
+**Still missed:**
+- "taken to our ED" (the cost of the "our ED" guard);
+- "my clothes smell of insulin".
