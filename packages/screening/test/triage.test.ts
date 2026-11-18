@@ -301,6 +301,32 @@ describe('llmPolicy', () => {
     expect(screenRules(quits)).toMatchObject({ verdict: 'unlikely', harmSignal: false });
   });
 
+  it('uses a ticket the rules already flag, or see harm in', () => {
+    const rules = screenRules(flagged);
+    expect(rules.verdict !== 'unlikely' || rules.harmSignal).toBe(true);
+  });
+
+  it.each([
+    ['when-flagged', 'when-flagged'],
+    ['an off-type value', 'Always' as never],
+  ])("treats %s as 'when-flagged'", async (_name, llmPolicy) => {
+    const llm = new FakeLlm([
+      reply({ assessment: 'possible', evidence: [{ quote, source: 'description' }] }),
+    ]);
+    const r = await triage(quits, { llm, llmPolicy });
+    expect(llm.requests).toHaveLength(0);
+    expect(r).toMatchObject({
+      verdict: 'unlikely',
+      fallbackReason: 'not-needed',
+      mode: 'rules-only',
+    });
+  });
+
+  it("reports no-llm when the policy is 'always' but no client is given", async () => {
+    const r = await triage(quits, { llmPolicy: 'always' });
+    expect(r).toMatchObject({ fallbackReason: 'no-llm', mode: 'rules-only' });
+  });
+
   it('does not ask the LLM about an unflagged ticket by default', async () => {
     const llm = new FakeLlm([
       reply({ assessment: 'possible', evidence: [{ quote, source: 'description' }] }),
