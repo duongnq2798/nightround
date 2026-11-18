@@ -10,4 +10,18 @@ describe('performance', () => {
     for (let i = 0; i < 5000; i++) screenRules([{ source: 'description', text: `${i} ${text}` }]);
     expect(performance.now() - started).toBeLessThan(10_000);
   });
+
+  // Each input repeats the words a pattern's repeated group or bounded window can take, with no match.
+  it.each([
+    ['r.blank-screen', 'the screen is was went '.repeat(2500)],
+    ['h.rescue-drug', 'we gave him a the IV '.repeat(2500)],
+    ['q.bent', 'the little soft small plastic cannula was is '.repeat(1200)],
+    ['d.latch', 'door clip lid cover latch '.repeat(2000)],
+    ['h.low-glucose', 'fingerstick finger prick '.repeat(2000)],
+    ['id.mismatch', 'lot number expiry carton '.repeat(2000)],
+  ])('screens about 50,000 adversarial characters for %s in under a second', (_id, text) => {
+    const started = performance.now();
+    screenRules([{ source: 'description', text }]);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
 });

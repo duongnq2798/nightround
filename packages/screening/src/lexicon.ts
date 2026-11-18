@@ -40,6 +40,11 @@ const DEVICE_SHOCK = [
   String.raw`\bshocks?\s+(?:from|off)\s+(?:(?:${DETERMINER})\s+)?(?:[\w-]+\s+)?(?:${SHOCK_SOURCE})\b(?!')`,
 ].join('|');
 const BURN_DEGREE = String.raw`(?:first|second|third|1st|2nd|3rd)[-\s]degree`;
+/** Closures on a device that should stay shut: a cassette door, a battery cover, a belt clip. */
+const CLOSURE = 'doors?|latch(?:es)?|covers?|lids?|clips?|clasps?';
+/** Parts of a set or a device that can pull away from each other. */
+const PART =
+  'tubing|tubes?|lines?|sets?|connectors?|spikes?|hubs?|housings?|cannulas?|needles?|cartridges?|caps?|reservoirs?|cassettes?|ports?';
 /** Words a glucose value follows: a glucose word, or a fingerstick check ("the fingerstick said 48"). */
 const GLUCOSE_WORD = String.raw`blood\s+(?:sugar|glucose)|glucose|BG|sugars?|finger(?:-|\s)?(?:sticks?|pricks?)`;
 /** Drugs given to reverse an overdose, a severe low or anaphylaxis. */
@@ -61,7 +66,7 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'id.mismatch',
     'identity',
-    String.raw`\b(?:labels?|box|carton)\b[^.]{0,40}\b(?:doesn't|does\s+not|don't|do\s+not)\s+match\b|\bmismatch(?:ed)?\s+(?:label|lot|expiry)\b|\bwhich\s+(?:one|lot|label)\s+is\s+(?:right|correct)\b`,
+    String.raw`\b(?:labels?|box|carton|expiry|expiration|lot\s+(?:numbers?|codes?)|serial\s+numbers?)\b[^.]{0,40}\b(?:doesn't|does\s+not|don't|do\s+not)\s+match\b|\bmismatch(?:ed)?\s+(?:label|lot|expiry)\b|\bwhich\s+(?:one|lot|label)\s+is\s+(?:right|correct)\b`,
   ),
   entry(
     'id.wrong-device',
@@ -98,17 +103,24 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'q.packaging',
     'quality',
-    String.raw`\b(?:packaging|seal|pouch|blister)\s+(?:was\s+|is\s+)?(?:torn|open(?:ed)?|broken|damaged|punctured)\b`,
+    String.raw`\b(?:packaging|seals?|pouch(?:es)?|blisters?|lidding|foil)\s+(?:(?:was|is|were|are|had|has|have)\s+)?(?:(?:partly|partially|slightly|already)\s+)?(?:torn|open(?:ed)?|broken|damaged|punctured|peeling|lifted|lifting|unsealed|compromised)\b`,
   ),
   entry(
     'q.missing-part',
     'quality',
     String.raw`\bmissing\s+(?:part|parts|piece|component|cap|needle|tubing)\b`,
   ),
+  // Lay words for a cannula count too ("a small plastic tube"), but not tubing: kinked tubing is usually routing.
   entry(
     'q.bent',
     'quality',
-    String.raw`\bbent\s+(?:needle|cannula|pin|connector)\b|\b(?:needle|cannula)\s+(?:was\s+)?bent\b`,
+    String.raw`\bbent\s+(?:needle|cannula|pin|connector)\b|\b(?:needle|cannula)\s+(?:was\s+)?bent\b|\b(?:kinked|folded|crimped)\s+(?:over\s+)?(?:needles?|cannulas?|catheters?)\b|\b(?:needles?|cannulas?|catheters?|(?:(?:soft|little|small|plastic|flexible)\s+){1,2}tubes?)\b[^.!?]{0,30}?\b(?:was|were|is|are|came\s+out|had\s+been)\s+(?:(?:all|partly|slightly|completely|badly)\s+)?(?:bent|kinked|folded|crimped)\b`,
+  ),
+  // A part that pulled or came away from the part it is fixed to. Not "disconnected from the line".
+  entry(
+    'q.separated',
+    'quality',
+    String.raw`\b(?:(?:pulled|came|comes|broke|breaks|popped|pops|worked)\s+(?:free|loose|away)\s+(?:of|from)|(?:separated|detached)\s+from)\s+(?:(?:the|its|their)\s+)?(?:[\w-]+\s+)?(?:${PART})\b`,
   ),
   // durability
   entry('d.wore-out', 'durability', String.raw`\b(?:wore|worn)\s+out\b`),
@@ -126,6 +138,12 @@ export const LEXICON: readonly LexiconEntry[] = [
     'd.adhesive',
     'durability',
     String.raw`\b(?:adhesive|patch|pod|sensor)\b[^.]{0,30}\b(?:peel(?:s|ed|ing)?\s+off|fell\s+off|falls\s+off|stopped\s+sticking|won't\s+stick|doesn't\s+stick)\b`,
+  ),
+  // A closure that no longer stays shut, or opens by itself.
+  entry(
+    'd.latch',
+    'durability',
+    String.raw`\b(?:${CLOSURE})\b[^.!?]{0,40}?\b(?:(?:won't|will\s+not|doesn't|does\s+not|didn't|did\s+not|no\s+longer|can't|cannot)\s+(?:latch|snap\s+(?:shut|closed)|stay\s+(?:shut|closed)|click\s+(?:shut|closed|into\s+place))|(?:popped|pops|popping|came|comes|flew|flies|swung|swings)\s+open)\b`,
   ),
   entry(
     'd.deteriorate',
@@ -148,7 +166,25 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'r.device-died',
     'reliability',
-    String.raw`\b(?:pumps?|devices?|sensors?|units?|chargers?|transmitters?|receivers?|motors?|screens?|displays?|controllers?|meters?|monitors?|readers?|apps?)\s+(?:(?:has|had|have|just|completely|suddenly|already|then)\s+)?died\b`,
+    String.raw`\b(?:pumps?|devices?|sensors?|units?|chargers?|transmitters?|receivers?|motors?|screens?|displays?|controllers?|meters?|monitors?|readers?|apps?)\s+(?:(?:has|had|have|just|completely|suddenly|already|then)\s+)?died\b|\b(?:it|pods?|pumps?|devices?|sensors?|units?|transmitters?|receivers?|controllers?|meters?|monitors?|readers?|screens?|displays?)\s+(?:(?:has|had|just|completely|suddenly|then)\s+)?(?:went|gone|goes)\s+dead\b`,
+  ),
+  // A device that turns itself off, or turns off partway through therapy. Not one "powered off" for storage.
+  entry(
+    'r.power-off',
+    'reliability',
+    String.raw`\b(?:pumps?|pods?|devices?|units?|controllers?|receivers?|transmitters?|monitors?|meters?)\s+(?:(?:just|suddenly|then|randomly|unexpectedly|spontaneously)\s+)?(?:powered|switched|turned|shut)\s+(?:itself\s+)?(?:off|down)\b|\b(?:powered|powers|power|shut|shuts|switched|switches|switch|turned|turns|turn)\s+(?:itself\s+)?(?:off|down)\s+(?:mid-?\s?(?:infusion|dose|bolus|delivery|therapy|treatment|run|cycle)|in\s+the\s+middle\s+of|during\s+(?:(?:an?|the|my|his|her)\s+)?(?:infusion|dose|bolus|delivery|therapy|treatment))\b`,
+  ),
+  // A screen that has gone black or blank. Not one that dims to save power ("goes black after a minute").
+  entry(
+    'r.blank-screen',
+    'reliability',
+    String.raw`\b(?:screens?|displays?)\s+(?:(?:is|was|were|are|went|turned|has\s+gone|had\s+gone|stays|stayed|remains|remained|completely|totally|just|suddenly)\s+){0,2}(?:black|blank)\b(?!\s+(?:background|theme|mode|and\s+white)\b)`,
+  ),
+  // A setup or delivery step that failed. Not "if activation fails" or a parcel "delivery failed".
+  entry(
+    'r.step-failed',
+    'reliability',
+    String.raw`\b(?:activation|priming|pairing|calibration|insertion|start-?up|warm-?up|sync(?:ing)?|bolus|infusion)\s+(?:(?:has|had|have)\s+)?(?:failed|failures?|keeps\s+failing|kept\s+failing)\b|\bfail(?:ed|ing)?\s+(?:(?:the|at|during)\s+)?(?:activation|priming|pairing|calibration|insertion|start-?up|warm-?up)\b`,
   ),
   entry(
     'r.keeps',
@@ -178,7 +214,7 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'r.connection',
     'reliability',
-    String.raw`\b(?:lost|losing|loses|drops?|dropped)\s+(?:the\s+)?(?:connection|pairing|bluetooth|signal)\b`,
+    String.raw`\b(?:lost|losing|loses|drops?|dropped)\s+(?:the\s+)?(?:connection|pairing|bluetooth|signal)\b|\b(?:connection|pairing|bluetooth|signal|(?:sensor|bluetooth|radio|wireless|pod|pump)\s+link)\s+(?:(?:was|is|has|had|keeps|kept|got|gets)\s+)?(?:lost|dropped|dropping|drops|disconnected)\b`,
   ),
   // usability
   entry(
@@ -226,7 +262,12 @@ export const LEXICON: readonly LexiconEntry[] = [
     'performance',
     String.raw`\bocclu(?:sion|ded)\b|\bblockage\b|\bclog(?:ged|s)?\b`,
   ),
-  entry('p.leak', 'performance', String.raw`\bleak(?:s|ed|ing|age|y)?\b`),
+  // Smelling insulin at the site or on clothes is how a slow leak is usually noticed.
+  entry(
+    'p.leak',
+    'performance',
+    String.raw`\bleak(?:s|ed|ing|age|y)?\b|\b(?:smell(?:s|ed|ing)?|smelt)\s+(?:(?:of|like)\s+)?insulin\b|\binsulin[-\s]smell(?:s|ing|y)?\b`,
+  ),
   entry(
     'p.alarm-failed',
     'performance',
@@ -240,7 +281,7 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'p.inaccurate',
     'performance',
-    String.raw`\b(?:inaccurate|incorrect|wrong|false|erratic)\s+(?:readings?|results?|values?|doses?|dosing|measurements?)\b|\breadings?\s+(?:are|were|was|is)\s+(?:off|way\s+off|wrong|inaccurate)\b`,
+    String.raw`\b(?:inaccurate|incorrect|wrong|false|erratic)\s+(?:readings?|results?|values?|doses?|dosing|measurements?)\b|\breadings?\s+(?:are|were|was|is)\s+(?:off|way\s+off|wrong|inaccurate)\b|\b(?:readings?|results?|values?|doses?|suggestions?|calculations?)\s+(?:(?:still|just|often|sometimes)\s+)?(?:doesn't|does\s+not|don't|do\s+not|didn't|did\s+not|never)\s+match\b`,
   ),
   entry(
     'p.dose',

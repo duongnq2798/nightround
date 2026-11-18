@@ -656,3 +656,75 @@ describe('screenRules: glucose values after a fingerstick or as a range', () => 
     expect(run(text).harmSignal).toBe(false);
   });
 });
+
+const counted = (text: string) =>
+  run(text)
+    .matches.filter((m) => !m.negated)
+    .map((m) => m.entryId);
+
+describe('screenRules: widened deficiency phrasing', () => {
+  it.each([
+    ['Bluetooth connection lost again between the app and my pump.', 'r.connection'],
+    ['The signal was dropped twice overnight.', 'r.connection'],
+    ['The sensor link dropped at lunchtime and the app kept the old value.', 'r.connection'],
+    ['The pump powered off in the middle of a dose.', 'r.power-off'],
+    ['Our unit suddenly shut down with half the bag still to run.', 'r.power-off'],
+    ['It switches off mid-bolus about once a day.', 'r.power-off'],
+    ['The display went blank halfway through the night.', 'r.blank-screen'],
+    ['Controller screen black, cannot see anything.', 'r.blank-screen'],
+    ['The battery cover will not stay closed any more.', 'd.latch'],
+    ['The belt clip keeps popping open.', 'd.latch'],
+    ["The cassette door doesn't latch unless I lean on it.", 'd.latch'],
+    ['The receiver just went dead in the middle of the night.', 'r.device-died'],
+    ['It went dead an hour after I charged it.', 'r.device-died'],
+    ['Priming failed twice on the new cartridge.', 'r.step-failed'],
+    ['Two sensors failed calibration this week.', 'r.step-failed'],
+    ['Pairing keeps failing with the new pod.', 'r.step-failed'],
+    ['I keep smelling insulin around the infusion site.', 'p.leak'],
+    ['My shirt smells of insulin by lunchtime.', 'p.leak'],
+    ['Lot numbers on the pouch and the sensor do not match.', 'id.mismatch'],
+    ['Expiration printed on the vial does not match the leaflet.', 'id.mismatch'],
+    ["The dose suggestions don't match what my doctor set.", 'p.inaccurate'],
+    ['Sensor readings never match my meter.', 'p.inaccurate'],
+    ['The lidding had lifted on three of the trays.', 'q.packaging'],
+    ['The foil seal is lifting at one corner.', 'q.packaging'],
+    ['The needle came loose from the hub during priming.', 'q.separated'],
+    ['The connector separated from the tubing when I pulled the set.', 'q.separated'],
+    ['The cannula came out kinked when I removed the pod.', 'q.bent'],
+    ['A folded cannula was stuck under the adhesive.', 'q.bent'],
+    ['The little plastic tube under the skin was bent at an angle.', 'q.bent'],
+  ])('flags "%s" as %s', (text, entryId) => {
+    expect(counted(text)).toContain(entryId);
+    expect(run(text).verdict).not.toBe('unlikely');
+  });
+
+  it.each([
+    'The connection was never lost during the trip.',
+    'No signal dropped all week, the app is great.',
+    'The unit was powered off for storage over the holidays.',
+    'Power the pump off before you change the battery.',
+    'The screen goes black after a minute to save power.',
+    'Can I choose a black background for the display?',
+    'Make sure the cassette door clicks shut before you start.',
+    'I popped open the app to check my history.',
+    'The phone line went dead while I was on hold.',
+    'My phone went dead, so please reply by email.',
+    'Activation went smoothly and nothing failed.',
+    'The parcel delivery failed because no one was home.',
+    'If activation fails, the app tells you to remove the pod.',
+    'There was no insulin smell at the site.',
+    'Does unopened insulin have a smell?',
+    'Please confirm the expiry dates match before you ship.',
+    'The expiry dates match, I only need the certificate.',
+    'Make sure the readings match your meter before calibrating.',
+    "Our invoice totals don't match the order.",
+    'Lift the lidding at the corner tab to open the tray.',
+    'The seal was intact and the pouch was unopened.',
+    'I disconnected from the line to take a shower.',
+    'Pull the spike free of its wrapper before use.',
+    'The cannula was not bent.',
+    'Check that the cannula is straight before you insert it.',
+  ])('leaves "%s" unflagged', (text) => {
+    expect(run(text).verdict).toBe('unlikely');
+  });
+});
