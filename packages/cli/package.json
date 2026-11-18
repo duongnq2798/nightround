@@ -1,0 +1,29 @@
+{
+  "name": "@nightround/cli",
+  "version": "0.1.0",
+  "description": "Nightround command line: parse UDIs, screen text, run evaluations and scan help desk exports for missed medical device complaints.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "nightround": "./dist/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/program.d.ts",
+      "default": "./dist/program.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@nightround/contract": "*",
+    "@nightround/screening": "*",
+    "@nightround/udi": "*",
+    "commander": "^15.1.0",
+    "csv-parse": "^7.0.3"
+  }
+}
