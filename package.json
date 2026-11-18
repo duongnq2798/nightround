@@ -1,0 +1,28 @@
+{
+  "name": "nightround",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "nightround": "node packages/cli/dist/index.js",
+    "eval:blind": "node packages/cli/dist/index.js eval eval/blind/cases.json --summary",
+    "eval:dev": "node packages/cli/dist/index.js eval eval/dev/cases.json --min-recall 0.85",
+    "eval:dev2": "node packages/cli/dist/index.js eval eval/dev2/cases.json --min-recall 0.85",
+    "check": "npm run lint && npm run build && npm run test && npm run eval:dev && npm run eval:dev2"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.8",
+    "@types/node": "^24.19.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

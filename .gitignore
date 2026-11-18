@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+nightround-report.*
+
+# Private research and strategy notes; not part of the product repository
+reports/
+research_notes/
+external_research/
+prompts/

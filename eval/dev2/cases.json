@@ -1,0 +1,847 @@
+[
+  {
+    "id": "E01",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "E: refund request for self-paid pods, but four pods could not deliver insulin and one led to readings over 300 and urgent care IV fluids (performance, harm)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Refund request - order 88214-T"
+      },
+      {
+        "source": "description",
+        "text": "Hi, I'd like to ask for a refund on the 10-pack of Tidal pods I paid for myself on October 2 (order 88214-T) while my insurance was being sorted out. Four of the ten had to come off early because the app kept saying insulin couldn't be delivered and to change the pod. With the third one my numbers climbed past 300 overnight and I spent the morning of the 19th at urgent care getting IV fluids. The other six are still sealed in the box and honestly I'm not keen to put them on. I don't think I should be paying full price ($612.40) for pods that didn't do their job. Thank you, Delphine Arceneaux",
+        "author": "customer",
+        "at": "2026-10-27T15:04:00Z"
+      },
+      {
+        "source": "comment:1",
+        "text": "Hi Delphine, sorry to hear about the trouble and the urgent care visit. I've opened a refund review for order 88214-T. Could you let me know the lot number printed on the pod tray, and whether you kept any of the pods that were removed early?",
+        "author": "agent",
+        "at": "2026-10-27T16:20:00Z"
+      },
+      {
+        "source": "comment:2",
+        "text": "All of them say lot 2408C. I threw the used ones away, sorry.",
+        "author": "customer",
+        "at": "2026-10-28T01:11:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E02",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "I: new user asks what would happen if a pod were crushed during sleep; purely hypothetical, nothing has happened",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Question before I start - sleeping on the pod"
+      },
+      {
+        "source": "description",
+        "text": "Starting on Tidal next Monday after my training session. I'm a side sleeper and I toss around a lot. What happens if I roll over and crush the pod in my sleep? Could it squeeze the whole cartridge into me at once? And would it alarm loud enough to wake me up if something went wrong? Just want to know what to expect before I put the first one on. Tobias Wren",
+        "author": "customer",
+        "at": "2026-11-09T21:40:00Z"
+      },
+      {
+        "source": "comment:1",
+        "text": "Hi Tobias, good questions to ask up front. Insulin is only moved by the pod's pump mechanism, so pressing on the outside of the pod can't push the cartridge contents out. If the pod detects a fault it sounds an alarm on the pod and sends one to your phone. Your trainer can also suggest sites that work well for side sleepers. Let us know how your first week goes!",
+        "author": "agent",
+        "at": "2026-11-10T09:02:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E03",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "A: agent notes; Pulse powered off at 80% battery mid-infusion without a low-battery alarm, twice on one unit (reliability)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Pulse PL-30418 - batt 80% -> powers off mid-infusion"
+      },
+      {
+        "source": "description",
+        "text": "Call from Hollis Rd Infusion Clinic, RN Patrice. Pulse s/n PL-30418, sw 3.1.7. Full chg AM. Disp 80% approx 2h into 4h abx run, then unit powered off, no low-batt alarm. x2 this wk, same unit. Backup pump used, infusion completed. No pt adverse effect per RN. Unit tagged OOS at clinic. RMA R-5521 issued, label emailed.",
+        "author": "agent",
+        "at": "2026-10-08T13:27:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E04",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "D: non-native English, lowercase; app loses connection to every pod nightly on three different phones (software reliability)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "app connection"
+      },
+      {
+        "source": "description",
+        "text": "hello support, the tidal app it say every night connection lost with pod, even the phone is laying on my side table 1 meter from me. in morning i must close the app and open again then it find the pod. i try with my old phone same thing, i buy new phone same thing, i try my husband phone also same. pod i change every 3 day like the instruction so is not only one pod, is all of them since maybe 3 week. i dont know if insulin is giving in the night when it say lost or not, please tell me what to do thank you",
+        "author": "customer"
+      }
+    ]
+  },
+  {
+    "id": "E05",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "J: insurance prior authorization denied, customer needs a letter of medical necessity form; no device issue",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Prior auth denied - need letter of medical necessity"
+      },
+      {
+        "source": "description",
+        "text": "Hello, my insurer (Harrowgate Health Plan) denied the prior authorization for my next 90-day supply of Tidal pods. They say they need a letter of medical necessity plus the last two office notes. My endocrinologist's office tells me Corvane normally provides a form for them to fill in. Can you send it to me, or fax it straight to Dr. Okafor's office at 555-0148? My member details should be on file. Thank you, Ruth Mbeki",
+        "author": "customer",
+        "at": "2026-11-03T14:55:00Z"
+      },
+      {
+        "source": "comment:1",
+        "text": "Hi Ruth, I've emailed you the LMN template and faxed a copy to Dr. Okafor's office. Once the insurer approves, your order will release automatically.",
+        "author": "agent",
+        "at": "2026-11-03T17:31:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E06",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "B: training-booking thread; mid-paragraph in a later comment the nurse reports a Pulse emptied a 2-hour vancomycin bag in about 40 minutes and the patient went to the ED (performance, harm)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "In-service training for new nursing staff - Pulse"
+      },
+      {
+        "source": "description",
+        "text": "Hello, we have four new RNs starting at Westmoor Outpatient Infusion on November 3 and we'd like to book a Pulse in-service for them. Mornings work best, ideally starting before 10:00. Do you still offer the on-site session or is it virtual only now? Glenna Sorensen, Nurse Educator",
+        "author": "customer",
+        "at": "2026-10-20T15:12:00Z"
+      },
+      {
+        "source": "comment:1",
+        "text": "Hi Glenna, we offer both. On-site sessions run about 90 minutes and need a room with outlets for up to six pumps. Could you send two or three dates that suit you?",
+        "author": "agent",
+        "at": "2026-10-20T18:40:00Z"
+      },
+      {
+        "source": "comment:2",
+        "text": "Nov 4 or Nov 6 would both work for us, 8:30 start. We'll have the large conference room.",
+        "author": "customer",
+        "at": "2026-10-21T12:03:00Z"
+      },
+      {
+        "source": "comment:3",
+        "text": "Let's lock in Nov 6 at 8:30, thanks. A few housekeeping things for whoever comes out: parking is in the staff lot behind the building and the gate opens from the intercom, the conference room is on the second floor past the pharmacy, and please bring the updated quick reference cards if you have them, because ours are still the old version with the blue cover. While I have you, our charge nurse asked me to pass something along from last Thursday. One of our patients was started on unit PL-28803 for vancomycin, 250 mL programmed over 120 minutes, and the bag was empty at roughly the 40-minute mark. He became flushed and itchy across his chest and neck, so we sent him over to the ED, where they observed him for several hours and gave him diphenhydramine before he went home that evening. When we looked at the screen afterwards it still showed the rate as 125 mL/h. That pump has been pulled and is sitting in our biomed office if you want it back. Last thing, could the trainer leave a few extra sample sets for practice? We go through them quickly during orientation.",
+        "author": "customer",
+        "at": "2026-10-23T19:48:00Z"
+      },
+      {
+        "source": "comment:4",
+        "text": "Thanks Glenna, Nov 6 at 8:30 is booked. Rafe Calloway from our clinical team will bring the new quick reference cards and a box of practice sets. See you then!",
+        "author": "agent",
+        "at": "2026-10-24T10:15:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E07",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "H: customer praises Tidal and asks for an airport travel letter and time-zone advice",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Travel letter for January trip"
+      },
+      {
+        "source": "description",
+        "text": "Hi there! Eight months on Tidal now and honestly it's been the easiest thing I've done for my diabetes in twenty years. The pods stick, the app is simple, I barely think about it. I'm flying to Lisbon on January 9 and back on the 24th. Could you send me the airport security travel letter? And is there anything I should know about changing time zones in the app? Cheers, Imogen Feld",
+        "author": "customer",
+        "at": "2026-11-12T08:22:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E08",
+    "label": "not_complaint",
+    "harm": true,
+    "scenario": "K: customer broke a wrist falling off a ladder and the ER removed a working pod; asks for early pods; injury unrelated to the device",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Pod removed at the ER - can I get a couple sent early?"
+      },
+      {
+        "source": "description",
+        "text": "Hi, bit of an odd one. I came off a stepladder clearing the gutters on Saturday and broke my right wrist. In the emergency room they had me take the pod off my right arm before the X-rays and the cast. It had been working perfectly, no alarms, it just had to come off. I only have one pod left at home and my next shipment isn't due until the 28th. Is there any way to get a couple sent out early so I'm not cutting it close? Thanks, Callum Ostrowski",
+        "author": "customer",
+        "at": "2026-11-16T11:09:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E09",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "F: polite 'is it normal' question; insulin wetting the patch edge after every bolus on three pods (quality, leakage)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Is a damp patch normal?"
+      },
+      {
+        "source": "description",
+        "text": "Hi, quick question and maybe I'm overthinking it. Is it normal for the edge of the patch to feel damp a few minutes after I bolus? With my last three pods I've noticed a small wet ring on the adhesive at the cannula end, and it has that band-aid, plasticky insulin smell. It dries after a while. Nothing has alarmed. I'm just wondering whether that's expected or whether I'm doing something wrong when I put them on. Thanks so much, Priya",
+        "author": "customer",
+        "at": "2026-10-30T22:47:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E10",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "G: labelling; carton and pod tray expiry dates differ for the same lot (identity, labelling)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Expiry dates don't match - carton vs pod trays, lot 2410D"
+      },
+      {
+        "source": "description",
+        "text": "Our pharmacy received 12 cartons of Tidal pods, lot 2410D, on Monday. The outer carton label reads EXP 2027-03, but the individual pod trays inside are printed EXP 2026-09. The lot number is the same on both. Which date is correct? We've put the cartons in quarantine until we hear back. Teodora Lusk, PharmD, Brightcourt Pharmacy",
+        "author": "customer",
+        "at": "2026-11-11T16:30:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E11",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "A: agent notes; repeated pod occlusion alarms, BG 412 with ketones and an ER visit (performance, harm)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Tidal - occl alarm x2 overnight, BG 412, ER"
+      },
+      {
+        "source": "description",
+        "text": "Inbound call Tue 09:15. Cx adult, T1D ~15 yrs. New pod applied Sun eve, lot 2406A. Occl alarm 01:10 Mon, cleared + resumed per app; 2nd occl alarm ~03:30. Meter BG 412 mg/dL @ 06:30, ketones +, N/V. Spouse drove to ER; IV fluids + insulin drip, d/c Mon afternoon after ~9h. Site clean per cx, no visible kink. Pod + tray retained by cx. Return kit sent. Cx on pens until replacement pods arrive. Fwd QA.",
+        "author": "agent",
+        "at": "2026-10-13T09:31:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E12",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "L: caregiver forgot to charge the Pulse, ignored the low-battery warning, pump shut down as the manual describes; asks if the program is saved",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Forgot to charge - does the program save?"
+      },
+      {
+        "source": "description",
+        "text": "Morning, this one's on me. I forgot to plug the Pulse in last night. It beeped the low-battery warning for a good while around bedtime, which I ignored like an idiot, and around 6 this morning it shut itself down, exactly the way the manual says it will. Nothing was running at the time, my mother's last bag finished at 10 pm. It came straight back on once I put it on the charger. My question is whether it remembers her infusion program or whether I need to re-enter it with the home care nurse. Her next bag is due at 2 pm. Desmond Achterberg",
+        "author": "customer",
+        "at": "2026-11-05T07:58:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E13",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "C: distributor relays a pharmacy's report of peeled-back lidding on pod trays from one lot (quality, packaging integrity)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Account report - lidding lifted on pod trays, lot 2409B"
+      },
+      {
+        "source": "description",
+        "text": "Hello Corvane team, I'm writing on behalf of one of our retail pharmacy accounts, Kestrel Lane Pharmacy. During receiving on 14 October their technician found that on two cartons from lot 2409B the foil lidding on several pod trays was partly peeled back from the plastic, roughly 7 of 20 trays, with a gap big enough to get a fingernail under. The outer cartons and the shipper looked undamaged. The pharmacy has segregated both cartons and is asking for replacement stock and a credit. They would also like to know whether the remaining cartons from that lot can be dispensed. Photos attached. Regards, Mateus Ferreira, Account Manager, Orrin Valley Medical Supply",
+        "author": "customer",
+        "at": "2026-10-15T10:44:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E14",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "M: customer's own phone touchscreen is damaged; asks whether the app can run on a tablet meanwhile",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Can I use the app on a tablet?"
+      },
+      {
+        "source": "description",
+        "text": "My phone took a swim in the dog's water bowl and now the touchscreen only responds on the top half. The Tidal app itself is running fine on it, I just can't tap half the buttons. New phone arrives Friday. In the meantime, can I install the controller app on my tablet and pair it with the pod I'm wearing, or will that confuse things? Thanks, Bea Lindqvist",
+        "author": "customer",
+        "at": "2026-11-14T19:26:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E15",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "E: reorder of Pulse administration sets, asking to avoid a lot whose spikes separated from the tubing (quality)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Reorder - Pulse admin sets 100 mL, PO 7731"
+      },
+      {
+        "source": "description",
+        "text": "Hi, please process our December order under PO 7731: 4 cases of the Pulse 100 mL administration sets and 2 cases of extension lines, shipped to the main dock as usual. One request, if possible please send a lot other than 2503F. When our nurses spiked bags with sets from that lot, the spike pulled free of the tubing on about a dozen of them, and on two of those we had to discard the bag as well because it was already punctured. We've set the rest of the 2503F stock aside. Thanks, Lorna Quist, Materials Coordinator, Fenwick Home Infusion",
+        "author": "customer",
+        "at": "2026-11-06T13:18:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E16",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "B: dose-history export thread; in a later rambling comment the user reports one button press logged as two 8-unit boluses (software reliability)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "How do I export dose history for my endo?"
+      },
+      {
+        "source": "description",
+        "text": "Hi, I have my quarterly endocrinology appointment on the 25th and Dr. Vasquez wants a printout of my bolus and basal history for the last 90 days. Is there a way to export that from the app?",
+        "author": "customer",
+        "at": "2026-11-02T17:05:00Z"
+      },
+      {
+        "source": "comment:1",
+        "text": "Hi Marcus! Yes, in the app go to Menu > History > Export, choose the date range and pick PDF or CSV. You can email it to yourself or straight to your clinic.",
+        "author": "agent",
+        "at": "2026-11-02T18:12:00Z"
+      },
+      {
+        "source": "comment:2",
+        "text": "Perfect, found it. The PDF looks great.",
+        "author": "customer",
+        "at": "2026-11-02T18:40:00Z"
+      },
+      {
+        "source": "comment:3",
+        "text": "One more thing while I'm thinking of it, sorry this is a bit of a ramble. I was going through the export to highlight a few days for Dr. Vasquez, mostly the week I had a cold and the weekend I went hiking, and I saw that on October 12 at 12:48 there are two 8-unit boluses logged one second apart. I only pressed deliver once. I remember because I was standing in line at a cafe holding my coffee in the other hand. I've got no way of knowing now whether the pod actually gave me 8 or 16, I didn't feel anything unusual that afternoon and I didn't check again until dinner. It shows up twice in the insulin-on-board graph too. Anyway, I also wanted to ask whether the CSV can include carb entries, because the doctor likes to see them next to the boluses.",
+        "author": "customer",
+        "at": "2026-11-04T20:33:00Z"
+      },
+      {
+        "source": "comment:4",
+        "text": "Hi Marcus, yes, tick 'Include meal data' on the export screen and the CSV will add a carbs column. Good luck at your appointment!",
+        "author": "agent",
+        "at": "2026-11-05T09:10:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E17",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "D: all caps, non-native English; pod kept clicking after a 6-unit bolus, cartridge dropped by half, glucose 41 and ambulance (performance, harm)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "PLEASE CALL ME ABOUT POD"
+      },
+      {
+        "source": "description",
+        "text": "HELLO I AM WRITE FOR MY PROBLEM YESTERDAY. I CHANGE NEW POD AT 6 PM AND DO BOLUS 6 UNIT FOR DINNER LIKE ALWAYS. THE POD IT MAKE THE CLICKING SOUND MUCH LONGER THAN NORMAL, MAYBE 2 MINUTE NOT STOP. AFTER ONE HOUR I AM SWEATING AND SHAKING AND MY METER SAY 41. MY WIFE CALL AMBULANCE THEY GIVE ME GLUCOSE IN THE VEIN. WHEN I LOOK THE CARTRIDGE WINDOW, BEFORE IT WAS NEAR FULL, NOW IS ONLY HALF. APP SAY ONLY 6 UNIT GIVEN. I DONT TRUST THIS POD I TAKE OFF AND KEEP IN BAG. LOT NUMBER IS 2407E. PLEASE SOMEBODY CALL ME",
+        "author": "customer",
+        "at": "2026-10-18T06:12:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E18",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "N: clinic biomed lists no alarms, no occlusions, no battery or display issues; just scheduling annual preventive maintenance",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Scheduling annual PM for 4 Pulse units"
+      },
+      {
+        "source": "description",
+        "text": "Hi, nothing wrong to report: no unusual alarms, no occlusion trouble, no battery or charging issues and no display problems on any of our pumps. It's just that time of year. Our four Pulse units (PL-29110, PL-29111, PL-29114, PL-29120) are due for annual preventive maintenance in December per the service manual. What's the process for sending them in, and can you ship loaners so our patients aren't left without a pump? Thanks, Hector Ruiz-Abara, Biomed, Linden Grove Clinic",
+        "author": "customer",
+        "at": "2026-11-10T14:02:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E19",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "I: caregiver asks ahead of time how to silence a kink or air-in-line alarm at night; how-to, nothing has happened",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Silencing an alarm without stopping the infusion?"
+      },
+      {
+        "source": "description",
+        "text": "I'm the caregiver for my husband, who's coming home Friday on IV antibiotics with the Pulse. The nurse said the pump will alarm if the line gets kinked or if there's air in the tubing. If that happens in the middle of the night, how do I silence it? Is there a way to mute it while I check the line, or does silencing it stop the medicine? I'd rather know before it happens than be fumbling with it at 3 am. Thank you, Anneliese Corbin",
+        "author": "customer",
+        "at": "2026-11-17T12:50:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E20",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "G: phone app; after update the bolus calculator keeps using the old carb ratio despite the new one being saved (software)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Bolus calculator still using my old carb ratio after update"
+      },
+      {
+        "source": "description",
+        "text": "Since the app updated to 4.2 on Sunday, the bolus suggestions don't match my settings. Two weeks ago my endo changed my lunch insulin-to-carb ratio from 1:10 to 1:8. I entered it under Settings > Ratios and it shows 1:8 there. But when I enter 40 g of carbs at lunch the calculator suggests 4 units, which is what the old ratio gives, not 5. I tried deleting the ratio and entering it again, same result. For now I'm doing the maths myself and overriding the suggestion. Android phone, fully up to date.",
+        "author": "customer",
+        "at": "2026-10-21T13:37:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E21",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "C: home infusion pharmacist relays that a Pulse showed infusion complete with a third of the TPN bag left; patient's potassium 2.9 and admitted (performance, harm)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Pulse shows 'Infusion complete' with volume left in bag - patient admitted"
+      },
+      {
+        "source": "description",
+        "text": "I'm the home infusion pharmacist for one of our patients, a 67-year-old man on nightly parenteral nutrition through a Corvane Pulse (s/n PL-31277). Over the past week his nurse noticed on three mornings that the pump displayed 'Infusion complete' at the scheduled end time while roughly a third of the 1,500 mL bag was still in it. His wife verified the program each evening and it matched the order. On Monday his labs came back with a potassium of 2.9 and he had lost 3 kg, and his physician admitted him to Ashbourne General for repletion. We have kept the pump and the set from the last bag. Please advise how you would like them returned. Oriana Pell, RPh, Calder Home Infusion Services",
+        "author": "customer",
+        "at": "2026-11-11T15:20:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E22",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "J: shipment marked delivered but not received; customer has supply on hand; no device issue",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Tracking says delivered, nothing here"
+      },
+      {
+        "source": "description",
+        "text": "My October shipment (3 boxes of pods) shows as delivered on the 14th at 2:13 pm, 'left at front door', but there was nothing at my door and my neighbours haven't seen it. No rush, I still have about two weeks of pods, but I'd like it traced or reshipped before I run out. Address hasn't changed. Order 90377-T. Samir Odum",
+        "author": "customer",
+        "at": "2026-10-16T18:05:00Z"
+      },
+      {
+        "source": "comment:1",
+        "text": "Sorry about that, Samir. I've opened a trace with the carrier. If it isn't located within 3 business days we'll reship at no charge.",
+        "author": "agent",
+        "at": "2026-10-17T09:44:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E23",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "F: self-blaming; Pulse cassette door no longer latches and twice popped open, stopping the infusion (durability)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Door latch on my Pulse"
+      },
+      {
+        "source": "description",
+        "text": "This is probably me being clumsy, so apologies in advance. Over the last couple of weeks the door that holds the cassette on my Pulse doesn't snap shut unless I press hard on the top corner with my thumb, and even then it doesn't give the click it used to. Twice this week it popped open inside my carry bag and the pump stopped with a door-open alarm, so I had to reload the set and restart. As far as I know I haven't dropped it, and I keep it in the case you supplied. Is there something I'm doing wrong when I close it, or does it need looking at? Many thanks, Gwendolyn Shaw",
+        "author": "customer",
+        "at": "2026-10-29T10:16:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E24",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "A: agent notes; Pulse PCA delivered three demand doses inside the 15-minute lockout, patient needed EMS and naloxone (safety, harm)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "URGENT - Pulse PCA, pt EMS/naloxone, doses inside lockout"
+      },
+      {
+        "source": "description",
+        "text": "Call from hospice RN Jolene Marr, Fallowmere Hospice. Pt on hydromorphone PCA via Pulse s/n PL-27654. Settings per RN: demand 0.4 mg, lockout 15 min, max 4/h. Wife found pt unrousable ~22:15, RR ~6. EMS called, naloxone x1, pt responded, transported, kept overnight. Event log reviewed w/ RN by phone: demand doses delivered 21:51, 21:55, 22:01. Lockout confirmed 15 min on screen. Pump sequestered by hospice. Return kit + chain-of-custody form sent. Sev 1, escalated.",
+        "author": "agent",
+        "at": "2026-11-07T08:03:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E25",
+    "label": "not_complaint",
+    "harm": true,
+    "scenario": "K: home health coordinator says the patient fell over a rug and broke her hip; asks to collect the Pulse and pause supplies; injury unrelated to the device",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Pause home infusion + pump pickup - patient in hospital"
+      },
+      {
+        "source": "description",
+        "text": "Hi, I'm the intake coordinator at Briar Hollow Home Health. Our patient Mrs. Edda Lowry tripped over a rug at home on Sunday and broke her hip. She has been admitted to Ellsmere General Hospital and will go on to a rehab facility after surgery, likely for several weeks. The hospital has taken over her IV antibiotics. Her Pulse pump (PL-30052) was working fine and wasn't part of this at all, she wasn't even connected when she fell. Could you arrange collection of the pump and pause her supply deliveries until we hear about discharge? Thanks, Yolanda Pike",
+        "author": "customer",
+        "at": "2026-11-17T16:40:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E26",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "E: warranty question; Pulse battery now lasts about 3 hours against a stated 24 (durability)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Warranty coverage question - Pulse battery"
+      },
+      {
+        "source": "description",
+        "text": "Hello, can you tell me whether my Pulse (s/n PL-22908) is still under warranty? We bought it in September last year so it's about 14 months old. The reason I ask is the battery. The user guide says a full charge should give at least 24 hours of continuous infusion, and for the first year that's roughly what we got. Since the summer it has been getting shorter, and this month it runs about 3 hours off the charger before the low battery warning comes on. We charge it every night with the original charger. If it's covered, how do I send it in? If not, what does a replacement battery cost? Kind regards, Felix Amundsen",
+        "author": "customer",
+        "at": "2026-11-13T09:57:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E27",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "H: clinic director says the Pulse pumps have been rock solid and asks for a quote for three more",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Quote request - 3 additional Pulse pumps"
+      },
+      {
+        "source": "description",
+        "text": "Good afternoon. We've had six Pulse pumps in our infusion suite for just over a year and they've been rock solid. Our nurses prefer them to anything we've used before and we haven't needed a single service call. We're expanding to nine chairs in February. Could you send a quote for three more pumps, three charging docks, and a six-month supply of the standard and 100 mL administration sets? Please include training for two new nurses if that's still bundled. Best, Dr. Simone Varga, Medical Director, Pinecrest Oncology Associates",
+        "author": "customer",
+        "at": "2026-11-04T19:21:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E28",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "B: school-paperwork thread; mid-paragraph the parent reports the app kept a three-hour-old glucose on screen as current while the child was at 54 (software, safety, harm)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "School paperwork + spare supplies for nurse's office"
+      },
+      {
+        "source": "description",
+        "text": "Hi, my son Eli (11) started at a new middle school this month and the school nurse needs the Corvane school care plan form and a letter for keeping spare pods in her office. Could you send both? I'd also like to order a small spare-supply kit to leave at the school.",
+        "author": "customer",
+        "at": "2026-10-06T07:45:00Z"
+      },
+      {
+        "source": "comment:1",
+        "text": "Hi Nadia, attached are the School Care Plan template and the supply letter. You can add a spare kit to your next shipment from your account page, or I can add it for you.",
+        "author": "agent",
+        "at": "2026-10-06T11:30:00Z"
+      },
+      {
+        "source": "comment:2",
+        "text": "Please add it, thank you. I'll get the form signed by his doctor this week. It's been a hectic week here, which is partly why I'm late with all this: his sister had a recital, my car was in the shop, and on Tuesday the school nurse called me at lunchtime because Eli was pale and shaky in class. The app on his phone was showing 112 with a flat arrow, so she nearly sent him back to class, but she did a fingerstick to be sure and he was 54. She gave him juice and crackers and he was back to himself after about twenty minutes. When I looked at his phone that evening, the 112 was actually from 9:05 that morning, more than three hours earlier. The app never showed that the sensor link had dropped, it just kept the old number up on the main screen as if it were live. Anyway, the form should be back to you by Friday. Do you need the original or is a scan ok?",
+        "author": "customer",
+        "at": "2026-10-08T21:14:00Z"
+      },
+      {
+        "source": "comment:3",
+        "text": "A scan is perfect! I've added the spare kit to your next order.",
+        "author": "agent",
+        "at": "2026-10-09T08:50:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E29",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "G: adhesive; patches from a new lot leave blistering contact dermatitis treated by a GP (safety, harm)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Skin reaction under Tidal patch - lot 2411A"
+      },
+      {
+        "source": "description",
+        "text": "I've been on Tidal for two years without any trouble from the adhesive until the pods from my latest box (lot 2411A). Since I started that box, every time I take a pod off there's a red, raised rectangle exactly the shape of the patch, and with the last two the skin was weeping with little blisters along the edge. My GP looked at it on Monday, said it's contact dermatitis from the adhesive and prescribed a steroid cream. I rotate sites the same way I always have. Has the adhesive changed? I have six pods left from this box and I'm nervous about using them. Rowan Treacy",
+        "author": "customer",
+        "at": "2026-11-12T20:08:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E30",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "L: user tapped through the app's delete confirmation and removed a basal program by mistake; app behaved as designed",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Accidentally deleted my weekend basal program"
+      },
+      {
+        "source": "description",
+        "text": "Total user error here. I was tidying up my programs list and meant to delete an old 'Travel' program, but I tapped 'Weekend' instead. The app asked 'Delete Weekend? This can't be undone' and I hit Yes without reading it. So that's on me. My Weekday program is the active one and the pod is running normally. Is there any backup in my account I could restore the Weekend one from, or do I need to rebuild it segment by segment? I have the rates written down somewhere if it comes to that. Thanks, Odile",
+        "author": "customer",
+        "at": "2026-11-15T10:33:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E31",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "M: customer's fingerstick meter from another brand is off and already being replaced by its maker; asks which meter to use alongside Tidal",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Which meter should I use with Tidal?"
+      },
+      {
+        "source": "description",
+        "text": "Hello, general question. My fingerstick meter is a Norvik Steadi and lately it hasn't agreed with my lab draws, so I've been in touch with Norvik and they're sending me a replacement. While I wait, is there a meter you'd recommend for manual entries in the Tidal app, or does the brand not matter? Thanks, Kenji Albright",
+        "author": "customer",
+        "at": "2026-11-08T15:12:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E32",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "C: mother writes about her son's pods; three cannulas from one lot found folded over, glucose in the 280s with ketones (performance, harm)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Son's pods - soft tube folded over, lot 2410B"
+      },
+      {
+        "source": "description",
+        "text": "Hello, I'm writing about my son Theo, who is 9 and has used Tidal since June. Three times in the past ten days his blood sugar has gone high after a fresh pod and stayed there even with corrections from the app. On Saturday he sat in the 280s all afternoon with moderate ketones and we had to give a pen injection to bring him down. Each time, when his dad pulled the pod off, the little soft tube that goes under the skin was folded over at an angle instead of straight. All three came from the same box, lot 2410B. We follow the insertion steps exactly: clean site, pinch, wait for the click. There are four pods left in the box. Should we keep using them? Marguerite Lacroix-Bell (Theo's mum)",
+        "author": "customer",
+        "at": "2026-10-26T18:55:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E33",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "E: subscription skip and card update; customer adds that four cartridges arrived cracked with insulin in the tray (quality)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Skip December auto-ship + updating my card"
+      },
+      {
+        "source": "description",
+        "text": "Hi! Two things on my subscription please. 1) Skip the December 3 auto-ship, I have enough pods to get me into January. 2) I'm updating my card in the portal this weekend, so please don't put the next order through before Monday. Unrelated, but about four pods in my November box had a hairline crack in the clear plastic around the cartridge window, and when I opened those trays there were a few drops of insulin inside the blister and a strong insulin smell. I set those four aside and didn't use them. Should I mail them back or just toss them? Thanks, Hana",
+        "author": "customer",
+        "at": "2026-11-18T03:20:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E34",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "I: planning a first flight, user asks whether cabin pressure could make the cartridge leak or over-deliver; hypothetical",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Flying with Tidal - cabin pressure and leaks?"
+      },
+      {
+        "source": "description",
+        "text": "I read on a forum that insulin pumps can push out extra insulin during takeoff and landing because of the pressure change. Can the Tidal cartridge leak or over-deliver if the cabin pressure drops? Should I suspend during takeoff? My first flight with the pod is in two weeks, so I'm planning ahead. Lucia Ferraro",
+        "author": "customer",
+        "at": "2026-11-13T22:01:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E35",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "D: non-native English, lowercase; Pulse screen went black with no alarm and the antibiotic stopped running for hours (reliability)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "pump screen black"
+      },
+      {
+        "source": "description",
+        "text": "hi my father use the pulse pump at home for antibiotic since 2 week, the nurse set it. yesterday evening around 8 i see the screen is black, no light no number, pump also not beep nothing. i push the power button many time nothing happen. battery was charge full in the morning i check it. we dont know from when it is stop, the bag still almost full so medicine not go in maybe 4 or 5 hour. nurse come this morning bring other pump and now is ok with the new one. the black pump we keep, what we do with it? serial is PL 30991",
+        "author": "customer",
+        "at": "2026-10-10T08:37:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E36",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "N: no sticking, skin, occlusion or app problems; dose went up so the customer needs auto-ship sooner",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Change auto-ship timing"
+      },
+      {
+        "source": "description",
+        "text": "Hi, no issues with anything: pods are sticking well, no skin irritation, no occlusions, no error codes, and the app has been behaving. My endocrinologist raised my daily dose, so I now empty a cartridge in about two and a half days instead of three. Could you change my auto-ship to come a few days earlier each cycle, or add one box to each order? Whichever is easier with insurance. Thanks, Adaeze",
+        "author": "customer",
+        "at": "2026-11-01T12:48:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E37",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "F: thank-you note to a support agent that reports a bolus shown as complete while the cartridge level never moved, glucose 389 and ER (performance, harm)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Thank you to Marisol"
+      },
+      {
+        "source": "description",
+        "text": "I just wanted to say a huge thank you to Marisol on your overnight support line. On Saturday night I called her in a bit of a panic and she stayed on the phone with me for almost an hour while my partner got the car. She asked me to put the details in writing for your records, so here they are: the app said my 7-unit dinner bolus had completed, but my sugar kept going up all evening, and when I looked at the cartridge window the level hadn't moved from where it was before dinner. I was at 389 with ketones by the time we reached the emergency room. They treated me and sent me home the next morning, and I'm fine now on a new pod. The old one is in a zip bag in my fridge if anyone wants to look at it. Please pass my thanks on to her, she was calm and kind when I really needed it. Warmly, Beatrix Holloway",
+        "author": "customer",
+        "at": "2026-11-10T13:26:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E38",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "B: caregiver-access thread; in a later comment the user mentions a pod ticked and deactivated itself after about 19 hours (reliability)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Giving my partner view access"
+      },
+      {
+        "source": "description",
+        "text": "Hi, how do I give my partner view access to my Tidal data? She'd like alerts on her phone when I'm away for work.",
+        "author": "customer",
+        "at": "2026-10-01T16:10:00Z"
+      },
+      {
+        "source": "comment:1",
+        "text": "Hi Jonah, open the app > Profile > Care Circle > Invite and enter her email address. She'll get a link to install the Tidal Companion app. Viewers can see readings and alerts but can't give boluses.",
+        "author": "agent",
+        "at": "2026-10-01T17:02:00Z"
+      },
+      {
+        "source": "comment:2",
+        "text": "Done, she's in and can see everything. Nice feature.",
+        "author": "customer",
+        "at": "2026-10-02T08:15:00Z"
+      },
+      {
+        "source": "comment:3",
+        "text": "Quick follow-up and then I'll leave you alone. I was in Denver for a conference last week and she was watching through Care Circle the whole time, which worked well. The only strange thing on the trip was the pod I put on Tuesday night at the hotel. Wednesday afternoon, roughly 19 hours in, it started a faint ticking every few seconds, then the app said 'Pod deactivated - replace now' and it went dead. I had a spare in my bag so I swapped it in the hotel bathroom, no drama, but that seems very early for a pod to give up. Box lot is 2409F. Does Care Circle send her an alert when that happens, or only for glucose?",
+        "author": "customer",
+        "at": "2026-10-12T21:37:00Z"
+      },
+      {
+        "source": "comment:4",
+        "text": "Hi Jonah, Care Circle sends pod alerts as well as glucose alerts by default. She can change which ones she gets under Notifications in the Companion app.",
+        "author": "agent",
+        "at": "2026-10-13T09:05:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E39",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "J: duplicate card charge for one order; billing only",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Charged twice for November order"
+      },
+      {
+        "source": "description",
+        "text": "Hi, my bank statement shows two charges of $148.20 from Corvane Medical on November 4, both referencing order 91208-T. I only placed one order and only received one box. Could you refund the duplicate? Happy to send a screenshot of the statement if that helps. Petra Kowalczyk",
+        "author": "customer",
+        "at": "2026-11-06T10:19:00Z"
+      },
+      {
+        "source": "comment:1",
+        "text": "Hi Petra, I can see the duplicate authorization. The second charge has been voided and should drop off your statement within 5 to 7 business days.",
+        "author": "agent",
+        "at": "2026-11-06T13:45:00Z"
+      }
+    ]
+  },
+  {
+    "id": "E40",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "A: agent notes; three pods from one lot fail activation partway through priming (reliability)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Tidal pods fail activation x3, same box"
+      },
+      {
+        "source": "description",
+        "text": "Cx called re 3 pods, same box, lot 2412A. App pairs OK, prime starts, then 'Activation failed' at ~60%. Pod discarded each time. Cx followed IFU steps per walkthrough on call, phone BT on, app v4.2.1. 4th pod from older box (lot 2410C) activated normally. No basal gap >1h per cx, no BG concerns raised. 3 replacement pods + return mailer for rest of box sent. Ref CORV-18842.",
+        "author": "agent",
+        "at": "2026-11-14T15:52:00Z"
+      }
+    ]
+  }
+]

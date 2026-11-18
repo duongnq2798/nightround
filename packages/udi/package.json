@@ -1,0 +1,19 @@
+{
+  "name": "@nightround/udi",
+  "version": "0.1.0",
+  "description": "Parse GS1 and HIBCC Unique Device Identifiers (UDI) and lot numbers from free text.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  }
+}

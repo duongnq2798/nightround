@@ -1,0 +1,23 @@
+{
+  "name": "@nightround/screening",
+  "version": "0.1.0",
+  "description": "Screen support tickets for medical device complaints: rules, negation, and an optional LLM confirmation step.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@nightround/contract": "*",
+    "zod": "^4.6.7"
+  }
+}

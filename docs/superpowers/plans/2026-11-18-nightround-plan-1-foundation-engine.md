@@ -1,72 +1,72 @@
-# Nightround Plan 1: nền móng, bộ máy phân loại, data contract và CLI
+# Nightround Plan 1: foundation, screening engine, data contract and CLI
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Dựng monorepo TypeScript cùng bốn package chạy hoàn toàn offline: `@nightround/udi`, `@nightround/contract`, `@nightround/screening` và CLI `nightround`. Kèm theo là bộ test mù đã khóa và bộ dev, đủ để app Forge (kế hoạch 3) và hệ sinh thái (kế hoạch 5–6) dùng lại.
+**Goal:** Build a TypeScript monorepo with four packages that run fully offline: `@nightround/udi`, `@nightround/contract`, `@nightround/screening` and the `nightround` CLI. It also includes the frozen blind test set and the dev set. Together they are enough for the Forge app (Plan 3) and the ecosystem (Plans 5–6) to reuse.
 
-**Architecture:** npm workspaces, mỗi package một trách nhiệm, đều là TypeScript thuần không phụ thuộc Forge. `contract` giữ từ vựng chung và schema của issue property. `screening` phụ thuộc `contract`. `cli` dùng cả ba. Không package nào gọi mạng. LLM đi qua interface `LlmClient`, để kế hoạch 3 cắm Forge LLM vào.
+**Architecture:** npm workspaces, one responsibility per package, all plain TypeScript with no dependency on Forge. `contract` holds the shared vocabulary and the schema of the issue property. `screening` depends on `contract`. `cli` uses all three. No package calls the network. The LLM goes through the `LlmClient` interface, so Plan 3 can plug the Forge LLM in.
 
 **Tech Stack:** Node ≥ 24, TypeScript (strict, ESM, `NodeNext`), Vitest, Biome, zod 4, commander, csv-parse.
 
-**Spec:** `docs/superpowers/specs/2026-11-18-nightround-design.md`, gồm cả §14 (hệ sinh thái) và §15 (các sửa đổi so với bản đầu).
+**Spec:** `docs/superpowers/specs/2026-11-18-nightround-design.md`, including §14 (the ecosystem) and §15 (amendments to the first version).
 
 ## Global Constraints
 
-- Node `>=24`, vì app Forge chạy `nodejs24.x`. Mọi package `"type": "module"`.
-- TypeScript `strict` và `noUncheckedIndexedAccess`. Không dùng `any`, trừ chỗ ép kiểu đầu ra của `csv-parse` có ghi chú.
-- Package trong `packages/` **không gọi mạng** và không đọc biến môi trường (riêng test của contract đọc `UPDATE_SCHEMAS`).
-- Đoạn trích bằng chứng dài tối đa **300 ký tự**, mỗi kết quả có tối đa **3 đoạn**.
-- Bảy nhóm khiếm khuyết theo ISO 13485 §3.4, đúng thứ tự: `identity`, `quality`, `durability`, `reliability`, `usability`, `safety`, `performance`.
-- Mỗi lần đổi lexicon, cách chấm điểm hay prompt thì tăng `RULES_VERSION`.
-- Mọi chữ hiện cho người dùng (CLI, báo cáo) viết bằng tiếng Anh. Tên kỹ thuật bằng tiếng Anh.
-- **Không chỉnh quy tắc theo bộ test mù.** CI chỉ chặn theo bộ dev; bộ test mù chỉ dùng để báo cáo.
-- Không publish package lên npm khi chưa có sự đồng ý của người dùng.
-- Các lệnh trong kế hoạch viết cho Git Bash (POSIX), kể cả trên Windows.
-- Trước mỗi lần `npm run check`, chạy `npm run format` để Biome định dạng lại code. Biome còn báo lỗi lint thì sửa theo gợi ý của nó. Không sửa file trong `eval/` và `packages/contract/schema/` bằng Biome; hai thư mục này bị loại khỏi Biome.
-- Mọi commit kết thúc bằng dòng `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Node `>=24`, because the Forge app runs on `nodejs24.x`. Every package is `"type": "module"`.
+- TypeScript `strict` and `noUncheckedIndexedAccess`. No `any`, except the cast of the `csv-parse` output, which carries a comment.
+- Packages in `packages/` **make no network calls** and read no environment variables (only the contract test reads `UPDATE_SCHEMAS`).
+- An evidence quote is at most **300 characters** long, and each result has at most **3 quotes**.
+- Seven deficiency categories per ISO 13485 §3.4, in this exact order: `identity`, `quality`, `durability`, `reliability`, `usability`, `safety`, `performance`.
+- Bump `RULES_VERSION` whenever the lexicon, the scoring or the prompt changes.
+- All text shown to users (CLI, reports) is written in English. Technical names are in English.
+- **Do not tune the rules against the blind test set.** CI gates on the dev set only; the blind test set is used for reporting only.
+- Do not publish packages to npm without the user's consent.
+- Commands in this plan are written for Git Bash (POSIX), including on Windows.
+- Before every `npm run check`, run `npm run format` so Biome reformats the code. If Biome still reports lint errors, fix them as it suggests. Do not edit files in `eval/` or `packages/contract/schema/` with Biome; both directories are excluded from Biome.
+- Every commit ends with the line `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
 ## Review Focus
 
-1. **Văn bản có ngoặc kép cong, khoảng trắng không ngắt, CRLF:** đoạn trích LLM chép lại vẫn phải khớp sau khi chuẩn hóa. Test nằm ở Task 8.
-2. **Ticket dài hơn 6.000 ký tự, khiếu nại nằm ở comment cuối:** quy tắc chạy trên toàn văn bản nên vẫn bắt được; chỉ phần gửi cho LLM bị cắt. Test nằm ở Task 7 và Task 8.
-3. **Ticket rỗng hoặc chỉ có summary:** không lỗi, kết quả `unlikely`, không gọi LLM. Test nằm ở Task 7 và Task 8.
-4. **UDI có khoảng trắng trong ngoặc, lô viết thường, một UDI lặp lại hai lần:** đọc đúng và không trùng. Test nằm ở Task 2.
-5. **File CSV có BOM, ô nhiều dòng, ô bắt đầu bằng `=`:** đọc đúng; khi xuất CSV thì vô hiệu hóa công thức. Test nằm ở Task 11.
+1. **Text with curly quotes, non-breaking spaces and CRLF:** a quote the LLM copies back must still match after normalization. The test is in Task 8.
+2. **A ticket longer than 6,000 characters, with the complaint in the last comment:** the rules run on the full text, so they still catch it; only the part sent to the LLM is truncated. The tests are in Task 7 and Task 8.
+3. **An empty ticket, or one with only a summary:** no error, the result is `unlikely`, and the LLM is not called. The tests are in Task 7 and Task 8.
+4. **A UDI with spaces inside the parentheses, a lowercase lot, and one UDI repeated twice:** parsed correctly, with no duplicates. The test is in Task 2.
+5. **A CSV file with a BOM, multi-line cells, and a cell that starts with `=`:** read correctly; formulas are neutralized when exporting CSV. The test is in Task 11.
 
 ---
 
-## Cấu trúc file
+## File Structure
 
 ```
 package.json                      workspaces, scripts chung
-tsconfig.base.json                cấu hình TS dùng chung
-tsconfig.json                     solution file, references tới các package
-vitest.config.ts                  alias tới src của từng package
-biome.json                        lint và format
-.gitignore, .gitattributes        bỏ qua thư mục nghiên cứu riêng; ép LF
+tsconfig.base.json                shared TS config
+tsconfig.json                     solution file, references to the packages
+vitest.config.ts                  aliases to the src of each package
+biome.json                        lint and format
+.gitignore, .gitattributes        ignore the private research folders; force LF
 .github/workflows/ci.yml          npm ci + npm run check
 LICENSE                           MIT
-README.md                         hướng dẫn cho developer
-packages/udi/                     đọc UDI GS1, HIBCC và số lô
-packages/contract/                từ vựng, schema zod, JSON Schema, hash
-packages/screening/               lexicon, phủ định, chấm điểm, LLM, gộp, eval
-packages/cli/                     lệnh nightround: udi, screen, eval, scan
-eval/README.md                    quy tắc gán nhãn
-eval/blind/                       bộ test mù (do subagent viết) và FROZEN.sha256
-eval/dev/cases.json               bộ dev, được phép chỉnh quy tắc theo
+README.md                         developer guide
+packages/udi/                     reads GS1 and HIBCC UDIs and lot numbers
+packages/contract/                vocabulary, zod schemas, JSON Schema, hash
+packages/screening/               lexicon, negation, scoring, LLM, merge, eval
+packages/cli/                     nightround commands: udi, screen, eval, scan
+eval/README.md                    labelling rules
+eval/blind/                       blind test set (written by a subagent) and FROZEN.sha256
+eval/dev/cases.json               dev set, which the rules may be tuned against
 ```
 
 ---
 
-### Task 1: Monorepo và công cụ
+### Task 1: Monorepo and tooling
 
 **Files:**
 - Create: `package.json`, `tsconfig.base.json`, `tsconfig.json`, `vitest.config.ts`, `biome.json`, `.gitignore`, `.gitattributes`, `.github/workflows/ci.yml`, `LICENSE`, `README.md`
 
 **Interfaces:**
-- Produces: `npm run build` (`tsc -b`), `npm run lint`, `npm run test`, `npm run check`; alias Vitest `@nightround/udi`, `@nightround/contract`, `@nightround/screening` trỏ tới `packages/<name>/src/index.ts`.
+- Produces: `npm run build` (`tsc -b`), `npm run lint`, `npm run test`, `npm run check`; Vitest aliases `@nightround/udi`, `@nightround/contract`, `@nightround/screening` pointing to `packages/<name>/src/index.ts`.
 
-- [ ] **Step 1: Tạo `.gitignore` và `.gitattributes`**
+- [ ] **Step 1: Create `.gitignore` and `.gitattributes`**
 
 `.gitignore`:
 ```gitignore
@@ -91,7 +91,7 @@ prompts/
 *.gif binary
 ```
 
-- [ ] **Step 2: Tạo `package.json` ở gốc**
+- [ ] **Step 2: Create the root `package.json`**
 
 ```json
 {
@@ -110,12 +110,12 @@ prompts/
 }
 ```
 
-- [ ] **Step 3: Cài công cụ**
+- [ ] **Step 3: Install the tools**
 
 Run: `npm install -D typescript vitest @biomejs/biome @types/node`
-Expected: tạo `package-lock.json`, không có lỗi.
+Expected: creates `package-lock.json`, no errors.
 
-- [ ] **Step 4: Tạo `tsconfig.base.json` và `tsconfig.json`**
+- [ ] **Step 4: Create `tsconfig.base.json` and `tsconfig.json`**
 
 `tsconfig.base.json`:
 ```json
@@ -148,9 +148,9 @@ Expected: tạo `package-lock.json`, không có lỗi.
 }
 ```
 
-Mỗi task tạo package mới sẽ thêm `{ "path": "packages/<name>" }` vào `references`.
+Each task that creates a new package adds `{ "path": "packages/<name>" }` to `references`.
 
-- [ ] **Step 5: Tạo `vitest.config.ts`**
+- [ ] **Step 5: Create `vitest.config.ts`**
 
 ```ts
 import { fileURLToPath } from 'node:url';
@@ -174,13 +174,13 @@ export default defineConfig({
 });
 ```
 
-- [ ] **Step 6: Tạo `biome.json`**
+- [ ] **Step 6: Create `biome.json`**
 
-Run: `npx @biomejs/biome init`, rồi thay nội dung bằng đoạn dưới. Giữ nguyên dòng `$schema` mà lệnh `init` sinh ra, vì nó khớp phiên bản đã cài. `eval/` bị loại vì Biome định dạng lại JSON sẽ làm đổi mã băm của bộ test mù; `packages/contract/schema/` bị loại vì file trong đó do test sinh ra.
+Run: `npx @biomejs/biome init`, then replace the contents with the block below. Keep the `$schema` line that the `init` command generates, because it matches the installed version. `eval/` is excluded because Biome reformatting the JSON would change the hash of the blind test set; `packages/contract/schema/` is excluded because the files in it are generated by a test.
 
 ```json
 {
-  "$schema": "<giữ nguyên giá trị do biome init sinh ra>",
+  "$schema": "<keep the value generated by biome init>",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": { "includes": ["**", "!eval/**", "!packages/contract/schema/**", "!.claude/**"] },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
@@ -189,7 +189,7 @@ Run: `npx @biomejs/biome init`, rồi thay nội dung bằng đoạn dưới. Gi
 }
 ```
 
-- [ ] **Step 7: Tạo CI, LICENSE, README**
+- [ ] **Step 7: Create CI, LICENSE, README**
 
 `.github/workflows/ci.yml`:
 ```yaml
@@ -210,7 +210,7 @@ jobs:
       - run: npm run check
 ```
 
-`LICENSE`: nguyên văn MIT License, dòng bản quyền `Copyright (c) 2026 Nightround contributors`.
+`LICENSE`: the verbatim MIT License, with the copyright line `Copyright (c) 2026 Nightround contributors`.
 
 `README.md`:
 ```markdown
@@ -239,10 +239,10 @@ Requirements: Node.js 24 or newer.
 Nightround is decision support. It is not validated software, it does not submit regulatory reports, and it does not replace the people responsible for complaint handling.
 ```
 
-- [ ] **Step 8: Kiểm tra**
+- [ ] **Step 8: Verify**
 
 Run: `npm run format && npm run check`
-Expected: Biome không báo lỗi, `tsc -b` không lỗi, Vitest báo "No test files found" nhưng thoát với mã 0.
+Expected: Biome reports no errors, `tsc -b` has no errors, Vitest reports "No test files found" but exits with code 0.
 
 - [ ] **Step 9: Commit**
 
@@ -253,12 +253,12 @@ git commit -m "chore: scaffold the Nightround monorepo"
 
 ---
 
-### Task 2: `@nightround/udi`, phần GS1
+### Task 2: `@nightround/udi`, the GS1 part
 
 **Files:**
 - Create: `packages/udi/package.json`, `packages/udi/tsconfig.json`, `packages/udi/src/types.ts`, `packages/udi/src/dates.ts`, `packages/udi/src/gs1.ts`, `packages/udi/src/index.ts`
 - Test: `packages/udi/test/gs1.test.ts`
-- Modify: `tsconfig.json` (thêm reference)
+- Modify: `tsconfig.json` (add a reference)
 
 **Interfaces:**
 - Produces:
@@ -269,7 +269,7 @@ git commit -m "chore: scaffold the Nightround monorepo"
   - `gs1DateToIso(yymmdd: string, referenceYear?: number): string | null`
   - `parseGs1(text: string, options?: { referenceYear?: number }): ParsedUdi[]`
 
-- [ ] **Step 1: Tạo vỏ package**
+- [ ] **Step 1: Create the package shell**
 
 `packages/udi/package.json`:
 ```json
@@ -294,9 +294,9 @@ git commit -m "chore: scaffold the Nightround monorepo"
 }
 ```
 
-Thêm `{ "path": "packages/udi" }` vào `references` trong `tsconfig.json` ở gốc. Run: `npm install` để workspace được link.
+Add `{ "path": "packages/udi" }` to `references` in the root `tsconfig.json`. Run: `npm install` so the workspace is linked.
 
-- [ ] **Step 2: Viết test (chưa chạy được)**
+- [ ] **Step 2: Write the tests (they cannot run yet)**
 
 `packages/udi/test/gs1.test.ts`:
 ```ts
@@ -384,12 +384,12 @@ describe('parseGs1', () => {
 });
 ```
 
-- [ ] **Step 3: Chạy để thấy test fail**
+- [ ] **Step 3: Run the tests and see them fail**
 
 Run: `npx vitest run packages/udi`
-Expected: FAIL, không resolve được `@nightround/udi` (`src/index.ts` chưa tồn tại).
+Expected: FAIL, `@nightround/udi` does not resolve (`src/index.ts` does not exist yet).
 
-- [ ] **Step 4: Cài đặt**
+- [ ] **Step 4: Implement**
 
 `packages/udi/src/types.ts`:
 ```ts
@@ -563,7 +563,7 @@ export function parseGs1(text: string, options: { referenceYear?: number } = {})
 }
 ```
 
-Lưu ý: `text.split` dùng `[ \t\r\n]+` chứ không dùng `\s+`, để ký tự GS (`\u001d`) còn nằm trong token.
+Note: `text.split` uses `[ \t\r\n]+` rather than `\s+`, so the GS character (`\u001d`) stays inside the token.
 
 `packages/udi/src/index.ts`:
 ```ts
@@ -572,12 +572,12 @@ export { gs1DateToIso, isoDate, lastDayOfMonth, resolveCentury } from './dates.j
 export { gtinCheckDigit, isValidGtin, parseGs1 } from './gs1.js';
 ```
 
-- [ ] **Step 5: Chạy test**
+- [ ] **Step 5: Run the tests**
 
 Run: `npx vitest run packages/udi`
-Expected: PASS toàn bộ test trong `gs1.test.ts`.
+Expected: PASS for every test in `gs1.test.ts`.
 
-- [ ] **Step 6: Kiểm tra toàn bộ và commit**
+- [ ] **Step 6: Check everything and commit**
 
 Run: `npm run format && npm run check`
 Expected: PASS.
@@ -589,23 +589,23 @@ git commit -m "feat(udi): parse GS1 UDIs with check digit and date validation"
 
 ---
 
-### Task 3: `@nightround/udi`, phần HIBCC, số lô tự do và hàm gộp
+### Task 3: `@nightround/udi`, the HIBCC part, free-text lot numbers and the combining function
 
 **Files:**
 - Create: `packages/udi/src/hibcc.ts`, `packages/udi/src/lot.ts`, `packages/udi/src/extract.ts`
-- Modify: `packages/udi/src/dates.ts` (thêm hàm ngày HIBCC), `packages/udi/src/index.ts`
+- Modify: `packages/udi/src/dates.ts` (add the HIBCC date function), `packages/udi/src/index.ts`
 - Test: `packages/udi/test/hibcc.test.ts`, `packages/udi/test/lot.test.ts`
 
 **Interfaces:**
 - Consumes: `ParsedUdi`, `isoDate`, `lastDayOfMonth`, `parseGs1` (Task 2).
 - Produces:
-  - `hibccCheckChar(data: string): string` (throw khi gặp ký tự ngoài bảng HIBCC)
+  - `hibccCheckChar(data: string): string` (throws on a character outside the HIBCC table)
   - `parseHibcc(text: string): ParsedUdi[]`
-  - `findLotMentions(text: string): string[]` (viết hoa, không trùng, theo thứ tự xuất hiện)
+  - `findLotMentions(text: string): string[]` (upper-case, no duplicates, in order of appearance)
   - `interface DeviceIdentifiers { udis: ParsedUdi[]; lots: string[] }`
   - `extractDeviceIdentifiers(text: string, options?: { referenceYear?: number }): DeviceIdentifiers`
 
-- [ ] **Step 1: Viết test**
+- [ ] **Step 1: Write the tests**
 
 `packages/udi/test/hibcc.test.ts`:
 ```ts
@@ -689,14 +689,14 @@ describe('extractDeviceIdentifiers', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy để thấy test fail**
+- [ ] **Step 2: Run the tests and see them fail**
 
 Run: `npx vitest run packages/udi`
-Expected: FAIL, `hibccCheckChar` không được export.
+Expected: FAIL, `hibccCheckChar` is not exported.
 
-- [ ] **Step 3: Cài đặt**
+- [ ] **Step 3: Implement**
 
-Thêm vào cuối `packages/udi/src/dates.ts`:
+Add to the end of `packages/udi/src/dates.ts`:
 ```ts
 const num = (s: string, from: number, to: number) => Number(s.slice(from, to));
 
@@ -856,7 +856,7 @@ export function extractDeviceIdentifiers(
 }
 ```
 
-Thay `packages/udi/src/index.ts` bằng:
+Replace `packages/udi/src/index.ts` with:
 ```ts
 export type { ParsedUdi, UdiIssuer } from './types.js';
 export {
@@ -874,12 +874,12 @@ export { findLotMentions } from './lot.js';
 export { type DeviceIdentifiers, extractDeviceIdentifiers } from './extract.js';
 ```
 
-- [ ] **Step 4: Chạy test**
+- [ ] **Step 4: Run the tests**
 
 Run: `npx vitest run packages/udi`
-Expected: PASS toàn bộ (`gs1`, `hibcc`, `lot`).
+Expected: PASS for all (`gs1`, `hibcc`, `lot`).
 
-- [ ] **Step 5: Kiểm tra và commit**
+- [ ] **Step 5: Check and commit**
 
 Run: `npm run format && npm run check`
 Expected: PASS.
@@ -894,7 +894,7 @@ git commit -m "feat(udi): parse HIBCC codes and free-text lot numbers"
 ### Task 4: `@nightround/contract`
 
 **Files:**
-- Create: `packages/contract/package.json`, `packages/contract/tsconfig.json`, `packages/contract/src/vocab.ts`, `packages/contract/src/keys.ts`, `packages/contract/src/schemas.ts`, `packages/contract/src/hash.ts`, `packages/contract/src/json-schema.ts`, `packages/contract/src/index.ts`, `packages/contract/schema/*.schema.json` (sinh ra)
+- Create: `packages/contract/package.json`, `packages/contract/tsconfig.json`, `packages/contract/src/vocab.ts`, `packages/contract/src/keys.ts`, `packages/contract/src/schemas.ts`, `packages/contract/src/hash.ts`, `packages/contract/src/json-schema.ts`, `packages/contract/src/index.ts`, `packages/contract/schema/*.schema.json` (generated)
 - Test: `packages/contract/test/schemas.test.ts`, `packages/contract/test/json-schema.test.ts`
 - Modify: `tsconfig.json`
 
@@ -905,12 +905,12 @@ git commit -m "feat(udi): parse HIBCC codes and free-text lot numbers"
   - `interface Evidence { quote: string; source: string; author?: string; at?: string }`
   - `PROPERTY_KEYS = { triage: 'nightround-triage', determination: 'nightround-determination', seed: 'nightround-seed' }`
   - `SCHEMA_VERSION = 1`
-  - zod: `EvidenceSchema`, `UdiRefSchema`, `AeFactsSchema`, `TriagePropertySchema`, `DeterminationPropertySchema`, `SeedPropertySchema`, `DeterminationInputSchema`; kiểu `TriageProperty`, `DeterminationProperty`, `SeedProperty`, `DeterminationInput`
+  - zod: `EvidenceSchema`, `UdiRefSchema`, `AeFactsSchema`, `TriagePropertySchema`, `DeterminationPropertySchema`, `SeedPropertySchema`, `DeterminationInputSchema`; types `TriageProperty`, `DeterminationProperty`, `SeedProperty`, `DeterminationInput`
   - `needsReportabilityAssessment(input: Pick<DeterminationInput, 'outcome' | 'ae'>): boolean`
   - `canonicalJson(value: unknown): string`, `hashRecord(value: unknown): string` (sha256 hex)
   - `jsonSchemas(): Record<string, object>`
 
-- [ ] **Step 1: Tạo vỏ package và cài zod**
+- [ ] **Step 1: Create the package shell and install zod**
 
 `packages/contract/package.json`:
 ```json
@@ -926,11 +926,11 @@ git commit -m "feat(udi): parse HIBCC codes and free-text lot numbers"
 }
 ```
 
-`packages/contract/tsconfig.json`: giống `packages/udi/tsconfig.json`. Thêm `{ "path": "packages/contract" }` vào `tsconfig.json` ở gốc.
+`packages/contract/tsconfig.json`: same as `packages/udi/tsconfig.json`. Add `{ "path": "packages/contract" }` to the root `tsconfig.json`.
 
 Run: `npm install zod -w @nightround/contract`
 
-- [ ] **Step 2: Viết test**
+- [ ] **Step 2: Write the tests**
 
 `packages/contract/test/schemas.test.ts`:
 ```ts
@@ -1080,12 +1080,12 @@ describe('published JSON Schemas', () => {
 });
 ```
 
-- [ ] **Step 3: Chạy để thấy test fail**
+- [ ] **Step 3: Run the tests and see them fail**
 
 Run: `npx vitest run packages/contract`
-Expected: FAIL, không resolve được `@nightround/contract`.
+Expected: FAIL, `@nightround/contract` does not resolve.
 
-- [ ] **Step 4: Cài đặt**
+- [ ] **Step 4: Implement**
 
 `packages/contract/src/vocab.ts`:
 ```ts
@@ -1314,15 +1314,15 @@ export { canonicalJson, hashRecord } from './hash.js';
 export { jsonSchemas } from './json-schema.js';
 ```
 
-- [ ] **Step 5: Sinh JSON Schema rồi chạy test**
+- [ ] **Step 5: Generate the JSON Schema, then run the tests**
 
 Run: `UPDATE_SCHEMAS=1 npx vitest run packages/contract/test/json-schema.test.ts`
-Expected: PASS và sinh ra 3 file `packages/contract/schema/nightround-*.schema.json`.
+Expected: PASS, and it generates 3 files `packages/contract/schema/nightround-*.schema.json`.
 
 Run: `npx vitest run packages/contract`
-Expected: PASS toàn bộ, không cần biến môi trường.
+Expected: PASS for all, no environment variable needed.
 
-- [ ] **Step 6: Kiểm tra và commit**
+- [ ] **Step 6: Check and commit**
 
 Run: `npm run format && npm run check`
 Expected: PASS.
@@ -1334,18 +1334,18 @@ git commit -m "feat(contract): add versioned issue property schemas and shared v
 
 ---
 
-### Task 5: Bộ test mù và bộ dev
+### Task 5: The blind test set and the dev set
 
-Bộ test mù phải được viết **trước** lexicon, bởi một subagent mới chưa từng thấy quy tắc. Sau đó khóa lại bằng mã băm.
+The blind test set must be written **before** the lexicon, by a fresh subagent that has never seen the rules. Then freeze it with a hash.
 
 **Files:**
-- Create: `eval/README.md`, `eval/blind/scenarios.md`, `eval/blind/cases.json` (do subagent viết), `eval/blind/FROZEN.sha256`, `eval/dev/cases.json`
+- Create: `eval/README.md`, `eval/blind/scenarios.md`, `eval/blind/cases.json` (written by a subagent), `eval/blind/FROZEN.sha256`, `eval/dev/cases.json`
 
 **Interfaces:**
-- Produces: định dạng case dùng chung cho cả hai bộ:
+- Produces: the case format shared by both sets:
   `{ "id": string, "label": "complaint" | "not_complaint", "harm": boolean, "scenario": string, "segments": [{ "source": string, "text": string, "author"?: string, "at"?: string }] }`
 
-- [ ] **Step 1: Viết `eval/README.md`**
+- [ ] **Step 1: Write `eval/README.md`**
 
 ```markdown
 # Evaluation sets
@@ -1367,7 +1367,7 @@ A ticket is flagged when the engine returns `likely` or `possible`.
 - **False alarm rate** = flagged non-complaints / all non-complaints.
 ```
 
-- [ ] **Step 2: Viết `eval/blind/scenarios.md`**
+- [ ] **Step 2: Write `eval/blind/scenarios.md`**
 
 ```markdown
 # Blind set scenarios (30 cases)
@@ -1408,23 +1408,23 @@ Devices: Corvane Tidal (insulin patch pump, cartridges, adhesive patch) and Corv
 | N12 | not_complaint | no | Can the pump go through airport security scanners |
 ```
 
-- [ ] **Step 3: Giao subagent viết bộ test mù**
+- [ ] **Step 3: Have a subagent write the blind test set**
 
-Gọi một subagent mới, với **toàn văn** brief dưới đây. Không đưa cho nó bất kỳ file nào trong `packages/screening`.
+Dispatch a fresh subagent with the **full text** of the brief below. Do not give it any file in `packages/screening`.
 
 > Write `eval/blind/cases.json` for a complaint-screening evaluation. Read `eval/README.md` and `eval/blind/scenarios.md` first. Output a JSON array of exactly 30 objects, one per scenario row, in the same order, shaped `{ "id", "label", "harm", "scenario", "segments" }`, where `segments` is an array of `{ "source", "text", "author"?, "at"? }`. Use sources `summary`, `description` and `comment:1`, `comment:2`… in order. Write realistic English support tickets from patients, nurses, clinic staff, distributors and sales reps: varied tone, typos allowed, 1–4 segments, 20–220 words per ticket. Put the key fact where the scenario says (for example in a later comment). Mention fictional names only. Do not explain the label inside the ticket. For about a third of the complaint tickets, include a device identifier in one of these forms: `(01)09520000123451(17)280531(10)2406A`, `Lot 2406A`, or `lot no. 0917B`. Do not try to make the tickets easy or hard for any particular algorithm; write them the way real people write. Return only the file content.
 
-Lưu output thành `eval/blind/cases.json`.
+Save the output as `eval/blind/cases.json`.
 
-- [ ] **Step 4: Kiểm tra hình dạng và khóa file**
+- [ ] **Step 4: Check the shape and freeze the file**
 
 Run: `node -e "const c=require('./eval/blind/cases.json');const n=l=>c.filter(x=>x.label===l).length;console.log(c.length,n('complaint'),n('not_complaint'))"`
 Expected: `30 18 12`
 
 Run: `node -e "const fs=require('fs');const h=require('crypto').createHash('sha256').update(fs.readFileSync('eval/blind/cases.json','utf8').replace(/\r\n/g,'\n')).digest('hex');fs.writeFileSync('eval/blind/FROZEN.sha256',h+'  cases.json\n')" && cat eval/blind/FROZEN.sha256`
-Expected: một dòng gồm 64 ký tự hex và `cases.json`.
+Expected: one line with a 64-character hex string and `cases.json`.
 
-- [ ] **Step 5: Viết `eval/dev/cases.json`**
+- [ ] **Step 5: Write `eval/dev/cases.json`**
 
 ```json
 [
@@ -1509,7 +1509,7 @@ git commit -m "test(eval): add frozen blind set and dev set for complaint screen
 
 ---
 
-### Task 6: `@nightround/screening`, chuẩn hóa, lexicon và phát hiện phủ định
+### Task 6: `@nightround/screening`, normalization, lexicon and negation detection
 
 **Files:**
 - Create: `packages/screening/package.json`, `packages/screening/tsconfig.json`, `packages/screening/src/types.ts`, `packages/screening/src/normalize.ts`, `packages/screening/src/lexicon.ts`, `packages/screening/src/match.ts`, `packages/screening/src/index.ts`
@@ -1517,17 +1517,17 @@ git commit -m "test(eval): add frozen blind set and dev set for complaint screen
 - Modify: `tsconfig.json`
 
 **Interfaces:**
-- Consumes: `Category`, `CATEGORIES` từ `@nightround/contract`.
+- Consumes: `Category`, `CATEGORIES` from `@nightround/contract`.
 - Produces:
   - `interface TextSegment { source: string; text: string; author?: string; at?: string }`
   - `type MatchKind = Category | 'harm'`
-  - `interface LexiconEntry { id: string; kind: MatchKind; pattern: RegExp }` (pattern luôn có cờ `g`)
+  - `interface LexiconEntry { id: string; kind: MatchKind; pattern: RegExp }` (the pattern always has the `g` flag)
   - `interface Match { entryId: string; kind: MatchKind; source: string; start: number; end: number; text: string; negated: boolean }`
   - `normalizeText(text: string): string`, `normalizeSegments(segments: TextSegment[]): TextSegment[]`, `truncateForLlm(segments: TextSegment[], maxChars?: number): TextSegment[]`
   - `LEXICON: readonly LexiconEntry[]`
   - `findMatches(segments: TextSegment[], lexicon?: readonly LexiconEntry[]): Match[]`, `isNegated(text: string, start: number): boolean`
 
-- [ ] **Step 1: Tạo vỏ package**
+- [ ] **Step 1: Create the package shell**
 
 `packages/screening/package.json`:
 ```json
@@ -1554,9 +1554,9 @@ git commit -m "test(eval): add frozen blind set and dev set for complaint screen
 }
 ```
 
-Thêm `{ "path": "packages/screening" }` vào `tsconfig.json` ở gốc. Run: `npm install zod -w @nightround/screening`
+Add `{ "path": "packages/screening" }` to the root `tsconfig.json`. Run: `npm install zod -w @nightround/screening`
 
-- [ ] **Step 2: Viết test**
+- [ ] **Step 2: Write the tests**
 
 `packages/screening/test/normalize.test.ts`:
 ```ts
@@ -1643,12 +1643,12 @@ describe('negation', () => {
 });
 ```
 
-- [ ] **Step 3: Chạy để thấy test fail**
+- [ ] **Step 3: Run the tests and see them fail**
 
 Run: `npx vitest run packages/screening`
-Expected: FAIL, không resolve được `@nightround/screening`.
+Expected: FAIL, `@nightround/screening` does not resolve.
 
-- [ ] **Step 4: Cài đặt**
+- [ ] **Step 4: Implement**
 
 `packages/screening/src/types.ts`:
 ```ts
@@ -1851,12 +1851,12 @@ export { LEXICON } from './lexicon.js';
 export { findMatches, isNegated } from './match.js';
 ```
 
-- [ ] **Step 5: Chạy test**
+- [ ] **Step 5: Run the tests**
 
 Run: `npx vitest run packages/screening`
-Expected: PASS. Nếu một ca phủ định fail, sửa `NEGATORS` hoặc `SCOPE_BREAK`, **không** sửa test.
+Expected: PASS. If a negation case fails, fix `NEGATORS` or `SCOPE_BREAK`, **not** the test.
 
-- [ ] **Step 6: Kiểm tra và commit**
+- [ ] **Step 6: Check and commit**
 
 Run: `npm run format && npm run check`
 Expected: PASS.
@@ -1868,7 +1868,7 @@ git commit -m "feat(screening): add lexicon, normalization and negation scope de
 
 ---
 
-### Task 7: Chấm điểm và kết luận theo quy tắc
+### Task 7: Scoring and the rules verdict
 
 **Files:**
 - Create: `packages/screening/src/version.ts`, `packages/screening/src/rules.ts`
@@ -1883,13 +1883,13 @@ git commit -m "feat(screening): add lexicon, normalization and negation scope de
   - `interface RuleResult { score: number; harmSignal: boolean; howTo: boolean; categories: Category[]; matches: Match[]; verdict: Verdict }`
   - `screenRules(segments: TextSegment[], lexicon?: readonly LexiconEntry[]): RuleResult`
 
-**Quy tắc chấm điểm** (sửa đổi so với spec §5.1, ghi ở spec §15):
-- Mỗi nhóm khiếm khuyết có ít nhất một cụm khớp không bị phủ định: +25, thêm +5 cho mỗi cụm khớp tiếp theo cùng nhóm, tối đa +35 mỗi nhóm.
-- Có tín hiệu tổn hại: +40. Điểm tối đa 100.
-- `score ≥ 50` thì `likely`, `score ≥ 25` thì `possible`, còn lại `unlikely`. Có tín hiệu tổn hại thì tối thiểu `possible`.
-- Câu hỏi hướng dẫn sử dụng chỉ được gắn cờ `howTo`, **không bị trừ điểm**, vì đó chính là kiểu bỏ sót trong vụ Beta Bionics.
+**Scoring rules** (amended from spec §5.1, recorded in spec §15):
+- Each deficiency category with at least one non-negated matched phrase: +25, plus +5 for each further matched phrase in the same category, at most +35 per category.
+- A harm signal: +40. The maximum score is 100.
+- `score ≥ 50` gives `likely`, `score ≥ 25` gives `possible`, and anything else is `unlikely`. A harm signal gives at least `possible`.
+- An instructions-for-use question is only flagged `howTo` and is **not penalized**, because that is exactly the kind of miss in the Beta Bionics case.
 
-- [ ] **Step 1: Viết test**
+- [ ] **Step 1: Write the tests**
 
 `packages/screening/test/rules.test.ts`:
 ```ts
@@ -2003,12 +2003,12 @@ describe('performance', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy để thấy test fail**
+- [ ] **Step 2: Run the tests and see them fail**
 
 Run: `npx vitest run packages/screening/test/rules.test.ts`
 Expected: FAIL, `screenRules is not a function`.
 
-- [ ] **Step 3: Cài đặt**
+- [ ] **Step 3: Implement**
 
 `packages/screening/src/version.ts`:
 ```ts
@@ -2071,18 +2071,18 @@ export function screenRules(
 }
 ```
 
-Thêm vào `packages/screening/src/index.ts`:
+Add to `packages/screening/src/index.ts`:
 ```ts
 export { RULES_VERSION } from './version.js';
 export { HOW_TO_RE, type RuleResult, screenRules } from './rules.js';
 ```
 
-- [ ] **Step 4: Chạy test**
+- [ ] **Step 4: Run the tests**
 
 Run: `npx vitest run packages/screening`
-Expected: PASS toàn bộ, gồm `dev-set` và `perf`. Nếu một ca của bộ dev fail, được phép sửa lexicon (rồi tăng `RULES_VERSION`). Không được sửa `eval/dev/cases.json` để test qua.
+Expected: PASS for all, including `dev-set` and `perf`. If a dev set case fails, you may fix the lexicon (then bump `RULES_VERSION`). You must not edit `eval/dev/cases.json` to make a test pass.
 
-- [ ] **Step 5: Kiểm tra và commit**
+- [ ] **Step 5: Check and commit**
 
 Run: `npm run format && npm run check`
 Expected: PASS.
@@ -2094,7 +2094,7 @@ git commit -m "feat(screening): score tickets and derive a rules verdict"
 
 ---
 
-### Task 8: Lớp LLM, kiểm tra đoạn trích, gộp kết quả và hàm `triage`
+### Task 8: The LLM layer, quote verification, merging results and the `triage` function
 
 **Files:**
 - Create: `packages/screening/src/llm.ts`, `packages/screening/src/evidence.ts`, `packages/screening/src/merge.ts`, `packages/screening/src/triage.ts`
@@ -2117,13 +2117,13 @@ git commit -m "feat(screening): score tickets and derive a rules verdict"
   - `interface TriageOptions { llm?: LlmClient | null; maxLlmChars?: number }`
   - `triage(segments: TextSegment[], options?: TriageOptions): Promise<TriageResult>`
 
-**Quy tắc gộp** (sửa đổi so với spec §5.1, ghi ở spec §15):
-- Có kết quả LLM dùng được thì **kết quả LLM là kết luận chính**, nghĩa là LLM được phép hạ báo động nhầm (câu giả định, phủ định mà quy tắc bỏ sót).
-- Sàn an toàn: nếu quy tắc thấy tín hiệu tổn hại, hoặc quy tắc kết luận `likely`, thì kết quả không thấp hơn `possible`.
-- Kết quả LLM chỉ "dùng được" khi `assessment = unlikely`, hoặc khi còn ít nhất một đoạn trích khớp đúng nguyên văn.
-- LLM chỉ được gọi khi quy tắc kết luận khác `unlikely` hoặc có tín hiệu tổn hại. Khi parse lỗi thì thử lại một lần; khi LLM throw thì dừng ngay và dùng kết quả quy tắc.
+**Merge rules** (amended from spec §5.1, recorded in spec §15):
+- If a usable LLM result exists, **the LLM result is the primary verdict**. That means the LLM may downgrade a false alarm (a hypothetical sentence, or a negation that the rules missed).
+- Safety floor: if the rules see a harm signal, or the rules verdict is `likely`, the result is no lower than `possible`.
+- An LLM result is "usable" only when `assessment = unlikely`, or when at least one quote still matches verbatim.
+- The LLM is called only when the rules verdict is not `unlikely` or there is a harm signal. On a parse failure, retry once; when the LLM throws, stop at once and use the rules result.
 
-- [ ] **Step 1: Viết test**
+- [ ] **Step 1: Write the tests**
 
 `packages/screening/test/evidence.test.ts`:
 ```ts
@@ -2281,12 +2281,12 @@ describe('triage', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy để thấy test fail**
+- [ ] **Step 2: Run the tests and see them fail**
 
 Run: `npx vitest run packages/screening/test/triage.test.ts packages/screening/test/evidence.test.ts`
 Expected: FAIL, `triage is not a function`.
 
-- [ ] **Step 3: Cài đặt**
+- [ ] **Step 3: Implement**
 
 `packages/screening/src/llm.ts`:
 ```ts
@@ -2563,7 +2563,7 @@ export async function triage(segments: TextSegment[], options: TriageOptions = {
 }
 ```
 
-Thêm vào `packages/screening/src/index.ts`:
+Add to `packages/screening/src/index.ts`:
 ```ts
 export {
   buildUserPrompt,
@@ -2578,12 +2578,12 @@ export { type FallbackReason, mergeVerdicts, type TriageResult } from './merge.j
 export { triage, type TriageOptions } from './triage.js';
 ```
 
-- [ ] **Step 4: Chạy test**
+- [ ] **Step 4: Run the tests**
 
 Run: `npx vitest run packages/screening`
-Expected: PASS toàn bộ.
+Expected: PASS for all.
 
-- [ ] **Step 5: Kiểm tra và commit**
+- [ ] **Step 5: Check and commit**
 
 Run: `npm run format && npm run check`
 Expected: PASS.
@@ -2595,11 +2595,11 @@ git commit -m "feat(screening): add LLM confirmation with quote verification and
 
 ---
 
-### Task 9: Bộ chạy eval và vỏ CLI với lệnh `eval`
+### Task 9: The eval runner and the CLI shell with the `eval` command
 
 **Files:**
 - Create: `packages/screening/src/eval.ts`, `packages/cli/package.json`, `packages/cli/tsconfig.json`, `packages/cli/src/io.ts`, `packages/cli/src/version.ts`, `packages/cli/src/program.ts`, `packages/cli/src/index.ts`, `packages/cli/src/commands/eval.ts`
-- Modify: `packages/screening/src/index.ts`, `tsconfig.json`, `package.json` ở gốc (scripts)
+- Modify: `packages/screening/src/index.ts`, `tsconfig.json`, root `package.json` (scripts)
 - Test: `packages/screening/test/eval.test.ts`, `packages/cli/test/eval-command.test.ts`, `packages/cli/test/blind-freeze.test.ts`, `packages/cli/test/helpers.ts`
 
 **Interfaces:**
@@ -2610,9 +2610,9 @@ git commit -m "feat(screening): add LLM confirmation with quote verification and
   - `computeMetrics(rows: EvalRow[]): EvalMetrics`
   - `runEval(cases: EvalCase[], options?: TriageOptions): Promise<{ rows: EvalRow[]; metrics: EvalMetrics }>`
   - CLI: `interface Io { out(text: string): void; err(text: string): void; setExitCode(code: number): void }`, `buildProgram(io: Io): Command`
-  - Lệnh: `nightround eval <file> [--json] [--min-recall <n>] [--max-false-alarm <n>]`
+  - Command: `nightround eval <file> [--json] [--min-recall <n>] [--max-false-alarm <n>]`
 
-- [ ] **Step 1: Tạo vỏ package CLI**
+- [ ] **Step 1: Create the CLI package shell**
 
 `packages/cli/package.json`:
 ```json
@@ -2644,21 +2644,21 @@ git commit -m "feat(screening): add LLM confirmation with quote verification and
 }
 ```
 
-Thêm `{ "path": "packages/cli" }` vào `tsconfig.json` ở gốc. Run: `npm install commander csv-parse -w @nightround/cli` rồi `npm install`.
+Add `{ "path": "packages/cli" }` to the root `tsconfig.json`. Run: `npm install commander csv-parse -w @nightround/cli` then `npm install`.
 
-Thêm vào `scripts` của `package.json` ở gốc:
+Add to `scripts` in the root `package.json`:
 ```json
 "nightround": "node packages/cli/dist/index.js",
 "eval:blind": "node packages/cli/dist/index.js eval eval/blind/cases.json",
 "eval:dev": "node packages/cli/dist/index.js eval eval/dev/cases.json --min-recall 0.85"
 ```
 
-Đổi script `check` thành:
+Change the `check` script to:
 ```json
 "check": "npm run lint && npm run build && npm run test && npm run eval:dev"
 ```
 
-- [ ] **Step 2: Viết test**
+- [ ] **Step 2: Write the tests**
 
 `packages/screening/test/eval.test.ts`:
 ```ts
@@ -2803,12 +2803,12 @@ describe('blind set', () => {
 });
 ```
 
-- [ ] **Step 3: Chạy để thấy test fail**
+- [ ] **Step 3: Run the tests and see them fail**
 
 Run: `npx vitest run packages/screening/test/eval.test.ts packages/cli`
-Expected: FAIL, `computeMetrics` và `../src/program.js` chưa tồn tại.
+Expected: FAIL, `computeMetrics` and `../src/program.js` do not exist yet.
 
-- [ ] **Step 4: Cài đặt**
+- [ ] **Step 4: Implement**
 
 `packages/screening/src/eval.ts`:
 ```ts
@@ -2902,7 +2902,7 @@ export async function runEval(
 }
 ```
 
-Thêm vào `packages/screening/src/index.ts`:
+Add to `packages/screening/src/index.ts`:
 ```ts
 export {
   computeMetrics,
@@ -3031,20 +3031,20 @@ import { buildProgram } from './program.js';
 await buildProgram(processIo).parseAsync(process.argv);
 ```
 
-- [ ] **Step 5: Chạy test**
+- [ ] **Step 5: Run the tests**
 
 Run: `npx vitest run packages/screening packages/cli`
-Expected: PASS toàn bộ, gồm cả `blind-freeze`.
+Expected: PASS for all, including `blind-freeze`.
 
-- [ ] **Step 6: Đo trên hai bộ**
+- [ ] **Step 6: Measure on both sets**
 
 Run: `npm run build && npm run eval:dev`
-Expected: `Recall 100.0% (7/7)`, mã thoát 0.
+Expected: `Recall 100.0% (7/7)`, exit code 0.
 
 Run: `npm run eval:blind`
-Expected: in ra số đo, mã thoát 0. **Ghi lại** recall và tỉ lệ báo nhầm vào thông điệp commit. Không chỉnh quy tắc theo kết quả này.
+Expected: prints the metrics, exit code 0. **Record** the recall and the false alarm rate in the commit message. Do not tune the rules against this result.
 
-- [ ] **Step 7: Kiểm tra và commit**
+- [ ] **Step 7: Check and commit**
 
 Run: `npm run format && npm run check`
 Expected: PASS.
@@ -3054,11 +3054,11 @@ git add packages/screening packages/cli tsconfig.json package.json package-lock.
 git commit -m "feat(cli): add nightround eval with recall gates; blind set rules-only recall <x>, false alarms <y>"
 ```
 
-Thay `<x>` và `<y>` bằng số đo thật ở Step 6.
+Replace `<x>` and `<y>` with the real measurements from Step 6.
 
 ---
 
-### Task 10: Lệnh `udi` và `screen`
+### Task 10: The `udi` and `screen` commands
 
 **Files:**
 - Create: `packages/cli/src/commands/udi.ts`, `packages/cli/src/commands/screen.ts`
@@ -3071,7 +3071,7 @@ Thay `<x>` và `<y>` bằng số đo thật ở Step 6.
   - `nightround udi <text...> [--json]`
   - `nightround screen [file] [--text <text>] [--json]`
 
-- [ ] **Step 1: Viết test**
+- [ ] **Step 1: Write the tests**
 
 `packages/cli/test/udi-screen.test.ts`:
 ```ts
@@ -3113,12 +3113,12 @@ describe('nightround screen', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy để thấy test fail**
+- [ ] **Step 2: Run the tests and see them fail**
 
 Run: `npx vitest run packages/cli/test/udi-screen.test.ts`
 Expected: FAIL, `unknown command 'udi'`.
 
-- [ ] **Step 3: Cài đặt**
+- [ ] **Step 3: Implement**
 
 `packages/cli/src/commands/udi.ts`:
 ```ts
@@ -3206,7 +3206,7 @@ export function registerScreen(program: Command, io: Io): void {
 }
 ```
 
-Trong `packages/cli/src/program.ts`, import `registerUdi`, `registerScreen` và gọi chúng ngay sau `registerEval(program, io);`:
+In `packages/cli/src/program.ts`, import `registerUdi` and `registerScreen`, and call them right after `registerEval(program, io);`:
 ```ts
 import { registerScreen } from './commands/screen.js';
 import { registerUdi } from './commands/udi.js';
@@ -3216,12 +3216,12 @@ import { registerUdi } from './commands/udi.js';
   registerScreen(program, io);
 ```
 
-- [ ] **Step 4: Chạy test**
+- [ ] **Step 4: Run the tests**
 
 Run: `npx vitest run packages/cli`
 Expected: PASS.
 
-- [ ] **Step 5: Kiểm tra và commit**
+- [ ] **Step 5: Check and commit**
 
 Run: `npm run format && npm run check`
 Expected: PASS.
@@ -3233,11 +3233,11 @@ git commit -m "feat(cli): add udi and screen commands"
 
 ---
 
-### Task 11: Lệnh `scan`: Night round offline trên file xuất từ help desk
+### Task 11: The `scan` command: an offline Night round on a help desk export
 
 **Files:**
 - Create: `packages/cli/src/scan/types.ts`, `packages/cli/src/scan/adapters.ts`, `packages/cli/src/scan/scan.ts`, `packages/cli/src/scan/report-html.ts`, `packages/cli/src/scan/report-csv.ts`, `packages/cli/src/scan/index.ts`, `packages/cli/src/commands/scan.ts`
-- Modify: `packages/cli/src/program.ts`, `packages/cli/package.json` (thêm zod)
+- Modify: `packages/cli/src/program.ts`, `packages/cli/package.json` (add zod)
 - Test: `packages/cli/test/scan.test.ts`
 
 **Interfaces:**
@@ -3250,9 +3250,9 @@ git commit -m "feat(cli): add udi and screen commands"
   - `interface ScanReport { generatedAt: string; source: string; rulesVersion: string; total: number; flagged: number; withHarm: number; findings: ScanFinding[] }`
   - `scanTickets(tickets: TicketRecord[], source: string, now?: Date): ScanReport`
   - `renderHtml(report: ScanReport): string`, `renderCsv(report: ScanReport): string`, `csvCell(value: string | number | boolean | undefined): string`
-  - Lệnh: `nightround scan <file> [--format auto|jira-csv|csv|json] [--map <spec>] [--out <basename>] [--emit html,json,csv]`
+  - Command: `nightround scan <file> [--format auto|jira-csv|csv|json] [--map <spec>] [--out <basename>] [--emit html,json,csv]`
 
-- [ ] **Step 1: Viết test**
+- [ ] **Step 1: Write the tests**
 
 `packages/cli/test/scan.test.ts`:
 ```ts
@@ -3333,12 +3333,12 @@ describe('nightround scan', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy để thấy test fail**
+- [ ] **Step 2: Run the tests and see them fail**
 
 Run: `npx vitest run packages/cli/test/scan.test.ts`
-Expected: FAIL, không resolve được `../src/scan/index.js`.
+Expected: FAIL, `../src/scan/index.js` does not resolve.
 
-- [ ] **Step 3: Cài đặt**
+- [ ] **Step 3: Implement**
 
 `packages/cli/src/scan/types.ts`:
 ```ts
@@ -3507,7 +3507,7 @@ export function parseJsonTickets(content: string): TicketRecord[] {
 }
 ```
 
-Cài thêm zod cho CLI: `npm install zod -w @nightround/cli`.
+Also install zod for the CLI: `npm install zod -w @nightround/cli`.
 
 `packages/cli/src/scan/scan.ts`:
 ```ts
@@ -3698,19 +3698,19 @@ export function registerScan(program: Command, io: Io): void {
 }
 ```
 
-Trong `packages/cli/src/program.ts`, import `registerScan` và gọi `registerScan(program, io);` ngay sau `registerScreen(program, io);`.
+In `packages/cli/src/program.ts`, import `registerScan` and call `registerScan(program, io);` right after `registerScreen(program, io);`.
 
-- [ ] **Step 4: Chạy test**
+- [ ] **Step 4: Run the tests**
 
 Run: `npx vitest run packages/cli`
 Expected: PASS.
 
-- [ ] **Step 5: Thử bằng tay với file không tồn tại**
+- [ ] **Step 5: Try it by hand with a file that does not exist**
 
 Run: `npm run build && npm run nightround -- scan does-not-exist.csv; echo "exit=$?"`
-Expected: một dòng `ENOENT: no such file or directory, open 'does-not-exist.csv'`, không có stack trace, `exit=1`. `readFile` nằm trong cùng khối `try` với `load`, nên lỗi đọc file đi qua `io.err`.
+Expected: one line `ENOENT: no such file or directory, open 'does-not-exist.csv'`, no stack trace, `exit=1`. `readFile` is inside the same `try` block as `load`, so a file read error goes through `io.err`.
 
-- [ ] **Step 6: Kiểm tra và commit**
+- [ ] **Step 6: Check and commit**
 
 Run: `npm run format && npm run check`
 Expected: PASS.
@@ -3722,16 +3722,16 @@ git commit -m "feat(cli): add offline night round scan with HTML, JSON and CSV r
 
 ---
 
-### Task 12: README cho từng package và tài liệu CLI
+### Task 12: READMEs for each package and the CLI docs
 
 **Files:**
 - Create: `packages/udi/README.md`, `packages/contract/README.md`, `packages/screening/README.md`, `packages/cli/README.md`, `examples/jira-export-sample.csv`
-- Modify: `README.md` (thêm ví dụ CLI)
+- Modify: `README.md` (add CLI examples)
 
 **Interfaces:**
-- Consumes: toàn bộ API đã có ở Task 2–11. Mọi ví dụ trong README phải chạy được đúng như viết.
+- Consumes: the whole API from Task 2–11. Every example in the READMEs must run exactly as written.
 
-- [ ] **Step 1: Viết `packages/udi/README.md`**
+- [ ] **Step 1: Write `packages/udi/README.md`**
 
 ````markdown
 # @nightround/udi
@@ -3758,7 +3758,7 @@ Limits: a raw GS1 string without GS separators is only reliable when the variabl
 The example GTINs use the GS1 prefix 952, which GS1 reserves for demonstrations and examples.
 ````
 
-- [ ] **Step 2: Viết `packages/contract/README.md`**
+- [ ] **Step 2: Write `packages/contract/README.md`**
 
 ````markdown
 # @nightround/contract
@@ -3787,7 +3787,7 @@ Reading a property with the Jira REST API:
     GET /rest/api/3/issue/CORV-12/properties/nightround-determination
 ````
 
-- [ ] **Step 3: Viết `packages/screening/README.md`**
+- [ ] **Step 3: Write `packages/screening/README.md`**
 
 ````markdown
 # @nightround/screening
@@ -3814,7 +3814,7 @@ const result = await triage(
 Bump `RULES_VERSION` whenever the lexicon, scoring or prompt changes, so cached results are recomputed.
 ````
 
-- [ ] **Step 4: Viết `packages/cli/README.md`**
+- [ ] **Step 4: Write `packages/cli/README.md`**
 
 ````markdown
 # @nightround/cli
@@ -3837,9 +3837,9 @@ Bump `RULES_VERSION` whenever the lexicon, scoring or prompt changes, so cached 
 Results are decision support only. A qualified person must evaluate every flagged ticket.
 ````
 
-- [ ] **Step 5: Thêm ví dụ CLI vào `README.md` ở gốc**
+- [ ] **Step 5: Add the CLI examples to the root `README.md`**
 
-Thêm vào cuối mục "Develop":
+Add to the end of the "Develop" section:
 ````markdown
 Try the engine without installing anything in Jira:
 
@@ -3848,9 +3848,9 @@ Try the engine without installing anything in Jira:
     npm run nightround -- scan examples/jira-export-sample.csv
 ````
 
-- [ ] **Step 6: Tạo file export mẫu**
+- [ ] **Step 6: Create the sample export file**
 
-`examples/jira-export-sample.csv` (6 ticket đã đóng, 2 khiếu nại bị bỏ sót, 1 có tín hiệu tổn hại):
+`examples/jira-export-sample.csv` (6 closed tickets, 2 missed complaints, 1 with a harm signal):
 ```csv
 Issue key,Summary,Description,Resolved,Comment
 CORV-101,Invoice copy,Please send a copy of invoice INV-2291 for October.,02/Nov/26 9:00 AM,
@@ -3861,15 +3861,15 @@ CORV-105,Airport security,Can I take the pump through airport security scanners?
 CORV-106,Order cartridges,"No leaks or alarms so far, everything works. Please send 3 boxes of cartridges.",07/Nov/26 8:20 AM,
 ```
 
-- [ ] **Step 7: Chạy thử từng ví dụ**
+- [ ] **Step 7: Run each example**
 
 Run: `npm run build && npm run nightround -- scan examples/jira-export-sample.csv`
-Expected: `Reviewed 6 tickets · 2 possible missed complaints (1 with harm signals)`; mở `nightround-report.html` thấy CORV-102 đứng đầu, rồi CORV-104. File `nightround-report.*` đã nằm trong `.gitignore`.
+Expected: `Reviewed 6 tickets · 2 possible missed complaints (1 with harm signals)`; opening `nightround-report.html` shows CORV-102 first, then CORV-104. The `nightround-report.*` files are already in `.gitignore`.
 
-Run lần lượt các lệnh còn lại trong README của CLI, trừ dòng `zendesk.csv` (lệnh đó chỉ là ví dụ cú pháp).
-Expected: output khớp mô tả trong README, không lệnh nào báo lỗi.
+Run the remaining commands in the CLI README one by one, except the `zendesk.csv` line (that command is only a syntax example).
+Expected: the output matches the description in the README, and no command reports an error.
 
-- [ ] **Step 8: Kiểm tra và commit**
+- [ ] **Step 8: Check and commit**
 
 Run: `npm run format && npm run check`
 Expected: PASS.
