@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SCHEMA_VERSION } from './keys.js';
 import { CATEGORIES, OUTCOMES, TRI, VERDICTS } from './vocab.js';
 
 export const CategorySchema = z.enum(CATEGORIES);
@@ -27,7 +28,7 @@ export const AeFactsSchema = z.object({
 
 export const TriagePropertySchema = z
   .object({
-    schemaVersion: z.literal(1),
+    schemaVersion: z.literal(SCHEMA_VERSION),
     verdict: z.enum(VERDICTS),
     score: z.number().int().min(0).max(100),
     harmSignal: z.boolean(),
@@ -49,7 +50,7 @@ export const TriagePropertySchema = z
 
 export const DeterminationPropertySchema = z
   .object({
-    schemaVersion: z.literal(1),
+    schemaVersion: z.literal(SCHEMA_VERSION),
     outcome: z.enum(OUTCOMES),
     path: z.enum(['fast', 'reviewer']),
     decidedBy: z.string().min(1).max(128),
@@ -65,7 +66,7 @@ export const DeterminationPropertySchema = z
 
 export const SeedPropertySchema = z
   .object({
-    schemaVersion: z.literal(1),
+    schemaVersion: z.literal(SCHEMA_VERSION),
     id: z.string().min(1).max(64),
     historical: z.boolean(),
   })

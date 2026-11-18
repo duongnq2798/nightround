@@ -122,3 +122,38 @@ describe('hashing', () => {
     );
   });
 });
+
+describe('canonicalJson follows JSON.stringify and never collides silently', () => {
+  it('sorts object keys at every depth', () => {
+    expect(canonicalJson({ z: { b: 1, a: { d: 2, c: 3 } }, a: [{ y: 1, x: 2 }] })).toBe(
+      '{"a":[{"x":2,"y":1}],"z":{"a":{"c":3,"d":2},"b":1}}',
+    );
+  });
+  it('writes undefined inside an array as null', () => {
+    expect(canonicalJson([1, undefined, 2])).toBe('[1,null,2]');
+  });
+  it('omits functions and symbols from objects and writes them as null in arrays', () => {
+    expect(canonicalJson({ a: () => 1, b: Symbol('x'), c: [() => 1, Symbol('y')] })).toBe(
+      '{"c":[null,null]}',
+    );
+  });
+  it('serializes a Date as its JSON-quoted ISO string', () => {
+    expect(canonicalJson(new Date('2026-11-18T10:00:00.000Z'))).toBe('"2026-11-18T10:00:00.000Z"');
+  });
+  it('hashes records that differ only in a Date field differently', () => {
+    const earlier = { at: new Date('2026-11-18T10:00:00.000Z') };
+    const later = { at: new Date('2026-11-18T10:00:01.000Z') };
+    expect(hashRecord(earlier)).not.toBe(hashRecord(later));
+  });
+  it('throws TypeError for a top-level undefined, function or symbol', () => {
+    expect(() => canonicalJson(undefined)).toThrow(TypeError);
+    expect(() => canonicalJson(() => 1)).toThrow(TypeError);
+    expect(() => canonicalJson(Symbol('x'))).toThrow(TypeError);
+  });
+  it('throws TypeError for NaN, Infinity and bigint, at any depth', () => {
+    expect(() => canonicalJson(Number.NaN)).toThrow(TypeError);
+    expect(() => canonicalJson({ a: [Number.POSITIVE_INFINITY] })).toThrow(TypeError);
+    expect(() => canonicalJson(1n)).toThrow(TypeError);
+    expect(() => canonicalJson({ a: { b: 1n } })).toThrow(TypeError);
+  });
+});
