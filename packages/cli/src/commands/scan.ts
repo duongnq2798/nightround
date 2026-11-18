@@ -109,7 +109,7 @@ export function registerScan(program: Command, io: Io): void {
       try {
         loaded = load(content, file, opts.format, opts.map);
       } catch (error) {
-        // Parse and load errors come from the adapters and do not name the file.
+        // Errors from the adapters, or a missing --map, do not name the file.
         io.err(`${file}: ${errorText(error)}\n`);
         io.setExitCode(1);
         return;

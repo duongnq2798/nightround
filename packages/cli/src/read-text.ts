@@ -21,7 +21,7 @@ function decodeBytes(bytes: Buffer): string | null {
  * Decodes a text file without its BOM. Returns null when the bytes are not text, including any
  * NUL character after decoding: that also rejects UTF-32LE, whose BOM starts like UTF-16LE's.
  */
-export function decodeText(bytes: Buffer): string | null {
+function decodeText(bytes: Buffer): string | null {
   const text = decodeBytes(bytes);
   return text === null || text.includes('\u0000') ? null : text;
 }
