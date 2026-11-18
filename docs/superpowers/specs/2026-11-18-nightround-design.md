@@ -1,6 +1,6 @@
 # Nightround: detailed design
 
-*Spec dated 18 Nov 2026. The idea and the reasons for choosing it are in the Codegeist 2026 idea-decision report under `reports/`. The technical basis is in `technical_feasibility.md`, in the folder of the same name under `research_notes/`; the domain basis is in `complaint_vigilance.md` (same folder). Originally written in Vietnamese, with technical names kept in English.*
+*Spec dated 18 Nov 2026. The idea and the reasons for choosing it are in the Codegeist 2026 idea-decision report under `reports/`. The technical basis is `technical_feasibility.md` and the domain basis is `complaint_vigilance.md`, both in the subfolder of `research_notes/` named after that report. Originally written in Vietnamese, with technical names kept in English.*
 
 ## 1. Goals and success measures
 
@@ -48,7 +48,8 @@ A single Forge app on the `nodejs24.x` runtime. All UI is Custom UI (React + Atl
 | `jira:workflowValidator` | `nightround-gate` | Jira expression; blocks Resolve when the determination is missing |
 | `jira:entityProperty` | `nightround-index` | Indexes two issue properties for use in JQL |
 | `trigger` | `on-issue-created` (`avi:jira:created:issue`) | Pushes a triage job onto the queue |
-| `trigger` | `on-issue-updated` (`avi:jira:updated:issue`) | Safety net: reopens a ticket resolved without a determination |
+| `trigger` | `on-issue-updated` (`avi:jira:updated:issue`) | Safety net: reopens a ticket resolved without a determination. Also pushes a live triage job when the summary or description changed (§5.1 step 4) |
+| `trigger` | `on-issue-commented` (`avi:jira:commented:issue`) | Pushes a live triage job when a new comment changes the ticket content (§5.1 step 4) |
 | `consumer` | `triage-queue`, `scan-queue` | Triages each ticket; scans in batches of 50 tickets, at most 900 seconds per job |
 | `rovo:agent` | `complaint-auditor` | Q&A agent |
 | `action` ×8 | see §8 and §14.3 | All `GET` |
@@ -82,7 +83,7 @@ A single Forge app on the `nodejs24.x` runtime. All UI is Custom UI (React + Atl
   - `static/app/`: Custom UI, one Vite build with several HTML entries.
   - `fixtures/`: demo data (JSON) and a generator for routine tickets.
 - `skills/`: SKILL.md files for `rovo:skill` and external agents.
-- `eval/`: the blind test set and the dev set.
+- `eval/`: the blind test set and the two dev sets (`dev`, `dev2`).
 
 ## 4. Data model
 
@@ -104,7 +105,7 @@ The official schemas for the three properties live in `packages/contract` (§14.
 
 | Table | Main columns |
 |---|---|
-| `determination` | `id`, `issue_key`, `outcome`, `allegation_quote`, `categories` (JSON), `ae_death`, `ae_serious_injury`, `ae_malfunction` (`YES`/`NO`/`UNKNOWN`), `day_zero`, `day_zero_source`, `rationale`, `reportability_flag`, `path` (`fast` / `reviewer`), `decided_by`, `decided_at`, `supersedes_id`, `hash` |
+| `determination` | `id`, `issue_key`, `outcome`, `allegation_quote`, `categories` (JSON), `ae_death`, `ae_serious_injury`, `ae_malfunction` (`YES`/`NO`/`UNKNOWN`), `day_zero`, `day_zero_source`, `rationale`, `reportability_flag`, `path` (`fast` / `reviewer`), `triage_mode` (`hybrid` / `rules-only`, the mode of the triage the determination was made on), `decided_by`, `decided_at`, `supersedes_id`, `hash` |
 | `complaint_index` | `issue_key`, `udi_di`, `lot`, `categories`, `received_at`, `outcome` |
 | `scan` | `id`, `project_key`, `window_days`, `started_by`, `started_at`, `finished_at`, `status` (`running` / `done` / `partial` / `failed`), `cursor`, `total`, `reviewed`, `candidates`, `llm_calls` |
 | `finding` | `scan_id`, `issue_key` (unique key on the pair), `score`, `verdict`, `harm_signal`, `evidence` (JSON), `status` (`open` / `reopened` / `dismissed`), `actor`, `reason`, `updated_at` |
@@ -135,15 +136,33 @@ Only keys, dates and short quotes (at most 300 characters) are stored. No names,
 ### 5.1 Per-ticket pipeline
 
 1. **Normalize:** join the summary, description and all comments (ADF to plain text), keeping the position and source of each segment. The rules run on the full text. Only the part sent to the LLM is truncated at 6,000 characters, keeping segment order.
-2. **Cache:** hash the content; if `triage_cache` has the same hash, the same `llmPolicy` and the same `rulesVersion`, reuse that result. A rules-only result caused by hitting the cap or an LLM error is not cached, so the next run still calls the LLM.
-3. **Deterministic filter** (`src/domain/classifier`):
+2. **Cache:** hash the content and look up `triage_cache` by hash, `llmPolicy` and `rulesVersion`. A `'when-flagged'` lookup may also reuse an `'always'` row. For a flagged ticket both policies give the same result, and for an unflagged one the `'always'` row carries the LLM's view. Only some results are written to the cache:
+
+   | `fallbackReason` | Cached | Why |
+   |---|---|---|
+   | none (hybrid result) | yes | It is the LLM's verdict. |
+   | `not-needed` (Night round only) | yes | Rules-first by design. |
+   | `no-llm` (cap hit, kill switch) | no | The next run should call the LLM. |
+   | `llm-error`, `llm-unparseable` | no | Same reason. |
+   | `llm-unverified` | no | The LLM answered, but every quote failed verification. A rerun may succeed, and under `'always'` this is the case where the LLM saw something the rules missed. |
+
+   "Re-run triage" ignores the cache and overwrites the row.
+3. **Deterministic filter** (`packages/screening`):
    - Lexicon for the 7 deficiency categories of ISO 13485 §3.4: identity, quality, durability, reliability, usability, safety, performance.
-   - Separate harm signals: hospitalized, ER visit, DKA, hyperglycemia, hypoglycemia, burn, shock, seizure, surgery, died, plus abnormal readings such as "glucose 320".
+   - Separate harm signals:
+     - injuries and conditions: hospitalized or admitted, ER, ED or EMS care, DKA, hyperglycemia, hypoglycemia, burn, shock, seizure, surgery, died;
+     - rescue drugs given to a person (glucagon, naloxone, IV dextrose);
+     - ketone levels;
+     - abnormal readings such as "glucose 320" or "sat in the 280s".
    - Negation within a 5-word window before the match: no, not, never, without, denies and the n't forms. Negation stops at clause boundaries: punctuation, line breaks, but, however, when, while, because, and, so, then and some other connectives.
    - How-to questions ("how do I", "can I") only get the `howTo` flag; they are **not** penalized (§15).
    - Output: `score`, `harmSignal` and the matched spans.
 4. **Threshold, on two paths (§15 item 9):**
-   - **Live triage** (the issue-created trigger, the "Re-run triage" button, the Resolve gate): always call Haiku (`llmPolicy: 'always'`), even when the rules' verdict is `unlikely`, as long as usage is under the cap in §5.3. At the cap, use the deterministic result and show the "Rules only" badge.
+   - **Live triage** (`llmPolicy: 'always'`) runs on three events: the issue-created trigger, a re-triage when the content changes (a new comment, or an edit to the summary or description), and the "Re-run triage" button.
+     - Each event pushes a job. The consumer always calls Haiku, even when the rules' verdict is `unlikely`, as long as usage is under the cap in §5.3.
+     - At the cap, it uses the deterministic result and shows the "Rules only" badge.
+     - The Resolve gate does not triage, because it is a Jira expression (§3.1). Re-triage on every content change keeps the result current, so the determination at close time rests on the latest triage.
+     - If the panel finds the stored triage older than the current content, it queues a re-triage and hides the fast path until the result arrives.
    - **Night round** (bulk scan, `llmPolicy: 'when-flagged'`): with `score < 25` and no harm signal, the verdict is `unlikely` and the LLM is not called. Otherwise, call Haiku.
    - The value 25 is a starting point. It is tuned on the dev set (§11), not on the blind test set.
 5. **Haiku confirmation:** the system prompt contains the ISO 13485 §3.4 definition and asks for JSON:
@@ -155,7 +174,11 @@ Only keys, dates and short quotes (at most 300 characters) are stored. No names,
    ```
    - On a parse error, retry once; if it still fails, use the deterministic result.
    - **Anti-fabrication:** any quote that is not an exact substring of its stated source is dropped. If no valid quote remains, use the deterministic result.
-6. **Merge:** when the LLM result is usable (verdict `unlikely`, or at least one valid quote remains), the LLM's verdict is the primary verdict, so the LLM can clear false alarms. Safety floor: if the rules find a harm signal, or the rules' verdict is `likely`, the result is no lower than `possible` (§15).
+6. **Merge:** when the LLM result is usable (verdict `unlikely`, or at least one valid quote remains), the LLM's verdict is the primary verdict, so the LLM can clear false alarms. Safety floor (§15): the result is no lower than `possible` when any of these holds:
+   - the rules find a harm signal;
+   - the rules' verdict is `likely`;
+   - a non-negated rules match falls outside the text the LLM saw (cut by truncation);
+   - the text tries to steer the model and the rules found a match.
 
 Every lexicon or prompt change bumps `rulesVersion`, so old cache entries expire on their own.
 
@@ -173,7 +196,7 @@ The demo data uses GTINs with GS1 prefix 952, the range reserved for examples an
 ### 5.3 Model and cost
 
 - At runtime, the app calls `list()` and picks the newest ACTIVE Haiku model. If there is no Haiku, it uses `claude-sonnet-4-6`. It does not pass `temperature`, because newer models reject that parameter.
-- **Default caps per installation:** 300 LLM calls per day, at most 500 tickets per scan, at most 3 scans per day. Live triage and Night round share these caps; live triage costs one call per new ticket.
+- **Default caps per installation:** 300 LLM calls per day, at most 500 tickets per scan, at most 3 scans per day. Live triage shares the daily call cap with Night round; the per-scan and scans-per-day caps apply to Night round only. Live triage costs at least one call per new ticket (two when a parse retry is needed), plus one per content change and per "Re-run triage".
 - On hitting the cap or an LLM error, switch to rules-only mode and show the "Rules only" badge.
 - Global kill switch: the `NIGHTROUND_LLM_ENABLED` variable, set with `forge variables`.
 - The LLM is called only in async consumers, not in UI resolvers, to avoid the 25-second limit.
@@ -187,7 +210,9 @@ The demo data uses GTINs with GS1 prefix 952, the range reserved for examples an
 - **Suggestion card:** level, highlighted quotes with their sources, deficiency categories, mode (hybrid / rules only), and a "Re-run triage" button. The button pushes a job onto the queue; the result comes back through Realtime.
 - **Device card:** Product and Lot from `DeviceRegistry`; the cluster line "Lot 2406A: 3 complaints in 10 days" opens the Lots tab.
 - **Two determination paths:**
-  - **Fast path:** an `unlikely` ticket with no harm signal. Any agent clicks "Not a complaint: routine request"; a template rationale is prefilled and editable. Reason: screening by trained staff is common practice; what the regulation forbids is closing a ticket *without* evaluation.
+  - **Fast path:** an `unlikely` ticket with no harm signal, on a current triage result (§5.1 step 4). Any agent clicks "Not a complaint: routine request"; a template rationale is prefilled and editable. Reason: screening by trained staff is common practice; what the regulation forbids is closing a ticket *without* evaluation.
+    - If that triage is rules only (cap hit or LLM failure), the fast path stays available so agents are not blocked.
+    - In that case the determination records `triage_mode = rules-only`, and Night round treats the ticket as a candidate rather than "already evaluated" (§6.2).
   - **Reviewer path:** a `possible` or `likely` ticket, or one with a harm signal. Only people on the reviewer list can submit the full form. Everyone else sees the form read-only, with the prompt "A complaint reviewer must decide".
 - **Full form:** outcome; allegation quote (prefilled); deficiency categories; 3 adverse event facts; day 0 with its source (defaults to the ticket creation date, but suggests an earlier date if a comment mentions one); rationale.
 - **After choosing Complaint:** banner "Reportability assessment needed: FDA 21 CFR 803 / EU MDR Art. 87, N days since day 0".
@@ -197,7 +222,7 @@ The demo data uses GTINs with GS1 prefix 952, the range reserved for examples an
 
 - **Initial state:** a one-sentence explanation about Beta Bionics, a project and window picker (30, 90, 365 days), and the **Start night round** button.
 - **While running:**
-  - JQL: `project = X AND statusCategory = Done AND resolved >= -Nd`. A ticket that already has a record in the `determination` table counts as "already evaluated" and does not become a candidate. Do not rely on `IS EMPTY` on issue properties, because Atlassian does not document this operator for entity properties (§15).
+  - JQL: `project = X AND statusCategory = Done AND resolved >= -Nd`. A ticket that already has a record in the `determination` table counts as "already evaluated" and does not become a candidate. The exception is a fast-path determination made on a rules-only triage (`triage_mode = rules-only`), which stays a candidate. Do not rely on `IS EMPTY` on issue properties, because Atlassian does not document this operator for entity properties (§15).
   - Live progress bar: "Reviewed 180 / 412 closed requests · 2 already evaluated · 5 possible missed complaints".
   - Each finding appears as a card as soon as it is found.
 - **Results:** sorted by score, with harm signals first.
@@ -400,7 +425,7 @@ packages/udi, contract, screening, cli   core and CLI (plan 1)
 apps/forge/                              Forge app (plans 3–5)
 skills/                                  SKILL.md (plan 5)
 examples/                                sample files, Automation rules, MCP client config
-eval/                                    blind test set and dev set
+eval/                                    blind test set and dev sets (dev, dev2)
 docs/                                    spec, plans, user docs
 ```
 
@@ -426,12 +451,19 @@ The ecosystem barely lengthens the schedule: plan 1 is the `src/domain` work tha
 2. **How-to.** How-to questions are no longer penalized; they only get the `howTo` flag. The Beta Bionics case was exactly a complaint closed as a support question.
 3. **Truncation.** The rules run on the full text; only the part sent to the LLM is truncated at 6,000 characters. Complaints often sit in the last comment, for example a distributor's note.
 4. **Negation.** Added the n't forms and clause boundaries. Dropped the bare "no alarm" pattern, because it falsely flagged "No alarms, everything works"; replaced it with "alarm didn't sound", "no alarm went off", "didn't alarm".
-5. **Evaluation.** CI gates only on the dev set; the blind test set is for reporting only. A subagent writes the blind test set from a scenario matrix before the lexicon exists; it is then locked with sha256 (computed on content normalized to LF).
+5. **Evaluation.** CI gates only on the dev sets (`dev`, and `dev2` from item 9 on); the blind test set is for reporting only. A subagent writes the blind test set from a scenario matrix before the lexicon exists; it is then locked with sha256 (computed on content normalized to LF).
 6. **"Already evaluated".** Do not rely on JQL `IS EMPTY` on issue properties, because the operator is undocumented and has been reported not to work. Use the `determination` table in SQL.
 7. **Core location.** Moved from `src/domain/` to `packages/*` (§3.3, §14.6).
-8. **Issue properties.** `nightround-triage` adds `schemaVersion`, `howTo`, `ae`, `udis[]`, `lots[]`. `nightround-determination` adds `schemaVersion`, `path`.
-9. **Live triage always calls the LLM.** On the blind test set, rules alone catch only 61.1% of complaints. The missed cases describe events in plain words, so the `score < 25` threshold drops them before the LLM can read them. The new version has two paths (§5.1 step 4): the issue-created trigger, the "Re-run triage" button and the Resolve gate always call Haiku while under the cap; Night round keeps rules first to stay cheap. The `triage_cache` key adds `llm_policy`, so bulk scan results do not stand in for live triage. The lexicon was also extended based on the dev2 set (§11).
-   - Trade-off: each new ticket costs one LLM call, and the LLM may push some extra tickets to the reviewer path.
+8. **Issue properties.** `nightround-triage` adds `schemaVersion`, `howTo`, `ae`, `udis[]`, `lots[]`. `nightround-determination` adds `schemaVersion`, `path`. The `determination` table also records `triage_mode` (item 9).
+9. **Live triage always calls the LLM.** On the blind test set, rules alone catch only 61.1% of complaints. The missed cases describe events in plain words, so the `score < 25` threshold drops them before the LLM can read them. The new version has two paths (§5.1 step 4):
+   - **Live triage** always calls Haiku while under the cap. It runs on the issue-created trigger, on a re-triage at each content change (a new comment, or an edit to the summary or description), and on the "Re-run triage" button.
+   - **The Resolve gate** only checks for a determination. Because re-triage keeps the result current, the determination at close time rests on the latest triage.
+   - **Night round** keeps rules first to stay cheap.
+
+   The `triage_cache` key adds `llm_policy`, so a bulk scan result does not stand in for live triage, and only hybrid and `not-needed` results are cached (§5.1 step 2). A fast-path determination made on a rules-only triage keeps the ticket a Night round candidate (§6.1, §6.2).
+
+   The lexicon was also extended based on the dev2 set, and CI gates on dev2 recall ≥ 85% (§11).
+   - Trade-off: each new ticket costs at least one LLM call, plus one per content change, and the LLM may push some extra tickets to the reviewer path.
    - The benefit of the live triage path cannot be measured offline, because the LLM runs only inside Forge. Plan 3 measures it on the demo site.
 
 ## 16. Verified Forge facts (18 Nov)

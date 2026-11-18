@@ -1,6 +1,6 @@
 # Nightround Plan 1 — post-execution handoff
 
-Records the decisions (rulings) the controller made while running Plan 1, the work moved to Plan 3, and the minor issues deliberately deferred. Source: the SDD ledger (deleted when done). The original text is kept as is, in English.
+Records the decisions (rulings) the controller made while running Plan 1, the work moved to Plan 3, and the minor issues deliberately deferred. Source: the SDD ledger (deleted when done). Rulings are quoted verbatim from the ledger.
 
 ## Measured results
 
@@ -199,19 +199,41 @@ On blind, the lexicon gain transfers only in part. The main lever is live triage
 - `npm run check` now also gates on `eval:dev2` (`--min-recall 0.85`).
 - The lexicon gained:
   - harm terms for emergency care (ED, EMS, admitted), rescue drugs given to a person, ketone levels, and glucose values written as a range or after a fingerstick;
-  - deficiency phrasings for an unexpected shutdown, a blank screen, a failed setup step, parts that separate, leaks, mismatched labels and lost connections;
+  - deficiency phrasings for:
+    - an unexpected shutdown, or a device that went dead;
+    - a blank screen;
+    - a failed setup step;
+    - parts that separate, and doors or latches that will not close;
+    - kinked or folded cannulas, and lifting foil or lidding;
+    - leaks;
+    - mismatched labels, and readings or doses that do not match;
+    - lost connections;
   - guards against supply, lesson, question, date and count contexts.
 - `RULES_VERSION` stays `1.0.0`, because it names the rule set at the Plan 1 merge. The pinned hash was updated.
 
 ### Moved to Plan 3
 
-- Call `triage` with `llmPolicy: 'always'` from the issue-created trigger, "Re-run triage" and the Resolve gate. Night round uses the default.
-- The `triage_cache` key is `(content_hash, llm_policy)`.
-- Do not cache a live-triage result that fell back to rules only because the cap was hit (the app passed no client, giving `'no-llm'`) or because the LLM failed (`'llm-error'`, `'llm-unparseable'`). Night round `'not-needed'` results can be cached.
-- Live triage and Night round share the 300 calls/day cap, and live triage costs one call per new ticket. Watch whether a large scan starves live triage, and consider reserving part of the cap if it does.
-- Measure the live path on the demo site:
-  - run the blind set through hybrid triage with `llmPolicy: 'always'`;
-  - record recall and false alarms next to the rules-only numbers above.
+- **Where to call `triage` with `llmPolicy: 'always'`:**
+  - the issue-created trigger;
+  - a re-triage on each content change. That is the new `on-issue-commented` trigger, plus `on-issue-updated` when the summary or description changed. Skip the job when the content hash is unchanged.
+  - the "Re-run triage" button.
+
+  The Resolve gate is a Jira expression and never triages (spec §5.1 step 4). Night round uses the default policy.
+- **Stale triage in the panel:** when the stored triage is older than the current content, the panel queues a re-triage and hides the fast path until the result arrives.
+- **`triage_cache` key:** `(content_hash, llm_policy)`. A `'when-flagged'` lookup may also reuse an `'always'` row.
+- **What to cache:** only results whose `fallbackReason` is null (hybrid) or `'not-needed'`, under either policy. Never cache:
+  - `'no-llm'` (a cap hit or the kill switch; the app passed no client);
+  - `'llm-error'`;
+  - `'llm-unparseable'`;
+  - `'llm-unverified'`.
+
+  See the table in spec §5.1 step 2. "Re-run triage" bypasses the cache and overwrites the row.
+- **Fast path on a rules-only triage:** it stays allowed, but the `determination` row records `triage_mode = rules-only`, and Night round keeps that ticket as a candidate (spec §4.2, §6.1, §6.2).
+- **Cost:** live triage shares only the daily call cap with Night round. It costs at least one call per new ticket (two on a parse retry), plus one per content change and per "Re-run triage". Watch whether a large scan starves live triage, and consider reserving part of the cap if it does.
+- **Measure the live path on the demo site:**
+  - run the blind set through `runEval(cases, { llm, llmPolicy: 'always' })`, using the Forge LLM client;
+  - record recall, false alarms and the count of each `fallbackReason` next to the rules-only numbers above.
+- **For Plan 4:** run the routine-ticket templates through `screenRules` before seeding. A rules-only false alarm becomes a visible demo finding whenever the LLM is capped.
 - Decimal mmol/L readings ("3.2 mmol") do not count as abnormal values; only mg/dL-style integers do. Decide whether EU/UK traffic needs them.
 
 ### Decisions (Rulings)
@@ -229,6 +251,9 @@ On blind, the lexicon gain transfers only in part. The main lever is live triage
 - Ruling: lexicon review round 1 narrowed the harm and deficiency patterns that fired on routine traffic and removed two alternatives that mirrored single dev2 tickets — a harm hit sets a floor the LLM cannot clear, so harm false alarms reach a reviewer — cost if wrong: none; dev2 recall held at 22/24.
 - Ruling: round 2 added guards for supply nouns, lessons, dates and "our ED", plus terse shutdown cues — the same reason — cost if wrong: residual harm false alarms on a diabetes help desk (below).
 - Ruling: round 3 restored common failure and shutdown openers ("I get a pairing failure", "we can see the pump shut off") and added two one-token harm guards — Night round relies on the rules alone to decide whether the LLM is called — cost if wrong: one more small commit.
+- Ruling: the Resolve gate is not a live-triage path; re-triage on each content change (a new `on-issue-commented` trigger and the existing `on-issue-updated` one) keeps the triage current instead — the gate is a Jira expression and cannot call the LLM, and the issue-created trigger sees only the summary and description, while complaints often sit in later comments — cost if wrong: one more trigger module and an LLM call per content change.
+- Ruling: only hybrid and `'not-needed'` results are cached, and a `'when-flagged'` lookup may reuse an `'always'` row — every other fallback should get the LLM on the next run, and for flagged tickets both policies agree — cost if wrong: a few extra LLM calls.
+- Ruling: the fast path stays allowed on a rules-only triage, but it records `triage_mode = rules-only` and Night round keeps the ticket as a candidate — a cap hit must not block agents, and no ticket should close for good without an LLM-backed look — cost if wrong: one SQL column and a slightly larger scan.
 
 ### Rules-only residuals (parked)
 
@@ -254,6 +279,18 @@ On blind, the lexicon gain transfers only in part. The main lever is live triage
 - a caregiver's "we have been running in the 200s";
 - D10 given through the Pulse.
 
+**Also still flagged** (no harm; from the final review):
+- "invoice values do not match" (p.inaccurate);
+- a generic door that will not latch ("the clinic door will not latch").
+
+**Also still flagged as harm** (from the final review):
+- a date written as "dated 28 May", because "may" after a number can no longer be read as a month, so severe lows like "BG 22 may be a meter error" still count.
+
 **Still missed:**
 - "taken to our ED" (the cost of the "our ED" guard);
-- "my clothes smell of insulin".
+- "my clothes smell of insulin";
+- "admitted to Reading Hospital": a hospital whose name ends in "-ing" reads as an admission of fault.
+
+**Maintainability (parked):**
+- r.power-off, r.step-failed, p.leak and h.rescue-drug are now stacks of guards. Split each into several same-kind entries, each with its own id and comment, when they next change.
+- The third r.power-off alternative overlaps r.keeps, and its "randomly" cue overlaps r.intermittent.
