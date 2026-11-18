@@ -290,3 +290,48 @@ describe('screenRules: wider person, surgical and found-dead phrasings', () => {
     expect(r.categories).toContain('reliability');
   });
 });
+
+describe('screenRules: person found dead with a device mentioned, and aged devices', () => {
+  it.each([
+    'The patient on the pump was found dead.',
+    'My son on the pump was found dead.',
+    'The infant wearing the sensor was found dead.',
+    'Three people using the pumps were found dead.',
+    'The customer with the pump was found dead.',
+    'The patient was found dead.',
+  ])('keeps harm when a person is found dead with a device mentioned: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+
+  it.each([
+    'The pump was found dead on arrival.',
+    'We found dead pixels on the screen.',
+    'The battery was found dead after two days.',
+    'The customer with the pump found dead pixels on the screen.',
+  ])('does not raise harm for a device or part found dead: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+
+  it('still rates a battery found dead as a possible durability complaint', () => {
+    expect(run('The battery was found dead after two days.')).toMatchObject({
+      verdict: 'possible',
+      categories: ['durability'],
+    });
+  });
+
+  it.each([
+    'My 2-year-old pump with a new battery died.',
+    'My 3-year-old pump with a new cartridge died.',
+  ])('does not read a device age as a child when the device died: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+
+  it('keeps harm when a child on a device dies', () => {
+    expect(run('My 12-year-old on the pump died.').harmSignal).toBe(true);
+  });
+
+  it('treats a cartridge as a device noun, but keeps a person linked to it', () => {
+    expect(run('The cartridge died.').harmSignal).toBe(false);
+    expect(run('The patient on the pump with the cartridge died.').harmSignal).toBe(true);
+  });
+});

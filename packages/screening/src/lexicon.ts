@@ -8,9 +8,9 @@ const entry = (id: string, kind: MatchKind, source: string, flags = 'gi'): Lexic
 
 /** Device nouns: a death or found-dead phrase right after one of these is about the device. */
 const DEVICE_SUBJECT =
-  'batter(?:y|ies)|pumps?|devices?|sensors?|units?|chargers?|transmitters?|receivers?|motors?|screens?|displays?|controllers?|meters?|monitors?|readers?|phones?|apps?|it';
-/** Person nouns, with plural or possessive endings and a child's age. */
-const PERSON_NOUN = String.raw`patient|user|wearer|person|child|children|kid|son|daughter|husband|wife|man|men|woman|women|mother|father|mom|dad|baby|boy|girl|resident|client|brother|sister|grandmother|grandfather|grandparent|friend|customer|people|infant|toddler|teen|teenager|adult|individual|someone|lady|ladies|gentleman|gentlemen|relative|parent|spouse|partner|\d{1,3}-year-old`;
+  'batter(?:y|ies)|cartridges?|pumps?|devices?|sensors?|units?|chargers?|transmitters?|receivers?|motors?|screens?|displays?|controllers?|meters?|monitors?|readers?|phones?|apps?|it';
+/** Person nouns, with plural or possessive endings and a child's age. An age followed by a device noun ("a 2-year-old pump") is a device age, not a child. */
+const PERSON_NOUN = String.raw`patient|user|wearer|person|child|children|kid|son|daughter|husband|wife|man|men|woman|women|mother|father|mom|dad|baby|boy|girl|resident|client|brother|sister|grandmother|grandfather|grandparent|friend|customer|people|infant|toddler|teen|teenager|adult|individual|someone|lady|ladies|gentleman|gentlemen|relative|parent|spouse|partner|\d{1,3}-year-old(?!\s+(?:${DEVICE_SUBJECT})\b)`;
 /** Words that tie a person to a device within about 15 characters. */
 const PERSON_DEVICE_LINK = String.raw`on|using|with|wearing|wears|uses|who|that|of|in|connected\s+to|attached\s+to|hooked\s+up\s+to`;
 
@@ -237,7 +237,7 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'h.death',
     'harm',
-    String.raw`\b(?:death|deceased|passed\s+away)\b|\b(?=found\s+dead\b)(?<!\b(?:${DEVICE_SUBJECT})\s+(?:(?:was|were|is|are)\s+)?)found\s+dead\b(?!\s+(?:pixels?|batter(?:y|ies)|cells?)\b)|\b(?=died\b)(?<=\b(?:${PERSON_NOUN})(?:'s|s'|s)?(?![a-z])[^.!?\n]{0,15}\b(?:${PERSON_DEVICE_LINK})\b[^.!?\n]{0,40})died\b|\b(?=died\b)(?<!\b(?:${DEVICE_SUBJECT})\s+(?:(?:has|had|have|just|completely|suddenly|already|then)\s+)?)died\b|\bfatal(?:ity)?\b(?!\s+(?:error|errors|exception|fault|crash|bug)\b)`,
+    String.raw`\b(?:death|deceased|passed\s+away)\b|\b(?=found\s+dead\b)(?<!\b(?:${DEVICE_SUBJECT})\s+(?:(?:was|were|is|are)\s+)?)found\s+dead\b(?!\s+(?:pixels?|batter(?:y|ies)|cells?)\b)|\b(?=found\s+dead\b)(?<=\b(?:${PERSON_NOUN})(?:'s|s'|s)?(?![a-z])[^.!?\n]{0,15}\b(?:${PERSON_DEVICE_LINK})\b[^.!?\n]{0,40})found\s+dead\b(?!\s+(?:pixels?|batter(?:y|ies)|cells?)\b)|\b(?=died\b)(?<=\b(?:${PERSON_NOUN})(?:'s|s'|s)?(?![a-z])[^.!?\n]{0,15}\b(?:${PERSON_DEVICE_LINK})\b[^.!?\n]{0,40})died\b|\b(?=died\b)(?<!\b(?:${DEVICE_SUBJECT})\s+(?:(?:has|had|have|just|completely|suddenly|already|then)\s+)?)died\b|\bfatal(?:ity)?\b(?!\s+(?:error|errors|exception|fault|crash|bug)\b)`,
   ),
   entry(
     'h.surgery',
