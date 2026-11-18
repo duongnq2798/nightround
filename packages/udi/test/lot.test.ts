@@ -80,4 +80,18 @@ describe('extractDeviceIdentifiers does not read free-text lots inside a UDI', (
       lots: [],
     });
   });
+
+  it('blanks 20,000 repeated UDIs (about 620 KB) in under a second', () => {
+    const text = '(01)09520000123451(10)LOT2406A '.repeat(20000);
+    expect(text.length).toBe(620000);
+    const start = performance.now();
+    expect(extractDeviceIdentifiers(text).lots).toEqual(['LOT2406A']);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  it('blanks overlapping and distinct codes in one text', () => {
+    const hibcc = '+H123CRVTIDAL010/$LOT1234';
+    const text = `${hibcc}${hibccCheckChar(hibcc)} (01)09520000123451(10)LOT2406A lot 7781B`;
+    expect(extractDeviceIdentifiers(text).lots).toEqual(['LOT2406A', 'LOT1234', '7781B']);
+  });
 });

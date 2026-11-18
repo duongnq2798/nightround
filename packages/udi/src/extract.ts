@@ -11,17 +11,29 @@ export interface DeviceIdentifiers {
 /**
  * Replaces every occurrence of each UDI's raw text with spaces of the same length, so the
  * free-text lot finder cannot read a lot inside a code ("(10)LOT2406A", a HIBCC check character).
- * Parsed UDIs carry no match span, so each `raw` is located in the original text.
+ * Parsed UDIs carry no match span, so each distinct `raw` is located in the original text; the
+ * spans are then merged and the blanked text is built once.
  */
 function blankUdis(text: string, udis: ParsedUdi[]): string {
-  let blanked = text;
-  for (const { raw } of udis) {
+  const spans: [number, number][] = [];
+  for (const raw of new Set(udis.map((u) => u.raw))) {
     if (!raw) continue;
     for (let at = text.indexOf(raw); at !== -1; at = text.indexOf(raw, at + raw.length)) {
-      blanked = blanked.slice(0, at) + ' '.repeat(raw.length) + blanked.slice(at + raw.length);
+      spans.push([at, at + raw.length]);
     }
   }
-  return blanked;
+  if (spans.length === 0) return text;
+  spans.sort((a, b) => a[0] - b[0]);
+  const parts: string[] = [];
+  let cursor = 0;
+  for (const [start, end] of spans) {
+    if (end <= cursor) continue;
+    const from = Math.max(start, cursor);
+    parts.push(text.slice(cursor, from), ' '.repeat(end - from));
+    cursor = end;
+  }
+  parts.push(text.slice(cursor));
+  return parts.join('');
 }
 
 export function extractDeviceIdentifiers(
