@@ -60,16 +60,21 @@ const RESCUE_DRUG = `naloxone|narcan|glucagon|epinephrine|epi-?pens?|D50|D10|${D
 const RESCUE_DRUG_NAMED = 'naloxone|narcan|glucagon|epinephrine|epi-?pens?|D50|D10';
 /**
  * A dose of a rescue drug after the verb: "IV dextrose", "a shot of glucagon". Not a supply or a lesson
- * ("a glucagon kit", "glucagon refills", "glucagon training").
+ * ("a glucagon kit", "glucagon refills", "glucagon samples", "glucagon training").
  */
-const RESCUE_DOSE = String.raw`(?:(?:a|an|the|some|another|IV|IM|intranasal|emergency)\s+){0,2}(?:(?:dose|doses|shot|injection)\s+of\s+)?(?:${RESCUE_DRUG})\b(?!\s+(?:kits?|boxes?|pens?\s+(?:for|to)|prescriptions?|refills?|orders?|supplies|training|cases?)\b)`;
+const RESCUE_DOSE = String.raw`(?:(?:a|an|the|some|another|IV|IM|intranasal|emergency)\s+){0,2}(?:(?:dose|doses|shot|injection)\s+of\s+)?(?:${RESCUE_DRUG})\b(?!\s+(?:kits?|boxes?|pens?\s+(?:for|to)|prescriptions?|refills?|orders?|supplies|training|cases?|samples?|spares?|stock)\b)`;
 /** Glucose guard: a number right after a model, reference or order marker ("model: 450") is not a reading. */
 const NOT_AFTER_MARKER = String.raw`(?<!(?:\bmodel|\bref|#|\bno\.?|\bnumber|\border|\bitem|\bsku):?\s?)`;
 /** Month names, full or short, for dates next to a glucose word ("ordered on 14 March", "the March 15 log"). */
 const MONTH =
   'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
-/** Glucose guard: a day of the month ("on 14 March", "for March 15") is not a reading. */
-const NOT_A_DATE = String.raw`(?<!\b(?:${MONTH})\.?\s)(?=\d+\b(?!\s*(?:${MONTH})\b))`;
+/**
+ * Glucose guard: a day of the month ("on 14 March", "for March 15") is not a reading. Only 1 to 31 can be a
+ * day, so "BG 45 may be sensor lag" still counts.
+ */
+const NOT_A_DATE = String.raw`(?<!\b(?:${MONTH})\.?\s)(?!(?:[12]\d|3[01])\b\s*(?:${MONTH})\b)`;
+/** Glucose guard: part of a numeric date or a time ("12/03/2025", "10:30", "12.03.2025") is not a reading. */
+const NOT_DATE_OR_TIME = String.raw`(?![/:]\d|\.\d{1,2}\.\d)`;
 /** Glucose guard: a number right before a pack unit ("300 count", "50 strips") is not a reading. */
 const NOT_BEFORE_COUNT = String.raw`(?!\s?(?:count|ct|packs?|pcs|pieces|strips|lancets|boxes|units)\b)`;
 /**
@@ -91,9 +96,10 @@ const CUE_JOIN = String.raw`(?:\s+|\s*,\s*)`;
 const POWER_OFF = String.raw`(?:powered|powers|shut|shuts|switched|switches|turned|turns)\s+(?:itself\s+)?(?:off|down)`;
 /**
  * A question or a modal up to three words before a shutdown ("Does the pump shut down…", "Will it shut
- * off…"). "Why did" and "why does" still report a shutdown.
+ * off…"). "Why did" and "why does" still report a shutdown, and so does a perception verb ("we can see the
+ * pump shut off", "I could hear it shut down").
  */
-const NOT_AFTER_QUESTION = String.raw`(?<!(?<!\bwhy\s)\b(?:will|would|should|can|could|may|might|must|does|do|did)\s+(?:[\w'-]+\s+){0,3})`;
+const NOT_AFTER_QUESTION = String.raw`(?<!(?<!\bwhy\s)\b(?:will|would|should|can|could|may|might|must|does|do|did)\s+(?!(?:see|saw|hear|heard|tell|notice|noticed|watch|watched)\b)(?:[\w'-]+\s+){0,3})`;
 /** Setup and delivery steps that can fail ("priming failed", "a pairing failure"). */
 const SETUP_STEP =
   'activation|priming|pairing|calibration|insertion|start-?up|warm-?up|sync(?:ing)?|bolus|infusion';
@@ -235,7 +241,7 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'r.step-failed',
     'reliability',
-    String.raw`\b(?:${SETUP_STEP})\s+(?:(?:has|had|have)\s+)?(?:failed|keeps\s+failing|kept\s+failing)\b|\bfail(?:ed|ing)?\s+(?:(?:the|at|during)\s+)?(?:activation|priming|pairing|calibration|insertion|start-?up|warm-?up)\b|\b(?:another|repeated|two|three|four|five|several|multiple|\d+|got|had|keep\s+getting|kept\s+getting)\s+(?:(?:an?|more)\s+)?(?:${SETUP_STEP})\s+failures?\b|(?<!\b(?:causes?|of|about|prevent|avoid|fix|handle|get|gets|if)\s+(?:(?:an?|the)\s+)?)\b(?:${SETUP_STEP})\s+failures?\s+(?:x\s?\d|again\b|(?:on|with)\s+(?:my|the|this|today['’]s)\b)`,
+    String.raw`\b(?:${SETUP_STEP})\s+(?:(?:has|had|have)\s+)?(?:failed|keeps\s+failing|kept\s+failing)\b|\bfail(?:ed|ing)?\s+(?:(?:the|at|during)\s+)?(?:activation|priming|pairing|calibration|insertion|start-?up|warm-?up)\b|\b(?:another|repeated|two|three|four|five|several|multiple|\d+|got|had|keep\s+getting|kept\s+getting)\s+(?:(?:an?|more)\s+)?(?:${SETUP_STEP})\s+failures?\b|(?<!\b(?:causes?|prevent(?:ing)?|avoid(?:ing)?|handl(?:e|ing)|if\s+(?:you|i|we)\s+get)\s+(?:(?:an?|the)\s+)?)\b(?:${SETUP_STEP})\s+failures?\s+(?:x\s?\d|again\b|(?:on|with)\s+(?:my|the|this|today['’]s)\b)`,
   ),
   entry(
     'r.keeps',
@@ -436,11 +442,11 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'h.high-glucose',
     'harm',
-    String.raw`\b(?:${GLUCOSE_WORD})\b[^.\d]{0,25}${NOT_AFTER_MARKER}\b[3-9]\d{2}\b${NOT_BEFORE_COUNT}${NOT_BEFORE_DURATION}|\b(?:${GLUCOSE_WORD}|i|he|she|they|we|(?:my|our|his|her|their)\s+(?:son|daughter|child|kid|baby|husband|wife|partner|patient)|(?:the\s+)?(?:patient|pt))(?:'ve|'s|'d)?\s+(?:(?:has|have|had|was|were|is|are|been|kept|just|then)\s+){0,2}(?:sat|sitting|stayed|staying|stuck|ran|running|hovered|hovering|climbed|climbing|rose|rising|went|spiked|spiking)\s+(?:up\s+)?(?:in|into)\s+the\s+(?:(?:high|mid|upper)\s+)?[2-5]\d0s\b`,
+    String.raw`\b(?:${GLUCOSE_WORD})\b[^.\d]{0,25}${NOT_AFTER_MARKER}\b[3-9]\d{2}\b${NOT_DATE_OR_TIME}${NOT_BEFORE_COUNT}${NOT_BEFORE_DURATION}|\b(?:${GLUCOSE_WORD}|i|he|she|they|we|(?:my|our|his|her|their)\s+(?:son|daughter|child|kid|baby|husband|wife|partner|patient)|(?:the\s+)?(?:patient|pt))(?:'ve|'s|'d)?\s+(?:(?:has|have|had|was|were|is|are|been|kept|just|then)\s+){0,2}(?:sat|sitting|stayed|staying|stuck|ran|running|hovered|hovering|climbed|climbing|rose|rising|went|spiked|spiking)\s+(?:up\s+)?(?:in|into)\s+the\s+(?:(?:high|mid|upper)\s+)?[2-5]\d0s\b`,
   ),
   entry(
     'h.low-glucose',
     'harm',
-    String.raw`\b(?:${GLUCOSE_WORD})\b[^.\d]{0,25}${NOT_AFTER_MARKER}${NOT_A_DATE}\b[1-5]\d\b${NOT_BEFORE_COUNT}${NOT_BEFORE_DURATION}(?!\s*(?:units|%|g\b|grams))`,
+    String.raw`\b(?:${GLUCOSE_WORD})\b[^.\d]{0,25}${NOT_AFTER_MARKER}${NOT_A_DATE}\b[1-5]\d\b${NOT_DATE_OR_TIME}${NOT_BEFORE_COUNT}${NOT_BEFORE_DURATION}(?!\s*(?:units|%|g\b|grams))`,
   ),
 ];
