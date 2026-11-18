@@ -2,7 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { hibccCheckChar } from '@nightround/udi';
 import { describe, expect, it } from 'vitest';
-import { runCli, tempFile } from './helpers.js';
+import { runCli, tempFile, utf32le } from './helpers.js';
 
 const HIBCC_DATA = '+H123CRVTIDAL010/$$72406A';
 
@@ -97,6 +97,15 @@ describe('nightround screen', () => {
     expect(exitCode).toBe(1);
     expect(err).toContain(`Cannot read ${file}: not a text file`);
     expect(out).toBe('');
+  });
+  it('rejects a UTF-32LE file with a BOM, which starts like UTF-16LE', async () => {
+    const { file } = await tempFile('ticket.txt', '');
+    await writeFile(file, utf32le('\u{FEFF}The pump arrived with a cracked housing.'));
+    expect(await runCli(['screen', file])).toEqual({
+      exitCode: 1,
+      out: '',
+      err: `Cannot read ${file}: not a text file\n`,
+    });
   });
   it('rejects UTF-16 data with an odd byte count', async () => {
     const { file } = await tempFile('ticket.txt', '');

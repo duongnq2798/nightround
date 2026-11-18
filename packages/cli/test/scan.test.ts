@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -11,7 +11,7 @@ import {
   renderHtml,
   scanTickets,
 } from '../src/scan/index.js';
-import { runCli, tempFile } from './helpers.js';
+import { runCli, tempFile, utf32le } from './helpers.js';
 
 const jiraCsv = [
   '\u{FEFF}Issue key,Summary,Description,Resolved,Comment,Comment',
@@ -95,6 +95,38 @@ describe('nightround scan', () => {
     const result = await runCli(['scan', file, '--format', 'csv']);
     expect(result.exitCode).toBe(1);
     expect(result.err).toContain('--map');
+  });
+});
+
+describe('nightround scan input encodings', () => {
+  const findings = async (out: string) =>
+    JSON.parse(await readFile(`${out}.json`, 'utf8')).findings.map((f: { id: string }) => f.id);
+
+  it('reads a UTF-16LE Jira CSV and flags it like the UTF-8 one', async () => {
+    const { dir, file: utf8 } = await tempFile('utf8.csv', jiraCsv);
+    const utf16 = join(dir, 'utf16.csv');
+    // jiraCsv starts with U+FEFF, which UTF-16LE writes as the BOM FF FE.
+    await writeFile(utf16, Buffer.from(jiraCsv, 'utf16le'));
+    const fromUtf8 = await runCli(['scan', utf8, '--out', join(dir, 'a'), '--emit', 'json']);
+    const fromUtf16 = await runCli(['scan', utf16, '--out', join(dir, 'b'), '--emit', 'json']);
+    expect(fromUtf16).toMatchObject({ exitCode: 0, err: '' });
+    expect(fromUtf16.out).toContain(
+      'Reviewed 3 tickets · 2 possible missed complaints (1 with harm signals)',
+    );
+    expect(await findings(join(dir, 'b'))).toEqual(await findings(join(dir, 'a')));
+    expect(fromUtf8.exitCode).toBe(0);
+  });
+
+  it('rejects a UTF-32LE file with a BOM and writes nothing', async () => {
+    const { dir, file } = await tempFile('export.csv', '');
+    await writeFile(file, utf32le(jiraCsv));
+    const out = join(dir, 'r');
+    expect(await runCli(['scan', file, '--out', out])).toEqual({
+      exitCode: 1,
+      out: '',
+      err: `Cannot read ${file}: not a text file\n`,
+    });
+    expect(existsSync(`${out}.html`)).toBe(false);
   });
 });
 

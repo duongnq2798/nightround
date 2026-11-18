@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import {
   evidenceFromMatches,
   normalizeSegments,
@@ -7,23 +6,7 @@ import {
 } from '@nightround/screening';
 import type { Command } from 'commander';
 import type { Io } from '../io.js';
-
-/** Swaps the bytes of each UTF-16 code unit. Returns null for an odd byte count. */
-function decodeUtf16(body: Buffer, bigEndian: boolean): string | null {
-  if (body.length % 2 !== 0) return null;
-  const littleEndian = bigEndian ? Buffer.from(body).swap16() : body;
-  return littleEndian.toString('utf16le');
-}
-
-/** Decodes a ticket file by its BOM. Returns null when the bytes are not text. */
-function decodeTicket(bytes: Buffer): string | null {
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return decodeUtf16(bytes.subarray(2), false);
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return decodeUtf16(bytes.subarray(2), true);
-  const hasUtf8Bom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
-  const body = hasUtf8Bom ? bytes.subarray(3) : bytes;
-  if (body.includes(0)) return null;
-  return body.toString('utf8');
-}
+import { readTextFile } from '../read-text.js';
 
 export function registerScreen(program: Command, io: Io): void {
   program
@@ -40,19 +23,10 @@ export function registerScreen(program: Command, io: Io): void {
       }
       let text = opts.text;
       if (file !== undefined) {
-        let bytes: Buffer;
         try {
-          bytes = await readFile(file);
+          text = await readTextFile(file);
         } catch (error) {
-          io.err(
-            `Cannot read ${file}: ${error instanceof Error ? error.message : String(error)}\n`,
-          );
-          io.setExitCode(1);
-          return;
-        }
-        text = decodeTicket(bytes) ?? undefined;
-        if (text === undefined) {
-          io.err(`Cannot read ${file}: not a text file\n`);
+          io.err(`${error instanceof Error ? error.message : String(error)}\n`);
           io.setExitCode(1);
           return;
         }

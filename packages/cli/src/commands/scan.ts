@@ -1,7 +1,8 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { type Command, InvalidArgumentError, Option } from 'commander';
 import type { Io } from '../io.js';
+import { readTextFile } from '../read-text.js';
 import {
   normalizeTickets,
   parseColumnMap,
@@ -96,7 +97,7 @@ export function registerScan(program: Command, io: Io): void {
       }
       let loaded: TicketRecord[];
       try {
-        loaded = load(await readFile(file, 'utf8'), file, opts.format, opts.map);
+        loaded = load(await readTextFile(file), file, opts.format, opts.map);
       } catch (error) {
         io.err(`${error instanceof Error ? error.message : String(error)}\n`);
         io.setExitCode(1);

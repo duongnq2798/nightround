@@ -29,6 +29,14 @@ export async function runCli(args: string[]) {
   return { out, err, exitCode };
 }
 
+/** Encodes text as UTF-32LE; a leading U+FEFF becomes the BOM FF FE 00 00. */
+export function utf32le(text: string): Buffer {
+  const codePoints = [...text].map((ch) => ch.codePointAt(0) ?? 0);
+  const bytes = Buffer.alloc(codePoints.length * 4);
+  for (const [i, codePoint] of codePoints.entries()) bytes.writeUInt32LE(codePoint, i * 4);
+  return bytes;
+}
+
 export async function tempFile(name: string, content: string) {
   const dir = await mkdtemp(join(tmpdir(), 'nightround-'));
   onTestFinished(() => rm(dir, { recursive: true, force: true }));
