@@ -358,3 +358,50 @@ describe('screenRules: generic malfunction phrasing', () => {
     expect(run(text).verdict).toBe('unlikely');
   });
 });
+
+describe('screenRules: burn and shock injuries', () => {
+  it.each([
+    'The pump gave me an electric shock.',
+    'I was shocked by the charger.',
+    'I got a burn from the pump.',
+    'He suffered burns.',
+    'The charger shocked me.',
+    'She has a second-degree burn where the pump sits.',
+    'I got burned by the charger.',
+    'I received an electric shock from the cable.',
+    'I keep getting shocks from my pump.',
+  ])('raises harm for a burn or shock injury: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+
+  it.each([
+    'I was shocked by the price of the cartridges.',
+    'It shocked me how expensive the refills are.',
+    'I was shocked to see the invoice.',
+    'The battery burns out in a day.',
+    'How do I burn the logs to a CD for support?',
+    'The screen has burn-in.',
+    'The pump has burn marks on the case.',
+    'I was burned out after a long shift.',
+    'Is there a risk of electric shock in the shower?',
+  ])('does not raise harm for figurative or technical burn and shock: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+
+  it.each([
+    'I was shocked by the price of the cartridges.',
+    'It shocked me how expensive the refills are.',
+    'I was shocked to see the invoice.',
+    'I was shocked by the unit price.',
+  ])('leaves surprise at a price or an invoice unflagged: %s', (text) => {
+    expect(run(text).verdict).toBe('unlikely');
+  });
+
+  it('rates a device shock as a likely safety complaint with harm', () => {
+    expect(run('The charger shocked me.')).toMatchObject({
+      verdict: 'likely',
+      harmSignal: true,
+      categories: ['safety'],
+    });
+  });
+});
