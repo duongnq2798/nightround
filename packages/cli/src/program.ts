@@ -1,5 +1,7 @@
 import { Command } from 'commander';
 import { registerEval } from './commands/eval.js';
+import { registerScreen } from './commands/screen.js';
+import { registerUdi } from './commands/udi.js';
 import type { Io } from './io.js';
 import { CLI_VERSION } from './version.js';
 
@@ -18,5 +20,7 @@ export function buildProgram(io: Io): Command {
       writeErr: (text) => io.err(text),
     });
   registerEval(program, io);
+  registerUdi(program, io);
+  registerScreen(program, io);
   return program;
 }
