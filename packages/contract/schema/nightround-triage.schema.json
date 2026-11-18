@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "likely",
+        "possible",
+        "unlikely"
+      ]
+    },
+    "score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "harmSignal": {
+      "type": "boolean"
+    },
+    "howTo": {
+      "type": "boolean"
+    },
+    "categories": {
+      "maxItems": 7,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "identity",
+          "quality",
+          "durability",
+          "reliability",
+          "usability",
+          "safety",
+          "performance"
+        ]
+      }
+    },
+    "evidence": {
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "quote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "at": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "quote",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "ae": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "death": {
+              "type": "string",
+              "enum": [
+                "YES",
+                "NO",
+                "UNKNOWN"
+              ]
+            },
+            "seriousInjury": {
+              "type": "string",
+              "enum": [
+                "YES",
+                "NO",
+                "UNKNOWN"
+              ]
+            },
+            "malfunction": {
+              "type": "string",
+              "enum": [
+                "YES",
+                "NO",
+                "UNKNOWN"
+              ]
+            }
+          },
+          "required": [
+            "death",
+            "seriousInjury",
+            "malfunction"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "udis": {
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "enum": [
+              "GS1",
+              "HIBCC"
+            ]
+          },
+          "di": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "lot": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "serial": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "expiry": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "issuer",
+          "di",
+          "valid"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "lots": {
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 40
+      }
+    },
+    "rulesVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "hybrid",
+        "rules-only"
+      ]
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "verdict",
+    "score",
+    "harmSignal",
+    "howTo",
+    "categories",
+    "evidence",
+    "ae",
+    "udis",
+    "lots",
+    "rulesVersion",
+    "model",
+    "mode",
+    "at"
+  ],
+  "additionalProperties": false,
+  "title": "nightround-triage",
+  "description": "Screening suggestion written by Nightround on a Jira issue. Not a determination."
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@nightround/contract",
+  "version": "0.1.0",
+  "description": "Nightround's versioned data contract: Jira issue property schemas and shared vocabulary.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "schema"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

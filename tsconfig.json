@@ -1,4 +1,4 @@
 {
   "include": [],
-  "references": [{ "path": "packages/udi" }]
+  "references": [{ "path": "packages/udi" }, { "path": "packages/contract" }]
 }
