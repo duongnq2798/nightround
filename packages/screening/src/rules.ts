@@ -7,6 +7,11 @@ import type { LexiconEntry, Match, MatchKind, TextSegment } from './types.js';
 export const HOW_TO_RE =
   /\b(?:how\s+(?:do|can|should|would)\s+(?:i|we|you)|is\s+(?:it|there)\s+(?:possible|a\s+way)|can\s+(?:i|we|you)|where\s+(?:do|can)\s+(?:i|we)|what(?:'s|\s+is)\s+the\s+(?:best|right|correct)\s+way|any\s+tips)\b/i;
 
+/**
+ * `matches` includes negated matches. `score`, `categories` and `harmSignal` count only
+ * non-negated matches that do not overlap an earlier counted match of the same kind in the same
+ * source. Consumers choosing evidence must filter `!m.negated`.
+ */
 export interface RuleResult {
   score: number;
   harmSignal: boolean;
@@ -16,6 +21,32 @@ export interface RuleResult {
   verdict: Verdict;
 }
 
+/**
+ * Non-negated matches. A match that starts inside an earlier counted match of the same kind and
+ * source is skipped.
+ */
+function countedMatches(matches: Match[]): Match[] {
+  const groups = new Map<string, Match[]>();
+  for (const m of matches) {
+    if (m.negated) continue;
+    const key = `${m.source}\u0000${m.kind}`;
+    const group = groups.get(key);
+    if (group) group.push(m);
+    else groups.set(key, [m]);
+  }
+  const counted: Match[] = [];
+  for (const group of groups.values()) {
+    group.sort((a, b) => a.start - b.start);
+    let end = 0;
+    for (const m of group) {
+      if (m.start < end) continue;
+      counted.push(m);
+      end = m.end;
+    }
+  }
+  return counted;
+}
+
 export function screenRules(
   segments: TextSegment[],
   lexicon: readonly LexiconEntry[] = LEXICON,
@@ -23,7 +54,7 @@ export function screenRules(
   const normalized = normalizeSegments(segments);
   const matches = findMatches(normalized, lexicon);
   const counts = new Map<MatchKind, number>();
-  for (const m of matches) if (!m.negated) counts.set(m.kind, (counts.get(m.kind) ?? 0) + 1);
+  for (const m of countedMatches(matches)) counts.set(m.kind, (counts.get(m.kind) ?? 0) + 1);
 
   let score = 0;
   const categories: Category[] = [];

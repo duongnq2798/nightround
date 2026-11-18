@@ -96,6 +96,11 @@ export const LEXICON: readonly LexiconEntry[] = [
     String.raw`\bstopped\s+(?:working|functioning|responding|delivering|reading)\b`,
   ),
   entry(
+    'r.device-died',
+    'reliability',
+    String.raw`\b(?:pump|device|sensor|unit|charger|transmitter|receiver|motor|screen|display|controller|meter|monitor|reader)\s+(?:(?:has|had|just|completely|suddenly|already|then)\s+)?died\b`,
+  ),
+  entry(
     'r.keeps',
     'reliability',
     String.raw`\b(?:keeps|kept|keep)\s+(?:rebooting|restarting|resetting|shutting\s+(?:off|down)|turning\s+off|freezing|crashing|going\s+off|alarming|beeping|disconnecting)\b`,
@@ -221,9 +226,21 @@ export const LEXICON: readonly LexiconEntry[] = [
     String.raw`\bhyper-?glyc(?:a)?emi(?:a|c)\b|\bhypo-?glyc(?:a)?emi(?:a|c)\b`,
   ),
   entry('h.neuro', 'harm', String.raw`\bseizures?\b|\bunconscious\b|\bpassed\s+out\b|\bfainted\b`),
-  entry('h.death', 'harm', String.raw`\b(?:died|death|deceased|fatal(?:ity)?|passed\s+away)\b`),
-  entry('h.surgery', 'harm', String.raw`\bsurg(?:ery|ical)\b|\bstitches\b|\bsutures?\b`),
-  entry('h.injury', 'harm', String.raw`\binjur(?:y|ies|ed)\b|\bbleeding\b|\bwound\b`),
+  entry(
+    'h.death',
+    'harm',
+    String.raw`\b(?:death|deceased|passed\s+away)\b|(?<!\b(?:battery|batteries|pump|device|sensor|unit|charger|transmitter|receiver|motor|screen|display|phone|app|controller|meter|monitor|reader|it)\s+(?:(?:has|had|just|completely|suddenly|already|then)\s+)?)\bdied\b|\bfatal(?:ity)?\b(?!\s+(?:error|errors|exception|fault|crash|bug)\b)`,
+  ),
+  entry(
+    'h.surgery',
+    'harm',
+    String.raw`\bsurgery\b|\bsurgical(?:ly)?\s+(?:removal|intervention|procedure|repair|revision|explant|excision)\b|\bstitches\b|\bsutures?\b`,
+  ),
+  entry(
+    'h.injury',
+    'harm',
+    String.raw`\binjur(?:y|ies|ed)\b|\bbleeding\b|\bwound\b(?!\s+(?:around|round|up|onto|into|tight|tightly|back)\b)`,
+  ),
   entry(
     'h.burn-injury',
     'harm',

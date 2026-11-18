@@ -58,3 +58,62 @@ describe('screenRules', () => {
     expect(r.matches.some((m) => m.source === 'comment:9')).toBe(true);
   });
 });
+
+describe('screenRules: device phrasing, overlaps and negated harm', () => {
+  it.each([
+    'The battery died after two days.',
+    'My pump died overnight.',
+    'Fatal error E-12 shown on the pump display.',
+    'the sensor wire wound around the cable',
+    'Please send the surgical tape catalog.',
+  ])('does not raise harm for device or catalogue phrasing: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+
+  it('rates a pump that died overnight as a reliability complaint', () => {
+    expect(run('My pump died overnight.')).toMatchObject({
+      verdict: 'possible',
+      categories: ['reliability'],
+    });
+  });
+
+  it('rates a battery that died as a durability complaint', () => {
+    expect(run('The battery died after two days.')).toMatchObject({
+      verdict: 'possible',
+      categories: ['durability'],
+    });
+  });
+
+  it.each([
+    'The patient died two days later.',
+    'Her father passed away.',
+    'He needed surgery to remove it.',
+    'She had an infected wound.',
+    'It required surgical removal of the cannula.',
+    "The patient's death was reported.",
+  ])('keeps harm for patient outcomes: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+
+  it('counts overlapping matches once but keeps every match', () => {
+    const r = run('The pump keeps crashing.');
+    expect(r).toMatchObject({ score: 25, categories: ['reliability'] });
+    expect(r.matches.map((m) => m.entryId).sort()).toEqual(['r.crash', 'r.keeps']);
+  });
+
+  it.each([
+    ['The cartridge leaked.', 25],
+    ['The cartridge leaked and the sensor failed.', 30],
+    ['The cartridge leaked, the sensor failed, and the pump clogged.', 35],
+    ['The cartridge leaked, the sensor failed, the pump clogged, and the alarm did not sound.', 35],
+  ])('steps the performance score by distinct matches: %s', (text, score) => {
+    expect(run(text).score).toBe(score);
+  });
+
+  it('does not count a negated harm term', () => {
+    expect(run('The patient was not hospitalized.')).toMatchObject({
+      harmSignal: false,
+      verdict: 'unlikely',
+    });
+  });
+});
