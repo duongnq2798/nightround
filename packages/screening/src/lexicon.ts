@@ -67,7 +67,7 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'q.damaged',
     'quality',
-    String.raw`\b(?:arrived|came|was|were|is|are)\s+(?:damaged|broken|defective|dented)\b|\bdamaged\s+(?:on|upon)\s+arrival\b`,
+    String.raw`\b(?:arrived|came|was|were)\s+(?:damaged|broken|defective|dented)\b|\b(?:${DEVICE_SUBJECT})(?:'s|\b(?:\s+[\w'-]+){0,3}?\s+(?:is|are))\s+(?:damaged|broken(?!\s+(?:into|up|down|out)\b)|defective|dented)\b|\bdamaged\s+(?:on|upon)\s+arrival\b`,
   ),
   entry(
     'q.defective',

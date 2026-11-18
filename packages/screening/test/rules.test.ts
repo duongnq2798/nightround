@@ -442,3 +442,20 @@ describe('screenRules: telegraphic and "no longer" not-working phrasing', () => 
     expect(run(text).verdict).toBe('unlikely');
   });
 });
+
+describe('screenRules: "is broken" needs a device subject', () => {
+  it.each(['The pump is broken.', 'The pump is damaged.', "It's broken."])(
+    'flags a broken or damaged device: %s',
+    (text) => {
+      expect(run(text)).toMatchObject({ categories: ['quality'] });
+    },
+  );
+
+  it.each([
+    'My order is broken into two shipments.',
+    'Your website is broken.',
+    'The invoice link is broken.',
+  ])('leaves a non-device "is broken" unflagged: %s', (text) => {
+    expect(run(text).verdict).toBe('unlikely');
+  });
+});
