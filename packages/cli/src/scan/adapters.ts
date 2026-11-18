@@ -1,9 +1,13 @@
 import type { TextSegment } from '@nightround/screening';
 import { parse } from 'csv-parse/sync';
 import { z } from 'zod';
+import { formatPath } from '../format-path.js';
 import type { ColumnMap, TicketRecord } from './types.js';
 
-const stripBom = (s: string) => s.replace(/^﻿/, '');
+const stripBom = (s: string) => s.replace(/^\u{FEFF}/u, '');
+
+/** A Jira comment cell is `date;author;body`. Only a cell that starts with a date is split. */
+const COMMENT_DATE_RE = /^\s*\d{1,4}[/\-. ][A-Za-z0-9]{1,9}[/\-. ]\d{2,4}\b/;
 
 function readRows(content: string): string[][] {
   // csv-parse returns unknown rows; with default options every row is an array of strings.
@@ -18,7 +22,7 @@ const cell = (row: string[], index: number) => (index >= 0 ? (row[index] ?? '').
 export function parseJiraComment(raw: string): Omit<TextSegment, 'source'> | null {
   if (!raw.trim()) return null;
   const parts = raw.split(';');
-  if (parts.length >= 3) {
+  if (parts.length >= 3 && COMMENT_DATE_RE.test(parts[0] ?? '')) {
     return {
       at: parts[0]?.trim() ?? '',
       author: parts[1]?.trim() ?? '',
@@ -104,14 +108,14 @@ export function parseMappedCsv(content: string, map: ColumnMap): TicketRecord[] 
 }
 
 const JsonTicket = z.object({
-  id: z.union([z.string(), z.number()]).transform(String),
+  id: z.union([z.string().trim().min(1), z.number()]).transform(String),
   summary: z.string().optional(),
   text: z.string().optional(),
   closedAt: z.string().optional(),
   segments: z
     .array(
       z.object({
-        source: z.string(),
+        source: z.string().min(1),
         text: z.string(),
         author: z.string().optional(),
         at: z.string().optional(),
@@ -121,16 +125,32 @@ const JsonTicket = z.object({
 });
 
 export function parseJsonTickets(content: string): TicketRecord[] {
-  return z
-    .array(JsonTicket)
-    .parse(JSON.parse(stripBom(content)))
-    .map((t) => {
-      const segments: TextSegment[] = [...(t.segments ?? [])];
-      if (t.summary) segments.unshift({ source: 'summary', text: t.summary });
-      if (t.text) segments.push({ source: 'description', text: t.text });
-      const ticket: TicketRecord = { id: t.id, segments };
-      if (t.summary) ticket.summary = t.summary;
-      if (t.closedAt) ticket.closedAt = t.closedAt;
-      return ticket;
-    });
+  const raw: unknown = JSON.parse(stripBom(content));
+  if (!Array.isArray(raw)) throw new Error('Expected a JSON array of tickets.');
+  const parsed = z.array(JsonTicket).safeParse(raw);
+  if (!parsed.success) {
+    const [issue, ...more] = parsed.error.issues;
+    if (!issue) throw new Error('Invalid ticket data.');
+    const at = issue.path.length > 0 ? ` at ${formatPath(issue.path)}` : '';
+    const count = more.length > 0 ? ` (and ${more.length} more problems)` : '';
+    throw new Error(`Invalid ticket data${at}: ${issue.message}${count}`);
+  }
+  return parsed.data.map((t) => {
+    const segments: TextSegment[] = [...(t.segments ?? [])];
+    if (t.summary) segments.unshift({ source: 'summary', text: t.summary });
+    if (t.text) segments.push({ source: 'description', text: t.text });
+    const seen = new Set<string>();
+    for (const { source } of segments) {
+      if (seen.has(source)) {
+        throw new Error(
+          `Ticket "${t.id}": segment source "${source}" is used twice; sources must be unique.`,
+        );
+      }
+      seen.add(source);
+    }
+    const ticket: TicketRecord = { id: t.id, segments };
+    if (t.summary) ticket.summary = t.summary;
+    if (t.closedAt) ticket.closedAt = t.closedAt;
+    return ticket;
+  });
 }

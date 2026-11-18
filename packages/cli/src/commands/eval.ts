@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { EvalCaseSchema, type EvalMetrics, runEval } from '@nightround/screening';
 import { type Command, InvalidArgumentError } from 'commander';
+import { formatPath } from '../format-path.js';
 import type { Io } from '../io.js';
 
 const pct = (v: number | null) => (v === null ? 'n/a' : `${(v * 100).toFixed(1)}%`);
@@ -25,16 +26,6 @@ export function formatMetrics(m: EvalMetrics): string {
     `Precision ${pct(m.precision)}`,
     `Recall on harm cases ${pct(m.harmRecall)}`,
   ].join('\n');
-}
-
-/** Renders a schema issue path such as `[1].label`; numeric parts become indexes. */
-function formatPath(path: ReadonlyArray<PropertyKey>): string {
-  let text = '';
-  for (const part of path) {
-    if (typeof part === 'number') text += `[${part}]`;
-    else text += text === '' ? String(part) : `.${String(part)}`;
-  }
-  return text;
 }
 
 interface EvalOptions {
