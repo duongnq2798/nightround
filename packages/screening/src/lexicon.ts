@@ -392,11 +392,12 @@ export const LEXICON: readonly LexiconEntry[] = [
   // Case-sensitive: "ER", "EMS" and "ED" are emergency care; "edit", "credit" and "Ed" are not. "ED" also names
   // a department that orders supplies, so it counts only as a place someone went ("to the ED") or a visit, not a
   // delivery point ("the ED loading dock"). "EMS" is also a courier and an agency, so it counts only as a call
-  // or a crew that came ("called EMS", "EMS arrived", "taken by EMS").
+  // or a crew that came ("called EMS", "EMS arrived", "taken by EMS", a terse "EMS called"). Not "EMS called
+  // to confirm the delivery window".
   entry(
     'h.er',
     'harm',
-    String.raw`\b(?:ER|A&E)\b|(?<=\b(?:${anyCase('called|calling|phoned|dialed|dialled|rang')})\s+(?:${anyCase('the')}\s+)?|\b(?:${anyCase('taken|transported|brought')})\s+${anyCase('by')}\s+)EMS\b|\bEMS\s+(?:${anyCase('came|arrived|took|transported|responded')}|(?:${anyCase('was|were')})\s+${anyCase('called')})\b|(?<=\b(?:${anyCase('to|in|at|from|into')})\s+(?:${anyCase('the')}\s+)?)\bED\b(?!\s+(?:${anyCase('loading|dock|entrance|reception|receiving|address')})\b)|\bED\s+(?:${anyCase('visits?|trips?|admissions?')})\b`,
+    String.raw`\b(?:ER|A&E)\b|(?<=\b(?:${anyCase('called|calling|phoned|dialed|dialled|rang')})\s+(?:${anyCase('the')}\s+)?|\b(?:${anyCase('taken|transported|brought')})\s+${anyCase('by')}\s+)EMS\b|\bEMS\s+(?:${anyCase('came|arrived|took|transported|responded')}|(?:${anyCase('was|were')})\s+${anyCase('called')}|${anyCase('called')}(?!\s+(?:${anyCase('to')}\s+(?!(?:${anyCase('the|a|an|scene|our|my|his|her|their')})\b)[a-zA-Z]+|${anyCase('about|back')})\b))\b|(?<=\b(?:${anyCase('to|in|at|from|into')})\s+(?:${anyCase('the')}\s+)?)\bED\b(?!\s+(?:${anyCase('loading|dock|entrance|reception|receiving|address')})\b)|\bED\s+(?:${anyCase('visits?|trips?|admissions?')})\b`,
     'g',
   ),
   entry(
