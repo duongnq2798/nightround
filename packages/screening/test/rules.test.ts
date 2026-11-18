@@ -459,3 +459,25 @@ describe('screenRules: "is broken" needs a device subject', () => {
     expect(run(text).verdict).toBe('unlikely');
   });
 });
+
+describe('screenRules: low glucose and marked model numbers', () => {
+  it.each([
+    'My glucose meter model: 450 will not pair with the app.',
+    'My glucose meter model 45 will not pair with the app.',
+    'My glucose meter ref: 45 will not pair with the app.',
+    'Please send 2 boxes of glucose test strips, 50 count.',
+  ])('does not read a count or a model number as a glucose value: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+
+  it('leaves a low-count test strip order unflagged', () => {
+    expect(run('Please send 2 boxes of glucose test strips, 50 count.').verdict).toBe('unlikely');
+  });
+
+  it.each(['My blood sugar dropped to 45 overnight.', 'BG 38 this morning'])(
+    'keeps harm for a low glucose value: %s',
+    (text) => {
+      expect(run(text).harmSignal).toBe(true);
+    },
+  );
+});

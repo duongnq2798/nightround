@@ -27,6 +27,10 @@ const DEVICE_SHOCK = [
   String.raw`\bshocks?\s+(?:from|off)\s+(?:(?:${DETERMINER})\s+)?(?:[\w-]+\s+)?(?:${SHOCK_SOURCE})\b(?!')`,
 ].join('|');
 const BURN_DEGREE = String.raw`(?:first|second|third|1st|2nd|3rd)[-\s]degree`;
+/** Glucose guard: a number right after a model, reference or order marker ("model: 450") is not a reading. */
+const NOT_AFTER_MARKER = String.raw`(?<!(?:\bmodel|\bref|#|\bno\.?|\bnumber|\border|\bitem|\bsku):?\s?)`;
+/** Glucose guard: a number right before a pack unit ("300 count", "50 strips") is not a reading. */
+const NOT_BEFORE_COUNT = String.raw`(?!\s?(?:count|ct|packs?|pcs|pieces|strips|lancets|boxes|units)\b)`;
 
 /** Bump RULES_VERSION in version.ts whenever this list changes. */
 export const LEXICON: readonly LexiconEntry[] = [
@@ -292,15 +296,15 @@ export const LEXICON: readonly LexiconEntry[] = [
     'harm',
     String.raw`\b(?:got|get|gets|getting|received|receive|receives|felt|feel|feels|suffered|suffers|had|have|has|took|takes|(?:gave|gives|give|giving)\s+(?:me|him|her|us|them))\s+(?:(?:a|an|another|several|multiple|repeated|some|two|three|small|minor|mild|slight|bad|strong|painful|nasty|severe)\s+){0,2}electric(?:al)?\s+shocks?\b|\belectrocut(?:ed|ion)\b|${DEVICE_SHOCK}`,
   ),
-  // Not a pack count ("test strips, 300 count") or a model or order number ("meter model 450").
+  // Not a pack count ("test strips, 300 count") or a model or order number ("meter model: 450").
   entry(
     'h.high-glucose',
     'harm',
-    String.raw`\b(?:blood\s+(?:sugar|glucose)|glucose|BG|sugars?)\b[^.\d]{0,25}(?<!(?:\bmodel|\bref|#|\bno\.?|\bnumber|\border|\bitem|\bsku)\s?)\b[3-9]\d{2}\b(?!\s?(?:count|ct|packs?|pcs|pieces|strips|lancets|boxes|units)\b)`,
+    String.raw`\b(?:blood\s+(?:sugar|glucose)|glucose|BG|sugars?)\b[^.\d]{0,25}${NOT_AFTER_MARKER}\b[3-9]\d{2}\b${NOT_BEFORE_COUNT}`,
   ),
   entry(
     'h.low-glucose',
     'harm',
-    String.raw`\b(?:blood\s+(?:sugar|glucose)|glucose|BG|sugars?)\b[^.\d]{0,25}\b[1-5]\d\b(?!\s*(?:min|minutes|hours|days|units|%|g\b|grams))`,
+    String.raw`\b(?:blood\s+(?:sugar|glucose)|glucose|BG|sugars?)\b[^.\d]{0,25}${NOT_AFTER_MARKER}\b[1-5]\d\b${NOT_BEFORE_COUNT}(?!\s*(?:min|minutes|hours|days|units|%|g\b|grams))`,
   ),
 ];

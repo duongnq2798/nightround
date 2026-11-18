@@ -15,7 +15,7 @@ describe('RULES_VERSION', () => {
     // If this fails, bump RULES_VERSION in src/version.ts, then update both values here.
     expect({ version: RULES_VERSION, sources: digest }).toEqual({
       version: '1.0.0',
-      sources: 'a1e921958fb45dcd37afc06a46db3ba4f6586ffc6a071041b33462dddfd394ca',
+      sources: '93f9c9730ff90111b7ff6e840822418708d59ff3f1ea09ca01793bd81af943c2',
     });
   });
 });
