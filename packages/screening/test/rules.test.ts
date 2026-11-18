@@ -519,3 +519,23 @@ describe('screenRules: figurative burn', () => {
     expect(run(text).harmSignal).toBe(true);
   });
 });
+
+describe('screenRules: the price window stops at a clause boundary', () => {
+  it.each([
+    'I was shocked by the charger when I charge my phone.',
+    'I got shocked by the pump when I charge it.',
+    'I was shocked by the cable while I charge the device.',
+    'I got shocked by the pump and the fee was high.',
+    'I was shocked by the charger and the price.',
+  ])('keeps harm when a price word sits in the next clause: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+
+  it.each([
+    'I was shocked by the battery replacement cost.',
+    'I was shocked by the sensor subscription price.',
+    'I was shocked by the charger cable price.',
+  ])('still reads a price noun in the same phrase as surprise: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+});
