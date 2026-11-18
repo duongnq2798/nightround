@@ -53,7 +53,7 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'q.damaged',
     'quality',
-    String.raw`\b(?:arrived|came|was|were)\s+(?:damaged|broken|defective|dented)\b|\bdamaged\s+(?:on|upon)\s+arrival\b`,
+    String.raw`\b(?:arrived|came|was|were|is|are)\s+(?:damaged|broken|defective|dented)\b|\bdamaged\s+(?:on|upon)\s+arrival\b`,
   ),
   entry(
     'q.defective',
@@ -102,6 +102,12 @@ export const LEXICON: readonly LexiconEntry[] = [
     'r.stopped',
     'reliability',
     String.raw`\bstopped\s+(?:working|functioning|responding|delivering|reading)\b`,
+  ),
+  // The match starts at the device noun, so the negator inside it does not negate the match.
+  entry(
+    'r.not-working',
+    'reliability',
+    String.raw`\b(?:${DEVICE_SUBJECT})(?:'s\s+not\s+working|\b(?:\s+[\w'-]+){0,3}?\s+(?:(?:is|are|was|were)\s+not\s+working|(?:isn't|aren't|wasn't|weren't)\s+working|(?:does|do|did)\s+not\s+work|(?:doesn't|don't|didn't)\s+work|no\s+longer\s+works?))\b`,
   ),
   entry(
     'r.device-died',

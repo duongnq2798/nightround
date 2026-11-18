@@ -335,3 +335,26 @@ describe('screenRules: person found dead with a device mentioned, and aged devic
     expect(run('The patient on the pump with the cartridge died.').harmSignal).toBe(true);
   });
 });
+
+describe('screenRules: generic malfunction phrasing', () => {
+  it.each([
+    'My pump is not working.',
+    "The pump isn't working properly.",
+    "The device doesn't work.",
+    'The device does not work anymore.',
+    'The pump no longer works.',
+    'The pump is broken.',
+    "It's not working.",
+  ])('flags a device that does not work: %s', (text) => {
+    expect(run(text).verdict).not.toBe('unlikely');
+  });
+
+  it.each([
+    "The coupon code doesn't work on your website.",
+    'My login is not working.',
+    'The pump is working fine.',
+    "Your website isn't working.",
+  ])('leaves non-device or working phrasing unflagged: %s', (text) => {
+    expect(run(text).verdict).toBe('unlikely');
+  });
+});
