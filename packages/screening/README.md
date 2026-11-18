@@ -21,6 +21,8 @@ const result = await triage(
 // rules alone give 'likely' (harmSignal and howTo true); a model can confirm it or lower it to 'possible', never below
 ```
 
+Pass `llmPolicy: 'always'` to ask the model about every ticket, including ones the rules rate `unlikely`. Use it for live triage of an open ticket. The default, `'when-flagged'`, asks the model only when the rules flag a ticket or see harm, which keeps bulk scans cheap.
+
 `runEval(cases)` and `computeMetrics(rows)` measure recall and the false alarm rate on labeled cases; see `eval/README.md` in the repository.
 
 Bump `RULES_VERSION` whenever the lexicon, scoring or prompt changes, so cached results are recomputed.

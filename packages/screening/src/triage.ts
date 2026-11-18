@@ -10,9 +10,13 @@ import { normalizeSegments, truncateForLlm } from './normalize.js';
 import { screenRules } from './rules.js';
 import type { TextSegment } from './types.js';
 
+/** When triage asks the LLM. 'when-flagged' (default): only when the rules flag the ticket or see harm, for bulk scans. 'always': every ticket, for live triage of an open ticket, where a miss is costliest. */
+export type LlmPolicy = 'when-flagged' | 'always';
+
 export interface TriageOptions {
   llm?: LlmClient | null;
   maxLlmChars?: number;
+  llmPolicy?: LlmPolicy;
 }
 
 const DEFAULT_MAX_LLM_CHARS = 6000;
@@ -25,7 +29,7 @@ export async function triage(
   const rules = screenRules(normalized);
   const llm = options.llm ?? null;
   if (!llm) return mergeVerdicts(rules, null, normalized, null, 'no-llm');
-  if (rules.verdict === 'unlikely' && !rules.harmSignal) {
+  if (options.llmPolicy !== 'always' && rules.verdict === 'unlikely' && !rules.harmSignal) {
     return mergeVerdicts(rules, null, normalized, null, 'not-needed');
   }
 
