@@ -1,5 +1,6 @@
 import { Command } from 'commander';
 import { registerEval } from './commands/eval.js';
+import { registerScan } from './commands/scan.js';
 import { registerScreen } from './commands/screen.js';
 import { registerUdi } from './commands/udi.js';
 import type { Io } from './io.js';
@@ -22,5 +23,6 @@ export function buildProgram(io: Io): Command {
   registerEval(program, io);
   registerUdi(program, io);
   registerScreen(program, io);
+  registerScan(program, io);
   return program;
 }
