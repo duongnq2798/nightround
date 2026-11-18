@@ -1,0 +1,44 @@
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-configuration
+    - manage:jira-project
+    - storage:app
+    - read:servicedesk-request
+    - read:cmdb-schema:jira
+    - write:cmdb-schema:jira
+    - delete:cmdb-schema:jira
+    - read:cmdb-type:jira
+    - write:cmdb-type:jira
+    - read:cmdb-attribute:jira
+    - write:cmdb-attribute:jira
+    - read:cmdb-object:jira
+    - write:cmdb-object:jira
+    - read:cmdb-icon:jira
+modules:
+  webtrigger:
+    - key: probe-webtrigger
+      function: probe-webtrigger
+      response:
+        type: dynamic
+  jira:adminPage:
+    - key: probe-admin
+      title: Nightround probe
+      resource: probe-ui
+      render: native
+      resolver:
+        function: probe-resolver
+  function:
+    - key: probe-webtrigger
+      handler: index.webtrigger
+    - key: probe-resolver
+      handler: index.resolver
+resources:
+  - key: probe-ui
+    path: src/frontend/index.jsx
