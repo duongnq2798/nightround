@@ -145,3 +145,24 @@ describe('HIBCC', () => {
     expect(parseHibcc(`${code} and again ${code}`)).toHaveLength(1);
   });
 });
+
+describe('HIBCC serial secondary', () => {
+  it('reads a /$+ secondary as a serial, not a lot', () => {
+    const data = '+A123BJC5D6E71/$+SN12345';
+    const [udi] = parseHibcc(data + hibccCheckChar(data));
+    expect(udi).toMatchObject({
+      di: 'A123BJC5D6E71',
+      serial: 'SN12345',
+      valid: true,
+      errors: [],
+    });
+    expect(udi?.lot).toBeUndefined();
+  });
+
+  it('keeps a $$+ secondary unsupported', () => {
+    const data = '+A123BJC5D6E71/$$+SN12345';
+    const [udi] = parseHibcc(data + hibccCheckChar(data));
+    expect(udi?.valid).toBe(false);
+    expect(udi?.serial).toBeUndefined();
+  });
+});

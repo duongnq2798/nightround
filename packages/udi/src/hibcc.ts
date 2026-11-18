@@ -17,17 +17,24 @@ export function hibccCheckChar(data: string): string {
 
 interface Secondary {
   lot?: string;
+  serial?: string;
   expiry?: string;
   error?: string;
 }
 
-// The lot ends at the first extra "/" delimiter; fields after it are not read.
+// A lot or serial ends at the first extra "/" delimiter; fields after it are not read.
+const firstField = (value: string) => value.split('/')[0] ?? '';
+
 const withLot = (lot: string): Secondary => {
-  const value = lot.split('/')[0] ?? '';
+  const value = firstField(lot);
   return value ? { lot: value } : {};
 };
 
 function parseSecondary(secondary: string): Secondary {
+  if (secondary.startsWith('$+')) {
+    const serial = firstField(secondary.slice(2));
+    return serial ? { serial } : {};
+  }
   if (secondary.startsWith('$$')) {
     const rest = secondary.slice(2);
     const flag = rest.charAt(0);
@@ -82,6 +89,7 @@ function parseToken(original: string): ParsedUdi | null {
   if (secondary) {
     const parsed = parseSecondary(secondary);
     if (parsed.lot) udi.lot = parsed.lot;
+    if (parsed.serial) udi.serial = parsed.serial;
     if (parsed.expiry) udi.expiry = parsed.expiry;
     if (parsed.error) errors.push(parsed.error);
   }
