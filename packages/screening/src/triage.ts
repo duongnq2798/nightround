@@ -10,7 +10,10 @@ import { normalizeSegments, truncateForLlm } from './normalize.js';
 import { screenRules } from './rules.js';
 import type { TextSegment } from './types.js';
 
-/** When triage asks the LLM. 'when-flagged' (default): only when the rules flag the ticket or see harm, for bulk scans. 'always': every ticket, for live triage of an open ticket, where a miss is costliest. */
+/**
+ * When triage asks the LLM. 'when-flagged' (default): only when the rules flag the ticket or see harm,
+ * for bulk scans. 'always': every ticket, for live triage of an open ticket, where a miss is costliest.
+ */
 export type LlmPolicy = 'when-flagged' | 'always';
 
 export interface TriageOptions {

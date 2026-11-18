@@ -23,6 +23,9 @@ describe('performance', () => {
     ['r.power-off', 'keep the pump the unit powered off later '.repeat(1300)],
     ['p.leak', 'pod site patch insulin does insulin smell like '.repeat(1100)],
     ['p.leak place window', 'pod site why patch cannula adhesive what '.repeat(1200)],
+    ['h.hospital', 'admitted to droppinging nursing king '.repeat(1350)],
+    ['h.er', 'called the rang by taken by EMSA ED loading '.repeat(1100)],
+    ['r.step-failed account', 'account portal license activation sync '.repeat(1250)],
     ['r.power-off question words', 'does the pump will it shut off, no '.repeat(1400)],
     ['r.step-failed', 'two pairing got an activation keep getting '.repeat(1100)],
   ])('screens about 50,000 adversarial characters for %s in under a second', (_id, text) => {

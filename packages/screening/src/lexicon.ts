@@ -63,20 +63,37 @@ const RESCUE_DRUG_NAMED = 'naloxone|narcan|glucagon|epinephrine|epi-?pens?|D50|D
  * ("a glucagon kit", "glucagon refills", "glucagon samples", "glucagon training").
  */
 const RESCUE_DOSE = String.raw`(?:(?:a|an|the|some|another|IV|IM|intranasal|emergency)\s+){0,2}(?:(?:dose|doses|shot|injection)\s+of\s+)?(?:${RESCUE_DRUG})\b(?!\s+(?:kits?|boxes?|pens?\s+(?:for|to)|prescriptions?|refills?|orders?|supplies|training|cases?|samples?|spares?|stock)\b)`;
-/** Glucose guard: a number right after a model, reference or order marker ("model: 450") is not a reading. */
-const NOT_AFTER_MARKER = String.raw`(?<!(?:\bmodel|\bref|#|\bno\.?|\bnumber|\border|\bitem|\bsku):?\s?)`;
-/** Month names, full or short, for dates next to a glucose word ("ordered on 14 March", "the March 15 log"). */
-const MONTH =
-  'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+/**
+ * Glucose guard: a number right after a model, reference or order marker, or a currency ("model: 450",
+ * "$45", "USD 30"), is not a reading.
+ */
+const NOT_AFTER_MARKER = String.raw`(?<!(?:\bmodel|\bref|#|\bno\.?|\bnumber|\border|\bitem|\bsku|\$|\bUSD|£|€):?\s?)`;
+/**
+ * Glucose guard: a glucose word that names a supply ("finger prick lancets", "glucose test strips") is not
+ * followed by a reading. A meter still is ("glucose meter read 41").
+ */
+const NOT_SUPPLY = String.raw`(?!\s+(?:test\s+)?(?:lancets?|strips?|needles?|supplies)\b)`;
+/**
+ * Month names, full or short, that can follow a day ("ordered on 14 March"). Not "may": after a number it is
+ * usually the modal ("BG 22 may be a meter error").
+ */
+const MONTH_AFTER_DAY =
+  'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+/** Month names, full or short, that can come before a day ("the March 15 log", "May 3"). */
+const MONTH = `${MONTH_AFTER_DAY}|may`;
 /**
  * Glucose guard: a day of the month ("on 14 March", "for March 15") is not a reading. Only 1 to 31 can be a
- * day, so "BG 45 may be sensor lag" still counts.
+ * day, and "may" after a number is the modal, so "BG 45 may be sensor lag" and "BG 22 may be a meter
+ * error" still count.
  */
-const NOT_A_DATE = String.raw`(?<!\b(?:${MONTH})\.?\s)(?!(?:[12]\d|3[01])\b\s*(?:${MONTH})\b)`;
+const NOT_A_DATE = String.raw`(?<!\b(?:${MONTH})\.?\s)(?!(?:[12]\d|3[01])\b\s*(?:${MONTH_AFTER_DAY})\b)`;
 /** Glucose guard: part of a numeric date or a time ("12/03/2025", "10:30", "12.03.2025") is not a reading. */
 const NOT_DATE_OR_TIME = String.raw`(?![/:]\d|\.\d{1,2}\.\d)`;
-/** Glucose guard: a number right before a pack unit ("300 count", "50 strips") is not a reading. */
-const NOT_BEFORE_COUNT = String.raw`(?!\s?(?:count|ct|packs?|pcs|pieces|strips|lancets|boxes|units)\b)`;
+/**
+ * Glucose guard: a number right before a pack unit, a needle gauge or a price ("300 count", "50 strips",
+ * "33-gauge", "30 dollars") is not a reading.
+ */
+const NOT_BEFORE_COUNT = String.raw`(?!\s?(?:count|ct|packs?|pcs|pieces|strips|lancets|boxes|units|dollars?)\b|[\s-]?(?:gauge|ga)\b)`;
 /**
  * Glucose guard: a number right before a duration or a frequency ("10 times every day", "12 a day", "for 15
  * years") is not a reading. "Each" or "every" alone is not a frequency: "drops to 40 every day" is a reading.
@@ -87,9 +104,10 @@ const anyCase = (words: string) =>
   words.replace(/[a-z]/gi, (c) => `[${c.toLowerCase()}${c.toUpperCase()}]`);
 /**
  * Words after a shutdown that say it was not expected ("shut off mid-dose", "turned off on its own", "shut
- * off, no alarm", "powered off twice", "shut off while infusing"). Not "no alarm will sound" in a how-to.
+ * off, no alarm", "powered off twice", "shut off while infusing", "shut off on me", "powered down overnight").
+ * Not "no alarm will sound" in a how-to or "turned off overnight alerts".
  */
-const UNEXPECTED_AFTER = String.raw`by\s+itself|on\s+its\s+own|mid-?\s?(?:infusion|dose|bolus|delivery|therapy|treatment|run|cycle)|in\s+the\s+middle\s+of|during\s+(?:(?:an?|the|my|his|her|our|their)\s+)?(?:infusion|dose|bolus|delivery|therapy|treatment|night|run)|randomly|for\s+no\s+(?:apparent\s+)?reason|without\s+(?:any\s+)?(?:warning|alarm|alert)|with\s+no\s+(?:warning|alarm|alert)|no\s+(?:[\w-]+\s+)?(?:warning|alarm|alert)s?\b(?!\s+(?:will|would|should)\b)|while\s+(?:infusing|running|delivering|in\s+use)|twice|again|(?:\d+|two|three|four|five|several|many|multiple)\s+times`;
+const UNEXPECTED_AFTER = String.raw`by\s+itself|on\s+its\s+own|mid-?\s?(?:infusion|dose|bolus|delivery|therapy|treatment|run|cycle)|in\s+the\s+middle\s+of|during\s+(?:(?:an?|the|my|his|her|our|their)\s+)?(?:infusion|dose|bolus|delivery|therapy|treatment|night|run)|randomly|for\s+no\s+(?:apparent\s+)?reason|without\s+(?:any\s+)?(?:warning|alarm|alert)|with\s+no\s+(?:warning|alarm|alert)|no\s+(?:[\w-]+\s+)?(?:warning|alarm|alert)s?\b(?!\s+(?:will|would|should)\b)|while\s+(?:infusing|running|delivering|in\s+use)|twice|again|(?:\d+|two|three|four|five|several|many|multiple)\s+times|overnight\b(?!\s+(?:alerts?|alarms?|notifications?|reminders?|mode|settings?)\b)|while\s+I\s+was\s+(?:asleep|sleeping)|on\s+me`;
 /** Joins a shutdown to the words after it: a space, or a comma ("shut off, no alarm"). */
 const CUE_JOIN = String.raw`(?:\s+|\s*,\s*)`;
 /** An event form of a shutdown: past or third person, not a base form ("to turn off"). */
@@ -103,6 +121,8 @@ const NOT_AFTER_QUESTION = String.raw`(?<!(?<!\bwhy\s)\b(?:will|would|should|can
 /** Setup and delivery steps that can fail ("priming failed", "a pairing failure"). */
 const SETUP_STEP =
   'activation|priming|pairing|calibration|insertion|start-?up|warm-?up|sync(?:ing)?|bolus|infusion';
+/** An account, licence or website step is not a device step ("account activation failed", "portal sync failed"). */
+const NOT_ACCOUNT_STEP = String.raw`(?<!\b(?:account|licen[cs]e|portal|e-?mail|subscription|website)\s+)`;
 /** Places an insulin smell points to a leak. */
 const LEAK_PLACE = String.raw`(?:infusion\s+)?(?:sites?|patch(?:es)?|pods?|cannulas?|adhesive)`;
 
@@ -237,11 +257,12 @@ export const LEXICON: readonly LexiconEntry[] = [
   ),
   // A setup or delivery step that failed, or a failure with a cue that it happened ("another priming
   // failure", "activation failure x3", "pairing failure again"). Not "if activation fails", an FAQ on
-  // "pairing failures" or "what causes an activation failure on the pod", or a parcel "delivery failed".
+  // "pairing failures" or "what causes an activation failure on the pod", a parcel "delivery failed", or an
+  // account, licence or portal step ("account activation failed").
   entry(
     'r.step-failed',
     'reliability',
-    String.raw`\b(?:${SETUP_STEP})\s+(?:(?:has|had|have)\s+)?(?:failed|keeps\s+failing|kept\s+failing)\b|\bfail(?:ed|ing)?\s+(?:(?:the|at|during)\s+)?(?:activation|priming|pairing|calibration|insertion|start-?up|warm-?up)\b|\b(?:another|repeated|two|three|four|five|several|multiple|\d+|got|had|keep\s+getting|kept\s+getting)\s+(?:(?:an?|more)\s+)?(?:${SETUP_STEP})\s+failures?\b|(?<!\b(?:causes?|prevent(?:ing)?|avoid(?:ing)?|handl(?:e|ing)|if\s+(?:you|i|we)\s+get)\s+(?:(?:an?|the)\s+)?)\b(?:${SETUP_STEP})\s+failures?\s+(?:x\s?\d|again\b|(?:on|with)\s+(?:my|the|this|today['’]s)\b)`,
+    String.raw`\b${NOT_ACCOUNT_STEP}(?:${SETUP_STEP})\s+(?:(?:has|had|have)\s+)?(?:failed|keeps\s+failing|kept\s+failing)\b|\bfail(?:ed|ing)?\s+(?:(?:the|at|during)\s+)?(?:activation|priming|pairing|calibration|insertion|start-?up|warm-?up)\b|\b(?:another|repeated|two|three|four|five|several|multiple|\d+|got|had|keep\s+getting|kept\s+getting)\s+(?:(?:an?|more)\s+)?(?:${SETUP_STEP})\s+failures?\b|(?<!\b(?:causes?|prevent(?:ing)?|avoid(?:ing)?|handl(?:e|ing)|if\s+(?:you|i|we)\s+get)\s+(?:(?:an?|the)\s+)?)\b${NOT_ACCOUNT_STEP}(?:${SETUP_STEP})\s+failures?\s+(?:x\s?\d|again\b|(?:on|with)\s+(?:my|the|this|today['’]s)\b)`,
   ),
   entry(
     'r.keeps',
@@ -362,17 +383,20 @@ export const LEXICON: readonly LexiconEntry[] = [
     String.raw`\b(?:faster|slower)\s+than\s+(?:programmed|prescribed|set|expected)\b`,
   ),
   // harm
+  // Hospital care. Not an admission of fault ("admitted to dropping the pump").
   entry(
     'h.hospital',
     'harm',
-    String.raw`\bhospitali[sz](?:ed|ation)\b|\b(?:admitted|readmitted)\s+(?:(?:him|her|them|me|us)\s+)?(?:to|into)\b|\b(?:was|were|been|got)\s+(?:re)?admitted\b|\bambulance\b|\bparamedics?\b|\bintensive\s+care\b|\bICU\b`,
+    String.raw`\bhospitali[sz](?:ed|ation)\b|\b(?:admitted|readmitted)\s+(?:(?:him|her|them|me|us)\s+)?(?:to|into)\b(?!\s+(?!nursing\b)\w+ing\b(?!['’]))|\b(?:was|were|been|got)\s+(?:re)?admitted\b|\bambulance\b|\bparamedics?\b|\bintensive\s+care\b|\bICU\b`,
   ),
   // Case-sensitive: "ER", "EMS" and "ED" are emergency care; "edit", "credit" and "Ed" are not. "ED" also names
-  // a department that orders supplies, so it counts only as a place someone went ("to the ED") or a visit.
+  // a department that orders supplies, so it counts only as a place someone went ("to the ED") or a visit, not a
+  // delivery point ("the ED loading dock"). "EMS" is also a courier and an agency, so it counts only as a call
+  // or a crew that came ("called EMS", "EMS arrived", "taken by EMS").
   entry(
     'h.er',
     'harm',
-    String.raw`\b(?:ER|A&E|EMS)\b|(?<=\b(?:${anyCase('to|in|at|from|into')})\s+(?:${anyCase('the')}\s+)?)\bED\b|\bED\s+(?:${anyCase('visits?|trips?|admissions?')})\b`,
+    String.raw`\b(?:ER|A&E)\b|(?<=\b(?:${anyCase('called|calling|phoned|dialed|dialled|rang')})\s+(?:${anyCase('the')}\s+)?|\b(?:${anyCase('taken|transported|brought')})\s+${anyCase('by')}\s+)EMS\b|\bEMS\s+(?:${anyCase('came|arrived|took|transported|responded')}|(?:${anyCase('was|were')})\s+${anyCase('called')})\b|(?<=\b(?:${anyCase('to|in|at|from|into')})\s+(?:${anyCase('the')}\s+)?)\bED\b(?!\s+(?:${anyCase('loading|dock|entrance|reception|receiving|address')})\b)|\bED\s+(?:${anyCase('visits?|trips?|admissions?')})\b`,
     'g',
   ),
   entry(
@@ -442,11 +466,11 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'h.high-glucose',
     'harm',
-    String.raw`\b(?:${GLUCOSE_WORD})\b[^.\d]{0,25}${NOT_AFTER_MARKER}\b[3-9]\d{2}\b${NOT_DATE_OR_TIME}${NOT_BEFORE_COUNT}${NOT_BEFORE_DURATION}|\b(?:${GLUCOSE_WORD}|i|he|she|they|we|(?:my|our|his|her|their)\s+(?:son|daughter|child|kid|baby|husband|wife|partner|patient)|(?:the\s+)?(?:patient|pt))(?:'ve|'s|'d)?\s+(?:(?:has|have|had|was|were|is|are|been|kept|just|then)\s+){0,2}(?:sat|sitting|stayed|staying|stuck|ran|running|hovered|hovering|climbed|climbing|rose|rising|went|spiked|spiking)\s+(?:up\s+)?(?:in|into)\s+the\s+(?:(?:high|mid|upper)\s+)?[2-5]\d0s\b`,
+    String.raw`\b(?:${GLUCOSE_WORD})\b${NOT_SUPPLY}[^.\d]{0,25}${NOT_AFTER_MARKER}\b[3-9]\d{2}\b${NOT_DATE_OR_TIME}${NOT_BEFORE_COUNT}${NOT_BEFORE_DURATION}|\b(?:${GLUCOSE_WORD}|i|he|she|they|we|(?:my|our|his|her|their)\s+(?:son|daughter|child|kid|baby|husband|wife|partner|patient)|(?:the\s+)?(?:patient|pt))(?:'ve|'s|'d|'m|'re)?\s+(?:(?:has|have|had|was|were|is|are|been|kept|just|then)\s+){0,2}(?:sat|sitting|stayed|staying|stuck|ran|running|hovered|hovering|climbed|climbing|rose|rising|went|spiked|spiking)\s+(?:up\s+)?(?:in|into)\s+the\s+(?:(?:high|mid|upper)\s+)?[2-5]\d0s\b`,
   ),
   entry(
     'h.low-glucose',
     'harm',
-    String.raw`\b(?:${GLUCOSE_WORD})\b[^.\d]{0,25}${NOT_AFTER_MARKER}${NOT_A_DATE}\b[1-5]\d\b${NOT_DATE_OR_TIME}${NOT_BEFORE_COUNT}${NOT_BEFORE_DURATION}(?!\s*(?:units|%|g\b|grams))`,
+    String.raw`\b(?:${GLUCOSE_WORD})\b${NOT_SUPPLY}[^.\d]{0,25}${NOT_AFTER_MARKER}${NOT_A_DATE}\b[1-5]\d\b${NOT_DATE_OR_TIME}${NOT_BEFORE_COUNT}${NOT_BEFORE_DURATION}(?!\s*(?:units|%|g\b|grams))`,
   ),
 ];
