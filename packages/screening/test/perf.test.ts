@@ -22,6 +22,9 @@ describe('performance', () => {
     ['id.mismatch', 'lot number expiry carton '.repeat(2000)],
     ['r.power-off', 'keep the pump the unit powered off later '.repeat(1300)],
     ['p.leak', 'pod site patch insulin does insulin smell like '.repeat(1100)],
+    ['p.leak place window', 'pod site why patch cannula adhesive what '.repeat(1200)],
+    ['r.power-off question words', 'does the pump will it shut off, no '.repeat(1400)],
+    ['r.step-failed', 'two pairing got an activation keep getting '.repeat(1100)],
   ])('screens about 50,000 adversarial characters for %s in under a second', (_id, text) => {
     const started = performance.now();
     screenRules([{ source: 'description', text }]);

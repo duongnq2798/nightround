@@ -603,6 +603,7 @@ describe('screenRules: emergency care words', () => {
     'Please send the EMSA paperwork.',
     'The ED nurse said the pump looked fine.',
     'Our ED would like to order 12 more administration sets.',
+    'Please ship the replacement sets to our ED by Friday.',
   ])(
     'does not raise harm for an admission of fault, a department or a lookalike word: %s',
     (text) => {
@@ -619,6 +620,9 @@ describe('screenRules: rescue drugs', () => {
     'The crew gave him IV dextrose in the kitchen.',
     'She was given a shot of glucagon by her teacher.',
     'D50 given by the medics on arrival.',
+    'Her daughter was given glucagon by a neighbour after she collapsed.',
+    'We gave him a glucagon injection before help arrived.',
+    'I needed to give him glucagon twice last night.',
   ])('raises harm when a rescue drug is given: %s', (text) => {
     expect(counted(text)).toContain('h.rescue-drug');
     expect(run(text).harmSignal).toBe(true);
@@ -630,6 +634,11 @@ describe('screenRules: rescue drugs', () => {
     'We administered dextrose 5% through the Pulse overnight per the order.',
     'We gave her dextrose through the pump overnight as ordered.',
     'Dextrose was given through the line as ordered.',
+    'The school was given glucagon training by our diabetes educator.',
+    'The pharmacy gave her glucagon refills for summer camp.',
+    'Our clinic was given a glucagon kit for the front desk.',
+    'Can you show my grandmother how to give him glucagon if he ever goes low?',
+    'The nurse will teach us to give her glucagon at the next visit.',
   ])('does not raise harm for a drug received, taught or run as an infusion: %s', (text) => {
     expect(run(text).harmSignal).toBe(false);
   });
@@ -664,6 +673,8 @@ describe('screenRules: glucose values after a fingerstick or as a range', () => 
     ['His blood sugar stayed in the 300s all night.', 'h.high-glucose'],
     ['She was running in the high 200s after lunch.', 'h.high-glucose'],
     ["I've been stuck in the 300s since the new pod.", 'h.high-glucose'],
+    ['Her sugar falls to 45 each day before dinner.', 'h.low-glucose'],
+    ['My blood sugar dropped to 38 on 3 May.', 'h.low-glucose'],
   ])('raises harm for an abnormal glucose value: %s', (text, entryId) => {
     expect(counted(text)).toContain(entryId);
     expect(run(text).harmSignal).toBe(true);
@@ -677,8 +688,11 @@ describe('screenRules: glucose values after a fingerstick or as a range', () => 
     'I do fingersticks 10 times a day, can I get more strips on my plan?',
     "I've done finger pricks for 15 years, so the sensor is a big change.",
     'I test my blood sugar 12 times a week.',
+    'I check my sugar 10 times every day.',
+    'The fingerstick lancets I ordered on 12 April still have not arrived.',
+    'Blood sugar log for March 15 is attached.',
   ])(
-    'does not raise harm for a count, a model, a cost, a frequency or a normal value: %s',
+    'does not raise harm for a count, a model, a cost, a frequency, a date or a normal value: %s',
     (text) => {
       expect(run(text).harmSignal).toBe(false);
     },
@@ -694,6 +708,12 @@ describe('screenRules: widened deficiency phrasing', () => {
     ['It switches off mid-bolus about once a day.', 'r.power-off'],
     ['The controller turned off on its own while I was asleep.', 'r.power-off'],
     ['The pump kept shutting down for no reason all weekend.', 'r.power-off'],
+    ['Controller switched off, no warning, mid-afternoon.', 'r.power-off'],
+    ['The pump turned off twice yesterday with the battery at 70%.', 'r.power-off'],
+    ['Our unit shut down while delivering the evening dose.', 'r.power-off'],
+    ['The pump shut off 3 times this week.', 'r.power-off'],
+    ['Why did the pump shut off mid-dose last night?', 'r.power-off'],
+    ['Woke up to find the pump powered off during the night.', 'r.power-off'],
     ['The display went blank halfway through the night.', 'r.blank-screen'],
     ['Controller screen black, cannot see anything.', 'r.blank-screen'],
     ['The battery cover will not stay closed any more.', 'd.latch'],
@@ -704,10 +724,16 @@ describe('screenRules: widened deficiency phrasing', () => {
     ['Priming failed twice on the new cartridge.', 'r.step-failed'],
     ['Two sensors failed calibration this week.', 'r.step-failed'],
     ['Pairing keeps failing with the new pod.', 'r.step-failed'],
+    ['Had another priming failure on the new cartridge.', 'r.step-failed'],
+    ['Two calibration failures since Monday.', 'r.step-failed'],
+    ['Insertion failure again with this box.', 'r.step-failed'],
+    ['Pairing failure x2 this morning.', 'r.step-failed'],
+    ['Got a pairing failure with my new phone.', 'r.step-failed'],
     ['I keep smelling insulin around the infusion site.', 'p.leak'],
     ['I can smell insulin on my shirt by lunchtime.', 'p.leak'],
     ['There is an insulin smell around my infusion site every evening.', 'p.leak'],
     ['Each new pod has an insulin smell by the second day.', 'p.leak'],
+    ['The adhesive around my pod was damp and there was an insulin smell.', 'p.leak'],
     ['Lot numbers on the pouch and the sensor do not match.', 'id.mismatch'],
     ['Expiration printed on the vial does not match the leaflet.', 'id.mismatch'],
     ['Calculated doses do not match the ratio my nurse entered.', 'p.inaccurate'],
@@ -730,6 +756,10 @@ describe('screenRules: widened deficiency phrasing', () => {
     'Keep the pump powered off during the night if you are not using it.',
     'Is it normal for the screen to shut off during the infusion to save battery?',
     "Is it okay to keep the pump powered off while we're away on holiday?",
+    'Does the unit shut down during the night if it sits on the charger?',
+    'Will the pump shut off during the infusion if I unplug it?',
+    'Can the pump shut off while infusing if the battery runs low?',
+    'Once the pump is turned off, no alarm will sound until you restart it.',
     'Power the pump off before you change the battery.',
     'The screen goes black after a minute to save power.',
     'Can I choose a black background for the display?',
@@ -742,10 +772,15 @@ describe('screenRules: widened deficiency phrasing', () => {
     'If activation fails, the app tells you to remove the pod.',
     "I'm writing our clinic FAQ: what are the common causes of pairing failures?",
     'What usually causes an activation failure?',
+    'What usually causes an activation failure on the pod?',
+    'If you get a pairing failure with the app, restart your phone.',
     'There was no insulin smell at the site.',
     'Why does insulin smell like band-aids? Just curious.',
     'My new pod arrived, but why does insulin smell so strong when I fill it?',
     'Does unopened insulin have a smell?',
+    'I changed my pod today and wanted to ask what an insulin smell means.',
+    'My infusion site is fine, but how would an insulin smell show up?',
+    'The pod is new, and I am wondering whether insulin smell is normal.',
     'Please confirm the expiry dates match before you ship.',
     'The expiry dates match, I only need the certificate.',
     'Make sure the readings match your meter before calibrating.',
