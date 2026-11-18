@@ -370,6 +370,7 @@ describe('screenRules: burn and shock injuries', () => {
     'I got burned by the charger.',
     'I received an electric shock from the cable.',
     'I keep getting shocks from my pump.',
+    'It gave me an electric shock when I plugged it in.',
   ])('raises harm for a burn or shock injury: %s', (text) => {
     expect(run(text).harmSignal).toBe(true);
   });
