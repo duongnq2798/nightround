@@ -289,10 +289,11 @@ export const LEXICON: readonly LexiconEntry[] = [
     'harm',
     String.raw`\b(?:got|get|gets|getting|received|receive|receives|felt|feel|feels|suffered|suffers|had|have|has|took|takes)\s+(?:(?:a|an|another|several|multiple|repeated|some|two|three|small|minor|mild|slight|bad|strong|painful|nasty|severe)\s+){0,2}electric(?:al)?\s+shocks?\b|\belectrocut(?:ed|ion)\b|${DEVICE_SHOCK}`,
   ),
+  // Not a pack count ("test strips, 300 count") or a model or order number ("meter model 450").
   entry(
     'h.high-glucose',
     'harm',
-    String.raw`\b(?:blood\s+(?:sugar|glucose)|glucose|BG|sugars?)\b[^.\d]{0,25}\b[3-9]\d{2}\b`,
+    String.raw`\b(?:blood\s+(?:sugar|glucose)|glucose|BG|sugars?)\b[^.\d]{0,25}(?<!(?:\bmodel|\bref|#|\bno\.?|\bnumber|\border|\bitem|\bsku)\s?)\b[3-9]\d{2}\b(?!\s?(?:count|ct|packs?|pcs|pieces|strips|lancets|boxes|units)\b)`,
   ),
   entry(
     'h.low-glucose',

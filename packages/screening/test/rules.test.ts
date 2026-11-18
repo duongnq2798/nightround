@@ -405,3 +405,20 @@ describe('screenRules: burn and shock injuries', () => {
     });
   });
 });
+
+describe('screenRules: high glucose, counts and model numbers', () => {
+  it('leaves a test strip order with a count unflagged', () => {
+    expect(run('Please send 2 boxes of glucose test strips, 300 count.').verdict).toBe('unlikely');
+  });
+
+  it('does not read a meter model number as a glucose value', () => {
+    expect(run('My glucose meter model 450 will not pair with the app.').harmSignal).toBe(false);
+  });
+
+  it.each(['my glucose was 340', 'BG 450 mg/dL this morning'])(
+    'keeps harm for a high glucose value: %s',
+    (text) => {
+      expect(run(text).harmSignal).toBe(true);
+    },
+  );
+});
