@@ -597,6 +597,8 @@ describe('screenRules: emergency care words', () => {
     ['We drove him to the ED at midnight.', 'h.er'],
     ["They admitted her to the children's ward.", 'h.hospital'],
     ["They admitted him to King's College Hospital overnight.", 'h.hospital'],
+    ['Pt admitted to Kettering General overnight.', 'h.hospital'],
+    ['They admitted her to Reading Hospital last night.', 'h.hospital'],
   ])('raises harm for emergency or inpatient care: %s', (text, entryId) => {
     expect(counted(text)).toContain(entryId);
     expect(run(text).harmSignal).toBe(true);

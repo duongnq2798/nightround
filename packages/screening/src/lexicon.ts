@@ -383,11 +383,12 @@ export const LEXICON: readonly LexiconEntry[] = [
     String.raw`\b(?:faster|slower)\s+than\s+(?:programmed|prescribed|set|expected)\b`,
   ),
   // harm
-  // Hospital care. Not an admission of fault ("admitted to dropping the pump").
+  // Hospital care. Not an admission of fault ("admitted to dropping the pump"), but an "-ing" place name
+  // before a facility noun is a hospital ("admitted to Kettering General", "to Reading Hospital").
   entry(
     'h.hospital',
     'harm',
-    String.raw`\bhospitali[sz](?:ed|ation)\b|\b(?:admitted|readmitted)\s+(?:(?:him|her|them|me|us)\s+)?(?:to|into)\b(?!\s+(?!nursing\b)\w+ing\b(?!['’]))|\b(?:was|were|been|got)\s+(?:re)?admitted\b|\bambulance\b|\bparamedics?\b|\bintensive\s+care\b|\bICU\b`,
+    String.raw`\bhospitali[sz](?:ed|ation)\b|\b(?:admitted|readmitted)\s+(?:(?:him|her|them|me|us)\s+)?(?:to|into)\b(?!\s+(?!nursing\b)\w+ing\b(?!['’]|\s+(?:hospital|general|infirmary|royal|memorial|medical|county|university|regional|clinic|cent(?:re|er))\b))|\b(?:was|were|been|got)\s+(?:re)?admitted\b|\bambulance\b|\bparamedics?\b|\bintensive\s+care\b|\bICU\b`,
   ),
   // Case-sensitive: "ER", "EMS" and "ED" are emergency care; "edit", "credit" and "Ed" are not. "ED" also names
   // a department that orders supplies, so it counts only as a place someone went ("to the ED") or a visit, not a
