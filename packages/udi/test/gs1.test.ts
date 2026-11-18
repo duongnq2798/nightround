@@ -79,4 +79,45 @@ describe('parseGs1', () => {
     expect(parseGs1(`${one} and again ${one}`)).toHaveLength(1);
     expect(parseGs1(`${one} and (01)09520000123468(10)0917B`)).toHaveLength(2);
   });
+
+  it('reports a parenthesized GTIN that is not 14 digits instead of dropping it', () => {
+    const short = parseGs1('(01)0952000012345(10)2406A');
+    expect(short).toHaveLength(1);
+    expect(short[0]?.valid).toBe(false);
+    expect(short[0]?.errors).toContain('GTIN must be 14 digits');
+    expect(short[0]?.errors).not.toContain('GTIN check digit mismatch');
+    expect(short[0]?.lot).toBe('2406A');
+  });
+
+  it('keeps all 15 digits of a parenthesized GTIN that is too long', () => {
+    const long = parseGs1('(01)095200001234512(10)2406A');
+    expect(long).toHaveLength(1);
+    expect(long[0]).toMatchObject({ di: '095200001234512', valid: false, lot: '2406A' });
+    expect(long[0]?.errors).toContain('GTIN must be 14 digits');
+  });
+
+  it('keeps a valid raw UDI when the element string has an unsupported AI', () => {
+    const udis = parseGs1('0109520000123451240ABC');
+    expect(udis).toHaveLength(1);
+    expect(udis[0]).toMatchObject({ di: '09520000123451', valid: false });
+    expect(udis[0]?.errors).toContain('Unsupported GS1 data "240ABC"; not parsed');
+  });
+
+  it('splits tokens on non-breaking spaces and keeps GS inside a raw element string', () => {
+    const [udi] = parseGs1('scan: ]d2010952000012345117280531102406A\u001d21TD0012345', {
+      referenceYear: 2026,
+    });
+    expect(udi).toMatchObject({ lot: '2406A', serial: 'TD0012345' });
+  });
+
+  it('strips closing brackets and quotes around a UDI', () => {
+    expect(parseGs1('[(01)09520000123451(10)2406A]')[0]?.lot).toBe('2406A');
+    expect(parseGs1('"(01)09520000123451(10)2406A"')[0]?.lot).toBe('2406A');
+  });
+
+  it('accepts spaces inside the parentheses', () => {
+    const [udi] = parseGs1('( 01 )09520000123451( 10 )2406A');
+    expect(udi?.lot).toBe('2406A');
+    expect(udi?.valid).toBe(true);
+  });
 });

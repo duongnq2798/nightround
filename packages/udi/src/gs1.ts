@@ -5,7 +5,7 @@ type Ai = '01' | '10' | '11' | '17' | '21';
 type Fields = Partial<Record<Ai, string>>;
 
 const GS = '\u001d';
-const PAREN_RE = /\(\s*01\s*\)\s*(\d{14})((?:\s*\(\s*(?:10|11|17|21)\s*\)\s*[^\s()]+)*)/g;
+const PAREN_RE = /\(\s*01\s*\)\s*(\d+)((?:\s*\(\s*(?:10|11|17|21)\s*\)\s*[^\s()]+)*)/g;
 const PAIR_RE = /\(\s*(10|11|17|21)\s*\)\s*([^\s()]+)/g;
 const RAW_START_RE = /^(?:\](?:d2|C1|e0))?01\d{14}/;
 
@@ -24,12 +24,18 @@ export function isValidGtin(gtin: string): boolean {
   return /^\d{14}$/.test(gtin) && gtinCheckDigit(gtin.slice(0, 13)) === Number(gtin[13]);
 }
 
-const trimTrailingPunctuation = (value: string) => value.replace(/[.,;:]+$/, '');
+const trimTrailingPunctuation = (value: string) => value.replace(/[.,;:\]}>!?"'’”]+$/, '');
 
-function toParsed(raw: string, fields: Fields, referenceYear: number): ParsedUdi {
-  const errors: string[] = [];
+function toParsed(
+  raw: string,
+  fields: Fields,
+  referenceYear: number,
+  extraErrors: string[] = [],
+): ParsedUdi {
+  const errors: string[] = [...extraErrors];
   const di = fields['01'] ?? '';
-  if (!isValidGtin(di)) errors.push('GTIN check digit mismatch');
+  if (!/^\d{14}$/.test(di)) errors.push('GTIN must be 14 digits');
+  else if (!isValidGtin(di)) errors.push('GTIN check digit mismatch');
   const udi: ParsedUdi = { issuer: 'GS1', raw, di, valid: false, errors };
   if (fields['10']) udi.lot = fields['10'];
   if (fields['21']) udi.serial = fields['21'];
@@ -54,27 +60,30 @@ function toParsed(raw: string, fields: Fields, referenceYear: number): ParsedUdi
 function parseRawToken(token: string, referenceYear: number): ParsedUdi | null {
   const s = trimTrailingPunctuation(token.replace(/^\](?:d2|C1|e0)/, ''));
   const fields: Fields = {};
+  const extraErrors: string[] = [];
   let i = 0;
   while (i < s.length) {
     const ai = s.slice(i, i + 2);
-    i += 2;
     if (ai === '01') {
-      fields['01'] = s.slice(i, i + 14);
-      i += 14;
+      fields['01'] = s.slice(i + 2, i + 16);
+      i += 16;
     } else if (ai === '11' || ai === '17') {
-      fields[ai] = s.slice(i, i + 6);
-      i += 6;
+      fields[ai] = s.slice(i + 2, i + 8);
+      i += 8;
     } else if (ai === '10' || ai === '21') {
-      const end = s.indexOf(GS, i);
-      fields[ai] = s.slice(i, end === -1 ? s.length : end);
+      const start = i + 2;
+      const end = s.indexOf(GS, start);
+      fields[ai] = s.slice(start, end === -1 ? s.length : end);
       i = end === -1 ? s.length : end + 1;
     } else {
-      return null;
+      // Unsupported AI: keep the fields parsed so far and report the unparsed rest.
+      extraErrors.push(`Unsupported GS1 data "${s.slice(i, i + 20)}"; not parsed`);
+      break;
     }
   }
   const gtin = fields['01'];
   if (!gtin || !isValidGtin(gtin)) return null;
-  return toParsed(token, fields, referenceYear);
+  return toParsed(token, fields, referenceYear, extraErrors);
 }
 
 function dedupe(udis: ParsedUdi[]): ParsedUdi[] {
@@ -98,7 +107,8 @@ export function parseGs1(text: string, options: { referenceYear?: number } = {})
     }
     found.push(toParsed(match[0].trim(), fields, referenceYear));
   }
-  for (const token of text.split(/[ \t\r\n]+/)) {
+  // \s does not match U+001D (GS), so GS separators stay inside a raw token.
+  for (const token of text.split(/\s+/)) {
     if (!RAW_START_RE.test(token)) continue;
     const udi = parseRawToken(token, referenceYear);
     if (udi) found.push(udi);
