@@ -558,3 +558,21 @@ describe('screenRules: a burn in, down or through a body part', () => {
     expect(run(text).harmSignal).toBe(false);
   });
 });
+
+describe('screenRules: "got burned by" a device price', () => {
+  it.each([
+    'I got burned by the charger cable price.',
+    'I got burned by the battery replacement cost.',
+    "I got burned by the pump's price.",
+  ])('does not raise harm for a price after the device: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+
+  it.each([
+    'I got burned by the pump.',
+    'I got burned by the charger when I charge my phone.',
+    "I got burned by the charger's plug.",
+  ])('keeps harm for a burn from a device: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+});
