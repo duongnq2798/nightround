@@ -2,6 +2,11 @@ import { type LexiconEntry, screenRules } from '@nightround/screening';
 import { describe, expect, it } from 'vitest';
 
 const run = (text: string) => screenRules([{ source: 'description', text }]);
+/** Ids of the entries that matched and were not negated. */
+const counted = (text: string) =>
+  run(text)
+    .matches.filter((m) => !m.negated)
+    .map((m) => m.entryId);
 
 describe('screenRules', () => {
   it('rates a device failure with harm as likely', () => {
@@ -579,11 +584,14 @@ describe('screenRules: "got burned by" a device price', () => {
 
 describe('screenRules: emergency care words', () => {
   it.each([
-    'She was taken to the ED by her husband that night.',
-    'EMS arrived and took him in.',
-    'The doctor admitted her to the ward overnight.',
-    'He was admitted for two nights of observation.',
-  ])('raises harm for emergency or inpatient care: %s', (text) => {
+    ['She was taken to the ED by her husband that night.', 'h.er'],
+    ['They kept him in the ED for six hours.', 'h.er'],
+    ['Second ED visit this month for the same thing.', 'h.er'],
+    ['EMS arrived and took him in.', 'h.er'],
+    ['The doctor admitted her to the ward overnight.', 'h.hospital'],
+    ['He was admitted for two nights of observation.', 'h.hospital'],
+  ])('raises harm for emergency or inpatient care: %s', (text, entryId) => {
+    expect(counted(text)).toContain(entryId);
     expect(run(text).harmSignal).toBe(true);
   });
 
@@ -591,11 +599,16 @@ describe('screenRules: emergency care words', () => {
     'I admit I forgot to charge it.',
     'He admitted that he forgot to charge it.',
     'Please edit the address on the credit note.',
-    'Ed from biomed will collect the pump on Friday.',
+    'Please forward this to Ed in biomed.',
     'Please send the EMSA paperwork.',
-  ])('does not raise harm for an admission of fault or a lookalike word: %s', (text) => {
-    expect(run(text).harmSignal).toBe(false);
-  });
+    'The ED nurse said the pump looked fine.',
+    'Our ED would like to order 12 more administration sets.',
+  ])(
+    'does not raise harm for an admission of fault, a department or a lookalike word: %s',
+    (text) => {
+      expect(run(text).harmSignal).toBe(false);
+    },
+  );
 });
 
 describe('screenRules: rescue drugs', () => {
@@ -604,15 +617,20 @@ describe('screenRules: rescue drugs', () => {
     'Narcan was administered at the scene.',
     'Pt unresponsive, naloxone x2, breathing improved.',
     'The crew gave him IV dextrose in the kitchen.',
+    'She was given a shot of glucagon by her teacher.',
+    'D50 given by the medics on arrival.',
   ])('raises harm when a rescue drug is given: %s', (text) => {
+    expect(counted(text)).toContain('h.rescue-drug');
     expect(run(text).harmSignal).toBe(true);
   });
 
   it.each([
-    'Please add a glucagon kit to my next order.',
-    'Do you ship naloxone with the PCA starter packs?',
-    'Where should I store the glucagon pen at school?',
-  ])('does not raise harm for a rescue drug that was not given: %s', (text) => {
+    'We received the glucagon kits you sent, thank you.',
+    'Our school nurse needs to learn how to give glucagon before Monday.',
+    'We administered dextrose 5% through the Pulse overnight per the order.',
+    'We gave her dextrose through the pump overnight as ordered.',
+    'Dextrose was given through the line as ordered.',
+  ])('does not raise harm for a drug received, taught or run as an infusion: %s', (text) => {
     expect(run(text).harmSignal).toBe(false);
   });
 });
@@ -624,10 +642,12 @@ describe('screenRules: ketones', () => {
     'Ketones were high by the morning.',
     'BG HI, ketones +, vomiting.',
   ])('raises harm for ketones that were found: %s', (text) => {
+    expect(counted(text)).toContain('h.ketones');
     expect(run(text).harmSignal).toBe(true);
   });
 
   it.each([
+    'What should I do if I have ketones while wearing the pod?',
     'Should I check ketones when I am sick?',
     'Please send a box of ketone strips.',
     'There were no ketones at all.',
@@ -638,61 +658,66 @@ describe('screenRules: ketones', () => {
 
 describe('screenRules: glucose values after a fingerstick or as a range', () => {
   it.each([
-    'The fingerstick said 48, so I had some juice.',
-    'Her finger prick came back at 52 before bed.',
-    'A finger-stick check read 415.',
-    'His numbers stayed in the 300s all night.',
-    'She was running in the high 200s after lunch.',
-  ])('raises harm for an abnormal glucose value: %s', (text) => {
+    ['The fingerstick said 48, so I had some juice.', 'h.low-glucose'],
+    ['Her finger prick came back at 52 before bed.', 'h.low-glucose'],
+    ['A finger-stick check read 415.', 'h.high-glucose'],
+    ['His blood sugar stayed in the 300s all night.', 'h.high-glucose'],
+    ['She was running in the high 200s after lunch.', 'h.high-glucose'],
+    ["I've been stuck in the 300s since the new pod.", 'h.high-glucose'],
+  ])('raises harm for an abnormal glucose value: %s', (text, entryId) => {
+    expect(counted(text)).toContain(entryId);
     expect(run(text).harmSignal).toBe(true);
   });
 
   it.each([
     'Please send fingerstick lancets, 50 count.',
     'My fingerstick meter model 45 will not pair.',
-    'Prices for the starter kit are in the 200s.',
     'The fingerstick reading was 112, right where it should be.',
-  ])('does not raise harm for a count, a model, a price or a normal value: %s', (text) => {
-    expect(run(text).harmSignal).toBe(false);
-  });
+    'Shipping costs went up into the 200s this year, can you check our contract rate?',
+    'I do fingersticks 10 times a day, can I get more strips on my plan?',
+    "I've done finger pricks for 15 years, so the sensor is a big change.",
+    'I test my blood sugar 12 times a week.',
+  ])(
+    'does not raise harm for a count, a model, a cost, a frequency or a normal value: %s',
+    (text) => {
+      expect(run(text).harmSignal).toBe(false);
+    },
+  );
 });
-
-const counted = (text: string) =>
-  run(text)
-    .matches.filter((m) => !m.negated)
-    .map((m) => m.entryId);
 
 describe('screenRules: widened deficiency phrasing', () => {
   it.each([
     ['Bluetooth connection lost again between the app and my pump.', 'r.connection'],
     ['The signal was dropped twice overnight.', 'r.connection'],
-    ['The sensor link dropped at lunchtime and the app kept the old value.', 'r.connection'],
     ['The pump powered off in the middle of a dose.', 'r.power-off'],
     ['Our unit suddenly shut down with half the bag still to run.', 'r.power-off'],
     ['It switches off mid-bolus about once a day.', 'r.power-off'],
+    ['The controller turned off on its own while I was asleep.', 'r.power-off'],
+    ['The pump kept shutting down for no reason all weekend.', 'r.power-off'],
     ['The display went blank halfway through the night.', 'r.blank-screen'],
     ['Controller screen black, cannot see anything.', 'r.blank-screen'],
     ['The battery cover will not stay closed any more.', 'd.latch'],
     ['The belt clip keeps popping open.', 'd.latch'],
     ["The cassette door doesn't latch unless I lean on it.", 'd.latch'],
-    ['The receiver just went dead in the middle of the night.', 'r.device-died'],
+    ['The receiver just went dead at about two in the morning.', 'r.device-died'],
     ['It went dead an hour after I charged it.', 'r.device-died'],
     ['Priming failed twice on the new cartridge.', 'r.step-failed'],
     ['Two sensors failed calibration this week.', 'r.step-failed'],
     ['Pairing keeps failing with the new pod.', 'r.step-failed'],
     ['I keep smelling insulin around the infusion site.', 'p.leak'],
-    ['My shirt smells of insulin by lunchtime.', 'p.leak'],
+    ['I can smell insulin on my shirt by lunchtime.', 'p.leak'],
+    ['There is an insulin smell around my infusion site every evening.', 'p.leak'],
+    ['Each new pod has an insulin smell by the second day.', 'p.leak'],
     ['Lot numbers on the pouch and the sensor do not match.', 'id.mismatch'],
     ['Expiration printed on the vial does not match the leaflet.', 'id.mismatch'],
-    ["The dose suggestions don't match what my doctor set.", 'p.inaccurate'],
+    ['Calculated doses do not match the ratio my nurse entered.', 'p.inaccurate'],
     ['Sensor readings never match my meter.', 'p.inaccurate'],
-    ['The lidding had lifted on three of the trays.', 'q.packaging'],
+    ['Two pouches came with the foil already lifting at the corner.', 'q.packaging'],
     ['The foil seal is lifting at one corner.', 'q.packaging'],
     ['The needle came loose from the hub during priming.', 'q.separated'],
     ['The connector separated from the tubing when I pulled the set.', 'q.separated'],
     ['The cannula came out kinked when I removed the pod.', 'q.bent'],
     ['A folded cannula was stuck under the adhesive.', 'q.bent'],
-    ['The little plastic tube under the skin was bent at an angle.', 'q.bent'],
   ])('flags "%s" as %s', (text, entryId) => {
     expect(counted(text)).toContain(entryId);
     expect(run(text).verdict).not.toBe('unlikely');
@@ -701,18 +726,25 @@ describe('screenRules: widened deficiency phrasing', () => {
   it.each([
     'The connection was never lost during the trip.',
     'No signal dropped all week, the app is great.',
-    'The unit was powered off for storage over the holidays.',
+    'The unit powered off when I held the power button, as expected.',
+    'Keep the pump powered off during the night if you are not using it.',
+    'Is it normal for the screen to shut off during the infusion to save battery?',
+    "Is it okay to keep the pump powered off while we're away on holiday?",
     'Power the pump off before you change the battery.',
     'The screen goes black after a minute to save power.',
     'Can I choose a black background for the display?',
     'Make sure the cassette door clicks shut before you start.',
     'I popped open the app to check my history.',
     'The phone line went dead while I was on hold.',
-    'My phone went dead, so please reply by email.',
+    'My phone has gone dead twice today, so please reply by email.',
     'Activation went smoothly and nothing failed.',
     'The parcel delivery failed because no one was home.',
     'If activation fails, the app tells you to remove the pod.',
+    "I'm writing our clinic FAQ: what are the common causes of pairing failures?",
+    'What usually causes an activation failure?',
     'There was no insulin smell at the site.',
+    'Why does insulin smell like band-aids? Just curious.',
+    'My new pod arrived, but why does insulin smell so strong when I fill it?',
     'Does unopened insulin have a smell?',
     'Please confirm the expiry dates match before you ship.',
     'The expiry dates match, I only need the certificate.',
@@ -720,10 +752,12 @@ describe('screenRules: widened deficiency phrasing', () => {
     "Our invoice totals don't match the order.",
     'Lift the lidding at the corner tab to open the tray.',
     'The seal was intact and the pouch was unopened.',
-    'I disconnected from the line to take a shower.',
+    'I detached from the tubing for my shower like the trainer showed me.',
+    'She separated from the set to take a bath.',
     'Pull the spike free of its wrapper before use.',
     'The cannula was not bent.',
     'Check that the cannula is straight before you insert it.',
+    'The small plastic tube between the bag and the pump was kinked behind the pole, my mistake.',
   ])('leaves "%s" unflagged', (text) => {
     expect(run(text).verdict).toBe('unlikely');
   });

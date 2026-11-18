@@ -14,11 +14,14 @@ describe('performance', () => {
   // Each input repeats the words a pattern's repeated group or bounded window can take, with no match.
   it.each([
     ['r.blank-screen', 'the screen is was went '.repeat(2500)],
-    ['h.rescue-drug', 'we gave him a the IV '.repeat(2500)],
-    ['q.bent', 'the little soft small plastic cannula was is '.repeat(1200)],
+    ['h.rescue-drug', 'we gave him a the IV dextrose through '.repeat(1400)],
+    ['q.bent', 'the cannula needle catheter was is '.repeat(1500)],
     ['d.latch', 'door clip lid cover latch '.repeat(2000)],
-    ['h.low-glucose', 'fingerstick finger prick '.repeat(2000)],
+    ['h.low-glucose', 'fingerstick # 12 finger prick model 345 sugar 20 times '.repeat(900)],
+    ['h.high-glucose', 'he has been was went into the hundreds '.repeat(1300)],
     ['id.mismatch', 'lot number expiry carton '.repeat(2000)],
+    ['r.power-off', 'keep the pump the unit powered off later '.repeat(1300)],
+    ['p.leak', 'pod site patch insulin does insulin smell like '.repeat(1100)],
   ])('screens about 50,000 adversarial characters for %s in under a second', (_id, text) => {
     const started = performance.now();
     screenRules([{ source: 'description', text }]);

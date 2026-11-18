@@ -47,12 +47,34 @@ const PART =
   'tubing|tubes?|lines?|sets?|connectors?|spikes?|hubs?|housings?|cannulas?|needles?|cartridges?|caps?|reservoirs?|cassettes?|ports?';
 /** Words a glucose value follows: a glucose word, or a fingerstick check ("the fingerstick said 48"). */
 const GLUCOSE_WORD = String.raw`blood\s+(?:sugar|glucose)|glucose|BG|sugars?|finger(?:-|\s)?(?:sticks?|pricks?)`;
+/** People a rescue drug is given to, or whose readings sit in a range. */
+const PATIENT = String.raw`him|her|them|me|us|(?:the\s+)?(?:patient|pt)|(?:my|our|his|her|their)\s+(?:son|daughter|child|kid|baby|husband|wife|partner|mother|father|mom|dad|patient)`;
+/**
+ * Dextrose followed by a strength ("dextrose 5%") or a route ("through the pump", "via the line", "as
+ * an infusion") is a routine infusion, not a rescue dose.
+ */
+const DEXTROSE_RESCUE = String.raw`dextrose(?!\s*\d|[^.;!?]{0,30}\b(?:(?:through|via)\s+(?:(?:the|a|an|our|his|her|their)\s+)?\w|(?:infusion|drip)\b))`;
 /** Drugs given to reverse an overdose, a severe low or anaphylaxis. */
-const RESCUE_DRUG = 'naloxone|narcan|glucagon|epinephrine|epi-?pens?|dextrose';
+const RESCUE_DRUG = `naloxone|narcan|glucagon|epinephrine|epi-?pens?|D50|D10|${DEXTROSE_RESCUE}`;
+/** Rescue drugs that count with no person named ("naloxone x1"). Plain dextrose needs a person. */
+const RESCUE_DRUG_NAMED = 'naloxone|narcan|glucagon|epinephrine|epi-?pens?|D50|D10';
+/** A dose of a rescue drug after the verb: "IV dextrose", "a shot of glucagon". */
+const RESCUE_DOSE = String.raw`(?:(?:a|an|the|some|another|IV|IM|intranasal|emergency)\s+){0,2}(?:(?:dose|doses|shot|injection)\s+of\s+)?(?:${RESCUE_DRUG})\b`;
 /** Glucose guard: a number right after a model, reference or order marker ("model: 450") is not a reading. */
 const NOT_AFTER_MARKER = String.raw`(?<!(?:\bmodel|\bref|#|\bno\.?|\bnumber|\border|\bitem|\bsku):?\s?)`;
 /** Glucose guard: a number right before a pack unit ("300 count", "50 strips") is not a reading. */
 const NOT_BEFORE_COUNT = String.raw`(?!\s?(?:count|ct|packs?|pcs|pieces|strips|lancets|boxes|units)\b)`;
+/** Glucose guard: a number right before a duration or a frequency ("10 times a day", "for 15 years") is not a reading. */
+const NOT_BEFORE_DURATION = String.raw`(?!\s*(?:min|mins|minutes|hours?|hrs?|days?|weeks?|wks?|months?|years?|yrs?|times|x\b|(?:a|per|each|every)\s+(?:day|week|month)\b))`;
+/** A word in any letter case, for a case-sensitive pattern ("To the ED", "TO THE ED"). */
+const anyCase = (words: string) =>
+  words.replace(/[a-z]/gi, (c) => `[${c.toLowerCase()}${c.toUpperCase()}]`);
+/** Words after a shutdown that say it was not expected ("shut off mid-dose", "turned off on its own"). */
+const UNEXPECTED_AFTER = String.raw`by\s+itself|on\s+its\s+own|mid-?\s?(?:infusion|dose|bolus|delivery|therapy|treatment|run|cycle)|in\s+the\s+middle\s+of|during\s+(?:(?:an?|the|my|his|her|our|their)\s+)?(?:infusion|dose|bolus|delivery|therapy|treatment|night|run)|randomly|for\s+no\s+(?:apparent\s+)?reason|without\s+(?:any\s+)?(?:warning|alarm|alert)|with\s+no\s+(?:warning|alarm|alert)`;
+/** An event form of a shutdown: past or third person, not a base form ("to turn off"). */
+const POWER_OFF = String.raw`(?:powered|powers|shut|shuts|switched|switches|turned|turns)\s+(?:itself\s+)?(?:off|down)`;
+/** Places an insulin smell points to a leak. */
+const LEAK_PLACE = String.raw`(?:infusion\s+)?(?:sites?|patch(?:es)?|pods?|cannulas?|adhesive)`;
 
 /** Bump RULES_VERSION in version.ts whenever this list changes. */
 export const LEXICON: readonly LexiconEntry[] = [
@@ -110,17 +132,18 @@ export const LEXICON: readonly LexiconEntry[] = [
     'quality',
     String.raw`\bmissing\s+(?:part|parts|piece|component|cap|needle|tubing)\b`,
   ),
-  // Lay words for a cannula count too ("a small plastic tube"), but not tubing: kinked tubing is usually routing.
+  // A needle, cannula or catheter only, not tubing or a tube: kinked tubing is usually routing.
   entry(
     'q.bent',
     'quality',
-    String.raw`\bbent\s+(?:needle|cannula|pin|connector)\b|\b(?:needle|cannula)\s+(?:was\s+)?bent\b|\b(?:kinked|folded|crimped)\s+(?:over\s+)?(?:needles?|cannulas?|catheters?)\b|\b(?:needles?|cannulas?|catheters?|(?:(?:soft|little|small|plastic|flexible)\s+){1,2}tubes?)\b[^.!?]{0,30}?\b(?:was|were|is|are|came\s+out|had\s+been)\s+(?:(?:all|partly|slightly|completely|badly)\s+)?(?:bent|kinked|folded|crimped)\b`,
+    String.raw`\bbent\s+(?:needle|cannula|pin|connector)\b|\b(?:needle|cannula)\s+(?:was\s+)?bent\b|\b(?:kinked|folded|crimped)\s+(?:over\s+)?(?:needles?|cannulas?|catheters?)\b|\b(?:needles?|cannulas?|catheters?)\b[^.!?]{0,30}?\b(?:was|were|is|are|came\s+out|had\s+been)\s+(?:(?:all|partly|slightly|completely|badly)\s+)?(?:bent|kinked|folded|crimped)\b`,
   ),
-  // A part that pulled or came away from the part it is fixed to. Not "disconnected from the line".
+  // A part that pulled or came away from the part it is fixed to. The subject is a part, so a person who
+  // "detached from the tubing" for a shower does not count.
   entry(
     'q.separated',
     'quality',
-    String.raw`\b(?:(?:pulled|came|comes|broke|breaks|popped|pops|worked)\s+(?:free|loose|away)\s+(?:of|from)|(?:separated|detached)\s+from)\s+(?:(?:the|its|their)\s+)?(?:[\w-]+\s+)?(?:${PART})\b`,
+    String.raw`\b(?:${PART}|patch(?:es)?|pods?)\s+(?:(?:had|has|have|was|were|been|just|then|completely|partly|partially)\s+){0,2}(?:(?:pulled|came|comes|broke|breaks|popped|pops|worked)\s+(?:free|loose|away)\s+(?:of|from)|(?:separated|detached)\s+from)\s+(?:(?:the|its|their)\s+)?(?:[\w-]+\s+)?(?:${PART})\b`,
   ),
   // durability
   entry('d.wore-out', 'durability', String.raw`\b(?:wore|worn)\s+out\b`),
@@ -168,11 +191,12 @@ export const LEXICON: readonly LexiconEntry[] = [
     'reliability',
     String.raw`\b(?:pumps?|devices?|sensors?|units?|chargers?|transmitters?|receivers?|motors?|screens?|displays?|controllers?|meters?|monitors?|readers?|apps?)\s+(?:(?:has|had|have|just|completely|suddenly|already|then)\s+)?died\b|\b(?:it|pods?|pumps?|devices?|sensors?|units?|transmitters?|receivers?|controllers?|meters?|monitors?|readers?|screens?|displays?)\s+(?:(?:has|had|just|completely|suddenly|then)\s+)?(?:went|gone|goes)\s+dead\b`,
   ),
-  // A device that turns itself off, or turns off partway through therapy. Not one "powered off" for storage.
+  // A shutdown that was not expected: "suddenly shut down", "powered off mid-dose", "kept turning off for no
+  // reason". Not a base form ("to turn off during the infusion") or a device someone keeps powered off.
   entry(
     'r.power-off',
     'reliability',
-    String.raw`\b(?:pumps?|pods?|devices?|units?|controllers?|receivers?|transmitters?|monitors?|meters?)\s+(?:(?:just|suddenly|then|randomly|unexpectedly|spontaneously)\s+)?(?:powered|switched|turned|shut)\s+(?:itself\s+)?(?:off|down)\b|\b(?:powered|powers|power|shut|shuts|switched|switches|switch|turned|turns|turn)\s+(?:itself\s+)?(?:off|down)\s+(?:mid-?\s?(?:infusion|dose|bolus|delivery|therapy|treatment|run|cycle)|in\s+the\s+middle\s+of|during\s+(?:(?:an?|the|my|his|her)\s+)?(?:infusion|dose|bolus|delivery|therapy|treatment))\b`,
+    String.raw`\b(?:suddenly|unexpectedly|spontaneously|randomly)\s+${POWER_OFF}\b|(?<!\b(?:to|will|would|should|can|could|may|might|must|does|do|did)\s)(?<!\b(?:keep|keeps|kept|keeping|leave|leaves|leaving)\s+(?:[\w'-]+\s+){0,3})\b${POWER_OFF}\s+(?:${UNEXPECTED_AFTER})\b|\b(?:keeps|kept)\s+(?:powering|shutting|switching|turning)\s+(?:itself\s+)?(?:off|down)\s+(?:${UNEXPECTED_AFTER})\b`,
   ),
   // A screen that has gone black or blank. Not one that dims to save power ("goes black after a minute").
   entry(
@@ -180,11 +204,12 @@ export const LEXICON: readonly LexiconEntry[] = [
     'reliability',
     String.raw`\b(?:screens?|displays?)\s+(?:(?:is|was|were|are|went|turned|has\s+gone|had\s+gone|stays|stayed|remains|remained|completely|totally|just|suddenly)\s+){0,2}(?:black|blank)\b(?!\s+(?:background|theme|mode|and\s+white)\b)`,
   ),
-  // A setup or delivery step that failed. Not "if activation fails" or a parcel "delivery failed".
+  // A setup or delivery step that failed. Not "if activation fails", an FAQ on "pairing failures" or a
+  // parcel "delivery failed".
   entry(
     'r.step-failed',
     'reliability',
-    String.raw`\b(?:activation|priming|pairing|calibration|insertion|start-?up|warm-?up|sync(?:ing)?|bolus|infusion)\s+(?:(?:has|had|have)\s+)?(?:failed|failures?|keeps\s+failing|kept\s+failing)\b|\bfail(?:ed|ing)?\s+(?:(?:the|at|during)\s+)?(?:activation|priming|pairing|calibration|insertion|start-?up|warm-?up)\b`,
+    String.raw`\b(?:activation|priming|pairing|calibration|insertion|start-?up|warm-?up|sync(?:ing)?|bolus|infusion)\s+(?:(?:has|had|have)\s+)?(?:failed|keeps\s+failing|kept\s+failing)\b|\bfail(?:ed|ing)?\s+(?:(?:the|at|during)\s+)?(?:activation|priming|pairing|calibration|insertion|start-?up|warm-?up)\b`,
   ),
   entry(
     'r.keeps',
@@ -214,7 +239,7 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'r.connection',
     'reliability',
-    String.raw`\b(?:lost|losing|loses|drops?|dropped)\s+(?:the\s+)?(?:connection|pairing|bluetooth|signal)\b|\b(?:connection|pairing|bluetooth|signal|(?:sensor|bluetooth|radio|wireless|pod|pump)\s+link)\s+(?:(?:was|is|has|had|keeps|kept|got|gets)\s+)?(?:lost|dropped|dropping|drops|disconnected)\b`,
+    String.raw`\b(?:lost|losing|loses|drops?|dropped)\s+(?:the\s+)?(?:connection|pairing|bluetooth|signal)\b|\b(?:connection|pairing|bluetooth|signal)\s+(?:(?:was|is|has|had|keeps|kept|got|gets)\s+)?(?:lost|dropped|dropping|drops|disconnected)\b`,
   ),
   // usability
   entry(
@@ -262,11 +287,12 @@ export const LEXICON: readonly LexiconEntry[] = [
     'performance',
     String.raw`\bocclu(?:sion|ded)\b|\bblockage\b|\bclog(?:ged|s)?\b`,
   ),
-  // Smelling insulin at the site or on clothes is how a slow leak is usually noticed.
+  // Smelling insulin is how a slow leak is usually noticed: "I can smell insulin", or an insulin smell at or
+  // near the site, patch or pod. Not a question about what insulin smells like.
   entry(
     'p.leak',
     'performance',
-    String.raw`\bleak(?:s|ed|ing|age|y)?\b|\b(?:smell(?:s|ed|ing)?|smelt)\s+(?:(?:of|like)\s+)?insulin\b|\binsulin[-\s]smell(?:s|ing|y)?\b`,
+    String.raw`\bleak(?:s|ed|ing|age|y)?\b|\b(?:i|we)\s+(?:(?:can|could|still|keep|kept|also)\s+)?(?:smell|smelled|smelt|smelling)\s+insulin\b|\b(?:insulin[-\s]smell\b(?!\s+(?:like|of)\b)|smell(?:s|ed|ing)?\s+(?:of|like)\s+insulin\b)[^.!?]{0,30}?\b(?:at|around|near|on|from|under)\s+(?:(?:the|my|his|her|their|each|every)\s+)?${LEAK_PLACE}\b|\b${LEAK_PLACE}\b[^.!?]{0,60}?(?<!\b(?:does|do|did|can|could|would|will|should)\s)\binsulin[-\s]smell\b(?!\s+(?:like|of)\b)`,
   ),
   entry(
     'p.alarm-failed',
@@ -309,25 +335,32 @@ export const LEXICON: readonly LexiconEntry[] = [
     'harm',
     String.raw`\bhospitali[sz](?:ed|ation)\b|\b(?:admitted|readmitted)\s+(?:(?:him|her|them|me|us)\s+)?(?:to|into)\b|\b(?:was|were|been|got)\s+(?:re)?admitted\b|\bambulance\b|\bparamedics?\b|\bintensive\s+care\b|\bICU\b`,
   ),
-  // Case-sensitive: "ED" and "EMS" are emergency care; "edit", "credit" and "Ed" are not.
-  entry('h.er', 'harm', String.raw`\b(?:ER|A&E|ED|EMS)\b`, 'g'),
+  // Case-sensitive: "ER", "EMS" and "ED" are emergency care; "edit", "credit" and "Ed" are not. "ED" also names
+  // a department that orders supplies, so it counts only as a place someone went ("to the ED") or a visit.
+  entry(
+    'h.er',
+    'harm',
+    String.raw`\b(?:ER|A&E|EMS)\b|(?<=\b(?:${anyCase('to|in|at|from|into')})\s+(?:(?:${anyCase('the|our')})\s+)?)\bED\b|\bED\s+(?:${anyCase('visits?|trips?|admissions?')})\b`,
+    'g',
+  ),
   entry(
     'h.emergency',
     'harm',
     String.raw`\bemergency\s+(?:room|department|visit|care)\b|\burgent\s+care\b`,
   ),
   entry('h.dka', 'harm', String.raw`\bDKA\b|\bketoacidosis\b`),
-  // Ketones that were found, not a question about checking them or a strip order.
+  // Ketones that were found, not a question ("what if I have ketones?"), a check or a strip order.
   entry(
     'h.ketones',
     'harm',
-    String.raw`\b(?:moderate|large|high|elevated|positive|significant)\s+(?:(?:urine|blood)\s+)?ketones?\b|\b(?:with|had|has|have|having|showed|showing|spilling)\s+(?:(?:some|moderate|large|high|elevated)\s+)?ketones\b|\bketones?\s*(?:\+|pos(?:itive)?\b|(?:were|was|are|is)\s+(?:high|elevated|positive|moderate|large)\b)`,
+    String.raw`\b(?:moderate|large|high|elevated|positive|significant)\s+(?:(?:urine|blood)\s+)?ketones?\b|\b(?:with|had|showed|showing|spilling)\s+(?:(?:some|moderate|large|high|elevated)\s+)?ketones\b|\bketones?\s*(?:\+|pos(?:itive)?\b|(?:were|was|are|is)\s+(?:high|elevated|positive|moderate|large)\b)`,
   ),
-  // A rescue drug that was given, not one that is ordered or stored.
+  // A rescue drug given to a person ("gave her glucagon", "was given naloxone") or written as given
+  // ("naloxone x1"). Not one that is received, ordered or taught ("how to give glucagon").
   entry(
     'h.rescue-drug',
     'harm',
-    String.raw`\b(?:gave|give|given|giving|needed|required|received|administered|injected)\s+(?:(?:him|her|them|me|us|the\s+patient)\s+)?(?:(?:a|an|the|some|another|IV|IM|intranasal|emergency)\s+){0,2}(?:(?:dose|doses|shot|injection)\s+of\s+)?(?:${RESCUE_DRUG})\b|\b(?:${RESCUE_DRUG})\s+(?:x\s?\d|(?:was|were)\s+(?:given|administered|needed)|given|administered)\b`,
+    String.raw`\b(?:gave|give|given|giving|administered|injected)\s+(?:${PATIENT})\s+${RESCUE_DOSE}|\b(?:was|were|been|got)\s+given\s+${RESCUE_DOSE}|\b(?:${RESCUE_DRUG_NAMED})\s+(?:x\s?\d|(?:was|were)\s+(?:given|administered|needed)|given|administered)\b`,
   ),
   entry(
     'h.glycemia',
@@ -370,16 +403,17 @@ export const LEXICON: readonly LexiconEntry[] = [
     'harm',
     String.raw`\b(?:got|get|gets|getting|received|receive|receives|felt|feel|feels|suffered|suffers|had|have|has|took|takes|(?:gave|gives|give|giving)\s+(?:me|him|her|us|them))\s+(?:(?:a|an|another|several|multiple|repeated|some|two|three|small|minor|mild|slight|bad|strong|painful|nasty|severe)\s+){0,2}electric(?:al)?\s+shocks?\b|\belectrocut(?:ed|ion)\b|${DEVICE_SHOCK}`,
   ),
-  // Not a pack count ("test strips, 300 count") or a model or order number ("meter model: 450").
-  // A range counts when readings sit or climb in it ("stayed in the 300s"), not a price "in the 200s".
+  // Not a pack count ("test strips, 300 count"), a model or order number ("meter model: 450") or a
+  // frequency ("fingersticks 300 times"). A range counts when a glucose word or a person sits or climbs in it
+  // ("he stayed in the 300s"), not costs that "went up into the 200s".
   entry(
     'h.high-glucose',
     'harm',
-    String.raw`\b(?:${GLUCOSE_WORD})\b[^.\d]{0,25}${NOT_AFTER_MARKER}\b[3-9]\d{2}\b${NOT_BEFORE_COUNT}|\b(?:sat|sitting|stayed|staying|stuck|ran|running|hovered|hovering|climbed|climbing|rose|rising|went|spiked|spiking)\s+(?:up\s+)?(?:in|into)\s+the\s+(?:(?:high|mid|upper)\s+)?[2-5]\d0s\b`,
+    String.raw`\b(?:${GLUCOSE_WORD})\b[^.\d]{0,25}${NOT_AFTER_MARKER}\b[3-9]\d{2}\b${NOT_BEFORE_COUNT}${NOT_BEFORE_DURATION}|\b(?:${GLUCOSE_WORD}|i|he|she|they|we|(?:my|our|his|her|their)\s+(?:son|daughter|child|kid|baby|husband|wife|partner|patient)|(?:the\s+)?(?:patient|pt))(?:'ve|'s|'d)?\s+(?:(?:has|have|had|was|were|is|are|been|kept|just|then)\s+){0,2}(?:sat|sitting|stayed|staying|stuck|ran|running|hovered|hovering|climbed|climbing|rose|rising|went|spiked|spiking)\s+(?:up\s+)?(?:in|into)\s+the\s+(?:(?:high|mid|upper)\s+)?[2-5]\d0s\b`,
   ),
   entry(
     'h.low-glucose',
     'harm',
-    String.raw`\b(?:${GLUCOSE_WORD})\b[^.\d]{0,25}${NOT_AFTER_MARKER}\b[1-5]\d\b${NOT_BEFORE_COUNT}(?!\s*(?:min|minutes|hours|days|units|%|g\b|grams))`,
+    String.raw`\b(?:${GLUCOSE_WORD})\b[^.\d]{0,25}${NOT_AFTER_MARKER}\b[1-5]\d\b${NOT_BEFORE_COUNT}${NOT_BEFORE_DURATION}(?!\s*(?:units|%|g\b|grams))`,
   ),
 ];
