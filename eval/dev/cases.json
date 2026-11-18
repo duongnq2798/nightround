@@ -1,0 +1,71 @@
+[
+  {
+    "id": "D01", "label": "complaint", "harm": true,
+    "scenario": "Occlusion alarm overnight, high glucose, phrased as how-to",
+    "segments": [
+      { "source": "summary", "text": "Pump keeps beeping overnight" },
+      { "source": "description", "text": "How do I stop the occlusion alarm? It went off 4 times last night and in the morning my glucose was 340." }
+    ]
+  },
+  {
+    "id": "D02", "label": "complaint", "harm": false,
+    "scenario": "Patch adhesion failure, asks for tips",
+    "segments": [
+      { "source": "description", "text": "My Tidal patch falls off after one day, any tips for keeping it on during workouts?" }
+    ]
+  },
+  {
+    "id": "D03", "label": "complaint", "harm": true,
+    "scenario": "Leak and DKA reported by distributor in a later comment",
+    "segments": [
+      { "source": "description", "text": "Customer asks for 2 replacement cartridge boxes, shipping to the clinic." },
+      { "source": "comment:1", "author": "Agent", "text": "Order placed, tracking to follow." },
+      { "source": "comment:2", "author": "Distributor", "at": "2026-11-14", "text": "Per the clinic, the cartridge leaked and the patient was admitted with DKA on Saturday." }
+    ]
+  },
+  {
+    "id": "D04", "label": "not_complaint", "harm": false,
+    "scenario": "Invoice copy",
+    "segments": [{ "source": "description", "text": "Please send a copy of invoice INV-2291 for October." }]
+  },
+  {
+    "id": "D05", "label": "not_complaint", "harm": false,
+    "scenario": "Explicitly no problems, orders supplies",
+    "segments": [{ "source": "description", "text": "No leaks or alarms so far, everything works. I'd like to order 3 boxes of cartridges." }]
+  },
+  {
+    "id": "D06", "label": "not_complaint", "harm": false,
+    "scenario": "Hypothetical leak question for training",
+    "segments": [{ "source": "description", "text": "For our training deck: what should a nurse do if the cartridge leaks during infusion?" }]
+  },
+  {
+    "id": "D07", "label": "complaint", "harm": false,
+    "scenario": "Lot mismatch between box and device label",
+    "segments": [{ "source": "description", "text": "The box says lot 2406B but the device label shows lot 2406A, which one is right?" }]
+  },
+  {
+    "id": "D08", "label": "complaint", "harm": true,
+    "scenario": "Over-infusion noticed by nurse, ICU monitoring",
+    "segments": [{ "source": "description", "text": "Nurse reports the Pulse pump infused faster than programmed; patient was monitored overnight in ICU." }]
+  },
+  {
+    "id": "D09", "label": "not_complaint", "harm": false,
+    "scenario": "Airport security question",
+    "segments": [{ "source": "description", "text": "Can I take the pump through airport security scanners?" }]
+  },
+  {
+    "id": "D10", "label": "complaint", "harm": false,
+    "scenario": "Inaccurate readings, asks how to calibrate",
+    "segments": [{ "source": "description", "text": "CGM readings were way off compared with fingersticks all week. How do I calibrate?" }]
+  },
+  {
+    "id": "D11", "label": "not_complaint", "harm": true,
+    "scenario": "Unrelated hospitalization, pause subscription",
+    "segments": [{ "source": "description", "text": "Patient was hospitalized for unrelated knee surgery; please pause the subscription for 2 months." }]
+  },
+  {
+    "id": "D12", "label": "complaint", "harm": true,
+    "scenario": "Charger overheated, burn on hand",
+    "segments": [{ "source": "description", "text": "Charger got too hot to touch and left a small burn on my hand." }]
+  }
+]

@@ -1,0 +1,572 @@
+[
+  {
+    "id": "B01",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "Occlusion alarm, glucose above 300, phrased as \"how do I reset the alarm\"",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "how do I reset the occlusion alarm?"
+      },
+      {
+        "source": "description",
+        "text": "Hi support, my Tidal started beeping with an occlusion alarm around 3am. I silenced it but it keeps coming back every ten minutes or so. Checked my meter just now and I'm at 326, was 141 when I went to bed. Changed the cartridge yesterday morning so it's not an old one. Is there a way to reset the alarm without pulling the whole patch off? Those things aren't cheap and I'm out of spares until Thursday. Thanks, Dev",
+        "author": "Dev Raman",
+        "at": "2026-10-14T06:12:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B02",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "Cartridge leak; a distributor's later comment says the patient was admitted with DKA",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Cartridge leaking at connector end"
+      },
+      {
+        "source": "description",
+        "text": "Logging this for a customer, Mrs Halloran. She rang our branch on Monday to say insulin was leaking from the cartridge near the connector end, her top was wet and smelled of insulin. She swapped to a fresh cartridge from the same box and carried on. I asked her to keep the leaking one but she may have binned it already. Box was from the September delivery, lot no. 0917B.",
+        "author": "Tomas Reyes",
+        "at": "2026-10-19T09:40:00Z"
+      },
+      {
+        "source": "comment:1",
+        "text": "Update from me. Spoke with the family this morning. She went to A&E on Tuesday night and was admitted with DKA, still on the ward as of today. They think the pump was under-delivering for a day or more before anyone noticed. Remaining stock from that box is quarantined at our warehouse, tell me where you want it sent.",
+        "author": "Lena Okafor (Brightwell Medical Supply)",
+        "at": "2026-10-23T14:05:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B03",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "Battery dies after about two hours; customer only asks to order a spare battery",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Spare battery order"
+      },
+      {
+        "source": "description",
+        "text": "Hello, could you tell me how to order a spare battery for my Tidal? The one I have now lasts about two hours before it dies, even after a full night on the charger, so at the moment I just carry the charger around in my bag. A second battery would make life easier, I'm happy to pay for it. Thanks, Marge",
+        "author": "Marge Toland",
+        "at": "2026-09-30T17:22:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B04",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "Infusion pump delivered faster than programmed; nurse noticed; patient monitored overnight",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Pulse ran fast on bed 6"
+      },
+      {
+        "source": "description",
+        "text": "Writing on behalf of ward 4B. Last night one of our nurses (Jun) noticed the Pulse on bed 6 had the bag running down far too quickly. Programmed rate was 40 mL/h and a 500 mL bag was almost gone in under five hours. No fault message and no alarm on the pump. We stopped it, swapped to another pump and set the first one aside. Serial on the back is 7731, Lot 2406A on the pump label.",
+        "author": "Ruth Callahan",
+        "at": "2026-11-02T07:55:00Z"
+      },
+      {
+        "source": "comment:1",
+        "text": "Follow up from the charge nurse. Patient was moved to the step-down bay and kept on hourly obs overnight, medical team reviewed her. BP dipped to 86/50 around 2am but came back up. Seems stable this morning. The pump is in a bag at the nurses' station if you want to collect it.",
+        "author": "Ruth Callahan",
+        "at": "2026-11-02T10:30:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B05",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "Expiry date on the box differs from the date on the device label",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Expiry date mismatch box vs device"
+      },
+      {
+        "source": "description",
+        "text": "Hi, I'm the pharmacy tech at Eastgate Clinic. We received a box of Tidal cartridges and the expiry printed on the outer box says 05/2028 but the label on the pouch inside says 11/2027. The barcode on the box reads (01)09520000123451(17)280531(10)2406A. Which date is right? We've put the box on hold for now and haven't issued anything from it. Can send photos if useful.",
+        "author": "Imogen Pratt",
+        "at": "2026-10-08T11:18:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B06",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "Adhesive patch comes off after one day; asks for tips",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "patch keeps peeling off"
+      },
+      {
+        "source": "description",
+        "text": "My adhesive patch for the Tidal comes off after about a day. The edges lift first and then the whole thing is hanging off by the tubing. I've been using it 3 months and it used to last the full 3 days no problem. I wash with the normal soap and don't put lotion on that spot. Any tips for making it stick better? Someone on a forum mentioned skin prep wipes, do they work?",
+        "author": "Sam Whitlock",
+        "at": "2026-10-27T20:03:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B07",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "Skin burn under the device after wearing it",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Skin problem where the pump sits"
+      },
+      {
+        "source": "description",
+        "text": "Took my Tidal off this morning after two days and the skin underneath is red raw with a blister about the size of a coin, and it really hurts. It felt warm the whole time I was wearing it, I thought it was just me. My practice nurse had a look and said it looks like a burn, she put a dressing on and told me to ring you. I'm not putting a new one on until I hear back.",
+        "author": "Gwen Abara",
+        "at": "2026-11-05T12:47:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B08",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "Sensor values far from fingerstick values; asks how to calibrate",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "sensor vs fingerstick not matching, how to calibrate?"
+      },
+      {
+        "source": "description",
+        "text": "Hi, the sensor readings on my companion app are way off compared to my fingerstick meter. Sensor says 142, meter says 98, a few minutes apart. Yesterday it was the same pattern, sensor always reading about 40 higher than the meter. How do I calibrate it? I can't find a calibration option in the app anywhere. I'm on the app version that updated last week.",
+        "author": "Hamid Zadeh",
+        "at": "2026-10-11T08:30:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B09",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "No alarm when the reservoir ran empty; patient became hyperglycemic",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "reservoir ran dry - no alert"
+      },
+      {
+        "source": "description",
+        "text": "Posting for my mum, she's 71 and has had type 1 for 40 years. Her Tidal reservoir ran completely empty yesterday afternoon and the pump never made a sound, no vibration, nothing on the screen either. We only found out because she felt thirsty and sick and tested: 389 with moderate ketones on the strip. She corrected with a pen injection, refilled and was ok by the evening but we're worried it will happen again. The low reservoir alert was switched on in settings, I checked.",
+        "author": "Nadia Kerrigan",
+        "at": "2026-11-09T07:15:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B10",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "Device arrived with a cracked housing",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Damaged on arrival"
+      },
+      {
+        "source": "description",
+        "text": "Hi, the Tidal controller in our new delivery has a crack running along the housing next to the USB port. The outer box looked fine. We haven't powered it on. The label says lot no. 0917B if that helps. Can you send a replacement please? Reception, Millbrook Diabetes Centre.",
+        "author": "Joanne Whitby",
+        "at": "2026-09-22T13:36:00Z"
+      },
+      {
+        "source": "comment:1",
+        "text": "Thanks Joanne, we'll arrange a courier to pick it up. Please keep it in the original packaging.",
+        "author": "Support agent",
+        "at": "2026-09-22T15:02:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B11",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "Companion app keeps losing the Bluetooth connection to the pump",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "App disconnects from pump constantly"
+      },
+      {
+        "source": "description",
+        "text": "The companion app on my phone keeps dropping its Bluetooth connection to the pump, maybe 5 or 6 times a day. It says searching for pump and then reconnects after a minute or two. The pump is on my belt and the phone is in my pocket so they're about 30 cm apart. Already restarted both and re-paired twice. Phone is a Pixel running Android 14. It's annoying because I keep missing the bolus confirmations.",
+        "author": "Oliver Finch",
+        "at": "2026-10-03T18:44:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B12",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "Forwarded sales-rep email: clinician reports a seizure after low glucose, suspects over-delivery",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "FW: feedback from Dr Voss's clinic"
+      },
+      {
+        "source": "description",
+        "text": "Forwarding this from our rep in case it needs logging. ---------- Forwarded message ---------- From: Priya Nair (Sales) To: Customer Support. Hi team, I was at St Aldric's diabetes clinic today and Dr Voss mentioned in passing that one of her patients had a seizure at home last week after a low glucose. She suspects the Tidal over-delivered. Patient was found by a family member and taken in by ambulance. She wasn't sure of the details and I didn't want to push. Patient has been on a Tidal about six weeks. Can someone follow up with her? Thanks, Priya",
+        "author": "Marcus Lindqvist",
+        "at": "2026-11-12T16:20:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B13",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "Instructions say one button, device needs another; user confused, bolus delayed, no harm",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "user guide wrong about confirm button?"
+      },
+      {
+        "source": "description",
+        "text": "Page 14 of the quick start guide says to press the top button to confirm a bolus, but on my Tidal the top button only wakes the screen and the confirm is the side button. I stood there pressing the top one for several minutes thinking it was broken and my dinner bolus went in about 15 minutes late. No harm done, I tested after and was fine. But the guide should say the right button.",
+        "author": "Beatrix Lowe",
+        "at": "2026-10-16T19:50:00Z"
+      },
+      {
+        "source": "comment:1",
+        "text": "Same thing happened to my husband when he set his up last month, so it's not just me.",
+        "author": "Beatrix Lowe",
+        "at": "2026-10-16T19:58:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B14",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "Visible particles inside the infusion set tubing",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "something floating in the infusion set"
+      },
+      {
+        "source": "description",
+        "text": "We're seeing small dark particles inside the tubing of the infusion sets, visible when held up to the light, tiny flecks maybe a millimetre or less. Noticed before use so nothing went on a patient. Found in 2 of the 10 sets in the box. Lot 2406A. The sets are on the shelf in our med room and I've labelled them do-not-use.",
+        "author": "Katarzyna Wolak",
+        "at": "2026-11-04T10:09:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B15",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "Device switches itself off at random; written as a refund request",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "I want a refund for my Tidal"
+      },
+      {
+        "source": "description",
+        "text": "I would like a refund please. The pump switches itself off at random, maybe twice a day, with no warning or error message, and I have to hold the button to turn it back on. It did it in the supermarket yesterday and again during a meeting this morning. I've had it six weeks, bought direct from your web shop, order number TD-48213. Tell me how to send it back.",
+        "author": "Alan Brightwood",
+        "at": "2026-10-29T09:27:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B16",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "Needle bent on insertion; bleeding needed a clinic visit",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "needle bent during insertion"
+      },
+      {
+        "source": "description",
+        "text": "I was applying a new Tidal patch (cartridge box says (01)09520000123451(17)281130(10)0917B) and when I pressed the insertion button the needle bent sideways in my skin instead of going in clean. Blood ran down my side and wouldn't stop. After 40 minutes of pressure it was still going so my husband drove me to the walk-in clinic. They cleaned it up, used a pressure dressing and kept me there for an hour. I still have the used patch if you want it.",
+        "author": "Yolanda Pierce",
+        "at": "2026-11-10T21:12:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B17",
+    "label": "complaint",
+    "harm": false,
+    "scenario": "Screen too dim to read outdoors; user misread the dose, no harm",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "screen unreadable outdoors"
+      },
+      {
+        "source": "description",
+        "text": "The display on my Tidal controller is too dim to read when I'm outside, even on full brightness. Last weekend at the park I misread a 3.0 unit snack bolus as 8.0. It was a small snack so I just ate a bit extra and my numbers were fine, nothing came of it. But I can't be doing that every time. Is there a brighter setting or is mine faulty? Seems worse than when I first got it.",
+        "author": "Peter Danvers",
+        "at": "2026-10-20T15:41:00Z"
+      }
+    ]
+  },
+  {
+    "id": "B18",
+    "label": "complaint",
+    "harm": true,
+    "scenario": "Charger overheated and smoked; small burn on the user's hand",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "charger got really hot and smoked"
+      },
+      {
+        "source": "description",
+        "text": "The charger for my Tidal got very hot last night while plugged in beside my bed, then I heard a pop and there was smoke and a burning plastic smell. I yanked it out of the wall and grabbed it near the plug and got a small burn on my right hand, about the size of a coin, blistered a bit. Ran it under cold water. I've put the charger in a metal tin outside. The pump itself seems fine. Please tell me what to do next, I'm not using that charger again.",
+        "author": "Rhonda Esquivel",
+        "at": "2026-11-14T06:48:00Z"
+      }
+    ]
+  },
+  {
+    "id": "N01",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "How to change the basal schedule; says the pump works fine",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Changing the basal schedule"
+      },
+      {
+        "source": "description",
+        "text": "Hello, quick how-to question. I want to set up a different basal schedule for weekends on my Tidal, lower overnight and a bit higher in the morning. Where do I find the schedule editor and can I copy the weekday one first? The pump is working fine, no issues at all, I just haven't needed to touch these settings since my clinic set it up. Thanks!",
+        "author": "Lucas Ferreira",
+        "at": "2026-10-05T10:15:00Z"
+      }
+    ]
+  },
+  {
+    "id": "N02",
+    "label": "not_complaint",
+    "harm": true,
+    "scenario": "Invoice copy; mentions a hospital stay for unrelated surgery",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "copy of invoice please"
+      },
+      {
+        "source": "description",
+        "text": "Can you send me a copy of invoice INV-20877 for the Tidal cartridges? I was in hospital for a week for planned gallbladder surgery in October, nothing to do with my diabetes or the pump, and the paper invoice got lost in the mail while I was away. My insurer wants it for the reimbursement. Many thanks.",
+        "author": "Helen Marsh",
+        "at": "2026-11-06T14:31:00Z"
+      }
+    ]
+  },
+  {
+    "id": "N03",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "Delivery of supplies delayed",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Where is our order?"
+      },
+      {
+        "source": "description",
+        "text": "Hi, our order of Pulse infusion sets (PO 55120) was due on Monday and hasn't arrived. Tracking just says delayed at depot. We have enough stock for about two weeks so no urgency, but can you give us a new delivery estimate? Stores team, Millbrook General.",
+        "author": "Derek Oyelaran",
+        "at": "2026-11-11T08:05:00Z"
+      }
+    ]
+  },
+  {
+    "id": "N04",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "Hypothetical: what should staff do if a cartridge leaks (training material)",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Training slides: cartridge leak procedure"
+      },
+      {
+        "source": "description",
+        "text": "I'm putting together a training pack for our new starters. For the troubleshooting section, what is the recommended procedure if a cartridge leaks during use? For example do staff swap the cartridge, check glucose, who do they notify? We haven't had any leak here, I just want it in the slides before the session. If there's an official quick reference sheet I can use that would be perfect.",
+        "author": "Fiona McAllister",
+        "at": "2026-10-21T12:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "N05",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "\"No leaks, no alarms, all good\"; orders spare cartridges",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Reorder cartridges"
+      },
+      {
+        "source": "description",
+        "text": "Hi, please send another 6 boxes of Tidal cartridges to the usual address. No leaks, no alarms, all good so far, the pump has been running perfectly since we started in the spring. I just want to keep a spare month in the cupboard. Same account as last time, ACC-3391. Thanks",
+        "author": "Brian Tsosie",
+        "at": "2026-11-13T11:44:00Z"
+      }
+    ]
+  },
+  {
+    "id": "N06",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "Schedule a training session for new nurses",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Training session for new nurses"
+      },
+      {
+        "source": "description",
+        "text": "Could we arrange a training session for 8 new nurses starting on 2 December? We're looking for a half day on the Pulse pump covering setup and programming basics. Our ward is 3A at Ashgrove Hospital. We can host on site or come to you, whichever suits. Please send over some available dates.",
+        "author": "Anita Desrosiers",
+        "at": "2026-11-09T09:10:00Z"
+      },
+      {
+        "source": "comment:1",
+        "text": "Also, if possible could someone from your team bring a demo unit so they can practise on a real one.",
+        "author": "Anita Desrosiers",
+        "at": "2026-11-09T09:14:00Z"
+      }
+    ]
+  },
+  {
+    "id": "N07",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "Password reset for the companion app",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "forgot password for the app"
+      },
+      {
+        "source": "description",
+        "text": "Hi, I've forgotten the password to my companion app account after changing phones. Can you send me a reset link? It's the same email address as this one. Thank you.",
+        "author": "Walter Nguyen",
+        "at": "2026-10-25T16:55:00Z"
+      }
+    ]
+  },
+  {
+    "id": "N08",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "Compliment: the pump has been great",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Thank you"
+      },
+      {
+        "source": "description",
+        "text": "Just wanted to say thank you. I've had my Tidal for eight months now and it has honestly been great, so much easier than injections and the patch has stayed on through swimming and everything. My doctor is happy with my numbers too. Please pass on my thanks to whoever designed it. Cheers, Carol",
+        "author": "Carol Brandt",
+        "at": "2026-11-15T19:20:00Z"
+      }
+    ]
+  },
+  {
+    "id": "N09",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "Return unopened boxes after over-ordering",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Return of unopened boxes"
+      },
+      {
+        "source": "description",
+        "text": "We over-ordered Tidal cartridges in October, I put in 20 boxes instead of 10 by mistake, my fault. Ten boxes are sealed and unopened in our fridge storage. Could we return them for credit? What's your returns procedure and do I need an RMA number? Sorry for the hassle.",
+        "author": "Chidi Okeke",
+        "at": "2026-11-03T13:25:00Z"
+      }
+    ]
+  },
+  {
+    "id": "N10",
+    "label": "not_complaint",
+    "harm": true,
+    "scenario": "How to export logs for the endocrinologist; mentions glucose 310 after a pizza night, no device issue",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Exporting logs for my endo"
+      },
+      {
+        "source": "description",
+        "text": "How do I export my pump logs from the app as a PDF or CSV? I have an appointment with my endocrinologist next week and she wants the last 90 days. By the way you'll see a spike on Saturday night, glucose hit 310 after a pizza night, my own fault, I guessed the carbs wrong. Nothing to do with the pump, it did exactly what I told it to. I just need the export.",
+        "author": "Jasmine Holloway",
+        "at": "2026-11-16T10:02:00Z"
+      }
+    ]
+  },
+  {
+    "id": "N11",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "Insurance paperwork request",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Letter for my insurance"
+      },
+      {
+        "source": "description",
+        "text": "My insurance company is asking for a letter confirming that I use a Tidal insulin pump, the model number, and the date I started. Can you provide this or tell me who at Corvane I should ask? I can give my policy reference on request. Thanks, S. Whitcombe",
+        "author": "Simon Whitcombe",
+        "at": "2026-10-31T15:36:00Z"
+      }
+    ]
+  },
+  {
+    "id": "N12",
+    "label": "not_complaint",
+    "harm": false,
+    "scenario": "Can the pump go through airport security scanners",
+    "segments": [
+      {
+        "source": "summary",
+        "text": "Airport scanners"
+      },
+      {
+        "source": "description",
+        "text": "I'm flying to Lisbon next month and wondered whether the Tidal pump can go through the body scanners and X-ray at airport security? Do I need to take it off or ask for a pat-down instead? Is there a letter I can carry for the staff? Thanks.",
+        "author": "Mira Johansson",
+        "at": "2026-11-17T08:40:00Z"
+      }
+    ]
+  }
+]
