@@ -228,7 +228,7 @@ On blind, the lexicon gain transfers only in part. The main lever is live triage
   - `'llm-unverified'`.
 
   See the table in spec §5.1 step 2. "Re-run triage" bypasses the cache and overwrites the row.
-- **Fast path on a rules-only triage:** it stays allowed, but the `determination` row records `triage_mode = rules-only`, and Night round keeps that ticket as a candidate (spec §4.2, §6.1, §6.2).
+- **Fast path on a rules-only triage:** it stays allowed, but the `determination` row records `triage_mode = rules-only`, and Night round keeps that ticket as a candidate and triages it with `llmPolicy: 'always'`. These calls count against the daily cap (spec §4.2, §6.1, §6.2).
 - **Cost:** live triage shares only the daily call cap with Night round. It costs at least one call per new ticket (two on a parse retry), plus one per content change and per "Re-run triage". Watch whether a large scan starves live triage, and consider reserving part of the cap if it does.
 - **Measure the live path on the demo site:**
   - run the blind set through `runEval(cases, { llm, llmPolicy: 'always' })`, using the Forge LLM client;
@@ -253,7 +253,8 @@ On blind, the lexicon gain transfers only in part. The main lever is live triage
 - Ruling: round 3 restored common failure and shutdown openers ("I get a pairing failure", "we can see the pump shut off") and added two one-token harm guards — Night round relies on the rules alone to decide whether the LLM is called — cost if wrong: one more small commit.
 - Ruling: the Resolve gate is not a live-triage path; re-triage on each content change (a new `on-issue-commented` trigger and the existing `on-issue-updated` one) keeps the triage current instead — the gate is a Jira expression and cannot call the LLM, and the issue-created trigger sees only the summary and description, while complaints often sit in later comments — cost if wrong: one more trigger module and an LLM call per content change.
 - Ruling: only hybrid and `'not-needed'` results are cached, and a `'when-flagged'` lookup may reuse an `'always'` row — every other fallback should get the LLM on the next run, and for flagged tickets both policies agree — cost if wrong: a few extra LLM calls.
-- Ruling: the fast path stays allowed on a rules-only triage, but it records `triage_mode = rules-only` and Night round keeps the ticket as a candidate — a cap hit must not block agents, and no ticket should close for good without an LLM-backed look — cost if wrong: one SQL column and a slightly larger scan.
+- Ruling: K5 was widened so that an "-ing" place name before a facility noun still counts ("Pt admitted to Kettering General") — the admission-of-fault guard had turned that into a harm miss, and §15 item 1 counts harm misses as the worse error — cost if wrong: none; the fault negatives still pass.
+- Ruling: the fast path stays allowed on a rules-only triage, but it records `triage_mode = rules-only`, and Night round keeps the ticket as a candidate and triages it with `'always'` (under `'when-flagged'` a rules-unlikely ticket would never reach the LLM) — a cap hit must not block agents, and no ticket should close for good without an LLM-backed look — cost if wrong: one SQL column and a slightly larger scan.
 
 ### Rules-only residuals (parked)
 
@@ -281,15 +282,19 @@ On blind, the lexicon gain transfers only in part. The main lever is live triage
 
 **Also still flagged** (no harm; from the final review):
 - "invoice values do not match" (p.inaccurate);
-- a generic door that will not latch ("the clinic door will not latch").
+- a generic door that will not latch ("the clinic door will not latch");
+- storage routines with the new "overnight" cue ("the pump is powered off overnight when we store it");
+- "my license failed activation" (the second r.step-failed form skips the account-step guard).
 
 **Also still flagged as harm** (from the final review):
-- a date written as "dated 28 May", because "may" after a number can no longer be read as a month, so severe lows like "BG 22 may be a meter error" still count.
+- a date written as "dated 28 May". "may" after a number is no longer read as a month, so that severe lows like "BG 22 may be a meter error" still count.
+- EMS as a courier doing something ("EMS came by to collect the return parcel", "EMS called me about the delivery window").
+- ED as a recipient ("send the invoice to the ED manager").
+- "45 EUR" after a glucose word. The money guard covers $, USD, £, € and "dollars".
 
 **Still missed:**
 - "taken to our ED" (the cost of the "our ED" guard);
 - "my clothes smell of insulin";
-- "admitted to Reading Hospital": a hospital whose name ends in "-ing" reads as an admission of fault.
 
 **Maintainability (parked):**
 - r.power-off, r.step-failed, p.leak and h.rescue-drug are now stacks of guards. Split each into several same-kind entries, each with its own id and comment, when they next change.

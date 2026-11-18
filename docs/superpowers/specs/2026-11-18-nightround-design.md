@@ -196,7 +196,7 @@ The demo data uses GTINs with GS1 prefix 952, the range reserved for examples an
 ### 5.3 Model and cost
 
 - At runtime, the app calls `list()` and picks the newest ACTIVE Haiku model. If there is no Haiku, it uses `claude-sonnet-4-6`. It does not pass `temperature`, because newer models reject that parameter.
-- **Default caps per installation:** 300 LLM calls per day, at most 500 tickets per scan, at most 3 scans per day. Live triage shares the daily call cap with Night round; the per-scan and scans-per-day caps apply to Night round only. Live triage costs at least one call per new ticket (two when a parse retry is needed), plus one per content change and per "Re-run triage".
+- **Default caps per installation:** 300 LLM calls per day, at most 500 tickets per scan, at most 3 scans per day. Live triage shares the daily call cap with Night round; the per-scan and scans-per-day caps apply to Night round only. Live triage costs at least one call per new ticket (two when a parse retry is needed), plus one per content change, per "Re-run triage" and per job retry (§9).
 - On hitting the cap or an LLM error, switch to rules-only mode and show the "Rules only" badge.
 - Global kill switch: the `NIGHTROUND_LLM_ENABLED` variable, set with `forge variables`.
 - The LLM is called only in async consumers, not in UI resolvers, to avoid the 25-second limit.
@@ -222,7 +222,7 @@ The demo data uses GTINs with GS1 prefix 952, the range reserved for examples an
 
 - **Initial state:** a one-sentence explanation about Beta Bionics, a project and window picker (30, 90, 365 days), and the **Start night round** button.
 - **While running:**
-  - JQL: `project = X AND statusCategory = Done AND resolved >= -Nd`. A ticket that already has a record in the `determination` table counts as "already evaluated" and does not become a candidate. The exception is a fast-path determination made on a rules-only triage (`triage_mode = rules-only`), which stays a candidate. Do not rely on `IS EMPTY` on issue properties, because Atlassian does not document this operator for entity properties (§15).
+  - JQL: `project = X AND statusCategory = Done AND resolved >= -Nd`. A ticket that already has a record in the `determination` table counts as "already evaluated" and does not become a candidate. The exception is a fast-path determination made on a rules-only triage (`triage_mode = rules-only`), which stays a candidate. Night round triages those candidates with `llmPolicy: 'always'`, so they get the LLM look that live triage missed. These calls count against the daily call cap. Do not rely on `IS EMPTY` on issue properties, because Atlassian does not document this operator for entity properties (§15).
   - Live progress bar: "Reviewed 180 / 412 closed requests · 2 already evaluated · 5 possible missed complaints".
   - Each finding appears as a card as soon as it is found.
 - **Results:** sorted by score, with harm signals first.
@@ -256,7 +256,7 @@ The page also has the **reviewer list** (user picker; defaults to the person run
 **Loading:**
 - The wizard calls a resolver in batches of 20 tickets, `asUser`, each batch under 25 seconds, with a progress bar. About 2–3 minutes in total.
 - The 2 determined complaints for lot `2406A` are loaded with their `determination` and `complaint_index` records and issue properties, as if a reviewer had handled them earlier.
-- Every demo ticket carries `nightround-seed`. The triage trigger and the safety-net trigger skip historical tickets (`historical: true`), so only a Night round scan finds them. Both triggers also skip every event while the `seedingInProgress` flag is on.
+- Every demo ticket carries `nightround-seed`. All three triggers (`on-issue-created`, `on-issue-commented` and `on-issue-updated`, in both its safety-net and its re-triage role) skip historical tickets (`historical: true`), so only a Night round scan finds them. All three also skip every event while the `seedingInProgress` flag is on, so seeding comments never queue live triage or spend the LLM cap.
 - Safe reload: the seed ID is stored on the property, and a later run skips tickets that already exist.
 - **Required order:** load the data first, attach the gate after.
 - **Date limitation:** the API cannot backdate the created and closed dates, so on the judges' site every ticket carries the load date. The video site uses Jira's CSV importer to get 90 days of history. Ticket comments carry the story's timestamps on both sites.
@@ -275,7 +275,7 @@ The page also has the **reviewer list** (user picker; defaults to the person run
 
 | Action | Input | Returns |
 |---|---|---|
-| `find-unevaluated-complaints` | `projectKey`, `days` | Closed tickets without a determination (JQL fetches closed tickets; the `determination` table excludes tickets that have one), with triage and findings from the latest scan |
+| `find-unevaluated-complaints` | `projectKey`, `days` | Closed tickets without a determination (JQL fetches closed tickets; the `determination` table excludes tickets that have one, except fast-path determinations made on a rules-only triage, as in §6.2), with triage and findings from the latest scan |
 | `get-complaint-file` | `issueKey` | Current determination and its revision history, evidence, device and lot, timeline, other complaints in the same lot; laid out as a file for an audit |
 | `lot-complaint-summary` | `days`, `lot` (optional) | Complaint clusters per lot and the "Consider CAPA" flag |
 | `get-night-round-results` | `scanId` (optional) | Findings of one scan; defaults to the latest scan |
@@ -460,7 +460,7 @@ The ecosystem barely lengthens the schedule: plan 1 is the `src/domain` work tha
    - **The Resolve gate** only checks for a determination. Because re-triage keeps the result current, the determination at close time rests on the latest triage.
    - **Night round** keeps rules first to stay cheap.
 
-   The `triage_cache` key adds `llm_policy`, so a bulk scan result does not stand in for live triage, and only hybrid and `not-needed` results are cached (§5.1 step 2). A fast-path determination made on a rules-only triage keeps the ticket a Night round candidate (§6.1, §6.2).
+   The `triage_cache` key adds `llm_policy`, so a bulk scan result does not stand in for live triage, and only hybrid and `not-needed` results are cached (§5.1 step 2). A fast-path determination made on a rules-only triage keeps the ticket a Night round candidate, which Night round triages with `'always'` (§6.1, §6.2).
 
    The lexicon was also extended based on the dev2 set, and CI gates on dev2 recall ≥ 85% (§11).
    - Trade-off: each new ticket costs at least one LLM call, plus one per content change, and the LLM may push some extra tickets to the reviewer path.
