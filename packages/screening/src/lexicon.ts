@@ -298,11 +298,12 @@ export const LEXICON: readonly LexiconEntry[] = [
     String.raw`\bburn(?:ed|t)?\s+(?:on|to)\s+(?:my|his|her|the|their)\b`,
   ),
   // Injury forms only: a burn someone got or has, not "burns out", "burn cream" or "burn rate".
+  // "In", "down" and "through" rule it out only when no possessive or article follows ("a burn in my arm" counts).
   // "Got burned by" counts only when a device follows ("by the pump", not "by the price increase").
   entry(
     'h.burn',
     'harm',
-    String.raw`\b(?:got|get|gets|getting|have|has|had|having|suffered|suffers|suffering|sustained|sustains|received)\s+(?:(?:a|an|some|several|multiple|two|three|small|minor|mild|bad|severe|serious|nasty|painful|deep|blistering|chemical|thermal|electrical|${BURN_DEGREE})\s+){0,3}burns?\b(?!-in\b|\s+(?:marks?|rate|cream|gel|ointment|notice|out|in|down|through)\b)|\b${BURN_DEGREE}\s+burns?\b|\b(?:i|he|she|we|they)\s+(?:got|get|gets|was|were|have\s+been|has\s+been|had\s+been)\s+burn(?:ed|t)\b(?:(?!\s+(?:out|by)\b)|\s+by\s+(?:(?:${DETERMINER})\s+)?(?:[\w-]+\s+)?(?:${SHOCK_SOURCE})\b)`,
+    String.raw`\b(?:got|get|gets|getting|have|has|had|having|suffered|suffers|suffering|sustained|sustains|received)\s+(?:(?:a|an|some|several|multiple|two|three|small|minor|mild|bad|severe|serious|nasty|painful|deep|blistering|chemical|thermal|electrical|${BURN_DEGREE})\s+){0,3}burns?\b(?!-in\b|\s+(?:marks?|rate|cream|gel|ointment|notice|out|(?:in|down|through)\b(?!\s+(?:my|his|her|their|the|your)\b))\b)|\b${BURN_DEGREE}\s+burns?\b|\b(?:i|he|she|we|they)\s+(?:got|get|gets|was|were|have\s+been|has\s+been|had\s+been)\s+burn(?:ed|t)\b(?:(?!\s+(?:out|by)\b)|\s+by\s+(?:(?:${DETERMINER})\s+)?(?:[\w-]+\s+)?(?:${SHOCK_SOURCE})\b)`,
   ),
   // Injury forms only: a shock someone got from a device, not surprise at a price.
   entry(

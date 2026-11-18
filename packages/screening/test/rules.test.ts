@@ -539,3 +539,22 @@ describe('screenRules: the price window stops at a clause boundary', () => {
     expect(run(text).harmSignal).toBe(false);
   });
 });
+
+describe('screenRules: a burn in, down or through a body part', () => {
+  it.each([
+    'I have a burn in my arm from the pump.',
+    'I got a burn in my hand.',
+    'I got a burn down my leg.',
+    'I got a burn through the glove.',
+  ])('keeps harm when a possessive or article follows: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+
+  it.each([
+    'We have a burn rate problem with supplies.',
+    'Do you have burn cream in the kit?',
+    'The old monitor has burn in on the screen.',
+  ])('still reads a figurative or product burn as no harm: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+});
