@@ -13,11 +13,15 @@ Every property carries `schemaVersion`. JSON Schemas live in [`schema/`](./schem
 ```ts
 import { DeterminationInputSchema, needsReportabilityAssessment } from '@nightround/contract';
 
+declare const formValues: unknown;
+
 const input = DeterminationInputSchema.parse(formValues); // throws with field-level messages
 if (needsReportabilityAssessment(input)) {
   // show "Reportability assessment needed"
 }
 ```
+
+`canonicalJson` and `hashRecord` (Node only) are in `@nightround/contract/hash`; the main entry point has no Node dependencies and is safe for browser bundles.
 
 Reading a property with the Jira REST API:
 

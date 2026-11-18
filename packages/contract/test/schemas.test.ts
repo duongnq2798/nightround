@@ -1,10 +1,9 @@
 import {
-  canonicalJson,
   DeterminationInputSchema,
-  hashRecord,
   needsReportabilityAssessment,
   TriagePropertySchema,
 } from '@nightround/contract';
+import { canonicalJson, hashRecord } from '@nightround/contract/hash';
 import { describe, expect, it } from 'vitest';
 
 const triage = {
