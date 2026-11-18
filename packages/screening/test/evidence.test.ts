@@ -118,3 +118,36 @@ describe('evidenceFromMatches', () => {
     expect(out.every((e) => e.quote.length <= 300)).toBe(true);
   });
 });
+
+describe('evidence from raw, un-normalized segments', () => {
+  const raw = [
+    {
+      source: 'description',
+      text: 'thanks for the quick reply  yesterday.\r\nThe cartridge leaked again.',
+    },
+  ];
+
+  it('evidenceFromMatches quotes the sentence the rules matched', () => {
+    const out = evidenceFromMatches(screenRules(raw).matches, raw);
+    expect(out).toEqual([{ quote: 'The cartridge leaked again.', source: 'description' }]);
+  });
+
+  it('evidenceFromMatches quotes the right sentence when spacing shifts offsets past a sentence end', () => {
+    const shifted = [
+      {
+        source: 'description',
+        text: `thanks for the quick reply${' '.repeat(40)}yesterday.\r\nIt leaked again.`,
+      },
+    ];
+    const out = evidenceFromMatches(screenRules(shifted).matches, shifted);
+    expect(out).toEqual([{ quote: 'It leaked again.', source: 'description' }]);
+  });
+
+  it('verifyEvidence returns the quote from the normalized text', () => {
+    const out = verifyEvidence(
+      [{ quote: 'yesterday. The cartridge leaked', source: 'description' }],
+      raw,
+    );
+    expect(out).toEqual([{ quote: 'yesterday.\nThe cartridge leaked', source: 'description' }]);
+  });
+});

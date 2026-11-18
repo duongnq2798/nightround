@@ -1,5 +1,5 @@
 import type { Evidence } from '@nightround/contract';
-import { normalizeText } from './normalize.js';
+import { normalizeSegments, normalizeText } from './normalize.js';
 import type { Match, TextSegment } from './types.js';
 
 const MAX_QUOTE = 300;
@@ -54,10 +54,12 @@ function locate(
   return null;
 }
 
+/** Accepts raw segments: they are normalized here, so quotes come from normalized text. */
 export function verifyEvidence(
   candidates: { quote: string; source: string }[],
-  segments: TextSegment[],
+  rawSegments: TextSegment[],
 ): Evidence[] {
+  const segments = normalizeSegments(rawSegments);
   const out: Evidence[] = [];
   for (const candidate of candidates) {
     const quote = normalizeText(candidate.quote.replace(/‹/g, '<').replace(/›/g, '>'));
@@ -85,7 +87,12 @@ function sentenceAround(text: string, start: number, end: number): string {
   return sentence;
 }
 
-export function evidenceFromMatches(matches: Match[], segments: TextSegment[]): Evidence[] {
+/**
+ * Accepts raw segments: they are normalized here, as screenRules normalizes before matching, so
+ * match offsets index the same text.
+ */
+export function evidenceFromMatches(matches: Match[], rawSegments: TextSegment[]): Evidence[] {
+  const segments = normalizeSegments(rawSegments);
   const ordered = matches
     .filter((m) => !m.negated)
     .sort((a, b) => Number(b.kind === 'harm') - Number(a.kind === 'harm'));
