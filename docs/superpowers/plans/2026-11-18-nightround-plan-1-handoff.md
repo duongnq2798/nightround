@@ -1,21 +1,21 @@
-# Nightround Plan 1 — bàn giao sau khi thực thi
+# Nightround Plan 1 — post-execution handoff
 
-Ghi lại các quyết định (ruling) mà controller đã đưa ra khi chạy Plan 1, những việc chuyển sang Plan 3 và các lỗi nhỏ đã được hoãn có chủ đích. Nguồn: ledger SDD (đã xoá sau khi xong). Văn bản gốc giữ nguyên tiếng Anh.
+Records the decisions (rulings) the controller made while running Plan 1, the work moved to Plan 3, and the minor issues deliberately deferred. Source: the SDD ledger (deleted when done). The original text is kept as is, in English.
 
-## Kết quả đo
+## Measured results
 
-- Dev (rules only): recall 100% (10/10), false alarm 25% (2/8), harm recall 100%. Chặn trong `npm run check`.
-- Blind (rules only, đo sau fix wave, không tinh chỉnh theo blind): recall 61.1% (11/18), false alarm 25.0% (3/12), precision 78.6%, harm recall 75.0%.
+- Dev (rules only): recall 100% (10/10), false alarm 25% (2/8), harm recall 100%. Gated in `npm run check`.
+- Blind (rules only, measured after the fix wave, not tuned on blind): recall 61.1% (11/18), false alarm 25.0% (3/12), precision 78.6%, harm recall 75.0%.
 
-## Chuyển sang Plan 3
+## Moved to Plan 3
 
-- Hàm ánh xạ `ParsedUdi[]` sang giới hạn định danh của contract (≤5 udis/lots, trường ≤40 ký tự) và một seam test: output của `triage()` cùng với udis/lots đã ánh xạ phải qua được `TriagePropertySchema` khi dùng strict.
-- Quyết định `hash` của determination phủ những gì (property không kèm hash, hay bản ghi SQL). Ghi vào contract README; cân nhắc thêm helper `determinationHash()`.
-- Dùng `z.strictObject` (hoặc parse trước khi ghi) ở chỗ ghi property: `TriageResult` mang `rationale`/`fallbackReason`, còn JSON Schema công bố thì đặt `additionalProperties: false`.
-- `referenceYear` của udi mặc định theo đồng hồ hệ thống; truyền năm của ticket vào.
-- Bản đọc HIBCC không hợp lệ chỉ là tín hiệu độ tin cậy thấp trong UI.
+- A function that maps `ParsedUdi[]` onto the contract's identifier limits (≤5 udis/lots, fields ≤40 characters), and a seam test: the output of `triage()` together with the mapped udis/lots must pass `TriagePropertySchema` in strict mode.
+- Decide what the determination `hash` covers (the property without the hash, or the SQL record). Record it in the contract README; consider adding a `determinationHash()` helper.
+- Use `z.strictObject` (or parse before writing) where the property is written: `TriageResult` carries `rationale`/`fallbackReason`, while the published JSON Schema sets `additionalProperties: false`.
+- udi's `referenceYear` defaults to the system clock; pass in the ticket's year.
+- An invalid HIBCC reading is only a low-confidence signal in the UI.
 
-## Quyết định (Rulings), theo thứ tự
+## Decisions (Rulings), in order
 
 - Ruling: work on feature branch `plan-1-foundation` in the main checkout, no git worktree — keeps main clean while subagents use the same absolute paths on Windows — cost if wrong: none beyond a branch to merge.
 - Ruling: Task 5 Step 3 (blind set author) is dispatched by the controller, not by the implementer; the author sees only eval/README.md and eval/blind/scenarios.md, never the dev set or packages/screening — no-subagent contract, and the dev set was written with the lexicon in mind — cost if wrong: one extra dispatch.
@@ -93,7 +93,7 @@ Ghi lại các quyết định (ruling) mà controller đã đưa ra khi chạy 
 - Ruling: park non-electrical 'burned by' devices (cartridge, patch, adhesive) — rare phrasing; 'got a burn from the X' still covers it — cost if wrong: rare harm misses.
 - Ruling: ran a residual follow-up and a micro round after the one fix wave, beyond the skill's no-second-wave rule — the residuals were false harm the LLM cannot clear and lost injuries; each round was small and re-checked — cost if wrong: extra agent spend, and rulings the user did not see before they landed (listed in the final message).
 
-## Lỗi nhỏ đã hoãn (danh sách đưa cho final review)
+## Deferred minor issues (list handed to the final review)
 
 
 **Tooling and CI**
@@ -164,9 +164,9 @@ Ghi lại các quyết định (ruling) mà controller đã đưa ra khi chạy 
 - scanTickets normalizes twice. That is idempotent.
 
 
-## Lỗi nhỏ còn lại sau fix wave (đã park)
+## Minor issues remaining after the fix wave (parked)
 
-- 'it'/app/phone idioms ("it doesn't work that way"), "it seems the login is not working" — LLM là lớp precision.
-- `eval` đọc UTF-8 thuần; "Nobody got shocked" (NEGATORS giữ nguyên); `s.burn` gắn nhãn safety cho "burn-in"/"burns out".
-- 20.000 UDI khác nhau trong một văn bản ≈5 s; "burned by" với thiết bị không dùng điện (cartridge, patch, adhesive).
-- Test read-errors giả định cwd là gốc repo.
+- 'it'/app/phone idioms ("it doesn't work that way"), "it seems the login is not working" — the LLM is the precision layer.
+- `eval` reads plain UTF-8 only; "Nobody got shocked" (NEGATORS unchanged); `s.burn` labels "burn-in"/"burns out" as safety.
+- 20,000 distinct UDIs in one text ≈5 s; "burned by" with non-electrical devices (cartridge, patch, adhesive).
+- The read-errors test assumes cwd is the repo root.

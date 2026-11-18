@@ -1,452 +1,452 @@
-# Nightround: thiết kế chi tiết
+# Nightround: detailed design
 
-*Spec ngày 18/11/2026. Ý tưởng và lý do chọn nằm ở `reports/Chốt ý tưởng Codegeist 2026.md`. Căn cứ kỹ thuật nằm ở `research_notes/Chốt ý tưởng Codegeist 2026/technical_feasibility.md`, căn cứ chuyên ngành ở `complaint_vigilance.md` (cùng thư mục). Spec viết bằng tiếng Việt, tên kỹ thuật giữ tiếng Anh.*
+*Spec dated 18 Nov 2026. The idea and the reasons for choosing it are in the Codegeist 2026 idea-decision report under `reports/`. The technical basis is in `technical_feasibility.md`, in the folder of the same name under `research_notes/`; the domain basis is in `complaint_vigilance.md` (same folder). Originally written in Vietnamese, with technical names kept in English.*
 
-## 1. Mục tiêu và thước đo thành công
+## 1. Goals and success measures
 
-**Mục tiêu:** giải nhất hạng mục *Apps for Specialized Industries* của Codegeist 2026, cộng bonus *Best app with Atlassian MCP*. Bài vẫn đủ điều kiện *Best Agents*.
+**Goal:** first prize in the *Apps for Specialized Industries* category of Codegeist 2026, plus the *Best app with Atlassian MCP* bonus. The entry also stays eligible for *Best Agents*.
 
-**Ràng buộc:**
-- Một người làm, chỉ phần mềm, hơn 60 giờ/tuần, Claude Code đảm nhận mọi kỹ năng.
-- Hạn chót 22/12/2026 12:00 PT, tức 23/12 03:00 giờ Việt Nam. Kế hoạch nộp ngày 20/12.
-- App phải cài được bằng Forge installation link lên demo site của giám khảo (Enterprise Jira, JSM, Confluence và Rovo) và chạy được đến hết đợt chấm (~3/2/2027).
+**Constraints:**
+- One person, software only, more than 60 hours a week. Claude Code covers every skill.
+- Deadline 22 Dec 2026 12:00 PT, which is 23 Dec 03:00 Vietnam time. Planned submission: 20 Dec.
+- The app must install through a Forge installation link on the judges' demo site (Enterprise Jira, JSM, Confluence and Rovo) and keep running until judging ends (~3 Feb 2027).
 
-**Thước đo thành công:**
-1. Giám khảo cài app trên một site trống, chạy wizard, nạp dữ liệu mẫu và tự đi hết luồng demo trong dưới 5 phút mà không cần hỏi ai.
-2. Khoảnh khắc 10 giây giống hệt nhau trên site giám khảo và trong video: rà 412 request đã đóng, tìm ra 7 khiếu nại bị bỏ sót, mỗi cái kèm đoạn trích.
-3. Bộ test mù đạt recall ≥ 90% và tỉ lệ báo nhầm ≤ 20%. Con số thật được công bố, kể cả khi thấp hơn mục tiêu.
-4. Chi phí Forge LLM từ giờ đến hết đợt chấm nằm trong khoảng $50–80.
+**Success measures:**
+1. A judge installs the app on an empty site, runs the wizard, loads the demo data and walks the whole demo flow alone in under 5 minutes, without asking anyone.
+2. The 10-second moment is identical on the judges' site and in the video: review 412 closed requests and find 7 missed complaints, each with a quote.
+3. The blind test set reaches recall ≥ 90% and a false alarm rate ≤ 20%. The real numbers are published, even when they fall short of the target.
+4. Forge LLM cost from now until judging ends stays within $50–80.
 
-**Định vị:** *"Phần lớn khiếu nại về thiết bị y tế không trông giống khiếu nại. Chúng đến dưới dạng một ticket hỗ trợ bình thường, và bị đóng."* App chỉ **hỗ trợ ra quyết định**: không phải phần mềm đã thẩm định, không thay người chịu trách nhiệm, không nộp báo cáo lên cơ quan quản lý.
+**Positioning:** *"Most medical device complaints don't look like complaints. They arrive as an ordinary support ticket, and get closed."* The app is **decision support** only: it is not validated software, it does not replace the responsible person, and it does not file reports with regulators.
 
-## 2. Phạm vi
+## 2. Scope
 
-**Làm:**
-1. **Cổng kết luận:** mọi request trong project được bảo vệ phải có kết luận "có hoặc không phải khiếu nại" thì mới Resolve được.
-2. **Night round (rà soát hồi tố):** quét các request đã đóng trong N ngày, liệt kê các khiếu nại có thể bị bỏ sót kèm bằng chứng, rồi mở lại hàng loạt để đánh giá.
-3. **Ngữ cảnh thiết bị và lô:** đọc UDI (GS1, HIBCC) và số lô trong ticket, tra trong Jira Assets, đếm cụm khiếu nại theo lô.
-4. **Rovo agent "Complaint Auditor"** và **`rovo:mcp`** với 4 tool chỉ đọc.
+**In scope:**
+1. **Determination gate:** every request in a protected project needs a "complaint or not a complaint" determination before anyone can Resolve it.
+2. **Night round (retrospective review):** scan the requests closed in the last N days, list possible missed complaints with evidence, then bulk-reopen them for evaluation.
+3. **Device and lot context:** read UDIs (GS1, HIBCC) and lot numbers in the ticket, look them up in Jira Assets, and count complaint clusters per lot.
+4. **Rovo agent "Complaint Auditor"** and **`rovo:mcp`** with 4 read-only tools.
 
-**Không làm** (để tránh đụng Vigil và Fair Reply, và để kịp hạn):
-- Không tính hạn báo cáo FDA/EU đầy đủ. App chỉ hiện "Reportability assessment needed" và số ngày kể từ ngày 0.
-- Không nộp báo cáo, không làm chữ ký điện tử Part 11, không làm CAPA (chỉ gắn cờ "Consider CAPA").
-- Không có module trên portal khách hàng.
-- Không dùng Teamwork Graph, không dùng server ngoài hay LLM bên ngoài.
-- Chỉ xử lý ticket tiếng Anh.
+**Out of scope** (to avoid overlapping with Vigil and Fair Reply, and to meet the deadline):
+- No full FDA/EU reporting deadline calculation. The app only shows "Reportability assessment needed" and the number of days since day 0.
+- No report filing, no Part 11 electronic signatures, no CAPA (only a "Consider CAPA" flag).
+- No module on the customer portal.
+- No Teamwork Graph, no external servers and no external LLMs.
+- English tickets only.
 
-## 3. Kiến trúc
+## 3. Architecture
 
-Một Forge app duy nhất, runtime `nodejs24.x`. Mọi giao diện viết bằng Custom UI (React + Atlaskit, theo Atlassian Design System).
+A single Forge app on the `nodejs24.x` runtime. All UI is Custom UI (React + Atlaskit, following the Atlassian Design System).
 
-### 3.1 Module
+### 3.1 Modules
 
-| Module | Key đề xuất | Vai trò |
+| Module | Proposed key | Role |
 |---|---|---|
-| `jira:issuePanel` | `nightround-panel` ("Complaint determination") | Gợi ý phân loại, bằng chứng, thiết bị và lô, form kết luận |
-| `jiraServiceManagement:queuePage` | `nightround-queue` ("Night round") | Chạy rà soát hồi tố, xem kết quả, mở lại hàng loạt, tab Lots, xuất CSV |
-| `jira:adminPage` | `nightround-setup` ("Nightround setup") | Wizard cài đặt, danh sách reviewer, bảng chẩn đoán, đồng hồ chi phí |
-| `jira:workflowValidator` | `nightround-gate` | Jira expression, chặn Resolve khi thiếu kết luận |
-| `jira:entityProperty` | `nightround-index` | Đánh chỉ mục hai issue property để dùng trong JQL |
-| `trigger` | `on-issue-created` (`avi:jira:created:issue`) | Đẩy job phân loại vào queue |
-| `trigger` | `on-issue-updated` (`avi:jira:updated:issue`) | Lưới an toàn: mở lại ticket bị Resolve khi chưa có kết luận |
-| `consumer` | `triage-queue`, `scan-queue` | Phân loại từng ticket; quét theo lô 50 ticket, tối đa 900 giây mỗi job |
-| `rovo:agent` | `complaint-auditor` | Agent hỏi đáp |
-| `action` ×8 | xem §8 và §14.3 | Đều là `GET` |
-| `rovo:skill` ×3 | xem §14.4 | Skill theo chuẩn agentskills.io, gắn vào `complaint-auditor` |
-| `rovo:mcp` | `nightround-mcp` | Đưa 8 action ra cho Claude, Cursor và các MCP client khác |
-| `automation:actionProvider` | `nightround-automation` | Chỉ có nếu spike S11 đạt (§14.2) |
-| `sql`, `llm`, KVS, Forge Realtime | n/a | Lưu trữ, Haiku, cấu hình, đẩy tiến độ |
+| `jira:issuePanel` | `nightround-panel` ("Complaint determination") | Triage suggestion, evidence, device and lot, determination form |
+| `jiraServiceManagement:queuePage` | `nightround-queue` ("Night round") | Run the retrospective review, view results, bulk reopen, Lots tab, CSV export |
+| `jira:adminPage` | `nightround-setup` ("Nightround setup") | Setup wizard, reviewer list, diagnostics panel, cost meter |
+| `jira:workflowValidator` | `nightround-gate` | Jira expression; blocks Resolve when the determination is missing |
+| `jira:entityProperty` | `nightround-index` | Indexes two issue properties for use in JQL |
+| `trigger` | `on-issue-created` (`avi:jira:created:issue`) | Pushes a triage job onto the queue |
+| `trigger` | `on-issue-updated` (`avi:jira:updated:issue`) | Safety net: reopens a ticket resolved without a determination |
+| `consumer` | `triage-queue`, `scan-queue` | Triages each ticket; scans in batches of 50 tickets, at most 900 seconds per job |
+| `rovo:agent` | `complaint-auditor` | Q&A agent |
+| `action` ×8 | see §8 and §14.3 | All `GET` |
+| `rovo:skill` ×3 | see §14.4 | Skills in the agentskills.io format, attached to `complaint-auditor` |
+| `rovo:mcp` | `nightround-mcp` | Exposes the 8 actions to Claude, Cursor and other MCP clients |
+| `automation:actionProvider` | `nightround-automation` | Only if spike S11 passes (§14.2) |
+| `sql`, `llm`, KVS, Forge Realtime | n/a | Storage, Haiku, configuration, progress push |
 
-### 3.2 Ghi dưới tên ai
+### 3.2 Which identity writes
 
-| Thao tác | Danh tính | Lý do |
+| Operation | Identity | Reason |
 |---|---|---|
-| Ghi kết luận, mở lại ticket, comment khi mở lại | `asUser` | Nhật ký phải ghi đúng người quyết định |
-| Phân loại ngầm, đọc ticket khi quét | `asApp` | Không có người dùng trong async consumer |
-| Lưới an toàn mở lại ticket và comment | `asApp` | Trigger không có người dùng; comment ghi rõ là do Nightround |
-| Mọi lời gọi Assets | `asUser`, chỉ từ thao tác bấm trên UI | `asApp` bị 401 ([ECO-1808](https://jira.atlassian.com/browse/ECO-1808)) |
-| Action của Rovo và MCP | `asUser` | MCP chặn `asApp`; phải tôn trọng quyền xem của người gọi |
-| Nạp dữ liệu mẫu | `asUser` (admin đang bấm) | Tránh lỗi thiếu quyền của app user trong project JSM |
+| Write a determination, reopen a ticket, comment on reopen | `asUser` | The audit trail must name the actual decision-maker |
+| Background triage, reading tickets during a scan | `asApp` | An async consumer has no user |
+| Safety net reopens a ticket and comments | `asApp` | A trigger has no user; the comment states that Nightround made it |
+| All Assets calls | `asUser`, only from a click in the UI | `asApp` gets 401 ([ECO-1808](https://jira.atlassian.com/browse/ECO-1808)) |
+| Rovo and MCP actions | `asUser` | MCP blocks `asApp`; the caller's view permissions must be respected |
+| Loading demo data | `asUser` (the admin who clicks) | Avoids missing-permission errors for the app user in the JSM project |
 
-### 3.3 Cấu trúc code
+### 3.3 Code structure
 
-- `packages/`: TypeScript thuần, không phụ thuộc Forge, dùng chung cho app, CLI và bộ đo (§14.6).
-  - `udi`: bộ đọc UDI và số lô.
-  - `contract`: từ vựng, schema của issue property, kiểm tra hợp lệ của kết luận, mã băm.
-  - `screening`: bộ phân loại (lexicon, phủ định, chấm điểm, gộp kết quả, kiểm tra đoạn trích).
-  - `cli`: lệnh `nightround`.
-- `apps/forge/`: app Forge.
-  - `src/domain/`: logic riêng của app, như trần chi phí.
-  - `src/infra/`: adapter cho Jira, JSM, Assets (`DeviceRegistry`), SQL, KVS, LLM, Realtime.
-  - `src/handlers/`: resolver, trigger, consumer, action.
-  - `static/app/`: Custom UI, một bản build Vite với nhiều entry HTML.
-  - `fixtures/`: dữ liệu mẫu (JSON) và bộ sinh ticket thường.
-- `skills/`: SKILL.md cho `rovo:skill` và agent bên ngoài.
-- `eval/`: bộ test mù và bộ dev.
+- `packages/`: plain TypeScript with no Forge dependency, shared by the app, the CLI and the eval harness (§14.6).
+  - `udi`: UDI and lot number parser.
+  - `contract`: vocabulary, issue property schemas, determination validation, hashing.
+  - `screening`: the classifier (lexicon, negation, scoring, result merging, quote verification).
+  - `cli`: the `nightround` command.
+- `apps/forge/`: the Forge app.
+  - `src/domain/`: app-specific logic, such as the cost cap.
+  - `src/infra/`: adapters for Jira, JSM, Assets (`DeviceRegistry`), SQL, KVS, LLM, Realtime.
+  - `src/handlers/`: resolvers, triggers, consumers, actions.
+  - `static/app/`: Custom UI, one Vite build with several HTML entries.
+  - `fixtures/`: demo data (JSON) and a generator for routine tickets.
+- `skills/`: SKILL.md files for `rovo:skill` and external agents.
+- `eval/`: the blind test set and the dev set.
 
-## 4. Mô hình dữ liệu
+## 4. Data model
 
-**Nguyên tắc:** Forge SQL là nguồn sự thật, ghi theo kiểu chỉ thêm. Issue property chỉ là bản sao để validator và JQL đọc. Panel so mã băm giữa hai bên; lệch thì hiện "Determination record mismatch".
+**Principle:** Forge SQL is the source of truth, written append-only. Issue properties are only a copy for the validator and JQL to read. The panel compares the hashes on both sides; on a mismatch it shows "Determination record mismatch".
 
-### 4.1 Issue property
+### 4.1 Issue properties
 
-| Key | Nội dung |
+| Key | Contents |
 |---|---|
-| `nightround-triage` | `schemaVersion`, `verdict` (`likely` / `possible` / `unlikely`), `score` 0–100, `harmSignal` (bool), `howTo` (bool), `categories[]`, `evidence[]` gồm `{quote, source, author, at}`, `ae` (3 dữ kiện sự cố do LLM gợi ý, có thể `null`), `udis[]` và `lots[]` đọc được, `rulesVersion`, `model`, `mode` (`hybrid` / `rules-only`), `at` |
+| `nightround-triage` | `schemaVersion`, `verdict` (`likely` / `possible` / `unlikely`), `score` 0–100, `harmSignal` (bool), `howTo` (bool), `categories[]`, `evidence[]` of `{quote, source, author, at}`, `ae` (3 adverse event facts suggested by the LLM; may be `null`), parsed `udis[]` and `lots[]`, `rulesVersion`, `model`, `mode` (`hybrid` / `rules-only`), `at` |
 | `nightround-determination` | `schemaVersion`, `outcome` (`COMPLAINT` / `NOT_COMPLAINT`), `path` (`fast` / `reviewer`), `decidedBy`, `decidedAt`, `recordId`, `hash` |
-| `nightround-seed` | Chỉ có trên dữ liệu mẫu: `{schemaVersion, id, historical}` |
+| `nightround-seed` | Only on demo data: `{schemaVersion, id, historical}` |
 
-Schema chính thức của ba property nằm trong `packages/contract` (§14.5).
+The official schemas for the three properties live in `packages/contract` (§14.5).
 
-`nightround-index` đánh chỉ mục `nightround-triage.verdict` và `nightround-determination.outcome` cho JQL.
+`nightround-index` indexes `nightround-triage.verdict` and `nightround-determination.outcome` for JQL.
 
-### 4.2 Bảng Forge SQL
+### 4.2 Forge SQL tables
 
-| Bảng | Cột chính |
+| Table | Main columns |
 |---|---|
 | `determination` | `id`, `issue_key`, `outcome`, `allegation_quote`, `categories` (JSON), `ae_death`, `ae_serious_injury`, `ae_malfunction` (`YES`/`NO`/`UNKNOWN`), `day_zero`, `day_zero_source`, `rationale`, `reportability_flag`, `path` (`fast` / `reviewer`), `decided_by`, `decided_at`, `supersedes_id`, `hash` |
 | `complaint_index` | `issue_key`, `udi_di`, `lot`, `categories`, `received_at`, `outcome` |
 | `scan` | `id`, `project_key`, `window_days`, `started_by`, `started_at`, `finished_at`, `status` (`running` / `done` / `partial` / `failed`), `cursor`, `total`, `reviewed`, `candidates`, `llm_calls` |
-| `finding` | `scan_id`, `issue_key` (khóa duy nhất theo cặp), `score`, `verdict`, `harm_signal`, `evidence` (JSON), `status` (`open` / `reopened` / `dismissed`), `actor`, `reason`, `updated_at` |
-| `triage_cache` | `content_hash` và `llm_policy` (khóa ghép), `result` (JSON), `rules_version`, `model`, `created_at` |
+| `finding` | `scan_id`, `issue_key` (unique key on the pair), `score`, `verdict`, `harm_signal`, `evidence` (JSON), `status` (`open` / `reopened` / `dismissed`), `actor`, `reason`, `updated_at` |
+| `triage_cache` | `content_hash` and `llm_policy` (composite key), `result` (JSON), `rules_version`, `model`, `created_at` |
 | `usage` | `day`, `llm_calls`, `input_tokens`, `output_tokens`, `scans` |
-| `device_product`, `device_lot` | Sổ thiết bị dự phòng khi không có Assets |
+| `device_product`, `device_lot` | Fallback device registry when Assets is unavailable |
 
-`rationale` bắt buộc khi `outcome = NOT_COMPLAINT`. `reportability_flag` bật khi `outcome = COMPLAINT` và có ít nhất một dữ kiện sự cố là `YES` hoặc `UNKNOWN`.
+`rationale` is required when `outcome = NOT_COMPLAINT`. `reportability_flag` is set when `outcome = COMPLAINT` and at least one adverse event fact is `YES` or `UNKNOWN`.
 
 ### 4.3 Jira Assets
 
 Schema "Nightround Devices":
 - **Product:** Name, UDI-DI (GTIN-14), Model, FDA product code, Markets.
-- **Lot:** Lot number, Product (tham chiếu), Manufactured, Expiry, Quantity.
+- **Lot:** Lot number, Product (reference), Manufactured, Expiry, Quantity.
 
-App truy cập qua interface `DeviceRegistry` với hai adapter, `AssetsRegistry` và `SqlRegistry`. Wizard chọn adapter theo kết quả kiểm tra Assets.
+The app accesses it through the `DeviceRegistry` interface, with two adapters: `AssetsRegistry` and `SqlRegistry`. The wizard picks the adapter based on the result of the Assets check.
 
 ### 4.4 KVS
 
-`settings`: project được bảo vệ, danh sách reviewer (account ID), cửa sổ quét mặc định, ngưỡng cụm lô, trần chi phí, model đang dùng, trạng thái validator. `setup`: tiến độ từng bước của wizard, cờ `seedingInProgress`.
+`settings`: protected projects, reviewer list (account IDs), default scan window, lot cluster threshold, cost cap, current model, validator status. `setup`: progress of each wizard step, the `seedingInProgress` flag.
 
-### 4.5 Dữ liệu bệnh nhân
+### 4.5 Patient data
 
-Chỉ lưu khóa, ngày và đoạn trích ngắn (tối đa 300 ký tự). Không lưu tên, địa chỉ hay số điện thoại. Khi gỡ app, Forge xóa toàn bộ dữ liệu của app.
+Only keys, dates and short quotes (at most 300 characters) are stored. No names, addresses or phone numbers. When the app is uninstalled, Forge deletes all of its data.
 
-## 5. Bộ máy phân loại
+## 5. Classification engine
 
-### 5.1 Quy trình cho mỗi ticket
+### 5.1 Per-ticket pipeline
 
-1. **Chuẩn hóa:** gộp summary, description và mọi comment (ADF sang văn bản thuần), giữ vị trí và nguồn của từng đoạn. Quy tắc chạy trên toàn bộ văn bản. Chỉ phần gửi cho LLM bị cắt ở 6.000 ký tự, giữ thứ tự các đoạn.
-2. **Cache:** băm nội dung; nếu `triage_cache` có cùng mã băm, cùng `llmPolicy` và cùng `rulesVersion` thì dùng luôn. Kết quả chỉ quy tắc do chạm trần hoặc LLM lỗi không được ghi vào cache, để lần sau còn gọi LLM.
-3. **Lọc tất định** (`src/domain/classifier`):
-   - Lexicon theo 7 nhóm khiếm khuyết của ISO 13485 §3.4: identity, quality, durability, reliability, usability, safety, performance.
-   - Tín hiệu tổn hại riêng: hospitalized, ER visit, DKA, hyperglycemia, hypoglycemia, burn, shock, seizure, surgery, died, kèm số đo bất thường như "glucose 320".
-   - Phủ định theo cửa sổ 5 từ trước cụm khớp: no, not, never, without, denies và các dạng n't. Phủ định dừng ở ranh giới mệnh đề: dấu câu, xuống dòng, but, however, when, while, because, and, so, then và một số từ nối khác.
-   - Câu hỏi hướng dẫn sử dụng ("how do I", "can I") chỉ được gắn cờ `howTo`, **không** bị trừ điểm (§15).
-   - Kết quả: `score`, `harmSignal` và các đoạn khớp.
-4. **Ngưỡng, theo hai đường (§15 mục 9):**
-   - **Triage trực tiếp** (trigger khi tạo ticket, nút "Re-run triage", Resolve gate): luôn gọi Haiku (`llmPolicy: 'always'`), kể cả khi quy tắc kết luận `unlikely`, miễn là còn dưới trần ở §5.3. Chạm trần thì dùng kết quả tất định và hiện huy hiệu "Rules only".
-   - **Night round** (quét hàng loạt, `llmPolicy: 'when-flagged'`): `score < 25` và không có tín hiệu tổn hại thì kết luận `unlikely`, không gọi LLM. Ngược lại thì gọi Haiku.
-   - Giá trị 25 là điểm xuất phát, được chỉnh theo bộ phát triển (§11), không chỉnh theo bộ test mù.
-5. **Haiku xác nhận:** system prompt chứa định nghĩa ISO 13485 §3.4 và yêu cầu trả JSON:
+1. **Normalize:** join the summary, description and all comments (ADF to plain text), keeping the position and source of each segment. The rules run on the full text. Only the part sent to the LLM is truncated at 6,000 characters, keeping segment order.
+2. **Cache:** hash the content; if `triage_cache` has the same hash, the same `llmPolicy` and the same `rulesVersion`, reuse that result. A rules-only result caused by hitting the cap or an LLM error is not cached, so the next run still calls the LLM.
+3. **Deterministic filter** (`src/domain/classifier`):
+   - Lexicon for the 7 deficiency categories of ISO 13485 §3.4: identity, quality, durability, reliability, usability, safety, performance.
+   - Separate harm signals: hospitalized, ER visit, DKA, hyperglycemia, hypoglycemia, burn, shock, seizure, surgery, died, plus abnormal readings such as "glucose 320".
+   - Negation within a 5-word window before the match: no, not, never, without, denies and the n't forms. Negation stops at clause boundaries: punctuation, line breaks, but, however, when, while, because, and, so, then and some other connectives.
+   - How-to questions ("how do I", "can I") only get the `howTo` flag; they are **not** penalized (§15).
+   - Output: `score`, `harmSignal` and the matched spans.
+4. **Threshold, on two paths (§15 item 9):**
+   - **Live triage** (the issue-created trigger, the "Re-run triage" button, the Resolve gate): always call Haiku (`llmPolicy: 'always'`), even when the rules' verdict is `unlikely`, as long as usage is under the cap in §5.3. At the cap, use the deterministic result and show the "Rules only" badge.
+   - **Night round** (bulk scan, `llmPolicy: 'when-flagged'`): with `score < 25` and no harm signal, the verdict is `unlikely` and the LLM is not called. Otherwise, call Haiku.
+   - The value 25 is a starting point. It is tuned on the dev set (§11), not on the blind test set.
+5. **Haiku confirmation:** the system prompt contains the ISO 13485 §3.4 definition and asks for JSON:
    ```json
    {"assessment":"likely|possible|unlikely","categories":["performance"],
     "evidence":[{"quote":"...","source":"comment:10023"}],
     "ae":{"death":"no","serious_injury":"unknown","malfunction":"yes"},
     "rationale":"<= 40 words"}
    ```
-   - Parse lỗi thì thử lại một lần, vẫn lỗi thì dùng kết quả tất định.
-   - **Chống bịa:** đoạn trích nào không phải chuỗi con chính xác của nguồn đã nêu thì bị bỏ. Không còn đoạn hợp lệ thì dùng kết quả tất định.
-6. **Gộp kết quả:** khi kết quả LLM dùng được (kết luận `unlikely`, hoặc còn ít nhất một đoạn trích hợp lệ), kết luận của LLM là kết luận chính, để LLM hạ được báo động nhầm. Sàn an toàn: nếu quy tắc thấy tín hiệu tổn hại, hoặc quy tắc kết luận `likely`, kết quả không thấp hơn `possible` (§15).
+   - On a parse error, retry once; if it still fails, use the deterministic result.
+   - **Anti-fabrication:** any quote that is not an exact substring of its stated source is dropped. If no valid quote remains, use the deterministic result.
+6. **Merge:** when the LLM result is usable (verdict `unlikely`, or at least one valid quote remains), the LLM's verdict is the primary verdict, so the LLM can clear false alarms. Safety floor: if the rules find a harm signal, or the rules' verdict is `likely`, the result is no lower than `possible` (§15).
 
-Mỗi lần chỉnh lexicon hay prompt thì tăng `rulesVersion`, để cache cũ tự hết hiệu lực.
+Every lexicon or prompt change bumps `rulesVersion`, so old cache entries expire on their own.
 
-### 5.2 Đọc UDI và số lô (`packages/udi`)
+### 5.2 Parsing UDIs and lot numbers (`packages/udi`)
 
-| Dạng | Quy tắc | Kiểm tra |
+| Format | Rule | Check |
 |---|---|---|
-| GS1 có ngoặc | `(01)` GTIN-14, `(17)` hạn dùng YYMMDD, `(11)` ngày sản xuất, `(10)` lô, `(21)` serial | Chữ số kiểm tra mod 10 của GTIN |
-| GS1 dạng thô | Các trường có độ dài thay đổi ngăn bởi ký tự GS (ASCII 29), có thể có tiền tố `]d2` / `]C1` | Như trên |
-| HIBCC | Bắt đầu bằng `+`, LIC 4 ký tự, mã sản phẩm, đơn vị đo, ký tự kiểm tra; dữ liệu phụ dạng `/$$` hoặc `/$` cho lô | Ký tự kiểm tra mod 43 |
-| Văn bản tự do | `lot`, `lot no`, `batch` theo sau là mã chữ số | Không |
+| GS1 with parentheses | `(01)` GTIN-14, `(17)` expiry YYMMDD, `(11)` manufacture date, `(10)` lot, `(21)` serial | GTIN mod 10 check digit |
+| Raw GS1 | Variable-length fields separated by the GS character (ASCII 29), optionally with a `]d2` / `]C1` prefix | As above |
+| HIBCC | Starts with `+`, 4-character LIC, product code, unit of measure, check character; secondary data in `/$$` or `/$` form for the lot | Mod 43 check character |
+| Free text | `lot`, `lot no`, `batch` followed by an alphanumeric code | None |
 
-Dữ liệu mẫu dùng GTIN với tiền tố GS1 952, dải dành riêng cho ví dụ và minh họa: `09520000123451` và `09520000123468`.
+The demo data uses GTINs with GS1 prefix 952, the range reserved for examples and illustrations: `09520000123451` and `09520000123468`.
 
-### 5.3 Model và chi phí
+### 5.3 Model and cost
 
-- Lúc chạy, app gọi `list()` và chọn model Haiku mới nhất đang ACTIVE. Không có Haiku thì dùng `claude-sonnet-4-6`. Không truyền `temperature`, vì các model mới từ chối tham số này.
-- **Trần mặc định cho mỗi lượt cài:** 300 lượt gọi LLM mỗi ngày, mỗi lượt quét tối đa 500 ticket, tối đa 3 lượt quét mỗi ngày. Triage trực tiếp và Night round dùng chung trần này; triage trực tiếp tốn một lượt cho mỗi ticket mới.
-- Chạm trần hoặc LLM lỗi thì chuyển sang chế độ chỉ quy tắc, hiện huy hiệu "Rules only".
-- Công tắc khẩn toàn cục: biến `NIGHTROUND_LLM_ENABLED` đặt bằng `forge variables`.
-- LLM chỉ được gọi trong async consumer, không gọi trong UI resolver, để tránh giới hạn 25 giây.
-- Đặt cảnh báo chi phí trên tài khoản developer cho đến 3/2/2027.
+- At runtime, the app calls `list()` and picks the newest ACTIVE Haiku model. If there is no Haiku, it uses `claude-sonnet-4-6`. It does not pass `temperature`, because newer models reject that parameter.
+- **Default caps per installation:** 300 LLM calls per day, at most 500 tickets per scan, at most 3 scans per day. Live triage and Night round share these caps; live triage costs one call per new ticket.
+- On hitting the cap or an LLM error, switch to rules-only mode and show the "Rules only" badge.
+- Global kill switch: the `NIGHTROUND_LLM_ENABLED` variable, set with `forge variables`.
+- The LLM is called only in async consumers, not in UI resolvers, to avoid the 25-second limit.
+- Set cost alerts on the developer account until 3 Feb 2027.
 
-## 6. Màn hình và luồng người dùng
+## 6. Screens and user flows
 
-### 6.1 Panel "Complaint determination"
+### 6.1 "Complaint determination" panel
 
-- **Chip trạng thái:** "Determination required" (cam), "Complaint" (đỏ), "Not a complaint" (xanh).
-- **Thẻ gợi ý:** mức độ, đoạn trích tô đậm kèm nguồn, nhóm khiếm khuyết, chế độ (hybrid / rules only), nút "Re-run triage". Nút này đẩy job vào queue, kết quả về qua Realtime.
-- **Thẻ thiết bị:** Product và Lot từ `DeviceRegistry`, dòng cụm "Lot 2406A: 3 complaints in 10 days" mở tab Lots.
-- **Hai đường kết luận:**
-  - **Đường nhanh:** ticket `unlikely`, không có tín hiệu tổn hại. Agent bất kỳ bấm "Not a complaint: routine request", lý do mẫu được điền sẵn và sửa được. Lý do: sàng lọc bởi nhân viên được đào tạo là cách làm phổ biến; điều luật cấm là đóng ticket mà *không* đánh giá.
-  - **Đường reviewer:** ticket `possible` hoặc `likely`, hoặc có tín hiệu tổn hại. Chỉ người trong danh sách reviewer mới gửi được form đầy đủ. Người khác thấy form ở chế độ chỉ đọc và lời nhắc "A complaint reviewer must decide".
-- **Form đầy đủ:** kết quả; đoạn trích lời cáo buộc (điền sẵn); nhóm khiếm khuyết; 3 dữ kiện sự cố; ngày 0 kèm nguồn (mặc định là ngày tạo ticket, nhưng gợi ý ngày sớm hơn nếu comment nhắc tới); lý do.
-- **Sau khi chọn Complaint:** banner "Reportability assessment needed: FDA 21 CFR 803 / EU MDR Art. 87, N days since day 0".
-- **Thông báo của validator:** *"A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)."*
+- **Status chip:** "Determination required" (orange), "Complaint" (red), "Not a complaint" (green).
+- **Suggestion card:** level, highlighted quotes with their sources, deficiency categories, mode (hybrid / rules only), and a "Re-run triage" button. The button pushes a job onto the queue; the result comes back through Realtime.
+- **Device card:** Product and Lot from `DeviceRegistry`; the cluster line "Lot 2406A: 3 complaints in 10 days" opens the Lots tab.
+- **Two determination paths:**
+  - **Fast path:** an `unlikely` ticket with no harm signal. Any agent clicks "Not a complaint: routine request"; a template rationale is prefilled and editable. Reason: screening by trained staff is common practice; what the regulation forbids is closing a ticket *without* evaluation.
+  - **Reviewer path:** a `possible` or `likely` ticket, or one with a harm signal. Only people on the reviewer list can submit the full form. Everyone else sees the form read-only, with the prompt "A complaint reviewer must decide".
+- **Full form:** outcome; allegation quote (prefilled); deficiency categories; 3 adverse event facts; day 0 with its source (defaults to the ticket creation date, but suggests an earlier date if a comment mentions one); rationale.
+- **After choosing Complaint:** banner "Reportability assessment needed: FDA 21 CFR 803 / EU MDR Art. 87, N days since day 0".
+- **Validator message:** *"A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)."*
 
-### 6.2 Trang "Night round"
+### 6.2 "Night round" page
 
-- **Trạng thái ban đầu:** một câu giải thích về Beta Bionics, chọn project và cửa sổ (30, 90, 365 ngày), nút **Start night round**.
-- **Khi chạy:**
-  - JQL: `project = X AND statusCategory = Done AND resolved >= -Nd`. Ticket đã có bản ghi trong bảng `determination` được đếm là "already evaluated" và không thành ứng viên. Không dựa vào `IS EMPTY` trên issue property, vì Atlassian không tài liệu hóa toán tử này cho entity property (§15).
-  - Thanh tiến độ trực tiếp: "Reviewed 180 / 412 closed requests · 2 already evaluated · 5 possible missed complaints".
-  - Mỗi phát hiện hiện thành một thẻ ngay khi có.
-- **Kết quả:** xếp theo điểm, tín hiệu tổn hại lên đầu.
-  - Mỗi thẻ: key, tiêu đề, ngày đóng, người đóng, đoạn trích, huy hiệu tổn hại.
-  - **Reopen for determination** (chọn nhiều): chuyển ticket về trạng thái đang xử lý bằng transition tìm theo status category, thêm internal comment *"Reopened by Night round #12: possible unevaluated complaint"*, cập nhật `finding.status`.
-  - **Dismiss**: bắt buộc nhập lý do.
-- **Tab Lots:** bảng lô với số khiếu nại trong 30 ngày, ngưỡng cờ "Consider CAPA" mặc định là 3.
-- **Xuất CSV:** mọi phát hiện của một lượt quét cùng trạng thái xử lý.
+- **Initial state:** a one-sentence explanation about Beta Bionics, a project and window picker (30, 90, 365 days), and the **Start night round** button.
+- **While running:**
+  - JQL: `project = X AND statusCategory = Done AND resolved >= -Nd`. A ticket that already has a record in the `determination` table counts as "already evaluated" and does not become a candidate. Do not rely on `IS EMPTY` on issue properties, because Atlassian does not document this operator for entity properties (§15).
+  - Live progress bar: "Reviewed 180 / 412 closed requests · 2 already evaluated · 5 possible missed complaints".
+  - Each finding appears as a card as soon as it is found.
+- **Results:** sorted by score, with harm signals first.
+  - Each card: key, title, close date, who closed it, quote, harm badge.
+  - **Reopen for determination** (multi-select): moves the ticket back to an in-progress status with a transition found by status category, adds the internal comment *"Reopened by Night round #12: possible unevaluated complaint"*, and updates `finding.status`.
+  - **Dismiss**: a reason is required.
+- **Lots tab:** a table of lots with their complaint count over 30 days; the default "Consider CAPA" flag threshold is 3.
+- **CSV export:** every finding of a scan, with its handling status.
 
-### 6.3 Wizard "Nightround setup"
+### 6.3 "Nightround setup" wizard
 
-1. **Project:** tạo project demo "Corvane Support" (key `CORV`) từ template JSM có sẵn, hoặc chọn project có sẵn để bảo vệ.
-2. **Dữ liệu mẫu:** nạp theo §7.
-3. **Thiết bị:** tạo schema Assets và nạp 2 sản phẩm, 6 lô. Nếu không được thì chuyển sang sổ thiết bị trong SQL.
-4. **Cổng chặn:** thử gắn validator tự động vào **mọi transition đi vào status thuộc nhóm Done**, gồm cả "Cancel request", vì request bị hủy vẫn có thể chứa khiếu nại (xem §10, spike S2). Nếu không được thì hiện GIF hướng dẫn 60 giây và nút **Verify**; trong lúc đó bật trigger lưới an toàn.
-5. **MCP (tùy chọn):** hướng dẫn bật "Expose tools via external MCP endpoint" và hiện lệnh `claude mcp add --transport http nightround https://mcp.atlassian.com/forge/<appId>`.
+1. **Project:** create the demo project "Corvane Support" (key `CORV`) from a built-in JSM template, or pick an existing project to protect.
+2. **Demo data:** load it as described in §7.
+3. **Devices:** create the Assets schema and load 2 products and 6 lots. If that fails, switch to the device registry in SQL.
+4. **Gate:** try to attach the validator automatically to **every transition into a status in the Done category**, including "Cancel request", because a canceled request can still contain a complaint (see §10, spike S2). If that fails, show a 60-second GIF guide and a **Verify** button; meanwhile, turn on the safety-net trigger.
+5. **MCP (optional):** explain how to turn on "Expose tools via external MCP endpoint" and show the command `claude mcp add --transport http nightround https://mcp.atlassian.com/forge/<appId>`.
 
-Trang này còn có **danh sách reviewer** (user picker, mặc định là người chạy wizard), **bảng chẩn đoán** (LLM và model, Assets, validator, lưới an toàn, số lượt dùng hôm nay so với trần) và nút **Remove demo data**.
+The page also has the **reviewer list** (user picker; defaults to the person running the wizard), the **diagnostics panel** (LLM and model, Assets, validator, safety net, today's usage against the cap) and the **Remove demo data** button.
 
-## 7. Dữ liệu mẫu
+## 7. Demo data
 
-- **Công ty hư cấu:** Corvane Medical. Tuần 1 kiểm tra để tên không trùng công ty thật; trùng thì đổi.
-- **Thiết bị:** Corvane Tidal (máy bơm insulin dạng dán, GTIN `09520000123451`) và Corvane Pulse (máy bơm truyền dịch, GTIN `09520000123468`); 6 lô, trong đó lô `2406A` có sẵn 2 khiếu nại đã kết luận.
-- **412 request đã đóng:**
-  - 7 khiếu nại ẩn, đóng như câu hỏi hướng dẫn sử dụng, phỏng theo các tình huống trong thư cảnh cáo FDA (rò rỉ, tắc nghẽn, báo động không kêu, đọc sai).
-  - Khoảng 15 ticket gài bẫy: phủ định, tổn hại không do thiết bị, câu hỏi giả định.
-  - Phần còn lại là ticket thường (hóa đơn, giao hàng, đào tạo, tài khoản), sinh từ mẫu với seed cố định.
-- **6 request đang mở**, trong đó có ticket chính của demo: *"Occlusion alarm keeps going off, my patient's glucose went up to 320"*, kèm UDI của lô `2406A`.
-- Khoảng 40 ticket viết tay, lưu trong `fixtures/` dạng JSON.
+- **Fictional company:** Corvane Medical. Week 1 checks that the name does not match a real company; if it does, rename it.
+- **Devices:** Corvane Tidal (patch insulin pump, GTIN `09520000123451`) and Corvane Pulse (infusion pump, GTIN `09520000123468`); 6 lots, of which lot `2406A` already has 2 complaints with determinations.
+- **412 closed requests:**
+  - 7 hidden complaints, closed as how-to questions, modeled on cases in FDA warning letters (leaks, occlusions, alarms that did not sound, wrong readings).
+  - About 15 trap tickets: negations, harm not caused by the device, hypothetical questions.
+  - The rest are routine tickets (billing, shipping, training, accounts), generated from templates with a fixed seed.
+- **6 open requests**, including the main demo ticket: *"Occlusion alarm keeps going off, my patient's glucose went up to 320"*, with a UDI from lot `2406A`.
+- About 40 hand-written tickets, stored in `fixtures/` as JSON.
 
-**Cách nạp:**
-- Wizard gọi resolver theo đợt 20 ticket, `asUser`, mỗi đợt dưới 25 giây, có thanh tiến độ. Tổng khoảng 2–3 phút.
-- 2 khiếu nại đã kết luận của lô `2406A` được nạp kèm bản ghi `determination`, `complaint_index` và issue property, như thể reviewer đã xử lý trước đó.
-- Mọi ticket mẫu mang `nightround-seed`. Ticket lịch sử (`historical: true`) được trigger phân loại và trigger lưới an toàn bỏ qua, nên chỉ lượt Night round mới tìm ra chúng. Hai trigger cũng bỏ qua mọi sự kiện khi cờ `seedingInProgress` đang bật.
-- Nạp lại an toàn: mã seed lưu trên property, lần chạy sau bỏ qua ticket đã có.
-- **Thứ tự bắt buộc:** nạp dữ liệu trước, gắn cổng chặn sau.
-- **Hạn chế về ngày:** API không đặt lùi được ngày tạo và ngày đóng, nên trên site giám khảo mọi ticket mang ngày nạp. Site quay video dùng CSV importer của Jira để có lịch sử 90 ngày. Comment trong ticket mang mốc thời gian của câu chuyện ở cả hai nơi.
-- **Remove demo data:** xóa project `CORV`; project nằm trong thùng rác và khôi phục được.
+**Loading:**
+- The wizard calls a resolver in batches of 20 tickets, `asUser`, each batch under 25 seconds, with a progress bar. About 2–3 minutes in total.
+- The 2 determined complaints for lot `2406A` are loaded with their `determination` and `complaint_index` records and issue properties, as if a reviewer had handled them earlier.
+- Every demo ticket carries `nightround-seed`. The triage trigger and the safety-net trigger skip historical tickets (`historical: true`), so only a Night round scan finds them. Both triggers also skip every event while the `seedingInProgress` flag is on.
+- Safe reload: the seed ID is stored on the property, and a later run skips tickets that already exist.
+- **Required order:** load the data first, attach the gate after.
+- **Date limitation:** the API cannot backdate the created and closed dates, so on the judges' site every ticket carries the load date. The video site uses Jira's CSV importer to get 90 days of history. Ticket comments carry the story's timestamps on both sites.
+- **Remove demo data:** deletes the `CORV` project; the project goes to the trash and can be restored.
 
-## 8. Rovo agent và MCP
+## 8. Rovo agent and MCP
 
-**Agent "Complaint Auditor":**
-- Prompt chứa định nghĩa ISO 13485 §3.4, luôn dẫn issue key và đoạn trích, không bao giờ tự kết luận về nghĩa vụ báo cáo, nhắc rằng đây chỉ là hỗ trợ ra quyết định.
-- Câu mở đầu:
+**"Complaint Auditor" agent:**
+- The prompt contains the ISO 13485 §3.4 definition. The agent always cites the issue key and quote, never draws its own conclusion about reporting obligations, and reminds users that this is decision support only.
+- Conversation starters:
   - "Which closed requests in the last 90 days were never evaluated as complaints?"
   - "Which lots have complaint clusters this month?"
   - "Prepare the complaint file for CORV-123."
 
-**Action (đều là `GET`, cũng là tool của `rovo:mcp`).** Bốn action dưới đây là bản đầu; §14.3 thêm bốn action nữa.
+**Actions (all `GET`, also the tools of `rovo:mcp`).** The four actions below are the first version; §14.3 adds four more.
 
-| Action | Input | Trả về |
+| Action | Input | Returns |
 |---|---|---|
-| `find-unevaluated-complaints` | `projectKey`, `days` | Ticket đã đóng mà chưa có kết luận (JQL lấy ticket đã đóng, bảng `determination` loại ticket đã kết luận), kèm triage và phát hiện từ lượt quét gần nhất |
-| `get-complaint-file` | `issueKey` | Kết luận hiện hành và lịch sử sửa, bằng chứng, thiết bị và lô, dòng thời gian, các khiếu nại cùng lô; trình bày theo dạng hồ sơ cho buổi audit |
-| `lot-complaint-summary` | `days`, `lot` (tùy chọn) | Cụm khiếu nại theo lô và cờ "Consider CAPA" |
-| `get-night-round-results` | `scanId` (tùy chọn) | Phát hiện của một lượt quét, mặc định là lượt gần nhất |
+| `find-unevaluated-complaints` | `projectKey`, `days` | Closed tickets without a determination (JQL fetches closed tickets; the `determination` table excludes tickets that have one), with triage and findings from the latest scan |
+| `get-complaint-file` | `issueKey` | Current determination and its revision history, evidence, device and lot, timeline, other complaints in the same lot; laid out as a file for an audit |
+| `lot-complaint-summary` | `days`, `lot` (optional) | Complaint clusters per lot and the "Consider CAPA" flag |
+| `get-night-round-results` | `scanId` (optional) | Findings of one scan; defaults to the latest scan |
 
-**Bảo mật:** dữ liệu trong SQL không tự tuân theo quyền Jira. Mọi action chạy `asUser` và lọc kết quả bằng một truy vấn JQL theo danh sách key dưới quyền người gọi. Ticket nào người gọi không xem được thì không bị lộ dữ liệu. Lỗi thì `throw Error` với thông báo rõ.
+**Security:** data in SQL does not follow Jira permissions by itself. Every action runs `asUser` and filters its results with a JQL query over the list of keys, under the caller's permissions. No data leaks for a ticket the caller cannot view. On error, `throw Error` with a clear message.
 
-## 9. Xử lý lỗi
+## 9. Error handling
 
-| Sự cố | Cách xử lý |
+| Failure | Handling |
 |---|---|
-| Không gắn được validator | Bật lưới an toàn, panel hiện "Gate not active", wizard hướng dẫn gắn tay |
-| Lưới an toàn phát hiện ticket bị Resolve khi thiếu kết luận | Chuyển ticket về trạng thái đang xử lý và thêm internal comment giải thích. Bỏ qua sự kiện do chính app tạo (`selfGenerated`) |
-| LLM lỗi, quá thời gian hoặc chạm trần | Chế độ chỉ quy tắc, huy hiệu "Rules only", job thử lại tối đa 3 lần bằng `retryAfter` |
-| Assets lỗi 401 hoặc không có | `SqlRegistry`, ghi lý do vào bảng chẩn đoán |
-| Job quét bị ngắt | `scan.cursor` cho phép chạy tiếp, khóa duy nhất (scan, issue) chống ghi trùng, trạng thái `partial` |
-| Jira trả 429 | Chờ theo `Retry-After`, đẩy lại job |
-| Realtime mất kết nối | Trang hỏi lại tiến độ mỗi 5 giây |
-| Nạp dữ liệu bị ngắt | Chạy lại từ wizard, bỏ qua ticket đã có mã seed |
-| Bản ghi SQL và issue property lệch nhau | Panel hiện cảnh báo mismatch và cho reviewer ghi lại kết luận |
+| The validator cannot be attached | Turn on the safety net; the panel shows "Gate not active"; the wizard guides manual attachment |
+| The safety net detects a ticket resolved without a determination | Move the ticket back to an in-progress status and add an internal comment explaining why. Ignore events the app itself generated (`selfGenerated`) |
+| LLM error, timeout or cap reached | Rules-only mode, "Rules only" badge; the job retries up to 3 times with `retryAfter` |
+| Assets returns 401 or is unavailable | `SqlRegistry`; record the reason in the diagnostics panel |
+| A scan job is interrupted | `scan.cursor` lets it resume; the unique key (scan, issue) prevents duplicate writes; status `partial` |
+| Jira returns 429 | Wait for `Retry-After`, requeue the job |
+| Realtime disconnects | The page polls for progress every 5 seconds |
+| Data loading is interrupted | Rerun from the wizard; tickets that already have a seed ID are skipped |
+| The SQL record and the issue property disagree | The panel shows a mismatch warning and lets a reviewer rewrite the determination |
 
-## 10. Spike tuần 1 và điều kiện quyết định
+## 10. Week 1 spikes and decision criteria
 
-| # | Thử | Thành công nghĩa là | Nếu thất bại |
+| # | Test | Success means | If it fails |
 |---|---|---|---|
-| S1 | `forge site provision`, kiểm tra Rovo Chat, Assets workspace, template JSM có transition Resolve | Đủ cả ba | Ghi lại khác biệt, chỉnh wizard |
-| S2 | Gắn validator: `POST /rest/api/3/workflows/create` tạo workflow mới đã có rule rồi gán cho project demo; sau đó thử `workflows/update` trên project có sẵn | Ticket bị chặn khi thiếu property | Gắn tay có GIF hướng dẫn, cộng lưới an toàn |
-| S3 | Cú pháp Jira expression đọc issue property trong validator (`issue.properties[...]`) | Expression trả đúng true/false | Chuyển sang validator dạng function |
-| S4 | `jira:entityProperty` và JQL trên property: lọc theo `nightround-triage.verdict` và `nightround-determination.outcome`; thử thêm `IS EMPTY` | Lọc theo giá trị chạy đúng | Dùng label `nightround-unevaluated`. Việc loại ticket đã kết luận luôn dựa vào bảng SQL |
-| S5 | Nạp Assets `asUser` từ admin page, đọc bằng `POST /object/aql` | Tạo và đọc được | `SqlRegistry` là mặc định |
-| S6 | `rovo:agent` + 1 action + `rovo:mcp`, gọi từ Claude Code | Agent và MCP trả dữ liệu | Giữ agent, MCP thành tùy chọn trong video |
-| S7 | Độ trễ của Forge LLM với Haiku trong async consumer; `list()` trả về model nào | p95 dưới 10 giây cho mỗi ticket | Giảm kích thước prompt, tăng ngưỡng lọc |
-| S8 | Tạo project JSM `asUser` và tạo issue kèm `properties` trong lệnh create | Tạo được | Tạo issue rồi ghi property riêng |
-| S9 | `apps/forge` import `@nightround/*` từ npm workspace; `forge deploy` đóng gói được và function chạy được | Deploy và chạy được | Bước build chép `dist` của các package vào `apps/forge/src/vendor/` |
-| S10 | `rovo:skill` trỏ tới `skills/complaint-triage/` (SKILL.md theo agentskills.io), gắn vào agent; cùng thư mục đó cài vào Claude Code, gọi MCP endpoint của app | Agent Rovo dùng skill; Claude Code gọi được tool | Agent Rovo giữ hướng dẫn trong prompt; skill chỉ dành cho agent bên ngoài |
-| S11 | `automation:actionProvider` chạy trong luật Automation của project JSM; smart value `{{issue.properties."nightround-determination".outcome}}` đọc được | Cả hai chạy | Bỏ action; mẫu luật Automation chỉ dùng điều kiện JQL và smart value |
+| S1 | `forge site provision`; check Rovo Chat, the Assets workspace, and a JSM template with a Resolve transition | All three present | Record the differences, adjust the wizard |
+| S2 | Attach the validator: `POST /rest/api/3/workflows/create` creates a new workflow that already has the rule, then assigns it to the demo project; then try `workflows/update` on an existing project | A ticket is blocked when the property is missing | Manual attachment with a GIF guide, plus the safety net |
+| S3 | Jira expression syntax for reading an issue property in the validator (`issue.properties[...]`) | The expression returns the correct true/false | Switch to a function-based validator |
+| S4 | `jira:entityProperty` and JQL on properties: filter by `nightround-triage.verdict` and `nightround-determination.outcome`; also try `IS EMPTY` | Filtering by value works | Use the `nightround-unevaluated` label. Excluding tickets with a determination always relies on the SQL table |
+| S5 | Load Assets `asUser` from the admin page; read with `POST /object/aql` | Create and read both work | `SqlRegistry` is the default |
+| S6 | `rovo:agent` + 1 action + `rovo:mcp`, called from Claude Code | The agent and MCP return data | Keep the agent; MCP becomes optional in the video |
+| S7 | Forge LLM latency with Haiku in an async consumer; which models `list()` returns | p95 under 10 seconds per ticket | Shrink the prompt, raise the filter threshold |
+| S8 | Create a JSM project `asUser`, and create issues with `properties` in the create call | Creation works | Create the issue, then write the property separately |
+| S9 | `apps/forge` imports `@nightround/*` from the npm workspace; `forge deploy` bundles it and the functions run | Deploys and runs | A build step copies each package's `dist` into `apps/forge/src/vendor/` |
+| S10 | `rovo:skill` points to `skills/complaint-triage/` (SKILL.md in the agentskills.io format), attached to the agent; the same folder is installed in Claude Code and calls the app's MCP endpoint | The Rovo agent uses the skill; Claude Code can call the tools | The Rovo agent keeps the instructions in its prompt; the skill is for external agents only |
+| S11 | `automation:actionProvider` runs in an Automation rule of a JSM project; the smart value `{{issue.properties."nightround-determination".outcome}}` can be read | Both work | Drop the action; the sample Automation rules use only JQL conditions and smart values |
 
-**Ngày 24/11** chốt cách chặn Resolve và có dùng Assets hay không. Nếu Devpost có bài trùng 1:1 với Night round trong tuần 1, chuyển sang phương án dự phòng CAPA/SCAR trong tài liệu chốt ý tưởng.
+**On 24 Nov**, decide how to block Resolve and whether to use Assets. If, during week 1, Devpost has an entry that matches Night round 1:1, switch to the CAPA/SCAR fallback in the idea-decision document.
 
-## 11. Kiểm thử
+## 11. Testing
 
-- **Unit test (Vitest)** cho toàn bộ `packages/` và `apps/forge/src/domain`: lexicon, phủ định, ngưỡng, gộp kết quả, kiểm tra đoạn trích, chống prompt injection, GS1 (kể cả chữ số kiểm tra sai), HIBCC (mod 43), số lô tự do, kiểm tra hợp lệ của kết luận, trần chi phí, các lệnh CLI.
-- **Bộ test mù** (`eval/blind/`), 30 tình huống viết **trước** khi viết quy tắc, phỏng theo thư cảnh cáo FDA. Một subagent chưa từng thấy quy tắc viết bộ này từ ma trận tình huống; sau đó khóa bằng sha256, có test chặn nếu file đổi. Không chỉnh quy tắc theo nó, và CI không chặn theo nó; số đo chỉ để báo cáo. `npm run eval:blind` in recall và tỉ lệ báo nhầm.
-- **Bộ phát triển** (`eval/dev/`): bắt đầu với 12 ticket viết tay, tăng dần tới khoảng 40; được phép chỉnh quy tắc theo. CI chặn khi recall của bộ dev dưới 85%.
-- **Bộ phát triển thứ hai** (`eval/dev2/`, 40 ticket): một subagent chưa từng thấy lexicon, bộ dev hay bộ mù viết từ ma trận văn phong (tóm tắt cụt của agent, thread dài, lời người thứ ba, tiếng Anh không bản ngữ, khiếu nại giấu trong yêu cầu thanh toán hay giao hàng, ca âm tính khó). Được phép chỉnh quy tắc theo. CI chặn khi recall của dev2 dưới 85% (§15 mục 9).
-- **Tích hợp:** `forge tunnel` trên site dev. Mỗi luồng A, B, C có checklist kiểm tra tay.
-- **Thử như giám khảo:** deploy production, cài bằng installation link trên một site thứ hai sạch, bấm giờ đi theo hướng dẫn. Mục tiêu dưới 5 phút.
+- **Unit tests (Vitest)** for all of `packages/` and `apps/forge/src/domain`: lexicon, negation, threshold, merging, quote verification, prompt injection defense, GS1 (including wrong check digits), HIBCC (mod 43), free-text lot numbers, determination validation, cost cap, CLI commands.
+- **Blind test set** (`eval/blind/`): 30 cases written **before** the rules, modeled on FDA warning letters. A subagent that had never seen the rules wrote it from a scenario matrix; it is then locked with sha256, and a test fails if the file changes. The rules are not tuned on it, and CI does not gate on it; its numbers are for reporting only. `npm run eval:blind` prints recall and the false alarm rate.
+- **Dev set** (`eval/dev/`): starts with 12 hand-written tickets and grows to about 40; the rules may be tuned on it. CI fails when dev set recall is below 85%.
+- **Second dev set** (`eval/dev2/`, 40 tickets): a subagent that had never seen the lexicon, the dev set or the blind set wrote it from a writing-style matrix (terse agent summaries, long threads, third-party accounts, non-native English, complaints hidden in billing or shipping requests, hard negatives). The rules may be tuned on it. CI fails when dev2 recall is below 85% (§15 item 9).
+- **Integration:** `forge tunnel` on the dev site. Flows A, B and C each have a manual test checklist.
+- **Judge dry run:** deploy to production, install with the installation link on a second clean site, and time a walk through the instructions. Target: under 5 minutes.
 
-## 12. Lịch
+## 12. Schedule
 
-| Tuần | Việc | Mốc |
+| Week | Work | Milestone |
 |---|---|---|
-| 1 (18–24/11) | Spike S1–S11; kế hoạch 1 (lõi phân loại, UDI, data contract, CLI, bộ test mù và bộ dev) chạy song song vì không cần site; khung dự án Forge; kiểm tra tên Corvane | 24/11: chốt cách chặn và Assets |
-| 2 (25/11–1/12) | Lớp SQL, trigger phân loại, panel, form kết luận, validator (lõi đã xong ở tuần 1) | Luồng A chạy được |
-| 3 (2–8/12) | Night round (quét, trang, Realtime, mở lại, Lots, CSV), wizard nạp dữ liệu, fixtures | Khoảnh khắc 10 giây chạy được |
-| 4 (9–15/12) | Agent, 4 action, `rovo:mcp`, bảng chẩn đoán, trau chuốt giao diện. **Khóa manifest và scopes ngày 13/12**, deploy production, thử installation link | Cài như giám khảo đạt |
-| 5 (16–22/12) | Site quay video (CSV import), video dưới 5 phút, bài Devpost có bảng "khác gì Vigil và Fair Reply", hướng dẫn cho giám khảo, hồi quy cuối. **Nộp 20/12** | Đã nộp, còn 21–22/12 dự phòng |
+| 1 (18–24 Nov) | Spikes S1–S11; plan 1 (classification core, UDI, data contract, CLI, blind test set and dev set) runs in parallel because it needs no site; Forge project skeleton; Corvane name check | 24 Nov: decide the blocking method and Assets |
+| 2 (25 Nov–1 Dec) | SQL layer, triage trigger, panel, determination form, validator (the core is done in week 1) | Flow A works |
+| 3 (2–8 Dec) | Night round (scan, page, Realtime, reopen, Lots, CSV), data-loading wizard, fixtures | The 10-second moment works |
+| 4 (9–15 Dec) | Agent, 4 actions, `rovo:mcp`, diagnostics panel, UI polish. **Freeze the manifest and scopes on 13 Dec**, deploy to production, test the installation link | Judge-style install passes |
+| 5 (16–22 Dec) | Video site (CSV import), video under 5 minutes, Devpost entry with a "how it differs from Vigil and Fair Reply" table, judge instructions, final regression. **Submit on 20 Dec** | Submitted, with 21–22 Dec as buffer |
 
-Mỗi thứ Hai kiểm tra Devpost xem có bài trùng hay không.
+Every Monday, check Devpost for overlapping entries.
 
-## 13. Quyết định đã chốt
+## 13. Settled decisions
 
-| Ngày | Quyết định | Lý do |
+| Date | Decision | Reason |
 |---|---|---|
-| 18/11 | Tên Nightround | Ẩn dụ ca trực đêm đi kiểm tra từng ticket đã đóng |
-| 18/11 | Forge LLM với Haiku, không dùng DeepSeek | DeepSeek lưu dữ liệu tại Trung Quốc theo chính sách của họ, cần quyền egress khi cài, và chỉ tiết kiệm khoảng $30–60. Forge LLM giữ dữ liệu trong Atlassian, cho phép nói "patient data never leaves your site" |
-| 18/11 | Hướng A: chặn cứng trong JSM | Đủ ba điểm khác biệt; hướng B để email "đã giải quyết" đến tay khách; hướng C yếu ở Design |
-| 18/11 | Không có module trên portal | Kết luận khiếu nại là việc nội bộ |
-| 18/11 | Kết luận có đường nhanh cho ticket `unlikely` | Không bắt reviewer ký từng ticket thường, vẫn đảm bảo không ticket nào đóng mà không được đánh giá |
-| 18/11 | Danh sách reviewer lưu trong KVS, không tạo Jira group | Bớt một scope quản trị và một bước có thể lỗi trên site giám khảo |
-| 18/11 | Xây hệ sinh thái developer quanh một lõi dùng chung (§14) | Người dùng yêu cầu. Mọi bề mặt (app, CLI, MCP, skill, bộ đo) gọi cùng một lõi nên không có logic thứ hai phải giữ đồng bộ |
-| 18/11 | Không mở REST API riêng qua web trigger | Forge không xác thực web trigger, HMAC chưa được hỗ trợ, trigger động làm mất Runs on Atlassian. Data contract, MCP và Automation đã phủ nhu cầu tích hợp |
-| 18/11 | LLM là kết luận chính khi có đoạn trích hợp lệ, kèm sàn an toàn | Cách "lấy mức cao hơn" khiến bước LLM không giảm được báo nhầm (§15) |
-| 18/11 | Triage trực tiếp luôn gọi LLM; Night round giữ quy tắc trước | Quy tắc một mình chỉ bắt 61,1% khiếu nại của bộ test mù. Ticket đang mở là nơi bỏ sót đắt nhất (§15 mục 9) |
+| 18 Nov | The name Nightround | A metaphor for the night shift doing rounds to check each closed ticket |
+| 18 Nov | Forge LLM with Haiku, not DeepSeek | DeepSeek stores data in China under its own policy, needs egress permission at install, and saves only about $30–60. Forge LLM keeps data inside Atlassian, which lets us say "patient data never leaves your site" |
+| 18 Nov | Direction A: hard block in JSM | Has all three differentiators; direction B lets the "resolved" email reach the customer; direction C is weak on Design |
+| 18 Nov | No portal module | The complaint determination is internal work |
+| 18 Nov | Determinations have a fast path for `unlikely` tickets | Reviewers do not have to sign off every routine ticket, and still no ticket closes without evaluation |
+| 18 Nov | The reviewer list lives in KVS; no Jira group is created | One fewer admin scope and one fewer step that can fail on the judges' site |
+| 18 Nov | Build a developer ecosystem around one shared core (§14) | The user asked for it. Every surface (app, CLI, MCP, skills, eval harness) calls the same core, so there is no second copy of the logic to keep in sync |
+| 18 Nov | No custom REST API through a web trigger | Forge does not authenticate web triggers, HMAC is not supported yet, and dynamic triggers lose Runs on Atlassian. The data contract, MCP and Automation already cover the integration needs |
+| 18 Nov | The LLM gives the primary verdict when it has a valid quote, with a safety floor | "Take the higher level" kept the LLM step from reducing false alarms (§15) |
+| 18 Nov | Live triage always calls the LLM; Night round keeps rules first | Rules alone catch only 61.1% of the complaints in the blind test set. Open tickets are where a miss costs most (§15 item 9) |
 
-## 14. Hệ sinh thái developer
+## 14. Developer ecosystem
 
-### 14.1 Nguyên tắc
+### 14.1 Principles
 
-- **Một lõi, nhiều bề mặt.** Phân loại, đọc UDI và data contract nằm trong các package TypeScript thuần. App Forge, CLI, MCP tool, skill và bộ đo đều gọi cùng lõi đó, nên không có bản logic thứ hai phải giữ đồng bộ.
-- **Chỉ xây bề mặt có người dùng thật.** Mỗi bề mặt phải chạy được, có test và nối vào lõi. Bề mặt chỉ để trưng thì không xây.
-- **Giữ Runs on Atlassian.** Không backend riêng, không egress. Bề mặt nào phá điều này thì cắt.
+- **One core, many surfaces.** Classification, UDI parsing and the data contract live in plain TypeScript packages. The Forge app, CLI, MCP tools, skills and eval harness all call that same core, so there is no second copy of the logic to keep in sync.
+- **Build only surfaces with real users.** Every surface must work, have tests and connect to the core. A surface that is only for show does not get built.
+- **Keep Runs on Atlassian.** No separate backend, no egress. Any surface that breaks this is cut.
 
-### 14.2 Quyết định cho từng thành phần
+### 14.2 Decision per component
 
-| Thành phần | Quyết định | Hình thức | Lý do | Kế hoạch |
+| Component | Decision | Form | Reason | Plan |
 |---|---|---|---|---|
-| SDK | Xây | `@nightround/udi`, `@nightround/contract`, `@nightround/screening`, giấy phép MIT | Lõi dùng chung cho app, CLI và bộ đo. Code đọc được, có test, chứng minh tiêu chí "genuine, non-trivial implementation" | 1 |
-| CLI | Xây | `nightround udi`, `screen`, `eval`, `scan` | Chạy Night round offline trên file export của Jira hoặc Zendesk trước khi cài app. Giám khảo và khách thấy giá trị trong một phút, không cần site | 1 |
-| Testing & Quality | Xây, làm điểm nhấn | Bộ test mù khóa bằng mã băm, bộ dev, lệnh `eval` có ngưỡng thoát cho CI | Số đo được in trong README và video, thay vì chỉ tuyên bố | 1 |
-| API (data contract) | Xây | Ba issue property có `schemaVersion`, JSON Schema công khai, `hash` | Automation, ScriptRunner, eQMS hay BI đọc qua REST chuẩn của Jira; app không phải mở endpoint nào | 1 |
-| MCP | Xây, mở rộng | `rovo:mcp` với 8 tool `GET` (§14.3) | Nhắm bonus Best MCP App | 5 |
-| Agent Skills | Xây | 3 skill theo chuẩn agentskills.io; cùng một file dùng cho `rovo:skill` và cho agent bên ngoài (§14.4) | Khớp câu chữ của bonus MCP: tool có thể đi kèm "open-source skill.md files" | 5 |
-| Integrations | Xây gọn | `automation:actionProvider` nếu spike S11 đạt; mẫu luật Automation | Khách tự nối Slack, Teams, email hay eQMS bằng Jira Automation có sẵn | 5 |
-| Templates & Examples | Xây gọn | `examples/`: file export mẫu, mapping cho Zendesk và Freshdesk, luật Automation mẫu, cấu hình MCP client | Rút ngắn đường tới lần chạy đầu tiên | 5, 6 |
-| Observability | Xây gọn | Tab "Health" trong admin page (lượt gọi LLM, lý do fallback, lượt quét, lỗi gần nhất); log có cấu trúc, không chứa dữ liệu bệnh nhân | Admin và giám khảo thấy hệ thống đang làm gì; giúp debug trên site giám khảo | 6 |
-| Security & Reliability | Xây | Mô hình mối đe dọa, test prompt injection, scope tối thiểu, `forge eligibility` trong CI, chính sách dữ liệu | Khách medtech hỏi trước tiên: dữ liệu đi đâu | 1, 3, 6 |
-| CI/CD | Xây | GitHub Actions: lint, build, test, eval gate, `forge lint`. Job deploy dùng `FORGE_EMAIL` và `FORGE_API_TOKEN` khi người dùng tự tạo secret | Chất lượng lặp lại được ở mỗi commit | 1, 6 |
-| Documentation | Xây | README cho từng package; trang docs gồm hướng dẫn cho giám khảo, admin guide, bảng đối chiếu điều khoản, MCP và skills, data contract, CLI | Giám khảo tự làm được trong dưới 5 phút | 1, 6 |
-| Demo & Showcase | Xây | Site demo Corvane, báo cáo HTML của CLI, video | Presentation chiếm 20% điểm | 4, 6 |
-| REST API riêng qua web trigger | **Cắt** | | Forge không xác thực web trigger; HMAC chưa được hỗ trợ; trigger động không đủ điều kiện Runs on Atlassian. Data contract, MCP và Automation đã phủ nhu cầu | |
-| MCP server riêng (stdio, npm) | **Cắt** | | Trùng `rovo:mcp`; bonus chấm `rovo:mcp` | |
-| SDK client cho REST | **Cắt** | | Không có REST API riêng để bọc | |
-| Tích hợp trực tiếp Slack, Teams, eQMS | **Cắt** | | Cần egress; Automation làm được việc này | |
-| Publish npm, repo công khai, trang docs công khai | **Chờ người dùng đồng ý** | | Hành động công khai, không đảo ngược được hoàn toàn | 6 |
+| SDK | Build | `@nightround/udi`, `@nightround/contract`, `@nightround/screening`, MIT license | The shared core for the app, CLI and eval harness. Readable, tested code that demonstrates the "genuine, non-trivial implementation" criterion | 1 |
+| CLI | Build | `nightround udi`, `screen`, `eval`, `scan` | Run a Night round offline on a Jira or Zendesk export file before installing the app. Judges and customers see the value in one minute, with no site needed | 1 |
+| Testing & Quality | Build, as a highlight | Hash-locked blind test set, dev set, `eval` command with exit thresholds for CI | The numbers are printed in the README and the video, instead of just being claimed | 1 |
+| API (data contract) | Build | Three issue properties with `schemaVersion`, a public JSON Schema, `hash` | Automation, ScriptRunner, an eQMS or BI tools read them through Jira's standard REST API; the app does not have to open any endpoint | 1 |
+| MCP | Build, extended | `rovo:mcp` with 8 `GET` tools (§14.3) | Targets the Best MCP App bonus | 5 |
+| Agent Skills | Build | 3 skills in the agentskills.io format; the same file serves `rovo:skill` and external agents (§14.4) | Matches the wording of the MCP bonus: tools may come with "open-source skill.md files" | 5 |
+| Integrations | Build, lean | `automation:actionProvider` if spike S11 passes; sample Automation rules | Customers connect Slack, Teams, email or an eQMS themselves with built-in Jira Automation | 5 |
+| Templates & Examples | Build, lean | `examples/`: sample export files, mappings for Zendesk and Freshdesk, sample Automation rules, MCP client configuration | Shortens the path to the first run | 5, 6 |
+| Observability | Build, lean | "Health" tab in the admin page (LLM calls, fallback reasons, scans, latest errors); structured logs with no patient data | Admins and judges see what the system is doing; helps debugging on the judges' site | 6 |
+| Security & Reliability | Build | Threat model, prompt injection tests, minimal scopes, `forge eligibility` in CI, data policy | The first question medtech customers ask: where does the data go | 1, 3, 6 |
+| CI/CD | Build | GitHub Actions: lint, build, test, eval gate, `forge lint`. The deploy job uses `FORGE_EMAIL` and `FORGE_API_TOKEN` once the user creates the secrets themselves | Repeatable quality on every commit | 1, 6 |
+| Documentation | Build | A README per package; a docs site with judge instructions, an admin guide, a clause mapping table, MCP and skills, data contract, CLI | Judges can do it alone in under 5 minutes | 1, 6 |
+| Demo & Showcase | Build | Corvane demo site, the CLI's HTML report, video | Presentation is 20% of the score | 4, 6 |
+| Custom REST API through a web trigger | **Cut** | | Forge does not authenticate web triggers; HMAC is not supported yet; dynamic triggers are not eligible for Runs on Atlassian. The data contract, MCP and Automation already cover the need | |
+| Separate MCP server (stdio, npm) | **Cut** | | Duplicates `rovo:mcp`; the bonus judges `rovo:mcp` | |
+| REST client SDK | **Cut** | | There is no custom REST API to wrap | |
+| Direct Slack, Teams, eQMS integrations | **Cut** | | Needs egress; Automation can do this | |
+| npm publish, public repo, public docs site | **Awaiting user approval** | | Public actions that cannot be fully reversed | 6 |
 
-### 14.3 Tool MCP (8 action `GET`)
+### 14.3 MCP tools (8 `GET` actions)
 
-Bốn action ở §8, cộng thêm:
+The four actions in §8, plus:
 
-| Action | Input | Trả về |
+| Action | Input | Returns |
 |---|---|---|
-| `screen-text` | `text` | Kết quả phân loại theo quy tắc cho một đoạn văn bản, không lưu gì. Agent bên ngoài dùng để sàng lọc email hay ghi chú cuộc gọi trước khi tạo ticket |
-| `parse-udi` | `text` | UDI và số lô đọc được, kèm lỗi kiểm tra |
-| `get-determination-status` | `issueKey` | Trạng thái kết luận, người quyết định, ngày, cờ "reportability assessment needed", số ngày tính từ ngày 0 |
-| `list-reportability-pending` | `projectKey`, `days` | Khiếu nại có dữ kiện sự cố là YES hoặc UNKNOWN, kèm số ngày tính từ ngày 0. Chỉ liệt kê việc cần đánh giá, không kết luận về nghĩa vụ báo cáo |
+| `screen-text` | `text` | Rules-based triage result for a piece of text; stores nothing. External agents use it to screen emails or call notes before creating a ticket |
+| `parse-udi` | `text` | Parsed UDIs and lot numbers, with check errors |
+| `get-determination-status` | `issueKey` | Determination status, decision-maker, date, the "reportability assessment needed" flag, days since day 0 |
+| `list-reportability-pending` | `projectKey`, `days` | Complaints with an adverse event fact of YES or UNKNOWN, with days since day 0. Lists only what needs assessment; draws no conclusion about reporting obligations |
 
-Input chỉ dùng các kiểu `rovo:mcp` hỗ trợ (`string`, `integer`, `number`, `boolean`). Mọi action chạy `asUser` và lọc theo quyền xem như §8. `rovo:mcp` chỉ đưa ra tool, không có resource hay prompt; phần hướng dẫn cho agent nằm trong skill.
+Inputs use only the types `rovo:mcp` supports (`string`, `integer`, `number`, `boolean`). Every action runs `asUser` and filters by view permission as in §8. `rovo:mcp` exposes only tools, with no resources or prompts; the guidance for agents lives in the skills.
 
 ### 14.4 Agent Skills
 
-Thư mục `skills/`, mỗi skill một thư mục:
+The `skills/` folder, one folder per skill:
 
-- `complaint-triage`: đánh giá một ticket theo ISO 13485 §3.4 bằng `screen-text`, `parse-udi`, `get-complaint-file`. Luôn dẫn issue key và đoạn trích; không bao giờ kết luận về nghĩa vụ báo cáo.
-- `night-round-review`: đọc kết quả rà soát hồi tố, ưu tiên tín hiệu tổn hại, đề xuất ticket cần mở lại. Người dùng tự bấm mở lại trong Jira.
-- `lot-investigation`: gom khiếu nại theo lô, giải thích khi nào hiện cờ "Consider CAPA".
+- `complaint-triage`: evaluates a ticket against ISO 13485 §3.4 with `screen-text`, `parse-udi`, `get-complaint-file`. Always cites the issue key and quote; never draws a conclusion about reporting obligations.
+- `night-round-review`: reads retrospective review results, prioritizes harm signals, and proposes tickets to reopen. The user clicks reopen in Jira themselves.
+- `lot-investigation`: groups complaints by lot and explains when the "Consider CAPA" flag appears.
 
-Quy tắc theo Forge và agentskills.io:
+Rules from Forge and agentskills.io:
 
-- `name` trùng tên thư mục, chỉ gồm chữ thường, số và `-`.
-- `description` dài 50–1.024 ký tự; thân SKILL.md tối đa 500 dòng.
-- Không có script, vì `rovo:skill` ở bản Preview chưa hỗ trợ.
-- `allowed-tools` chứa mọi action khai báo trong `dependencies.tools`.
+- `name` matches the folder name and contains only lowercase letters, digits and `-`.
+- `description` is 50–1,024 characters long; the SKILL.md body is at most 500 lines.
+- No scripts, because `rovo:skill` in Preview does not support them yet.
+- `allowed-tools` contains every action declared in `dependencies.tools`.
 
-Một test trong CI kiểm tra các quy tắc trên và đối chiếu `allowed-tools` với manifest. Cùng một thư mục được dùng ở hai nơi: khai báo `rovo:skill` cho agent `complaint-auditor`, và cài vào agent bên ngoài (Claude Code hoặc client khác hỗ trợ agentskills.io), gọi tool qua MCP endpoint của app.
+A CI test checks these rules and compares `allowed-tools` with the manifest. The same folder is used in two places: declared as a `rovo:skill` for the `complaint-auditor` agent, and installed in external agents (Claude Code or another client that supports agentskills.io), which call the tools through the app's MCP endpoint.
 
 ### 14.5 Data contract
 
-- Ba property ở §4.1 đều có `schemaVersion: 1`.
-- **Đổi version:** thêm trường tùy chọn thì giữ version. Đổi nghĩa hoặc xóa trường thì tăng version, và app đọc được cả hai version trong ít nhất một bản phát hành.
-- **JSON Schema:** sinh từ zod và lưu trong `packages/contract/schema/`. Test chặn nếu schema lệch với code.
-- **`hash`:** sha256 của JSON chuẩn hóa (khóa sắp xếp, bỏ giá trị `undefined`) của bản ghi kết luận. Công cụ bên ngoài dùng nó để phát hiện property bị sửa tay.
+- All three properties in §4.1 have `schemaVersion: 1`.
+- **Versioning:** adding an optional field keeps the version. Changing a field's meaning or removing a field bumps the version, and the app reads both versions for at least one release.
+- **JSON Schema:** generated from zod and stored in `packages/contract/schema/`. A test fails if the schema drifts from the code.
+- **`hash`:** sha256 of the canonical JSON (sorted keys, `undefined` values dropped) of the determination record. External tools use it to detect hand-edited properties.
 
-### 14.6 Cấu trúc repo
+### 14.6 Repo structure
 
 ```
-packages/udi, contract, screening, cli   lõi và CLI (kế hoạch 1)
-apps/forge/                              app Forge (kế hoạch 3–5)
-skills/                                  SKILL.md (kế hoạch 5)
-examples/                                file mẫu, luật Automation, cấu hình MCP client
-eval/                                    bộ test mù và bộ dev
-docs/                                    spec, kế hoạch, tài liệu người dùng
+packages/udi, contract, screening, cli   core and CLI (plan 1)
+apps/forge/                              Forge app (plans 3–5)
+skills/                                  SKILL.md (plan 5)
+examples/                                sample files, Automation rules, MCP client config
+eval/                                    blind test set and dev set
+docs/                                    spec, plans, user docs
 ```
 
-Spike S9 kiểm tra Forge có đóng gói được package trong workspace hay không.
+Spike S9 checks whether Forge can bundle workspace packages.
 
-### 14.7 Chia kế hoạch
+### 14.7 Plan breakdown
 
-| Kế hoạch | Nội dung | Thời gian |
+| Plan | Contents | Dates |
 |---|---|---|
-| 1 | Nền móng, lõi phân loại, UDI, data contract, CLI, bộ đo | 18–21/11, song song với spike |
-| 2 | Spike S1–S11 | 18–24/11 |
-| 3 | App Forge lõi: trigger phân loại, panel, kết luận, cổng chặn, lưới an toàn | 25/11–1/12 |
-| 4 | Night round, Realtime, Lots, CSV, wizard, dữ liệu mẫu | 2–8/12 |
-| 5 | Agent, 8 action và MCP tool, skills, Automation action, examples | 9–13/12 |
-| 6 | Tab Health, docs, CI deploy, kiểm tra Runs on Atlassian, thử như giám khảo, video, bài Devpost | 9–20/12 |
+| 1 | Foundation, classification core, UDI, data contract, CLI, eval harness | 18–21 Nov, in parallel with the spikes |
+| 2 | Spikes S1–S11 | 18–24 Nov |
+| 3 | Core Forge app: triage trigger, panel, determination, gate, safety net | 25 Nov–1 Dec |
+| 4 | Night round, Realtime, Lots, CSV, wizard, demo data | 2–8 Dec |
+| 5 | Agent, 8 actions and MCP tools, skills, Automation action, examples | 9–13 Dec |
+| 6 | Health tab, docs, CI deploy, Runs on Atlassian check, judge dry run, video, Devpost entry | 9–20 Dec |
 
-Hệ sinh thái gần như không kéo dài lịch: kế hoạch 1 chính là phần `src/domain` vốn xếp ở tuần 2, nay làm sớm hơn trong lúc chờ spike, cộng thêm CLI và bộ đo.
+The ecosystem barely lengthens the schedule: plan 1 is the `src/domain` work that was scheduled for week 2, now done earlier while waiting on the spikes, plus the CLI and the eval harness.
 
-## 15. Sửa đổi so với bản đầu (18/11)
+## 15. Amendments to the first version (18 Nov)
 
-1. **Gộp kết quả.** Bản đầu "lấy mức cao hơn của hai bước" khiến LLM không bao giờ hạ được báo động nhầm, ví dụ câu giả định "what should a nurse do if the cartridge leaks?". Bản mới: kết quả LLM dùng được là kết luận chính, kèm sàn `possible` khi có tín hiệu tổn hại hoặc khi quy tắc kết luận `likely`.
-   - Đánh đổi: ticket nhắc tới tổn hại không liên quan thiết bị (nhập viện vì phẫu thuật khác, glucose cao sau bữa ăn) luôn bị gắn cờ. Trên bộ test mù, điều này tạo ít nhất khoảng 2/12 báo nhầm, sát ngưỡng 20%. Chấp nhận, vì bỏ sót một khiếu nại có tổn hại tệ hơn nhiều.
-2. **How-to.** Bỏ việc trừ điểm câu hỏi hướng dẫn sử dụng, chỉ gắn cờ `howTo`. Vụ Beta Bionics chính là khiếu nại bị đóng như một câu hỏi hỗ trợ.
-3. **Cắt văn bản.** Quy tắc chạy trên toàn văn bản; chỉ phần gửi LLM bị cắt ở 6.000 ký tự. Khiếu nại thường nằm ở comment cuối, ví dụ lời nhà phân phối.
-4. **Phủ định.** Thêm các dạng n't và ranh giới mệnh đề. Bỏ mẫu "no alarm" trơn, vì nó gắn cờ nhầm "No alarms, everything works"; thay bằng "alarm didn't sound", "no alarm went off", "didn't alarm".
-5. **Bộ đo.** CI chỉ chặn theo bộ dev; bộ test mù chỉ để báo cáo. Bộ test mù do một subagent viết từ ma trận tình huống trước khi có lexicon, rồi khóa bằng sha256 (tính trên nội dung đã đổi về LF).
-6. **"Already evaluated".** Không dựa vào JQL `IS EMPTY` trên issue property, vì toán tử này không có trong tài liệu và từng có báo cáo là không chạy. Dùng bảng `determination` trong SQL.
-7. **Vị trí lõi.** Chuyển từ `src/domain/` sang `packages/*` (§3.3, §14.6).
-8. **Issue property.** `nightround-triage` thêm `schemaVersion`, `howTo`, `ae`, `udis[]`, `lots[]`. `nightround-determination` thêm `schemaVersion`, `path`.
-9. **Triage trực tiếp luôn gọi LLM.** Trên bộ test mù, quy tắc một mình chỉ bắt 61,1% khiếu nại. Các ca bị sót kể sự việc bằng lời thường, nên ngưỡng `score < 25` loại chúng trước khi LLM kịp đọc. Bản mới có hai đường (§5.1 bước 4): trigger khi tạo ticket, nút "Re-run triage" và Resolve gate luôn gọi Haiku khi còn dưới trần; Night round giữ quy tắc trước cho rẻ. Khóa của `triage_cache` thêm `llm_policy`, để kết quả quét hàng loạt không thay cho triage trực tiếp. Lexicon cũng được mở rộng theo bộ dev2 (§11).
-   - Đánh đổi: mỗi ticket mới tốn một lượt gọi LLM, và LLM có thể đẩy thêm một số ticket sang đường reviewer.
-   - Lợi ích của đường triage trực tiếp không đo được offline, vì LLM chỉ chạy trong Forge. Kế hoạch 3 đo nó trên site demo.
+1. **Merging.** The first version "took the higher level of the two steps", so the LLM could never clear a false alarm, for example the hypothetical "what should a nurse do if the cartridge leaks?". New version: a usable LLM result is the primary verdict, with a `possible` floor when there is a harm signal or when the rules' verdict is `likely`.
+   - Trade-off: tickets that mention harm unrelated to the device (hospitalized for a different surgery, high glucose after a meal) are always flagged. On the blind test set this causes at least about 2/12 false alarms, close to the 20% threshold. Accepted, because missing a complaint with harm is far worse.
+2. **How-to.** How-to questions are no longer penalized; they only get the `howTo` flag. The Beta Bionics case was exactly a complaint closed as a support question.
+3. **Truncation.** The rules run on the full text; only the part sent to the LLM is truncated at 6,000 characters. Complaints often sit in the last comment, for example a distributor's note.
+4. **Negation.** Added the n't forms and clause boundaries. Dropped the bare "no alarm" pattern, because it falsely flagged "No alarms, everything works"; replaced it with "alarm didn't sound", "no alarm went off", "didn't alarm".
+5. **Evaluation.** CI gates only on the dev set; the blind test set is for reporting only. A subagent writes the blind test set from a scenario matrix before the lexicon exists; it is then locked with sha256 (computed on content normalized to LF).
+6. **"Already evaluated".** Do not rely on JQL `IS EMPTY` on issue properties, because the operator is undocumented and has been reported not to work. Use the `determination` table in SQL.
+7. **Core location.** Moved from `src/domain/` to `packages/*` (§3.3, §14.6).
+8. **Issue properties.** `nightround-triage` adds `schemaVersion`, `howTo`, `ae`, `udis[]`, `lots[]`. `nightround-determination` adds `schemaVersion`, `path`.
+9. **Live triage always calls the LLM.** On the blind test set, rules alone catch only 61.1% of complaints. The missed cases describe events in plain words, so the `score < 25` threshold drops them before the LLM can read them. The new version has two paths (§5.1 step 4): the issue-created trigger, the "Re-run triage" button and the Resolve gate always call Haiku while under the cap; Night round keeps rules first to stay cheap. The `triage_cache` key adds `llm_policy`, so bulk scan results do not stand in for live triage. The lexicon was also extended based on the dev2 set (§11).
+   - Trade-off: each new ticket costs one LLM call, and the LLM may push some extra tickets to the reviewer path.
+   - The benefit of the live triage path cannot be measured offline, because the LLM runs only inside Forge. Plan 3 measures it on the demo site.
 
-## 16. Dữ kiện Forge đã kiểm tra (18/11)
+## 16. Verified Forge facts (18 Nov)
 
-Đọc trực tiếp trên developer.atlassian.com và agentskills.io ngày 18/11/2026. Kế hoạch 2–6 dựa vào các dữ kiện này; spike xác nhận lại những mục có trạng thái Preview.
+Read directly on developer.atlassian.com and agentskills.io on 18 Nov 2026. Plans 2–6 rely on these facts; the spikes reconfirm the items with Preview status.
 
-| Chủ đề | Dữ kiện |
+| Topic | Fact |
 |---|---|
-| `rovo:skill` | Preview. Khai báo `key`, `source.dir` (thư mục chứa SKILL.md), `dependencies.tools` (action cùng app). Agent chỉ dùng skill có trong thuộc tính `skills`. SKILL.md theo chuẩn agentskills.io; chưa hỗ trợ script |
-| `rovo:mcp` | Preview, admin phải bật, client kết nối `https://mcp.atlassian.com/forge/<appId>` qua OAuth 2.1. Tối đa 50 tool, một module mỗi app. Chỉ có tool, không có resource hay prompt, không có annotation như `readOnlyHint` |
-| Web trigger | Forge không xác thực; app tự kiểm tra. Xác thực HMAC chưa được hỗ trợ chính thức. Chỉ trigger tĩnh đủ điều kiện Runs on Atlassian |
-| CI/CD | `FORGE_EMAIL` và `FORGE_API_TOKEN` thay cho `forge login`; `forge deploy --non-interactive`, `forge install --upgrade --non-interactive`. Không có ví dụ GitHub Actions chính thức |
-| Kiểm thử | Không có thư viện mock chính thức. Lõi thuần TypeScript test trực tiếp; adapter Forge dùng fake tự viết. Emulator lưu trữ cục bộ mới là prototype |
-| `jira:entityProperty` | `values[]` gồm `path`, `type` (`number`, `text`, `string`, `user`, `date`), `searchAlias`; tối đa 100 giá trị mỗi app. `IS EMPTY` không có trong tài liệu |
-| Automation action | GA. `automation:actionProvider` liệt kê action; action có `inputs`, `outputs`, ghi được dữ liệu; tối đa 20 action mỗi app. Tài liệu chỉ nói "Jira", không nói rõ JSM |
-| Runs on Atlassian | `forge eligibility` báo đủ điều kiện hay không, kèm lý do |
-| Forge Realtime | GA. Backend `publish` / `publishGlobal`; frontend `realtime.subscribe` / `subscribeGlobal`. Consumer và trigger phải dùng bản Global. 50 thao tác mỗi giây mỗi lượt cài, payload tối đa 1 MB |
-| Custom UI | Một resource có tối đa 50 entry HTML (đặt phẳng trong thư mục build), module trỏ `resource: app/<entry>`. Tối đa 50 resource mỗi app |
+| `rovo:skill` | Preview. Declares `key`, `source.dir` (the folder that holds SKILL.md), `dependencies.tools` (actions in the same app). An agent uses only the skills listed in its `skills` property. SKILL.md follows the agentskills.io format; scripts are not supported yet |
+| `rovo:mcp` | Preview; an admin must turn it on; clients connect to `https://mcp.atlassian.com/forge/<appId>` over OAuth 2.1. At most 50 tools, one module per app. Tools only: no resources or prompts, and no annotations such as `readOnlyHint` |
+| Web trigger | Forge does not authenticate; the app checks for itself. HMAC authentication is not officially supported yet. Only static triggers are eligible for Runs on Atlassian |
+| CI/CD | `FORGE_EMAIL` and `FORGE_API_TOKEN` replace `forge login`; `forge deploy --non-interactive`, `forge install --upgrade --non-interactive`. There is no official GitHub Actions example |
+| Testing | There is no official mock library. The plain TypeScript core is tested directly; Forge adapters use hand-written fakes. The local storage emulator is only a prototype |
+| `jira:entityProperty` | `values[]` with `path`, `type` (`number`, `text`, `string`, `user`, `date`), `searchAlias`; at most 100 values per app. `IS EMPTY` is not documented |
+| Automation action | GA. `automation:actionProvider` lists the actions; an action has `inputs` and `outputs` and can write data; at most 20 actions per app. The docs say only "Jira" and do not mention JSM explicitly |
+| Runs on Atlassian | `forge eligibility` reports whether the app is eligible, with reasons |
+| Forge Realtime | GA. Backend `publish` / `publishGlobal`; frontend `realtime.subscribe` / `subscribeGlobal`. Consumers and triggers must use the Global variants. 50 operations per second per installation, payload at most 1 MB |
+| Custom UI | One resource holds at most 50 HTML entries (flat in the build folder); a module points to `resource: app/<entry>`. At most 50 resources per app |
