@@ -34,3 +34,26 @@ export function gs1DateToIso(
   const day = dayRaw === 0 ? lastDayOfMonth(year, month) : dayRaw;
   return isoDate(year, month, day);
 }
+
+const num = (s: string, from: number, to: number) => Number(s.slice(from, to));
+
+/** HIBCC YYMMDD. HIBCC dates are 21st century. */
+export function hibccYymmdd(digits: string): string | null {
+  if (!/^\d{6}$/.test(digits)) return null;
+  return isoDate(2000 + num(digits, 0, 2), num(digits, 2, 4), num(digits, 4, 6));
+}
+
+/** HIBCC MMDDYY. */
+export function hibccMmddyy(digits: string): string | null {
+  if (!/^\d{6}$/.test(digits)) return null;
+  return isoDate(2000 + num(digits, 4, 6), num(digits, 0, 2), num(digits, 2, 4));
+}
+
+/** HIBCC MMYY: expires at the end of the month. */
+export function hibccMmyy(digits: string): string | null {
+  if (!/^\d{4}$/.test(digits)) return null;
+  const year = 2000 + num(digits, 2, 4);
+  const month = num(digits, 0, 2);
+  if (month < 1 || month > 12) return null;
+  return isoDate(year, month, lastDayOfMonth(year, month));
+}
