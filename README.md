@@ -2,7 +2,7 @@
 
 Nightround finds the medical device complaints your support desk closed as ordinary tickets, and stops new ones from closing unevaluated. It runs on Jira Service Management.
 
-This repository holds the Forge app and the open-source building blocks it uses:
+This repository holds the open-source building blocks of Nightround; the Forge app is built on top of them:
 
 | Package | What it does |
 |---|---|
@@ -18,7 +18,7 @@ Requirements: Node.js 24 or newer.
     npm install
     npm run check
 
-`npm run check` runs Biome, the TypeScript build and all tests.
+`npm run check` runs Biome, the TypeScript build, all tests and the dev evaluation gate.
 
 Try the engine without installing anything in Jira:
 

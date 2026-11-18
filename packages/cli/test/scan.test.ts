@@ -130,7 +130,7 @@ describe('nightround scan input encodings', () => {
   });
 });
 
-describe('Jira comment dates (item 1)', () => {
+describe('Jira comment dates', () => {
   it('keeps the full text of a comment without a date prefix', () => {
     expect(parseJiraComment('Pump leaked; patient admitted; DKA')).toEqual({
       text: 'Pump leaked; patient admitted; DKA',
@@ -158,7 +158,7 @@ describe('Jira comment dates (item 1)', () => {
   });
 });
 
-describe('JSON adapter (items 2 and 13 and 15)', () => {
+describe('JSON adapter', () => {
   it('reads summary, text and segments in order with their sources', () => {
     const [ticket] = parseJsonTickets(
       JSON.stringify([
@@ -225,14 +225,14 @@ describe('JSON adapter (items 2 and 13 and 15)', () => {
     );
   });
 
-  it('reports the first schema problem on one line with a count of the rest (item 5)', () => {
+  it('reports the first schema problem on one line with a count of the rest', () => {
     expect(() => parseJsonTickets('[{"text":"a"},{"text":"b"},{"text":"c"}]')).toThrow(
       /^Invalid ticket data at \[0\]\.id: [^\n]+ \(and 2 more problems\)$/,
     );
   });
 });
 
-describe('parseColumnMap (item 15)', () => {
+describe('parseColumnMap', () => {
   it('reads id and text columns', () => {
     expect(parseColumnMap('id=Id,text=Description')).toEqual({ id: 'Id', text: ['Description'] });
   });
@@ -258,7 +258,7 @@ describe('parseColumnMap (item 15)', () => {
   });
 });
 
-describe('input without screenable text (item 3)', () => {
+describe('input without screenable text', () => {
   it('exits 1 with no output and no files when no ticket has text', async () => {
     const { dir, file } = await tempFile(
       'pump.json',
@@ -307,7 +307,7 @@ describe('input without screenable text (item 3)', () => {
   });
 });
 
-describe('output overwrite guard (item 4)', () => {
+describe('output overwrite guard', () => {
   it('leaves the input byte-identical and exits 1 when --out points at it', async () => {
     const { dir, file } = await tempFile('tickets.csv', jiraCsv);
     const result = await runCli(['scan', file, '--out', join(dir, 'tickets')]);
@@ -331,7 +331,7 @@ describe('output overwrite guard (item 4)', () => {
   );
 });
 
-describe('scan options (item 6)', () => {
+describe('scan options', () => {
   it('rejects an unknown --format value and writes nothing', async () => {
     const { dir, file } = await tempFile('export.csv', jiraCsv);
     const out = join(dir, 'r');
@@ -369,7 +369,7 @@ describe('scan options (item 6)', () => {
   });
 });
 
-describe('input format detection (item 7)', () => {
+describe('input format detection', () => {
   it('uses csv when --map is given, even if the body mentions Issue key', async () => {
     const csv =
       'Id,Subject,Description\n881,Help,"Pasted an Issue key from the portal; the patch fell off"\n';
@@ -396,7 +396,7 @@ describe('input format detection (item 7)', () => {
   });
 });
 
-describe('report ordering and text (items 8, 9, 10, 11, 12)', () => {
+describe('report ordering and text', () => {
   it('orders equal scores by natural id order', () => {
     const text = [
       { source: 'description', text: 'The patch keeps falling off; patch fell off twice' },

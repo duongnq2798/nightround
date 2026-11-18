@@ -1,5 +1,7 @@
 # @nightround/cli
 
+From a clone, run `npm run build` once, then use `npx nightround …` or `npm run nightround -- …`.
+
     nightround udi "(01)09520000123451(17)280531(10)2406A"
     nightround screen --text "The cartridge leaked and the patient went to the ER"
     nightround eval eval/dev/cases.json --min-recall 0.85
