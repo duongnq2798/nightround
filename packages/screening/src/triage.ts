@@ -15,6 +15,8 @@ export interface TriageOptions {
   maxLlmChars?: number;
 }
 
+const DEFAULT_MAX_LLM_CHARS = 6000;
+
 export async function triage(
   segments: TextSegment[],
   options: TriageOptions = {},
@@ -27,9 +29,15 @@ export async function triage(
     return mergeVerdicts(rules, null, normalized, null, 'not-needed');
   }
 
+  const requested = options.maxLlmChars;
+  const maxChars =
+    requested !== undefined && Number.isFinite(requested) && requested > 0
+      ? requested
+      : DEFAULT_MAX_LLM_CHARS;
+  const sent = truncateForLlm(normalized, maxChars);
   const request = {
     system: SYSTEM_PROMPT,
-    user: buildUserPrompt(truncateForLlm(normalized, options.maxLlmChars ?? 6000)),
+    user: buildUserPrompt(sent),
     maxOutputTokens: 600,
   };
   let parsed: LlmAssessment | null = null;
@@ -42,5 +50,5 @@ export async function triage(
       break;
     }
   }
-  return mergeVerdicts(rules, parsed, normalized, llm.model, reason);
+  return mergeVerdicts(rules, parsed, normalized, llm.model, reason, sent);
 }

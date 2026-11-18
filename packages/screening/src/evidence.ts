@@ -5,12 +5,54 @@ import type { Match, TextSegment } from './types.js';
 const MAX_QUOTE = 300;
 const MAX_EVIDENCE = 3;
 
+/** Clips to a length limit without leaving a lone high surrogate at the end. */
+const clip = (value: string, max: number): string => {
+  const cut = value.slice(0, max);
+  return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
+};
+
 const toEvidence = (quote: string, segment: TextSegment): Evidence => {
-  const evidence: Evidence = { quote, source: segment.source };
-  if (segment.author) evidence.author = segment.author;
-  if (segment.at) evidence.at = segment.at;
+  const evidence: Evidence = { quote, source: clip(segment.source, 64) };
+  if (segment.author) evidence.author = clip(segment.author, 128);
+  if (segment.at) evidence.at = clip(segment.at, 40);
   return evidence;
 };
+
+const escapeChar = (ch: string): string => {
+  if (ch === '<') return '[<‹]';
+  if (ch === '>') return '[>›]';
+  return ch.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+};
+
+/**
+ * Whitespace in the quote matches any run of whitespace, the angle brackets also match their
+ * sanitized forms, and letter case is ignored. Punctuation is matched literally.
+ */
+const quotePattern = (quote: string): RegExp =>
+  new RegExp(
+    quote
+      .split(/\s+/)
+      .map((word) => [...word].map(escapeChar).join(''))
+      .join('\\s+'),
+    'i',
+  );
+
+/** The quote must sit inside one segment. The source segment is preferred. */
+function locate(
+  pattern: RegExp,
+  source: string,
+  segments: TextSegment[],
+): { segment: TextSegment; text: string } | null {
+  const ordered = [
+    ...segments.filter((s) => s.source === source),
+    ...segments.filter((s) => s.source !== source),
+  ];
+  for (const segment of ordered) {
+    const text = segment.text.match(pattern)?.[0];
+    if (text !== undefined) return { segment, text };
+  }
+  return null;
+}
 
 export function verifyEvidence(
   candidates: { quote: string; source: string }[],
@@ -20,11 +62,10 @@ export function verifyEvidence(
   for (const candidate of candidates) {
     const quote = normalizeText(candidate.quote.replace(/‹/g, '<').replace(/›/g, '>'));
     if (quote.length < 8 || quote.length > MAX_QUOTE) continue;
-    if (out.some((e) => e.quote === quote)) continue;
-    const preferred = segments.find((s) => s.source === candidate.source && s.text.includes(quote));
-    const segment = preferred ?? segments.find((s) => s.text.includes(quote));
-    if (!segment) continue;
-    out.push(toEvidence(quote, segment));
+    const located = locate(quotePattern(quote), candidate.source, segments);
+    if (!located || located.text.length > MAX_QUOTE) continue;
+    if (out.some((e) => e.quote === located.text)) continue;
+    out.push(toEvidence(located.text, located.segment));
     if (out.length === MAX_EVIDENCE) break;
   }
   return out;

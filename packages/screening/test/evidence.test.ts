@@ -49,6 +49,66 @@ describe('verifyEvidence', () => {
   });
 });
 
+describe('verifyEvidence against the source text', () => {
+  const plain = normalizeSegments([
+    { source: 'comment:4', text: 'The cartridge\nleaked twice this week.' },
+  ]);
+
+  it('matches a space in the quote against a line break and returns the source text', () => {
+    const out = verifyEvidence(
+      [{ quote: 'The cartridge leaked twice', source: 'comment:4' }],
+      plain,
+    );
+    expect(out).toEqual([{ quote: 'The cartridge\nleaked twice', source: 'comment:4' }]);
+  });
+
+  it('accepts letter-case differences and returns the source casing', () => {
+    const out = verifyEvidence(
+      [{ quote: 'THE CARTRIDGE LEAKED TWICE', source: 'comment:4' }],
+      plain,
+    );
+    expect(out[0]?.quote).toBe('The cartridge\nleaked twice');
+  });
+
+  it('still rejects a fabricated quote that shares some words', () => {
+    expect(
+      verifyEvidence([{ quote: 'the cartridge exploded twice', source: 'comment:4' }], plain),
+    ).toEqual([]);
+  });
+
+  it('matches punctuation in a quote literally', () => {
+    const withParens = normalizeSegments([
+      { source: 'comment:5', text: 'The pump (model A+) leaked.' },
+    ]);
+    const out = verifyEvidence(
+      [{ quote: 'the pump (model A+) leaked', source: 'comment:5' }],
+      withParens,
+    );
+    expect(out[0]?.quote).toBe('The pump (model A+) leaked');
+  });
+
+  it('maps sanitized angle brackets back to the source text', () => {
+    const tagged = normalizeSegments([{ source: 'comment:6', text: 'Saw <b>bold</b> leak.' }]);
+    const out = verifyEvidence([{ quote: 'Saw ‹b›bold‹/b› leak', source: 'comment:6' }], tagged);
+    expect(out[0]?.quote).toBe('Saw <b>bold</b> leak');
+  });
+
+  it('clips source, author and at to the contract limits', () => {
+    const long = normalizeSegments([
+      {
+        source: 's'.repeat(100),
+        author: 'A'.repeat(200),
+        at: 'T'.repeat(60),
+        text: 'The cartridge leaked twice this week.',
+      },
+    ]);
+    const out = verifyEvidence([{ quote: 'The cartridge leaked', source: 'x' }], long);
+    expect(out[0]?.source).toHaveLength(64);
+    expect(out[0]?.author).toHaveLength(128);
+    expect(out[0]?.at).toHaveLength(40);
+  });
+});
+
 describe('evidenceFromMatches', () => {
   it('returns the sentence around each match, harm first', () => {
     const rules = screenRules(segments);
