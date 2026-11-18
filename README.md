@@ -20,4 +20,10 @@ Requirements: Node.js 24 or newer.
 
 `npm run check` runs Biome, the TypeScript build and all tests.
 
+Try the engine without installing anything in Jira:
+
+    npm run build
+    npm run nightround -- screen --text "How do I stop the occlusion alarm? My glucose was 340."
+    npm run nightround -- scan examples/jira-export-sample.csv
+
 Nightround is decision support. It is not validated software, it does not submit regulatory reports, and it does not replace the people responsible for complaint handling.
