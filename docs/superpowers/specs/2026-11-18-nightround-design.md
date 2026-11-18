@@ -108,7 +108,7 @@ Schema chính thức của ba property nằm trong `packages/contract` (§14.5).
 | `complaint_index` | `issue_key`, `udi_di`, `lot`, `categories`, `received_at`, `outcome` |
 | `scan` | `id`, `project_key`, `window_days`, `started_by`, `started_at`, `finished_at`, `status` (`running` / `done` / `partial` / `failed`), `cursor`, `total`, `reviewed`, `candidates`, `llm_calls` |
 | `finding` | `scan_id`, `issue_key` (khóa duy nhất theo cặp), `score`, `verdict`, `harm_signal`, `evidence` (JSON), `status` (`open` / `reopened` / `dismissed`), `actor`, `reason`, `updated_at` |
-| `triage_cache` | `content_hash` (khóa), `result` (JSON), `rules_version`, `model`, `created_at` |
+| `triage_cache` | `content_hash` và `llm_policy` (khóa ghép), `result` (JSON), `rules_version`, `model`, `created_at` |
 | `usage` | `day`, `llm_calls`, `input_tokens`, `output_tokens`, `scans` |
 | `device_product`, `device_lot` | Sổ thiết bị dự phòng khi không có Assets |
 
@@ -135,14 +135,17 @@ Chỉ lưu khóa, ngày và đoạn trích ngắn (tối đa 300 ký tự). Khô
 ### 5.1 Quy trình cho mỗi ticket
 
 1. **Chuẩn hóa:** gộp summary, description và mọi comment (ADF sang văn bản thuần), giữ vị trí và nguồn của từng đoạn. Quy tắc chạy trên toàn bộ văn bản. Chỉ phần gửi cho LLM bị cắt ở 6.000 ký tự, giữ thứ tự các đoạn.
-2. **Cache:** băm nội dung; nếu `triage_cache` có cùng mã băm và cùng `rulesVersion` thì dùng luôn.
+2. **Cache:** băm nội dung; nếu `triage_cache` có cùng mã băm, cùng `llmPolicy` và cùng `rulesVersion` thì dùng luôn. Kết quả chỉ quy tắc do chạm trần hoặc LLM lỗi không được ghi vào cache, để lần sau còn gọi LLM.
 3. **Lọc tất định** (`src/domain/classifier`):
    - Lexicon theo 7 nhóm khiếm khuyết của ISO 13485 §3.4: identity, quality, durability, reliability, usability, safety, performance.
    - Tín hiệu tổn hại riêng: hospitalized, ER visit, DKA, hyperglycemia, hypoglycemia, burn, shock, seizure, surgery, died, kèm số đo bất thường như "glucose 320".
    - Phủ định theo cửa sổ 5 từ trước cụm khớp: no, not, never, without, denies và các dạng n't. Phủ định dừng ở ranh giới mệnh đề: dấu câu, xuống dòng, but, however, when, while, because, and, so, then và một số từ nối khác.
    - Câu hỏi hướng dẫn sử dụng ("how do I", "can I") chỉ được gắn cờ `howTo`, **không** bị trừ điểm (§15).
    - Kết quả: `score`, `harmSignal` và các đoạn khớp.
-4. **Ngưỡng:** `score < 25` và không có tín hiệu tổn hại thì kết luận `unlikely`, không gọi LLM. Ngược lại thì gọi Haiku. Giá trị 25 là điểm xuất phát, được chỉnh theo bộ phát triển (§11), không chỉnh theo bộ test mù.
+4. **Ngưỡng, theo hai đường (§15 mục 9):**
+   - **Triage trực tiếp** (trigger khi tạo ticket, nút "Re-run triage", Resolve gate): luôn gọi Haiku (`llmPolicy: 'always'`), kể cả khi quy tắc kết luận `unlikely`, miễn là còn dưới trần ở §5.3. Chạm trần thì dùng kết quả tất định và hiện huy hiệu "Rules only".
+   - **Night round** (quét hàng loạt, `llmPolicy: 'when-flagged'`): `score < 25` và không có tín hiệu tổn hại thì kết luận `unlikely`, không gọi LLM. Ngược lại thì gọi Haiku.
+   - Giá trị 25 là điểm xuất phát, được chỉnh theo bộ phát triển (§11), không chỉnh theo bộ test mù.
 5. **Haiku xác nhận:** system prompt chứa định nghĩa ISO 13485 §3.4 và yêu cầu trả JSON:
    ```json
    {"assessment":"likely|possible|unlikely","categories":["performance"],
@@ -170,7 +173,7 @@ Dữ liệu mẫu dùng GTIN với tiền tố GS1 952, dải dành riêng cho v
 ### 5.3 Model và chi phí
 
 - Lúc chạy, app gọi `list()` và chọn model Haiku mới nhất đang ACTIVE. Không có Haiku thì dùng `claude-sonnet-4-6`. Không truyền `temperature`, vì các model mới từ chối tham số này.
-- **Trần mặc định cho mỗi lượt cài:** 300 lượt gọi LLM mỗi ngày, mỗi lượt quét tối đa 500 ticket, tối đa 3 lượt quét mỗi ngày.
+- **Trần mặc định cho mỗi lượt cài:** 300 lượt gọi LLM mỗi ngày, mỗi lượt quét tối đa 500 ticket, tối đa 3 lượt quét mỗi ngày. Triage trực tiếp và Night round dùng chung trần này; triage trực tiếp tốn một lượt cho mỗi ticket mới.
 - Chạm trần hoặc LLM lỗi thì chuyển sang chế độ chỉ quy tắc, hiện huy hiệu "Rules only".
 - Công tắc khẩn toàn cục: biến `NIGHTROUND_LLM_ENABLED` đặt bằng `forge variables`.
 - LLM chỉ được gọi trong async consumer, không gọi trong UI resolver, để tránh giới hạn 25 giây.
@@ -291,6 +294,7 @@ Trang này còn có **danh sách reviewer** (user picker, mặc định là ngư
 - **Unit test (Vitest)** cho toàn bộ `packages/` và `apps/forge/src/domain`: lexicon, phủ định, ngưỡng, gộp kết quả, kiểm tra đoạn trích, chống prompt injection, GS1 (kể cả chữ số kiểm tra sai), HIBCC (mod 43), số lô tự do, kiểm tra hợp lệ của kết luận, trần chi phí, các lệnh CLI.
 - **Bộ test mù** (`eval/blind/`), 30 tình huống viết **trước** khi viết quy tắc, phỏng theo thư cảnh cáo FDA. Một subagent chưa từng thấy quy tắc viết bộ này từ ma trận tình huống; sau đó khóa bằng sha256, có test chặn nếu file đổi. Không chỉnh quy tắc theo nó, và CI không chặn theo nó; số đo chỉ để báo cáo. `npm run eval:blind` in recall và tỉ lệ báo nhầm.
 - **Bộ phát triển** (`eval/dev/`): bắt đầu với 12 ticket viết tay, tăng dần tới khoảng 40; được phép chỉnh quy tắc theo. CI chặn khi recall của bộ dev dưới 85%.
+- **Bộ phát triển thứ hai** (`eval/dev2/`, 40 ticket): một subagent chưa từng thấy lexicon, bộ dev hay bộ mù viết từ ma trận văn phong (tóm tắt cụt của agent, thread dài, lời người thứ ba, tiếng Anh không bản ngữ, khiếu nại giấu trong yêu cầu thanh toán hay giao hàng, ca âm tính khó). Được phép chỉnh quy tắc theo. CI chặn khi recall của dev2 dưới 85% (§15 mục 9).
 - **Tích hợp:** `forge tunnel` trên site dev. Mỗi luồng A, B, C có checklist kiểm tra tay.
 - **Thử như giám khảo:** deploy production, cài bằng installation link trên một site thứ hai sạch, bấm giờ đi theo hướng dẫn. Mục tiêu dưới 5 phút.
 
@@ -319,6 +323,7 @@ Mỗi thứ Hai kiểm tra Devpost xem có bài trùng hay không.
 | 18/11 | Xây hệ sinh thái developer quanh một lõi dùng chung (§14) | Người dùng yêu cầu. Mọi bề mặt (app, CLI, MCP, skill, bộ đo) gọi cùng một lõi nên không có logic thứ hai phải giữ đồng bộ |
 | 18/11 | Không mở REST API riêng qua web trigger | Forge không xác thực web trigger, HMAC chưa được hỗ trợ, trigger động làm mất Runs on Atlassian. Data contract, MCP và Automation đã phủ nhu cầu tích hợp |
 | 18/11 | LLM là kết luận chính khi có đoạn trích hợp lệ, kèm sàn an toàn | Cách "lấy mức cao hơn" khiến bước LLM không giảm được báo nhầm (§15) |
+| 18/11 | Triage trực tiếp luôn gọi LLM; Night round giữ quy tắc trước | Quy tắc một mình chỉ bắt 61,1% khiếu nại của bộ test mù. Ticket đang mở là nơi bỏ sót đắt nhất (§15 mục 9) |
 
 ## 14. Hệ sinh thái developer
 
@@ -425,6 +430,9 @@ Hệ sinh thái gần như không kéo dài lịch: kế hoạch 1 chính là ph
 6. **"Already evaluated".** Không dựa vào JQL `IS EMPTY` trên issue property, vì toán tử này không có trong tài liệu và từng có báo cáo là không chạy. Dùng bảng `determination` trong SQL.
 7. **Vị trí lõi.** Chuyển từ `src/domain/` sang `packages/*` (§3.3, §14.6).
 8. **Issue property.** `nightround-triage` thêm `schemaVersion`, `howTo`, `ae`, `udis[]`, `lots[]`. `nightround-determination` thêm `schemaVersion`, `path`.
+9. **Triage trực tiếp luôn gọi LLM.** Trên bộ test mù, quy tắc một mình chỉ bắt 61,1% khiếu nại. Các ca bị sót kể sự việc bằng lời thường, nên ngưỡng `score < 25` loại chúng trước khi LLM kịp đọc. Bản mới có hai đường (§5.1 bước 4): trigger khi tạo ticket, nút "Re-run triage" và Resolve gate luôn gọi Haiku khi còn dưới trần; Night round giữ quy tắc trước cho rẻ. Khóa của `triage_cache` thêm `llm_policy`, để kết quả quét hàng loạt không thay cho triage trực tiếp. Lexicon cũng được mở rộng theo bộ dev2 (§11).
+   - Đánh đổi: mỗi ticket mới tốn một lượt gọi LLM, và LLM có thể đẩy thêm một số ticket sang đường reviewer.
+   - Lợi ích của đường triage trực tiếp không đo được offline, vì LLM chỉ chạy trong Forge. Kế hoạch 3 đo nó trên site demo.
 
 ## 16. Dữ kiện Forge đã kiểm tra (18/11)
 
