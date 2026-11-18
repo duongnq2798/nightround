@@ -114,3 +114,43 @@ describe('p.alarm-failed recall', () => {
     );
   });
 });
+
+describe('keeps the negation window stable when neutral frames are masked', () => {
+  it.each([
+    ['No problems at all cannot believe it leaked.', 'p.leak'],
+    ['Never had a problem cannot believe it leaked.', 'p.leak'],
+    ['I never expected this cannot believe the pump leaked.', 'p.leak'],
+    ['No trouble for months cannot believe it cracked.', 'q.crack'],
+    ['Patient denies dropping the pump cannot believe it leaked', 'p.leak'],
+  ])('keeps "%s" un-negated as %s', (text, entryId) => {
+    const matches = findMatches(normalizeSegments([{ source: 'description', text }]));
+    expect(matches).toContainEqual(expect.objectContaining({ entryId, negated: false }));
+  });
+});
+
+describe('does not negate widened neutral frames', () => {
+  it.each([
+    ["The pump hasn't stopped leaking.", 'p.leak'],
+    ["It hadn't stopped leaking.", 'p.leak'],
+    ["We weren't expecting it to crack.", 'q.crack'],
+    ['We were not expecting it to leak.', 'p.leak'],
+    ['There were no doubts the pump leaked.', 'p.leak'],
+    ['We had no clues why it leaked.', 'p.leak'],
+    ['Without a warning the pump leaked.', 'p.leak'],
+    ['The alarm never goes off.', 'p.alarm-failed'],
+    ['Alarm never sounds.', 'p.alarm-failed'],
+  ])('keeps "%s" un-negated as %s', (text, entryId) => {
+    const matches = findMatches(normalizeSegments([{ source: 'description', text }]));
+    expect(matches).toContainEqual(expect.objectContaining({ entryId, negated: false }));
+  });
+});
+
+describe('real negations stay negated', () => {
+  it('negates the leak in "Not only no leak but no crack either."', () => {
+    const matches = findMatches(
+      normalizeSegments([{ source: 'description', text: 'Not only no leak but no crack either.' }]),
+    );
+    const leak = matches.find((m) => m.entryId === 'p.leak');
+    expect(leak?.negated).toBe(true);
+  });
+});

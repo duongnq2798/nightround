@@ -170,7 +170,7 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'p.alarm-failed',
     'performance',
-    String.raw`\b(?:alarms?|alerts?)\s+(?:did\s+not|didn't|failed\s+to|never|does\s+not|doesn't)\s+(?:sound|go\s+off|trigger|activate|work)\b|\bno\s+(?:alarm|alert)\s+(?:sounded|went\s+off|was\s+triggered)\b|\b(?:alarms?|alerts?)\s+never\s+(?:sounded|went\s+off|triggered|activated|worked|beeped)\b`,
+    String.raw`\b(?:alarms?|alerts?)\s+(?:did\s+not|didn't|failed\s+to|never|does\s+not|doesn't)\s+(?:sound|go\s+off|trigger|activate|work)\b|\bno\s+(?:alarm|alert)\s+(?:sounded|went\s+off|was\s+triggered)\b|\b(?:alarms?|alerts?)\s+never\s+(?:sounded|sounds|went\s+off|goes\s+off|triggered|activated|worked|beeped)\b`,
   ),
   entry(
     'p.no-alarm-verb',
