@@ -26,6 +26,7 @@ export interface EvalRow {
   harm: boolean;
   scenario: string;
   verdict: Verdict;
+  /** `verdict !== 'unlikely'`: a `possible` verdict counts as flagged. */
   flagged: boolean;
   mode: 'hybrid' | 'rules-only';
 }
@@ -46,6 +47,11 @@ export interface EvalMetrics {
 
 const ratio = (a: number, b: number) => (b === 0 ? null : a / b);
 
+/**
+ * Confusion counts and rates over evaluated rows. A row is flagged when `verdict !== 'unlikely'`,
+ * so `possible` counts as flagged. `harmRecall` covers only complaint rows with `harm: true`.
+ * A rate whose denominator is zero is null.
+ */
 export function computeMetrics(rows: EvalRow[]): EvalMetrics {
   const complaints = rows.filter((r) => r.label === 'complaint');
   const others = rows.filter((r) => r.label === 'not_complaint');

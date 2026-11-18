@@ -34,6 +34,17 @@ describe('computeMetrics', () => {
   it('returns null for empty denominators', () => {
     expect(computeMetrics([]).recall).toBeNull();
   });
+  it('leaves precision null when nothing is flagged', () => {
+    const m = computeMetrics([row('a', 'complaint', false), row('b', 'not_complaint', false)]);
+    expect(m).toMatchObject({ recall: 0, precision: null, falseAlarmRate: 0 });
+  });
+  it('leaves harmRecall null when no complaint has harm, ignoring harm on non-complaints', () => {
+    const m = computeMetrics([
+      row('a', 'complaint', true, false),
+      row('b', 'not_complaint', true, true),
+    ]);
+    expect(m.harmRecall).toBeNull();
+  });
 });
 
 describe('runEval', () => {

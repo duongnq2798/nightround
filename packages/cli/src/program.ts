@@ -6,11 +6,17 @@ import { CLI_VERSION } from './version.js';
 export type { Io } from './io.js';
 
 export function buildProgram(io: Io): Command {
+  // exitOverride makes commander throw CommanderError instead of calling process.exit. Subcommands
+  // copy these settings when they are created, so set them before registerEval runs.
   const program = new Command()
     .name('nightround')
     .description('Find medical device complaints hiding in support tickets.')
     .version(CLI_VERSION)
-    .configureOutput({ writeOut: io.out, writeErr: io.err });
+    .exitOverride()
+    .configureOutput({
+      writeOut: (text) => io.out(text),
+      writeErr: (text) => io.err(text),
+    });
   registerEval(program, io);
   return program;
 }
