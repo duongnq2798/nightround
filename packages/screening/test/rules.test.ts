@@ -206,3 +206,87 @@ describe('screenRules: patient deaths, surgical harm and device plurals', () => 
     expect(r.score).toBe(25);
   });
 });
+
+describe('screenRules: wider person, surgical and found-dead phrasings', () => {
+  it.each([
+    'My brother who uses the pump died.',
+    'My sister on the pump died.',
+    'My grandmother on the pump died.',
+    'My grandfather who wears the pump died.',
+    'The customer using the pump died.',
+    'Three people using the pump died.',
+    'The children on the pumps died.',
+    'My 12-year-old on the pump died.',
+    'The infant wearing the sensor died.',
+    'The toddler on the pump died.',
+    'A teenager on the pump died.',
+    'The adult using the pump died.',
+    'Our friend who uses the pump died.',
+    'Someone using the device died.',
+    'The patient connected to the pump died.',
+    'The patient attached to the pump died.',
+    'The patient hooked up to the pump died.',
+  ])('keeps harm when a person dies with a device mentioned: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+
+  it.each([
+    "The patient's pump died.",
+    'The battery in the pump died.',
+    'The patient said the pump died.',
+    'The customer said the pump died.',
+    'My pump died overnight.',
+  ])('does not raise harm when the device, not a person, died: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+
+  it.each([
+    'The tip had to be removed surgically.',
+    'The device was explanted surgically.',
+    'He had to have it surgically taken out.',
+    'She needed surgical debridement.',
+    'Required surgical drainage of the abscess.',
+    'Surgical complications after the implant.',
+    'Post-surgical infection.',
+    'She had a surgical emergency.',
+  ])('keeps harm for surgical treatment: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+
+  it.each([
+    'Please send the surgical tape catalog.',
+    'We need surgical gloves.',
+    'The surgical team called about billing.',
+  ])('does not raise harm for a surgical supply or contact: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+
+  it('keeps harm when a patient is found dead', () => {
+    expect(run('The patient was found dead.').harmSignal).toBe(true);
+  });
+
+  it.each([
+    'The pump was found dead on arrival.',
+    'We found dead pixels on the screen.',
+    'The battery was found dead after two days.',
+  ])('does not raise harm for a device or part found dead: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+
+  it('rates a battery found dead as a possible durability complaint', () => {
+    expect(run('The battery was found dead after two days.')).toMatchObject({
+      verdict: 'possible',
+      categories: ['durability'],
+    });
+  });
+
+  it.each([
+    'The pumps have died.',
+    'All three pumps have died.',
+    'Both sensors have died within a week.',
+  ])('does not raise harm for plural devices that have died: %s', (text) => {
+    const r = run(text);
+    expect(r.harmSignal).toBe(false);
+    expect(r.categories).toContain('reliability');
+  });
+});

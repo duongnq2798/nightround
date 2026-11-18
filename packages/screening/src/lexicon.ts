@@ -6,6 +6,14 @@ const entry = (id: string, kind: MatchKind, source: string, flags = 'gi'): Lexic
   pattern: new RegExp(source, flags),
 });
 
+/** Device nouns: a death or found-dead phrase right after one of these is about the device. */
+const DEVICE_SUBJECT =
+  'batter(?:y|ies)|pumps?|devices?|sensors?|units?|chargers?|transmitters?|receivers?|motors?|screens?|displays?|controllers?|meters?|monitors?|readers?|phones?|apps?|it';
+/** Person nouns, with plural or possessive endings and a child's age. */
+const PERSON_NOUN = String.raw`patient|user|wearer|person|child|children|kid|son|daughter|husband|wife|man|men|woman|women|mother|father|mom|dad|baby|boy|girl|resident|client|brother|sister|grandmother|grandfather|grandparent|friend|customer|people|infant|toddler|teen|teenager|adult|individual|someone|lady|ladies|gentleman|gentlemen|relative|parent|spouse|partner|\d{1,3}-year-old`;
+/** Words that tie a person to a device within about 15 characters. */
+const PERSON_DEVICE_LINK = String.raw`on|using|with|wearing|wears|uses|who|that|of|in|connected\s+to|attached\s+to|hooked\s+up\s+to`;
+
 /** Bump RULES_VERSION in version.ts whenever this list changes. */
 export const LEXICON: readonly LexiconEntry[] = [
   // identity
@@ -98,7 +106,7 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'r.device-died',
     'reliability',
-    String.raw`\b(?:pumps?|devices?|sensors?|units?|chargers?|transmitters?|receivers?|motors?|screens?|displays?|controllers?|meters?|monitors?|readers?|apps?)\s+(?:(?:has|had|just|completely|suddenly|already|then)\s+)?died\b`,
+    String.raw`\b(?:pumps?|devices?|sensors?|units?|chargers?|transmitters?|receivers?|motors?|screens?|displays?|controllers?|meters?|monitors?|readers?|apps?)\s+(?:(?:has|had|have|just|completely|suddenly|already|then)\s+)?died\b`,
   ),
   entry(
     'r.keeps',
@@ -229,12 +237,12 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'h.death',
     'harm',
-    String.raw`\b(?:death|deceased|passed\s+away)\b|\bfound\s+dead\b|\b(?=died\b)(?<=\b(?:patient|user|wearer|person|child|kid|son|daughter|husband|wife|man|woman|mother|father|mom|dad|baby|boy|girl|resident|client)(?:'s|s'|s)?(?![a-z])[^.!?\n]{0,15}\b(?:on|using|with|wearing|wears|uses|who|that|of|in)\b[^.!?\n]{0,40})died\b|\b(?=died\b)(?<!\b(?:batter(?:y|ies)|pumps?|devices?|sensors?|units?|chargers?|transmitters?|receivers?|motors?|screens?|displays?|controllers?|meters?|monitors?|readers?|phones?|apps?|it)\s+(?:(?:has|had|just|completely|suddenly|already|then)\s+)?)died\b|\bfatal(?:ity)?\b(?!\s+(?:error|errors|exception|fault|crash|bug)\b)`,
+    String.raw`\b(?:death|deceased|passed\s+away)\b|\b(?=found\s+dead\b)(?<!\b(?:${DEVICE_SUBJECT})\s+(?:(?:was|were|is|are)\s+)?)found\s+dead\b(?!\s+(?:pixels?|batter(?:y|ies)|cells?)\b)|\b(?=died\b)(?<=\b(?:${PERSON_NOUN})(?:'s|s'|s)?(?![a-z])[^.!?\n]{0,15}\b(?:${PERSON_DEVICE_LINK})\b[^.!?\n]{0,40})died\b|\b(?=died\b)(?<!\b(?:${DEVICE_SUBJECT})\s+(?:(?:has|had|have|just|completely|suddenly|already|then)\s+)?)died\b|\bfatal(?:ity)?\b(?!\s+(?:error|errors|exception|fault|crash|bug)\b)`,
   ),
   entry(
     'h.surgery',
     'harm',
-    String.raw`\bsurgery\b|\bsurgical\s+(?:removal|intervention|procedure|repair|revision|explant|excision|correction|treatment|extraction|site\s+infection)\b|\bsurgically\s+(?:removed|repaired|revised|explanted|excised|extracted|drained|treated)\b|\bstitches\b|\bsutures?\b`,
+    String.raw`\bsurgery\b|\bsurgical\s+(?:removal|intervention|procedure|repair|revision|explant|excision|correction|treatment|extraction|site\s+infection|debridement|drainage|complications?|emergency)\b|\bsurgically\s+(?:removed|repaired|revised|explanted|excised|extracted|drained|treated)\b|\b(?:removed|explanted|excised|extracted|repaired|revised|drained|taken\s+out)\s+surgically\b|\bsurgically\s+taken\s+out\b|\bpost-?surgical\b|\bstitches\b|\bsutures?\b`,
   ),
   entry(
     'h.injury',
