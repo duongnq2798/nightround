@@ -14,6 +14,13 @@ describe('findLotMentions', () => {
   it.each(['a lot of alarms', 'the pilot 2406A', 'lot 12'])('ignores %s', (text) => {
     expect(findLotMentions(text)).toEqual([]);
   });
+
+  it('does not backtrack on a long run of whitespace after lot', () => {
+    const text = `lot${' '.repeat(20000)}!`;
+    const start = performance.now();
+    expect(findLotMentions(text)).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(250);
+  });
 });
 
 describe('extractDeviceIdentifiers', () => {
@@ -24,5 +31,10 @@ describe('extractDeviceIdentifiers', () => {
     );
     expect(result.udis.map((u) => u.issuer)).toEqual(['GS1', 'HIBCC']);
     expect(result.lots).toEqual(['2406A', '0917B']);
+  });
+
+  it('de-duplicates a HIBCC code repeated in the text', () => {
+    const code = '+H123CRVTIDAL010/$$72406AT';
+    expect(extractDeviceIdentifiers(`${code} ${code}`).udis).toHaveLength(1);
   });
 });

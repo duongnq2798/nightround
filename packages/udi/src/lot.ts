@@ -1,5 +1,5 @@
 const LOT_RE =
-  /\b(?:lot|batch)(?:\s*(?:no\.?|number|num\.?|#))?\s*[:#]?\s*((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{2,19})\b/gi;
+  /\b(?:lot|batch)(?:\s{0,3}(?:no\.?|number|num\.?|#))?\s{0,3}[:#]?\s{0,3}((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{2,19})\b/gi;
 
 export function findLotMentions(text: string): string[] {
   const lots: string[] = [];

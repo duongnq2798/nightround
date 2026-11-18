@@ -1,4 +1,5 @@
 import { hibccMmddyy, hibccMmyy, hibccYymmdd } from './dates.js';
+import { dedupeUdis } from './dedupe.js';
 import type { ParsedUdi } from './types.js';
 
 const CHARSET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%';
@@ -14,21 +15,17 @@ export function hibccCheckChar(data: string): string {
   return CHARSET.charAt(sum % 43);
 }
 
-function safeCheckChar(data: string): string | null {
-  try {
-    return hibccCheckChar(data);
-  } catch {
-    return null;
-  }
-}
-
 interface Secondary {
   lot?: string;
   expiry?: string;
   error?: string;
 }
 
-const withLot = (lot: string): Secondary => (lot ? { lot } : {});
+// The lot ends at the first extra "/" delimiter; fields after it are not read.
+const withLot = (lot: string): Secondary => {
+  const value = lot.split('/')[0] ?? '';
+  return value ? { lot: value } : {};
+};
 
 function parseSecondary(secondary: string): Secondary {
   if (secondary.startsWith('$$')) {
@@ -54,18 +51,30 @@ function parseSecondary(secondary: string): Secondary {
   return { error: 'Unsupported HIBCC secondary data' };
 }
 
-function parseToken(token: string): ParsedUdi | null {
+// Drops trailing quotes, parentheses and sentence punctuation that cannot end a code.
+function trimToCharset(candidate: string): string {
+  let end = candidate.length;
+  while (end > 1 && !CHARSET.includes(candidate.charAt(end - 1).toUpperCase())) end--;
+  return candidate.slice(0, end);
+}
+
+// Parses the candidate as uppercased text; `raw` keeps the text exactly as written.
+function parseToken(original: string): ParsedUdi | null {
+  const token = original.toUpperCase();
   const match = TOKEN_RE.exec(token);
   if (!match) return null;
   const [, lic, pcn, unit, secondary, check] = match;
   if (!lic || !pcn || !unit || !check) return null;
-  const expected = safeCheckChar(token.slice(0, -1));
-  if (expected === null) return null;
   const errors: string[] = [];
-  if (expected !== check) errors.push('HIBCC check character mismatch');
+  const offending = [...token].find((ch) => !CHARSET.includes(ch));
+  if (offending !== undefined) {
+    errors.push(`Invalid HIBCC character "${offending}"`);
+  } else if (hibccCheckChar(token.slice(0, -1)) !== check) {
+    errors.push('HIBCC check character mismatch');
+  }
   const udi: ParsedUdi = {
     issuer: 'HIBCC',
-    raw: token,
+    raw: original,
     di: `${lic}${pcn}${unit}`,
     valid: false,
     errors,
@@ -83,15 +92,17 @@ function parseToken(token: string): ParsedUdi | null {
 export function parseHibcc(text: string): ParsedUdi[] {
   const found: ParsedUdi[] = [];
   for (const rawToken of text.split(/\s+/)) {
-    if (!rawToken.startsWith('+')) continue;
-    let token = rawToken;
-    while (token.length > 1 && !CHARSET.includes(token.charAt(token.length - 1))) {
-      token = token.slice(0, -1);
-    }
-    const candidates = token.endsWith('.') ? [token, token.slice(0, -1)] : [token];
-    const parsed = candidates.map(parseToken).filter((u): u is ParsedUdi => u !== null);
+    const start = rawToken.indexOf('+');
+    if (start === -1) continue;
+    const candidate = trimToCharset(rawToken.slice(start));
+    const variants = candidate.endsWith('.') ? [candidate, candidate.slice(0, -1)] : [candidate];
+    // A candidate not written in capitals is kept only when it parses as valid.
+    const parsed = variants
+      .map(parseToken)
+      .filter((u): u is ParsedUdi => u !== null)
+      .filter((u) => u.valid || u.raw === u.raw.toUpperCase());
     const best = parsed.find((u) => u.valid) ?? parsed[0];
     if (best) found.push(best);
   }
-  return found;
+  return dedupeUdis(found);
 }

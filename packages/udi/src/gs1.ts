@@ -1,4 +1,5 @@
 import { gs1DateToIso } from './dates.js';
+import { dedupeUdis } from './dedupe.js';
 import type { ParsedUdi } from './types.js';
 
 type Ai = '01' | '10' | '11' | '17' | '21';
@@ -86,16 +87,6 @@ function parseRawToken(token: string, referenceYear: number): ParsedUdi | null {
   return toParsed(token, fields, referenceYear, extraErrors);
 }
 
-function dedupe(udis: ParsedUdi[]): ParsedUdi[] {
-  const seen = new Set<string>();
-  return udis.filter((u) => {
-    const key = `${u.issuer}|${u.di}|${u.lot ?? ''}|${u.serial ?? ''}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
-
 export function parseGs1(text: string, options: { referenceYear?: number } = {}): ParsedUdi[] {
   const referenceYear = options.referenceYear ?? new Date().getUTCFullYear();
   const found: ParsedUdi[] = [];
@@ -113,5 +104,5 @@ export function parseGs1(text: string, options: { referenceYear?: number } = {})
     const udi = parseRawToken(token, referenceYear);
     if (udi) found.push(udi);
   }
-  return dedupe(found);
+  return dedupeUdis(found);
 }
