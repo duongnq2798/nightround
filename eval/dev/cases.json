@@ -67,5 +67,38 @@
     "id": "D12", "label": "complaint", "harm": true,
     "scenario": "Charger overheated, burn on hand",
     "segments": [{ "source": "description", "text": "Charger got too hot to touch and left a small burn on my hand." }]
+  },
+  {
+    "id": "D13", "label": "complaint", "harm": false,
+    "scenario": "Pump not working, asks for a replacement",
+    "segments": [
+      { "source": "summary", "text": "Replacement request" },
+      { "source": "description", "text": "Hi, my Pulse pump is not working since yesterday. Can you send a replacement?" }
+    ]
+  },
+  {
+    "id": "D14", "label": "complaint", "harm": true,
+    "scenario": "Electric shock when plugging in the charger",
+    "segments": [{ "source": "description", "text": "When I plugged the charger into my Pulse pump last night it gave me an electric shock." }]
+  },
+  {
+    "id": "D15", "label": "complaint", "harm": true,
+    "scenario": "Burn where the pump sits after charging",
+    "segments": [{ "source": "description", "text": "After charging, the pump got very hot and I got a burn on my stomach where it sits." }]
+  },
+  {
+    "id": "D16", "label": "not_complaint", "harm": false,
+    "scenario": "Glucose test strip order with a pack count",
+    "segments": [{ "source": "description", "text": "Please send 2 boxes of glucose test strips, 300 count, to the clinic address on file." }]
+  },
+  {
+    "id": "D17", "label": "not_complaint", "harm": false,
+    "scenario": "Shocked by the price, asks for a discount",
+    "segments": [{ "source": "description", "text": "I was shocked by the price of the new cartridges. Is there a discount if we order for the whole year?" }]
+  },
+  {
+    "id": "D18", "label": "not_complaint", "harm": false,
+    "scenario": "Website coupon code does not work",
+    "segments": [{ "source": "description", "text": "The coupon code from your newsletter doesn't work on your website checkout." }]
   }
 ]

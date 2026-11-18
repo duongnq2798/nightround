@@ -24,4 +24,13 @@ describe('dev set, rules only', () => {
     const c = cases.find((x) => x.id === id);
     expect(c && screenRules(c.segments).verdict).toBe('unlikely');
   });
+
+  it.each([['D16'], ['D17'], ['D18']])(
+    'leaves a supply count, a price surprise or a website fault (%s) unflagged',
+    (id) => {
+      const c = cases.find((x) => x.id === id);
+      expect(c?.label).toBe('not_complaint');
+      expect(c && screenRules(c.segments).verdict).toBe('unlikely');
+    },
+  );
 });
