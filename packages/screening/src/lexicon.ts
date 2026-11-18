@@ -40,6 +40,10 @@ const DEVICE_SHOCK = [
   String.raw`\bshocks?\s+(?:from|off)\s+(?:(?:${DETERMINER})\s+)?(?:[\w-]+\s+)?(?:${SHOCK_SOURCE})\b(?!')`,
 ].join('|');
 const BURN_DEGREE = String.raw`(?:first|second|third|1st|2nd|3rd)[-\s]degree`;
+/** Words a glucose value follows: a glucose word, or a fingerstick check ("the fingerstick said 48"). */
+const GLUCOSE_WORD = String.raw`blood\s+(?:sugar|glucose)|glucose|BG|sugars?|finger(?:-|\s)?(?:sticks?|pricks?)`;
+/** Drugs given to reverse an overdose, a severe low or anaphylaxis. */
+const RESCUE_DRUG = 'naloxone|narcan|glucagon|epinephrine|epi-?pens?|dextrose';
 /** Glucose guard: a number right after a model, reference or order marker ("model: 450") is not a reading. */
 const NOT_AFTER_MARKER = String.raw`(?<!(?:\bmodel|\bref|#|\bno\.?|\bnumber|\border|\bitem|\bsku):?\s?)`;
 /** Glucose guard: a number right before a pack unit ("300 count", "50 strips") is not a reading. */
@@ -262,15 +266,28 @@ export const LEXICON: readonly LexiconEntry[] = [
   entry(
     'h.hospital',
     'harm',
-    String.raw`\bhospitali[sz](?:ed|ation)\b|\b(?:admitted|readmitted)\s+(?:to|into)\b|\bambulance\b|\bparamedics?\b|\bintensive\s+care\b|\bICU\b`,
+    String.raw`\bhospitali[sz](?:ed|ation)\b|\b(?:admitted|readmitted)\s+(?:(?:him|her|them|me|us)\s+)?(?:to|into)\b|\b(?:was|were|been|got)\s+(?:re)?admitted\b|\bambulance\b|\bparamedics?\b|\bintensive\s+care\b|\bICU\b`,
   ),
-  entry('h.er', 'harm', String.raw`\b(?:ER|A&E)\b`, 'g'),
+  // Case-sensitive: "ED" and "EMS" are emergency care; "edit", "credit" and "Ed" are not.
+  entry('h.er', 'harm', String.raw`\b(?:ER|A&E|ED|EMS)\b`, 'g'),
   entry(
     'h.emergency',
     'harm',
     String.raw`\bemergency\s+(?:room|department|visit|care)\b|\burgent\s+care\b`,
   ),
   entry('h.dka', 'harm', String.raw`\bDKA\b|\bketoacidosis\b`),
+  // Ketones that were found, not a question about checking them or a strip order.
+  entry(
+    'h.ketones',
+    'harm',
+    String.raw`\b(?:moderate|large|high|elevated|positive|significant)\s+(?:(?:urine|blood)\s+)?ketones?\b|\b(?:with|had|has|have|having|showed|showing|spilling)\s+(?:(?:some|moderate|large|high|elevated)\s+)?ketones\b|\bketones?\s*(?:\+|pos(?:itive)?\b|(?:were|was|are|is)\s+(?:high|elevated|positive|moderate|large)\b)`,
+  ),
+  // A rescue drug that was given, not one that is ordered or stored.
+  entry(
+    'h.rescue-drug',
+    'harm',
+    String.raw`\b(?:gave|give|given|giving|needed|required|received|administered|injected)\s+(?:(?:him|her|them|me|us|the\s+patient)\s+)?(?:(?:a|an|the|some|another|IV|IM|intranasal|emergency)\s+){0,2}(?:(?:dose|doses|shot|injection)\s+of\s+)?(?:${RESCUE_DRUG})\b|\b(?:${RESCUE_DRUG})\s+(?:x\s?\d|(?:was|were)\s+(?:given|administered|needed)|given|administered)\b`,
+  ),
   entry(
     'h.glycemia',
     'harm',
@@ -313,14 +330,15 @@ export const LEXICON: readonly LexiconEntry[] = [
     String.raw`\b(?:got|get|gets|getting|received|receive|receives|felt|feel|feels|suffered|suffers|had|have|has|took|takes|(?:gave|gives|give|giving)\s+(?:me|him|her|us|them))\s+(?:(?:a|an|another|several|multiple|repeated|some|two|three|small|minor|mild|slight|bad|strong|painful|nasty|severe)\s+){0,2}electric(?:al)?\s+shocks?\b|\belectrocut(?:ed|ion)\b|${DEVICE_SHOCK}`,
   ),
   // Not a pack count ("test strips, 300 count") or a model or order number ("meter model: 450").
+  // A range counts when readings sit or climb in it ("stayed in the 300s"), not a price "in the 200s".
   entry(
     'h.high-glucose',
     'harm',
-    String.raw`\b(?:blood\s+(?:sugar|glucose)|glucose|BG|sugars?)\b[^.\d]{0,25}${NOT_AFTER_MARKER}\b[3-9]\d{2}\b${NOT_BEFORE_COUNT}`,
+    String.raw`\b(?:${GLUCOSE_WORD})\b[^.\d]{0,25}${NOT_AFTER_MARKER}\b[3-9]\d{2}\b${NOT_BEFORE_COUNT}|\b(?:sat|sitting|stayed|staying|stuck|ran|running|hovered|hovering|climbed|climbing|rose|rising|went|spiked|spiking)\s+(?:up\s+)?(?:in|into)\s+the\s+(?:(?:high|mid|upper)\s+)?[2-5]\d0s\b`,
   ),
   entry(
     'h.low-glucose',
     'harm',
-    String.raw`\b(?:blood\s+(?:sugar|glucose)|glucose|BG|sugars?)\b[^.\d]{0,25}${NOT_AFTER_MARKER}\b[1-5]\d\b${NOT_BEFORE_COUNT}(?!\s*(?:min|minutes|hours|days|units|%|g\b|grams))`,
+    String.raw`\b(?:${GLUCOSE_WORD})\b[^.\d]{0,25}${NOT_AFTER_MARKER}\b[1-5]\d\b${NOT_BEFORE_COUNT}(?!\s*(?:min|minutes|hours|days|units|%|g\b|grams))`,
   ),
 ];

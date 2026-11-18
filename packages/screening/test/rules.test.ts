@@ -576,3 +576,83 @@ describe('screenRules: "got burned by" a device price', () => {
     expect(run(text).harmSignal).toBe(true);
   });
 });
+
+describe('screenRules: emergency care words', () => {
+  it.each([
+    'She was taken to the ED by her husband that night.',
+    'EMS arrived and took him in.',
+    'The doctor admitted her to the ward overnight.',
+    'He was admitted for two nights of observation.',
+  ])('raises harm for emergency or inpatient care: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+
+  it.each([
+    'I admit I forgot to charge it.',
+    'He admitted that he forgot to charge it.',
+    'Please edit the address on the credit note.',
+    'Ed from biomed will collect the pump on Friday.',
+    'Please send the EMSA paperwork.',
+  ])('does not raise harm for an admission of fault or a lookalike word: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+});
+
+describe('screenRules: rescue drugs', () => {
+  it.each([
+    'We had to give her glucagon at three in the morning.',
+    'Narcan was administered at the scene.',
+    'Pt unresponsive, naloxone x2, breathing improved.',
+    'The crew gave him IV dextrose in the kitchen.',
+  ])('raises harm when a rescue drug is given: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+
+  it.each([
+    'Please add a glucagon kit to my next order.',
+    'Do you ship naloxone with the PCA starter packs?',
+    'Where should I store the glucagon pen at school?',
+  ])('does not raise harm for a rescue drug that was not given: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+});
+
+describe('screenRules: ketones', () => {
+  it.each([
+    'By midnight the strip showed large ketones.',
+    'He woke up with ketones and a headache.',
+    'Ketones were high by the morning.',
+    'BG HI, ketones +, vomiting.',
+  ])('raises harm for ketones that were found: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+
+  it.each([
+    'Should I check ketones when I am sick?',
+    'Please send a box of ketone strips.',
+    'There were no ketones at all.',
+  ])('does not raise harm for a ketone question, a supply or a negative test: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+});
+
+describe('screenRules: glucose values after a fingerstick or as a range', () => {
+  it.each([
+    'The fingerstick said 48, so I had some juice.',
+    'Her finger prick came back at 52 before bed.',
+    'A finger-stick check read 415.',
+    'His numbers stayed in the 300s all night.',
+    'She was running in the high 200s after lunch.',
+  ])('raises harm for an abnormal glucose value: %s', (text) => {
+    expect(run(text).harmSignal).toBe(true);
+  });
+
+  it.each([
+    'Please send fingerstick lancets, 50 count.',
+    'My fingerstick meter model 45 will not pair.',
+    'Prices for the starter kit are in the 200s.',
+    'The fingerstick reading was 112, right where it should be.',
+  ])('does not raise harm for a count, a model, a price or a normal value: %s', (text) => {
+    expect(run(text).harmSignal).toBe(false);
+  });
+});
