@@ -1,9 +1,10 @@
 # Evaluation sets
 
-Two sets measure the screening engine.
+Three sets measure the screening engine.
 
 - `blind/` was written before any screening rule existed, by an author who never saw the rules. It is frozen: `FROZEN.sha256` holds its hash, and a test fails if it changes. **Never tune rules against it.** It is reported, never used as a CI gate.
 - `dev/` is the working set. Rules may be tuned against it, and CI gates on it.
+- `dev2/` is a second working set of 40 tickets. It was written after the rules, by an author who never saw the rules, `dev/` or `blind/`, from a matrix of writing styles: agent shorthand, long threads, relayed reports, non-native English, complaints inside billing or shipping requests, and hard negatives. Its labels were checked by a second reviewer. Rules may be tuned against it, and CI gates on it.
 
 ## Labels
 
