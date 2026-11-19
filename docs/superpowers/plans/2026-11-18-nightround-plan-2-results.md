@@ -13,7 +13,7 @@ The probes ran from `apps/forge-probe`, a throwaway Forge app, on a Forge demo d
 | S3 | Jira expression reads the determination property | PASS | Gate expression E2 (outcome is COMPLAINT or NOT_COMPLAINT) | none |
 | S4 | JQL on indexed issue properties; `IS EMPTY` | PASS | JQL uses the search alias; `IS EMPTY` worked but stays a pre-filter only | none |
 | S5 | Assets create and AQL read `asUser` from the admin page | PASS | `AssetsRegistry` is the default; `SqlRegistry` stays the fallback | §4.3, §3.2, §13, §17 |
-| S6 | Rovo agent + action + `rovo:mcp`, called from Claude Code | PASS | Keep agent and MCP; tool names carry the environment, so docs and skills name the server `mcp__nightround` | §6.3 step 5, §16 |
+| S6 | Rovo agent + action + `rovo:mcp`, called from Claude Code | PASS | Keep agent and MCP; tool names carry the environment, so skills pre-approve the server (`mcp__nightround`), not tool names | §6.3 step 5, §16 |
 | S7 | Forge LLM latency in an async consumer; `list()` | PASS | `claude-haiku-5-5`; `maxLlmChars` 6,000; Plan 3 raises the output budget to 1,500 and fixes a JSON-tail parse failure | §5.3 output budget |
 | S8 | Create a JSM project `asUser`; issues with `properties` in the create call | PASS | Seed property goes in the create call; bulk create allowed | none |
 | S9 | Workspace packages bundled by `forge deploy` | PASS | Plan 3 imports `@nightround/*` from the workspace | none |
