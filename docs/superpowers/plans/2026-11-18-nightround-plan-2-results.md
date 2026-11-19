@@ -11,7 +11,7 @@ The probes ran from `apps/forge-probe`, a throwaway Forge app, on a Forge demo d
 | S1 | Demo site: Rovo Chat, Assets workspace, JSM template with a Resolve transition | PASS | Wizard uses `simplified-external-service-desk` | §6.3 names the template |
 | S2 | Attach the validator by REST; a ticket is blocked without a determination | PASS | Wizard attaches the gate with `workflows/update` as the app; issue types on the system workflow `jira` are reported as not gated | §6.3 step 4, §9, §13, §17 |
 | S3 | Jira expression reads the determination property | PASS | Gate expression E2 (outcome is COMPLAINT or NOT_COMPLAINT) | none |
-| S4 | JQL on indexed issue properties; `IS EMPTY` | pending | | |
+| S4 | JQL on indexed issue properties; `IS EMPTY` | PASS | JQL uses the search alias; `IS EMPTY` worked but stays a pre-filter only | none |
 | S5 | Assets create and AQL read `asUser` from the admin page | PASS | `AssetsRegistry` is the default; `SqlRegistry` stays the fallback | §4.3, §3.2, §13, §17 |
 | S6 | Rovo agent + action + `rovo:mcp`, called from Claude Code | pending | | |
 | S7 | Forge LLM latency in an async consumer; `list()` | pending | | |
@@ -124,12 +124,36 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
 
 ## S4: JQL on indexed issue properties
 
-- **Date:**
+- **Date:** 19 Nov 2026
 - **Probe:**
-- **Evidence:**
-- **Result:**
+  - The manifest gained two `jira:entityProperty` modules. One indexes `nightround-triage.verdict` as `nrProbeVerdict`; the other indexes `nightround-determination.outcome` as `nrProbeOutcome`. The probe aliases keep the `nightround*` names free for Plan 3. `forge lint` reported no issues.
+  - `s4-jql` ran as the app on NRPB, one run. It created three issues:
+    - NRPB-11: triage `likely` and determination `COMPLAINT`;
+    - NRPB-12: triage `unlikely` only;
+    - NRPB-13: no properties.
+  - It then polled `POST /rest/api/3/search/jql` every 2 seconds until each query returned the expected keys.
+  - Finally it created a fourth issue, wrote its triage property, and searched for it at once, with and without `reconcileIssues`.
+- **Evidence:** every query returned 200.
+
+  | # | JQL (after `project = NRPB AND key in (NRPB-11, NRPB-12, NRPB-13) AND`) | Expected | Last keys | Matched after |
+  |---|---|---|---|---|
+  | Q1 | `nrProbeVerdict = likely` | NRPB-11 | NRPB-11 | 0.6 s |
+  | Q2 | `issue.property["nightround-triage"].verdict = likely` | NRPB-11 | NRPB-11 | 0.9 s |
+  | Q3 | `nrProbeOutcome = COMPLAINT` | NRPB-11 | NRPB-11 | 1.3 s |
+  | Q4 | `nrProbeOutcome IS EMPTY` | NRPB-12, NRPB-13 | NRPB-12, NRPB-13 | 1.5 s |
+  | Q5 | `nrProbeOutcome IS NOT EMPTY` | NRPB-11 | NRPB-11 | 1.7 s |
+  | Q6 | `nrProbeVerdict != likely` | NRPB-12 | NRPB-12 | 1.9 s |
+
+  - Each query matched on its first try. The times are when each query ran in the first pass, so the real index delay is under 0.6 s.
+  - Q6 left out NRPB-13, which has no property. `!=` does not match an issue that lacks the property, so excluding by value needs `IS EMPTY` as well.
+  - Read-after-write: a search right after the write found the fourth issue without `reconcileIssues` and with it (`plain: true`, `reconciled: true`).
+  - Proof: `2026-11-18-nightround-plan-2-evidence/probe-s4-jql.txt`, `s4-lint.txt`, `s4-deploy.txt`.
+- **Result:** PASS. Q1, Q2 and Q3 matched, and on this site `IS EMPTY` and `IS NOT EMPTY` work on an indexed property too.
 - **Decision:**
-- **Spec change:**
+  - Plan 4 uses the search alias, for example `nightroundOutcome = COMPLAINT`. `issue.property[...]` also works and needs no alias.
+  - The index delay seen was under a second.
+  - `IS EMPTY` worked here (Q4, Q5), but Atlassian does not document it. Spec §6.2 and §15 item 6 keep excluding tickets that have a determination through the `determination` table. Night round may use `IS EMPTY` only as an optional pre-filter.
+- **Spec change:** none. The task names no spec change for a PASS, and §6.2 already avoids relying on `IS EMPTY`. Task 14 adds the S4 row to §17.
 
 ## S5: Assets from the admin page
 

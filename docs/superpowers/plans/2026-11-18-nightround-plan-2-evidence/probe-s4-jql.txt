@@ -1,0 +1,109 @@
+=== 2026-11-19T04:33:45Z
+$ probe.sh s4-jql {"projectKey":"NRPB"}
+{
+  "op": "s4-jql",
+  "identity": "app",
+  "ok": true,
+  "ms": 8188,
+  "at": "2026-11-19T04:33:57.923Z",
+  "result": {
+    "issues": {
+      "likelyComplaint": "NRPB-11",
+      "unlikely": "NRPB-12",
+      "none": "NRPB-13"
+    },
+    "queries": [
+      {
+        "id": "Q1",
+        "jql": "project = NRPB AND key in (NRPB-11, NRPB-12, NRPB-13) AND nrProbeVerdict = likely",
+        "expected": [
+          "NRPB-11"
+        ],
+        "matchedAfterMs": 589,
+        "last": {
+          "status": 200,
+          "keys": [
+            "NRPB-11"
+          ]
+        }
+      },
+      {
+        "id": "Q2",
+        "jql": "project = NRPB AND key in (NRPB-11, NRPB-12, NRPB-13) AND issue.property[\"nightround-triage\"].verdict = likely",
+        "expected": [
+          "NRPB-11"
+        ],
+        "matchedAfterMs": 901,
+        "last": {
+          "status": 200,
+          "keys": [
+            "NRPB-11"
+          ]
+        }
+      },
+      {
+        "id": "Q3",
+        "jql": "project = NRPB AND key in (NRPB-11, NRPB-12, NRPB-13) AND nrProbeOutcome = COMPLAINT",
+        "expected": [
+          "NRPB-11"
+        ],
+        "matchedAfterMs": 1271,
+        "last": {
+          "status": 200,
+          "keys": [
+            "NRPB-11"
+          ]
+        }
+      },
+      {
+        "id": "Q4",
+        "jql": "project = NRPB AND key in (NRPB-11, NRPB-12, NRPB-13) AND nrProbeOutcome IS EMPTY",
+        "expected": [
+          "NRPB-12",
+          "NRPB-13"
+        ],
+        "matchedAfterMs": 1495,
+        "last": {
+          "status": 200,
+          "keys": [
+            "NRPB-12",
+            "NRPB-13"
+          ]
+        }
+      },
+      {
+        "id": "Q5",
+        "jql": "project = NRPB AND key in (NRPB-11, NRPB-12, NRPB-13) AND nrProbeOutcome IS NOT EMPTY",
+        "expected": [
+          "NRPB-11"
+        ],
+        "matchedAfterMs": 1706,
+        "last": {
+          "status": 200,
+          "keys": [
+            "NRPB-11"
+          ]
+        }
+      },
+      {
+        "id": "Q6",
+        "jql": "project = NRPB AND key in (NRPB-11, NRPB-12, NRPB-13) AND nrProbeVerdict != likely",
+        "expected": [
+          "NRPB-12"
+        ],
+        "matchedAfterMs": 1942,
+        "last": {
+          "status": 200,
+          "keys": [
+            "NRPB-12"
+          ]
+        }
+      }
+    ],
+    "readAfterWrite": {
+      "plain": true,
+      "reconciled": true
+    }
+  }
+}
+

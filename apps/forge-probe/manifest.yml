@@ -43,6 +43,21 @@ modules:
       projectTypes:
         - company-managed
         - team-managed
+  jira:entityProperty:
+    - key: probe-triage-index
+      entityType: issue
+      propertyKey: nightround-triage
+      values:
+        - path: verdict
+          type: string
+          searchAlias: nrProbeVerdict
+    - key: probe-determination-index
+      entityType: issue
+      propertyKey: nightround-determination
+      values:
+        - path: outcome
+          type: string
+          searchAlias: nrProbeOutcome
   function:
     - key: probe-webtrigger-fn
       handler: index.webtrigger

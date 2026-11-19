@@ -4,6 +4,7 @@ import type { Args, Op } from './op';
 import { s1Ops } from './ops/s1-site';
 import { s2Ops } from './ops/s2-workflow';
 import { s3Ops } from './ops/s3-expression';
+import { s4Ops } from './ops/s4-jql';
 import { s5Ops } from './ops/s5-assets';
 import { s8Ops } from './ops/s8-projects';
 import { s9Ops } from './ops/s9-bundle';
@@ -34,6 +35,7 @@ export const OPS: Record<string, Op> = {
   ...s1Ops,
   ...s2Ops,
   ...s3Ops,
+  ...s4Ops,
   ...s5Ops,
   ...s8Ops,
   ...s9Ops,
