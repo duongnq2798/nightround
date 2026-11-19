@@ -27,17 +27,23 @@ Result values: **PASS**, the spec's success criterion holds. **FALLBACK**, the s
 | Item | Value |
 |---|---|
 | Dates | |
-| Node | |
-| Forge CLI | |
+| Node | 24.22.2 (nvm), used for the Forge CLI only; the workspace build and tests stay on the machine's Node 24.12.0 |
+| Forge CLI | `@forge/cli` 15.1.0, logged in with a Forge-scoped API token |
 | `@forge/*` | |
 | App environment | development |
-| Site | Forge demo development site from `forge site provision`, expires |
+| Site | Forge demo development site from `forge site provision`, expires 17 Feb 2027 |
 
 ## Prerequisite findings (18 Nov)
 
 - The `forge` on the development machine's PATH is Foundry's Solidity tool. The Atlassian CLI is `@forge/cli`, a devDependency of `apps/forge-probe`, run as `npx forge`.
 - `@forge/cli` 15.x refuses to start on Node 24.12.0: it requires `^22.23.4 || ^24.22.1 || >=26.12.1`.
 - `@forge/cli` 15.1.0 offers authenticated (HMAC) web triggers (`forge webtrigger create --readSecretKey`). Spec §13 and §16 say HMAC is not supported yet. This was seen in the CLI's own help text; the docs were not checked.
+
+## Checkpoint A (19 Nov)
+
+- `forge login` takes an API token with scopes whose app is Forge, not a classic token.
+- `forge register` requires a Developer Space, and every new Forge app must belong to one. With no space, the CLI asks for a name to create one. The prompt needs a terminal, so the user ran `register` themselves.
+- `forge site provision` has no status command. Running it again prints the active demo site and does not provision a second one.
 
 ## S1: demo site
 
