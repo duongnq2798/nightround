@@ -41,6 +41,8 @@ Result values: **PASS**, the spec's success criterion holds. **FALLBACK**, the s
 
 ## Checkpoint A (19 Nov)
 
+Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
+
 - `forge login` takes an API token with scopes whose app is Forge, not a classic token.
 - `forge register` requires a Developer Space, and every new Forge app must belong to one. With no space, the CLI asks for a name to create one. The prompt needs a terminal, so the user ran `register` themselves.
 - `forge site provision` has no status command. Running it again prints the active demo site and does not provision a second one.

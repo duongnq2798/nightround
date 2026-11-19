@@ -1,0 +1,11 @@
+=== 2026-11-19 | the user ran register in their own terminal, because it prompts for a Developer Space name
+$ forge register nightround-probe --accept-terms
+The app id it wrote to apps/forge-probe/manifest.yml (commit cd901d8):
+-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
++  id: ari:cloud:ecosystem::app/38f5886b-d5d2-4046-ba14-0d3871a701b8
+
+An earlier run of register without a terminal, which created nothing:
+$ forge register nightround-probe --personal --accept-terms
+You are not currently a member of a Developer Space. You must be a member of a Developer Space to register an app. Please contact an admin to be added to an existing space or create a new one.
+Name your Developer Space. The name can include dashes, spaces, and underscores.
+Error: Failed to create Developer Space: Prompts can not be meaningfully rendered in non-TTY environments

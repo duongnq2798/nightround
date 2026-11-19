@@ -1,0 +1,9 @@
+=== 2026-11-19T03:08:27Z | exit 0
+$ forge --version
+15.1.0
+
+=== 2026-11-19T03:08:31Z | exit 0
+$ forge whoami
+Logged in as NGUYEN QUOC DUONG (<email>)
+Account ID: <account-id>
+
