@@ -1,0 +1,17 @@
+=== 2026-11-19T04:29:07Z
+$ probe.sh s5-read {}
+{
+  "op": "s5-read",
+  "identity": "app",
+  "ok": true,
+  "ms": 783,
+  "at": "2026-11-19T04:29:10.230Z",
+  "result": {
+    "schemaFound": true,
+    "productByGtin": {
+      "status": 200,
+      "count": 1
+    }
+  }
+}
+

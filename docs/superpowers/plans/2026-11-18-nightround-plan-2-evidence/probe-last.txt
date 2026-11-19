@@ -842,3 +842,263 @@ $ probe.sh last {"op":"s8-create-issues"}
   }
 }
 
+=== 2026-11-19T04:23:45Z
+$ probe.sh last {"op":"s5-assets"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 240,
+  "at": "2026-11-19T04:23:47.858Z",
+  "result": {
+    "at": "2026-11-19T04:23:16.157Z",
+    "identity": "user",
+    "ms": 3158,
+    "ok": true,
+    "op": "s5-assets",
+    "result": {
+      "lotByNumber": {
+        "count": 1,
+        "status": 200
+      },
+      "productByGtin": {
+        "count": 1,
+        "status": 200
+      },
+      "referenceWorks": false,
+      "schemaId": "16",
+      "steps": [
+        {
+          "detail": {
+            "id": "16"
+          },
+          "status": 201,
+          "step": "create schema"
+        },
+        {
+          "status": 200,
+          "step": "list icons"
+        },
+        {
+          "detail": {
+            "id": "147"
+          },
+          "status": 201,
+          "step": "create Product type"
+        },
+        {
+          "detail": {
+            "id": "1164"
+          },
+          "status": 201,
+          "step": "create UDI-DI text attribute"
+        },
+        {
+          "detail": {
+            "key": "NRPROBE-4688"
+          },
+          "status": 201,
+          "step": "create Product object"
+        },
+        {
+          "detail": {
+            "id": "148"
+          },
+          "status": 201,
+          "step": "create Lot type"
+        },
+        {
+          "detail": {
+            "errorMessages": [],
+            "errors": {}
+          },
+          "status": 400,
+          "step": "create Product reference attribute"
+        },
+        {
+          "status": 201,
+          "step": "create Product UDI-DI text attribute (fallback)"
+        },
+        {
+          "detail": {
+            "key": "NRPROBE-4689"
+          },
+          "status": 201,
+          "step": "create Lot object"
+        }
+      ]
+    }
+  }
+}
+
+=== 2026-11-19T04:29:00Z
+$ probe.sh last {"op":"s5-reference"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 178,
+  "at": "2026-11-19T04:29:04.069Z",
+  "result": {
+    "at": "2026-11-19T04:28:33.504Z",
+    "identity": "user",
+    "ms": 2948,
+    "ok": true,
+    "op": "s5-reference",
+    "result": {
+      "body": {
+        "additionalValue": "87df63e7-9d6f-4dbc-9d14-134b3f111118",
+        "name": "Product",
+        "type": 1,
+        "typeValue": "147"
+      },
+      "discovery": {
+        "seen": [
+          {
+            "name": "a_software_registry_references",
+            "referenceObjectTypeId": "1",
+            "referenceType": {
+              "cdmData": {
+                "types": [
+                  {
+                    "key": "ari:cloud:cdm::referencetype/business_portfolio/depends_on/1",
+                    "opinionated": true,
+                    "version": 1
+                  }
+                ]
+              },
+              "color": "8777D9",
+              "description": "Depends On",
+              "displayName": "Depends On",
+              "globalId": "<workspace-id>:87df63e7-9d6f-4dbc-9d14-134b3f111118",
+              "id": "87df63e7-9d6f-4dbc-9d14-134b3f111118",
+              "name": "a_depends_on",
+              "objectSchemaId": "2",
+              "url16": "https://api.atlassian.com/jsm/assets/workspace/<workspace-id>/v1/config/referencetype/87df63e7-9d6f-4dbc-9d14-134b3f111118/image.png?size=16",
+              "workspaceId": "<workspace-id>"
+            },
+            "schema": "A_BP"
+          },
+          {
+            "name": "a_business_portfolio_references",
+            "referenceObjectTypeId": "2",
+            "referenceType": {
+              "cdmData": {
+                "types": [
+                  {
+                    "key": "ari:cloud:cdm::referencetype/business_portfolio/depends_on/1",
+                    "opinionated": true,
+                    "version": 1
+                  }
+                ]
+              },
+              "color": "8777D9",
+              "description": "Depends On",
+              "displayName": "Depends On",
+              "globalId": "<workspace-id>:87df63e7-9d6f-4dbc-9d14-134b3f111118",
+              "id": "87df63e7-9d6f-4dbc-9d14-134b3f111118",
+              "name": "a_depends_on",
+              "objectSchemaId": "2",
+              "url16": "https://api.atlassian.com/jsm/assets/workspace/<workspace-id>/v1/config/referencetype/87df63e7-9d6f-4dbc-9d14-134b3f111118/image.png?size=16",
+              "workspaceId": "<workspace-id>"
+            },
+            "schema": "A_BP"
+          },
+          {
+            "name": "a_country",
+            "referenceObjectTypeId": "13",
+            "referenceType": {
+              "cdmData": {
+                "types": [
+                  {
+                    "key": "ari:cloud:cdm::referencetype/external_organizations/located_in/1",
+                    "opinionated": true,
+                    "version": 1
+                  }
+                ]
+              },
+              "color": "8777D9",
+              "displayName": "Located in",
+              "globalId": "<workspace-id>:38783f23-0434-420d-861e-aa81d333e2a0",
+              "id": "38783f23-0434-420d-861e-aa81d333e2a0",
+              "name": "a_located_in",
+              "objectSchemaId": "4",
+              "url16": "https://api.atlassian.com/jsm/assets/workspace/<workspace-id>/v1/config/referencetype/38783f23-0434-420d-861e-aa81d333e2a0/image.png?size=16",
+              "workspaceId": "<workspace-id>"
+            },
+            "schema": "A_EO"
+          },
+          {
+            "name": "a_account_manager",
+            "referenceObjectTypeId": "10",
+            "referenceType": {
+              "cdmData": {
+                "types": [
+                  {
+                    "key": "ari:cloud:cdm::referencetype/external_organizations/account_managed_by/1",
+                    "opinionated": true,
+                    "version": 1
+                  }
+                ]
+              },
+              "color": "8777D9",
+              "displayName": "Account managed by",
+              "globalId": "<workspace-id>:b3ed3ea3-bf90-4de1-8f5d-48b7f1178775",
+              "id": "b3ed3ea3-bf90-4de1-8f5d-48b7f1178775",
+              "name": "a_account_managed_by",
+              "objectSchemaId": "4",
+              "url16": "https://api.atlassian.com/jsm/assets/workspace/<workspace-id>/v1/config/referencetype/b3ed3ea3-bf90-4de1-8f5d-48b7f1178775/image.png?size=16",
+              "workspaceId": "<workspace-id>"
+            },
+            "schema": "A_EO"
+          },
+          {
+            "name": "a_parent_region",
+            "referenceObjectTypeId": "12",
+            "referenceType": {
+              "cdmData": {
+                "types": [
+                  {
+                    "key": "ari:cloud:cdm::referencetype/geography/located_in/1",
+                    "opinionated": true,
+                    "version": 1
+                  }
+                ]
+              },
+              "color": "4BCE97",
+              "displayName": "Located in",
+              "globalId": "<workspace-id>:58366cb1-7052-43f8-ba03-665fd2bb6a03",
+              "id": "58366cb1-7052-43f8-ba03-665fd2bb6a03",
+              "name": "a_located_in",
+              "objectSchemaId": "5",
+              "url16": "https://api.atlassian.com/jsm/assets/workspace/<workspace-id>/v1/config/referencetype/58366cb1-7052-43f8-ba03-665fd2bb6a03/image.png?size=16",
+              "workspaceId": "<workspace-id>"
+            },
+            "schema": "A_GEO"
+          }
+        ]
+      },
+      "lot": {
+        "key": "NRPROBE-4690",
+        "status": 201
+      },
+      "lotByProductLabel": {
+        "count": 1,
+        "status": 200
+      },
+      "lotByProductUdi": {
+        "count": 1,
+        "status": 200
+      },
+      "products": {
+        "count": 1,
+        "status": 200
+      },
+      "reference": {
+        "id": "1170",
+        "status": 201
+      }
+    }
+  }
+}
+

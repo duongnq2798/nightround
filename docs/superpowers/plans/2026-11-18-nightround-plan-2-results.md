@@ -12,7 +12,7 @@ The probes ran from `apps/forge-probe`, a throwaway Forge app, on a Forge demo d
 | S2 | Attach the validator by REST; a ticket is blocked without a determination | PASS | Wizard attaches the gate with `workflows/update` as the app; issue types on the system workflow `jira` are reported as not gated | §6.3 step 4 names the update path and the system-workflow gap |
 | S3 | Jira expression reads the determination property | PASS | Gate expression E2 (outcome is COMPLAINT or NOT_COMPLAINT) | none |
 | S4 | JQL on indexed issue properties; `IS EMPTY` | pending | | |
-| S5 | Assets create and AQL read `asUser` from the admin page | pending | | |
+| S5 | Assets create and AQL read `asUser` from the admin page | PASS | `AssetsRegistry` is the default; `SqlRegistry` stays the fallback | §4.3 reference attribute body; §3.2 Assets reads as the app |
 | S6 | Rovo agent + action + `rovo:mcp`, called from Claude Code | pending | | |
 | S7 | Forge LLM latency in an async consumer; `list()` | pending | | |
 | S8 | Create a JSM project `asUser`; issues with `properties` in the create call | PASS | Seed property goes in the create call; bulk create allowed | none |
@@ -130,12 +130,45 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
 
 ## S5: Assets from the admin page
 
-- **Date:**
+- **Date:** 19 Nov 2026
 - **Probe:**
+  - `s5-assets` ran as the user from the admin page. It created schema `NRPROBE`, then a Product type with a UDI-DI text attribute and one object, then a Lot type with a Product reference attribute and one object. It then ran two AQL reads with `POST /object/aql`.
+  - The reference attribute failed with the brief's body: `{name, type: 1, typeValue: <Product type id>}` returned 400 with empty `errors`, so the run fell back to a text attribute. The error named no field, and a rerun of `s5-assets` would create the types a second time. So a new op, `s5-reference`, retried the reference on the existing types:
+    - it read the reference attributes of the site's other schemas;
+    - it took their reference type id as `additionalValue`;
+    - it created a second Lot (`2406B`) that points at the Product;
+    - it read the Lot back through the reference.
+  - `GET /config/referencetype` would list reference types, but it needs the scope `read:cmdb-config:jira`. Without it, the user call threw "Authentication Required", so the op does not call it.
+  - `s5-read` ran as the app through the web trigger.
 - **Evidence:**
-- **Result:**
-- **Decision:**
-- **Spec change:**
+
+  | Step (as the user) | Status |
+  |---|---|
+  | create schema | 201 |
+  | list icons | 200 |
+  | create Product type | 201 |
+  | create UDI-DI text attribute | 201 |
+  | create Product object | 201 |
+  | create Lot type | 201 |
+  | create Product reference attribute, `{name, type: 1, typeValue}` | 400, empty `errors` |
+  | create Product UDI-DI text attribute (fallback) | 201 |
+  | create Lot object | 201 |
+  | `s5-reference`: create the reference attribute, `{name: "Product", type: 1, typeValue: <Product type id>, additionalValue: <reference type id>}` | 201 |
+  | `s5-reference`: create Lot `2406B` with the Product's object key as the value | 201 |
+
+  - AQL as the user:
+    - `objectType = "Product" AND "UDI-DI" = "<GTIN>"`: 200, count 1;
+    - `objectType = "Lot" AND Name = "2406A"`: 200, count 1;
+    - `objectType = "Lot" AND Product = "Corvane Tidal"` (the Product's label): 200, count 1;
+    - `objectType = "Lot" AND Product."UDI-DI" = "<GTIN>"`: 200, count 1.
+  - The reference type came from another schema ("Depends On" in `A_BP`), and Assets accepted it for the probe schema.
+  - AQL as the app: `s5-read` found the schema and returned 200, count 1. On this site, reads as the app work; ECO-1808 did not show for reads.
+  - Proof: `2026-11-18-nightround-plan-2-evidence/probe-last.txt` (the user runs of `s5-assets` and `s5-reference`), `probe-s5-read.txt`, `s5-deploy.txt`.
+- **Result:** PASS. The user identity created the schema, both types and the objects, and every AQL read returned 1. The Lot-to-Product reference works when `additionalValue` carries a reference type id.
+- **Decision input for Task 8:** Assets works asUser (reference attribute: yes, with `additionalValue` set to a reference type id). AQL reads also work as the app.
+- **Spec change (Task 8):**
+  - §4.3: the wizard creates the Product reference with `type: 1`, `typeValue` set to the Product type id, and `additionalValue` set to a reference type id. It finds that id in an existing reference attribute; if none exists, it falls back to the UDI-DI text attribute.
+  - §3.2: the Assets row notes that reads as the app returned 200 in S5. Writes stay as the user, from a click.
 
 ## S6: Rovo agent and MCP
 
