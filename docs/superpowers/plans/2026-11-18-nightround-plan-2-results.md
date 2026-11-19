@@ -50,10 +50,18 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
 
 ## S1: demo site
 
-- **Date:**
-- **Probe:**
+- **Date:** 19 Nov 2026
+- **Probe:** `s1-site` as the app through the web trigger. Rovo was checked in the signed-in user's browser.
 - **Evidence:**
-- **Result:**
+  - `serverInfo.deploymentType` is `Cloud`.
+  - Assets: `GET /rest/servicedeskapi/assets/workspace` returns 200 with 1 workspace, as the app.
+  - 10 seeded JSM projects: CLSD, ENGS, FAC, HAM, HR, INV, ITO, ITS, MS, SECOPS.
+  - Application roles: `jira-customer-service`, `jira-product-discovery`, `jira-servicedesk`, `jira-software`.
+  - Rovo: the top bar shows "Ask Rovo" and "Open Rovo Chat". The chat answered "What can you do?" in about 15 seconds. The agent picker lists agents such as Work Item Planner and Customer Insights, plus "Create agent".
+  - The first `s1-site` call, right after a deploy that followed a stopped `forge tunnel`, returned 424 Failed Dependency from the web trigger with no function log. A retry 30 seconds later passed.
+  - `forge install` warns that the demo site is a production site for a development app.
+  - Proof: `2026-11-18-nightround-plan-2-evidence/probe-s1-site.txt`, `s1-rovo.txt`, `s1-deploy.txt`, `s1-logs.txt`, `s9-install-user.txt`.
+- **Result:** pending until Task 4 checks the JSM template's Resolve transition.
 - **Decision:**
 - **Spec change:**
 

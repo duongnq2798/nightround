@@ -1,0 +1,62 @@
+=== 2026-11-19T03:14:37Z
+$ probe.sh s1-site {}
+{"timestamp":"2026-11-19T03:14:39.498Z","path":"/x1/<webtrigger-path>","status":424,"error":"Failed Dependency","requestId":"32064ee5-11638"}
+
+=== 2026-11-19T03:15:08Z
+$ probe.sh s1-site {}
+{
+  "op": "s1-site",
+  "identity": "app",
+  "ok": true,
+  "ms": 1187,
+  "at": "2026-11-19T03:15:11.845Z",
+  "result": {
+    "serverInfo": {
+      "status": 200,
+      "deploymentType": "Cloud",
+      "version": "1001.0.0-SNAPSHOT"
+    },
+    "assets": {
+      "status": 200,
+      "workspaceCount": 1
+    },
+    "jsmProjects": {
+      "status": 200,
+      "total": 10,
+      "keys": [
+        "CLSD",
+        "ENGS",
+        "FAC",
+        "HAM",
+        "HR",
+        "INV",
+        "ITO",
+        "ITS",
+        "MS",
+        "SECOPS"
+      ]
+    },
+    "applicationRoles": {
+      "status": 200,
+      "roles": [
+        {
+          "key": "jira-customer-service",
+          "name": "Jira Customer Service"
+        },
+        {
+          "key": "jira-product-discovery",
+          "name": "Jira Product Discovery"
+        },
+        {
+          "key": "jira-servicedesk",
+          "name": "Jira Service Desk"
+        },
+        {
+          "key": "jira-software",
+          "name": "Jira Software"
+        }
+      ]
+    }
+  }
+}
+

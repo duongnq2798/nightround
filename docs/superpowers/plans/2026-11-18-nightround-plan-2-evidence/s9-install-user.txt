@@ -1,0 +1,9 @@
+=== 2026-11-19 | the user ran the first install in their own terminal and approved the scopes (output pasted by the user, masked)
+$ forge install -e development --site <demo-site> --product jira
+WARNING: You are about to install a development app to a production site. If you do not intend to test your app, we strongly recommend that you deploy your app to production and install the production version instead.
+? Are you sure you want to proceed? Yes
+√ Install in Jira complete!
+
+Your app in the development environment is now installed in Jira on <demo-site>. You can install the app into other Atlassian apps by running the forge install command again.
+
+Check it out here: https://<demo-site>/jira/settings/apps/38f5886b-d5d2-4046-ba14-0d3871a701b8/1c8574e5-b1b9-4b59-a3b6-b28ea265812e
