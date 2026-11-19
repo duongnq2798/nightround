@@ -10,7 +10,7 @@ The probes ran from `apps/forge-probe`, a throwaway Forge app, on a Forge demo d
 |---|---|---|---|---|
 | S1 | Demo site: Rovo Chat, Assets workspace, JSM template with a Resolve transition | PASS | Wizard uses `simplified-external-service-desk` | §6.3 names the template |
 | S2 | Attach the validator by REST; a ticket is blocked without a determination | pending | | |
-| S3 | Jira expression reads the determination property | pending | | |
+| S3 | Jira expression reads the determination property | PASS | Gate expression E2 (outcome is COMPLAINT or NOT_COMPLAINT) | none |
 | S4 | JQL on indexed issue properties; `IS EMPTY` | pending | | |
 | S5 | Assets create and AQL read `asUser` from the admin page | pending | | |
 | S6 | Rovo agent + action + `rovo:mcp`, called from Claude Code | pending | | |
@@ -79,12 +79,23 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
 
 ## S3: Jira expression on an issue property
 
-- **Date:**
-- **Probe:**
-- **Evidence:**
-- **Result:**
-- **Decision:**
-- **Spec change:**
+- **Date:** 19 Nov 2026
+- **Probe:** `s3-expression` on NRPB-7 as the app. For each case it sets or deletes `nightround-determination`, then evaluates E1–E4 with `POST /rest/api/3/expression/evaluate?expand=meta.complexity`.
+- **Evidence:** every evaluation used `evaluate` and cost 1 of 10 expensive operations.
+
+  | Case | Expected | E1 | E2 | E3 | E4 |
+  |---|---|---|---|---|---|
+  | absent | false | false | false | false | false |
+  | complaint | true | true | true | true | true |
+  | not-complaint | true | true | true | true | true |
+  | unknown-outcome | false | **true** | false | false | false |
+  | no-outcome | false | **true** | false | false | false |
+  | bare-string | false | **true** | false | false | false |
+
+  E1 checks presence only, so it passes values the gate must block. E2, E3 and E4 are right in every case, including a bare string, which evaluates to false rather than an error. Proof: `2026-11-18-nightround-plan-2-evidence/s3-table.txt`, `probe-s3-expression.txt`, `probe-make-issue.txt`.
+- **Result:** PASS. `chosen` is E2.
+- **Decision:** the gate expression is `['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties['nightround-determination']?.outcome ?? '')`.
+- **Spec change:** none
 
 ## S4: JQL on indexed issue properties
 
