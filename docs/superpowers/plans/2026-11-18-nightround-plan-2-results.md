@@ -13,7 +13,7 @@ The probes ran from `apps/forge-probe`, a throwaway Forge app, on a Forge demo d
 | S3 | Jira expression reads the determination property | PASS | Gate expression E2 (outcome is COMPLAINT or NOT_COMPLAINT) | none |
 | S4 | JQL on indexed issue properties; `IS EMPTY` | PASS | JQL uses the search alias; `IS EMPTY` worked but stays a pre-filter only | none |
 | S5 | Assets create and AQL read `asUser` from the admin page | PASS | `AssetsRegistry` is the default; `SqlRegistry` stays the fallback | §4.3, §3.2, §13, §17 |
-| S6 | Rovo agent + action + `rovo:mcp`, called from Claude Code | pending | | |
+| S6 | Rovo agent + action + `rovo:mcp`, called from Claude Code | pending (agent passes; MCP call pending) | | |
 | S7 | Forge LLM latency in an async consumer; `list()` | PASS | `claude-haiku-5-5`; `maxLlmChars` 6,000; Plan 3 raises the output budget to 1,500 and fixes a JSON-tail parse failure | §5.3 output budget |
 | S8 | Create a JSM project `asUser`; issues with `properties` in the create call | PASS | Seed property goes in the create call; bulk create allowed | none |
 | S9 | Workspace packages bundled by `forge deploy` | PASS | Plan 3 imports `@nightround/*` from the workspace | none |
@@ -200,12 +200,27 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
 
 ## S6: Rovo agent and MCP
 
-- **Date:**
+- **Date:** 19 Nov 2026
 - **Probe:**
+  - The manifest gained three modules in the development environment:
+    - the `rovo:agent` "Nightround Probe Auditor" (`probe-auditor`);
+    - the `action` `probe-get-issue` (`actionVerb: GET`, input `issueKey`), whose function key is `probe-get-issue-fn` under the Task 2 ruling;
+    - `rovo:mcp` `probe-mcp`, which lists that action as its only tool.
+  - `forge lint` reported no issues. The deploy needed no major version, so there was no install upgrade.
+  - The action reads the issue and its `nightround-determination` property as the caller (`asUser`) and stores each call under `last:action:probe-get-issue`.
+  - `make-issue` created NRPB-15 with a COMPLAINT determination.
+  - Agent: in Rovo Chat on NRPB-15, in the user's browser, the agent was picked and asked "What is the determination outcome of NRPB-15?".
+  - MCP: on the user's yes (19 Nov), the admin setting was turned on in the user's browser, and `claude mcp add --transport http nightround-probe https://mcp.atlassian.com/forge/<appId>` was run. The server went into Claude Code's local config for `apps/forge-probe`. The OAuth sign-in and the tool call are the user's.
 - **Evidence:**
-- **Result:**
-- **Decision:**
-- **Spec change:**
+  - The agent answered: "The determination outcome for issue key **NRPB-15** is **COMPLAINT**. Summary: S6 agent check. Status: Open." (screenshot `s6-agent.png`).
+  - The stored action record has `at` 04:54:30Z, `issueKey` NRPB-15, `determinationOutcome` COMPLAINT, `status` Open and `summary` "S6 agent check". So the agent called the action, and the action read the property as the user.
+  - The admin setting is in Atlassian Administration, under the site's Connected apps, then nightround-probe, then Details, in the **TOOLS** section. Its label is **"Expose tools to MCP-compatible apps"**, it was **Disabled** until an admin clicks **Enable tools** and confirms, and it is now **Enabled** (`s6-mcp-setting.png`). It is not the org-level "Atlassian MCP server" page under Connectors, which only lists allowed AI domains.
+  - Before sign-in, `claude mcp list` shows `nightround-probe … (HTTP) - ! Needs authentication`.
+  - MCP tool call: pending the user's OAuth sign-in.
+  - Proof: `2026-11-18-nightround-plan-2-evidence/s6-lint.txt`, `s6-deploy.txt`, `probe-make-issue.txt`, `probe-last.txt` (the action record), `s6-agent.png`, `s6-mcp-setting.png`, `s6-mcp.txt`.
+- **Result:** pending the MCP call. The agent half passes.
+- **Decision:** pending.
+- **Spec change (Task 14):** §6.3 step 5 names the admin path and the label "Expose tools to MCP-compatible apps" (Connected apps, the app, Details, TOOLS, **Enable tools**).
 
 ## S7: Forge LLM latency
 

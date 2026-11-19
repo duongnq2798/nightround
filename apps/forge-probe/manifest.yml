@@ -66,6 +66,35 @@ modules:
     - key: probe-llm-consumer
       queue: probe-llm
       function: probe-llm-consume
+  rovo:agent:
+    - key: probe-auditor
+      name: Nightround Probe Auditor
+      description: Spike S6 probe agent. Answers questions about one Jira work item.
+      prompt: |
+        You answer questions about Jira work items for a spike test.
+        When the user names an issue key, call the "Get probe issue" action with that key.
+        Report the summary, the status and the determination outcome it returns, and quote the issue key.
+      conversationStarters:
+        - What is the determination outcome of NRPB-1?
+      actions:
+        - probe-get-issue
+  action:
+    - key: probe-get-issue
+      name: Get probe issue
+      function: probe-get-issue-fn
+      actionVerb: GET
+      description: Returns the summary, status and Nightround determination outcome of one Jira work item, read with the caller's permissions.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example NRPB-1.
+  rovo:mcp:
+    - key: probe-mcp
+      name: Nightround Probe MCP
+      tools:
+        - probe-get-issue
   function:
     - key: probe-webtrigger-fn
       handler: index.webtrigger
@@ -74,6 +103,8 @@ modules:
     - key: probe-llm-consume
       handler: index.llmConsumer
       timeoutSeconds: 300
+    - key: probe-get-issue-fn
+      handler: index.getIssueAction
 resources:
   - key: probe-ui
     path: src/frontend/index.jsx

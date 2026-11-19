@@ -1,0 +1,11 @@
+=== 2026-11-19T05:08:17Z | exit 0
+$ claude mcp add --transport http nightround-probe https://mcp.atlassian.com/forge/38f5886b-d5d2-4046-ba14-0d3871a701b8
+Added HTTP MCP server nightround-probe with URL: https://mcp.atlassian.com/forge/38f5886b-d5d2-4046-ba14-0d3871a701b8 to local config
+File modified: C:\Users\eric\.claude.json [project: E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-2-spikes\apps\forge-probe]
+
+=== 2026-11-19T05:08:32Z | exit 0
+$ claude mcp list
+
+nightround-probe: https://mcp.atlassian.com/forge/38f5886b-d5d2-4046-ba14-0d3871a701b8 (HTTP) - ! Needs authentication
+
+(Other MCP servers in the user's config are left out of this proof.)

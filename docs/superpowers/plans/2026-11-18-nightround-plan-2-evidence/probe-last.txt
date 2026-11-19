@@ -1202,3 +1202,22 @@ $ probe.sh last {"key":"s7:diag1:E06"}
   }
 }
 
+=== 2026-11-19T04:54:41Z
+$ probe.sh last {"key":"last:action:probe-get-issue"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 212,
+  "at": "2026-11-19T04:54:43.470Z",
+  "result": {
+    "at": "2026-11-19T04:54:30.926Z",
+    "result": {
+      "determinationOutcome": "COMPLAINT",
+      "issueKey": "NRPB-15",
+      "status": "Open",
+      "summary": "S6 agent check"
+    }
+  }
+}
+
