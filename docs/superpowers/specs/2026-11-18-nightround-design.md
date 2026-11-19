@@ -299,6 +299,7 @@ The page also has the **reviewer list** (user picker; defaults to the person run
 | Realtime disconnects | The page polls for progress every 5 seconds |
 | Data loading is interrupted | Rerun from the wizard; tickets that already have a seed ID are skipped |
 | The SQL record and the issue property disagree | The panel shows a mismatch warning and lets a reviewer rewrite the determination |
+| The app is uninstalled while the validator is still on a workflow | Uninstalling the app leaves the validator failing closed: Resolve is blocked until an admin removes it (§17). The admin guide and the wizard's **Remove** path take the validator off before uninstalling |
 
 ## 10. Week 1 spikes and decision criteria
 
@@ -513,3 +514,5 @@ Details and evidence: `docs/superpowers/plans/2026-11-18-nightround-plan-2-resul
 | S9 | PASS | `forge deploy` bundles `@nightround/*` workspace packages with no extra step; `apps/forge` imports them directly |
 | S10 | PASS | Skills live in `apps/forge/skills/`. One SKILL.md works in Rovo and in Claude Code when `allowed-tools` lists the action keys and `mcp__nightround` (§14.4) |
 | S11 | PASS | Keep `nightround-automation`. Each action ships a UI Kit config form that saves with `view.submit`. Sample rules read `{{issue.properties."nightround-determination".outcome}}` |
+
+Fail-closed check (19 Nov): after the probe app was uninstalled, Resolve on a gated issue with a valid determination was blocked, because Jira could not find the validator. So the validator must come off before an uninstall (§9).

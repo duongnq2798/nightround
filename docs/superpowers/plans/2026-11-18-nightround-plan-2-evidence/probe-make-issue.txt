@@ -54,3 +54,17 @@ $ probe.sh make-issue {"projectKey":"NRPB","summary":"S11 automation check","out
   }
 }
 
+=== 2026-11-19T06:28:35Z
+$ probe.sh make-issue {"projectKey":"NRPB","summary":"Fail-closed check","outcome":"NOT_COMPLAINT"}
+{
+  "op": "make-issue",
+  "identity": "app",
+  "ok": true,
+  "ms": 1765,
+  "at": "2026-11-19T06:28:38.199Z",
+  "result": {
+    "issueKey": "NRPB-17",
+    "outcome": "NOT_COMPLAINT"
+  }
+}
+

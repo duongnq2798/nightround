@@ -1316,3 +1316,37 @@ $ probe.sh last {"key":"last:action:probe-get-issue"}
   }
 }
 
+=== 2026-11-19T06:33:15Z
+$ probe.sh last {"key":"last:s5-cleanup"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 92,
+  "at": "2026-11-19T06:33:16.626Z",
+  "result": {
+    "missing": "last:s5-cleanup"
+  }
+}
+
+=== 2026-11-19T06:33:22Z
+$ probe.sh last {"op":"s5-cleanup","identity":"user"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 45,
+  "at": "2026-11-19T06:33:23.495Z",
+  "result": {
+    "at": "2026-11-19T06:33:04.901Z",
+    "identity": "user",
+    "ms": 1149,
+    "ok": true,
+    "op": "s5-cleanup",
+    "result": {
+      "deleted": true,
+      "status": 200
+    }
+  }
+}
+

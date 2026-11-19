@@ -12,3 +12,7 @@ $ probe.sh ping {}
   }
 }
 
+=== 2026-11-19T06:34:10Z
+$ probe.sh ping {}
+{"timestamp":"2026-11-19T06:34:11.371Z","path":"/x1/<webtrigger-path>","status":404,"error":"Not Found","requestId":"a4f5c17b-34972"}
+

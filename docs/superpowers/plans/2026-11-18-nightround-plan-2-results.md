@@ -398,6 +398,17 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
 
 ## Fail-closed check after uninstall (Review Focus 3)
 
-- **Date:**
-- **Evidence:**
+- **Date:** 19 Nov 2026, 06:28Z to 06:38Z.
+- **Steps:**
+  - `make-issue` made NRPB-17 (New Feature, on the JSM default workflow that S2 gated) with determination NOT_COMPLAINT.
+  - `s5-cleanup`, run as the user from the admin page, deleted the probe Assets schema (200).
+  - The probe web trigger URL was deleted; a call to it then returned 404. `.probe-url` was deleted.
+  - The rule "NR probe S11" was turned off, not deleted.
+  - `forge uninstall -e development`; `forge install list` then said the app is not installed anywhere.
+  - In the browser, NRPB-17: Mark as done, Resolution Done, Update.
+  - `claude mcp remove nightround-probe`; no project in Claude Code's config holds the server any more.
+- **Evidence:** Resolve was **blocked**, although the issue had a valid determination. The dialog showed a red banner: "The transition failed because we couldn't find validator "probe-gate". Check if the app that provided it is still installed and declares the extension in the manifest." After Cancel and a reload, NRPB-17 is still Open. Proof: `2026-11-18-nightround-plan-2-evidence/fail-closed.txt`, `fail-closed-blocked.png`, `probe-make-issue.txt`, `probe-last.txt` (the stored `s5-cleanup` run), `probe-ping.txt` (the 404).
 - **Consequence for the product:**
+  - The validator fails closed after an uninstall: every gated Done transition is blocked until an admin takes the validator off. Jira's message names the validator key, not the app.
+  - Plan 3's admin guide and the wizard's **Remove** path take the validator off before uninstalling. Spec §9 gets a row, and §17 a note.
+  - NRPA, NRPB and NRPC stay on the demo site with their gated workflows, so their Done transitions stay blocked until the validators are removed or the projects are deleted.
