@@ -177,7 +177,7 @@ The manifest and its scopes freeze on 13 Dec. Submission is planned for 20 Dec; 
 ### Flow A: the determination gate
 
 ```mermaid
-flowchart LR
+flowchart TD
   A["Request created,<br/>commented or edited"] --> B["Forge trigger"]
   B --> C[("triage-queue")]
   C --> D["Consumer: rules,<br/>then Haiku via Forge LLM"]
