@@ -94,8 +94,11 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
 
     On NRPB and NRPA, an outcome of `MAYBE` was blocked (400, gate message), and a valid `NOT_COMPLAINT` written just before the transition let it through (204). Read-after-write holds.
   - UI (NRPB-10, in the user's browser): "Mark as done" opens a transition screen that requires Resolution. Update shows the gate message as an inline red banner at the top of the dialog, not as a flag: "A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)." While the dialog is open, the status pill behind it reads "Done"; after Cancel, Discard and a reload, the issue is still Open.
+  - Not tried: the Service Request Fulfilment workflow, which NRPB's Support type (10011) uses and which holds "Cancel request", "Resolve this issue" and "Close". Its transitions carry the gate according to the workflow read-back (`probe-s2-update.txt`), but no block test or UI test ran on them. The walker follows one path and sees only the transitions the app is offered, so it cannot by itself show that every Done transition is blocked (Review Focus 1, found by the final review).
   - Proof: `2026-11-18-nightround-plan-2-evidence/probe-s2-*.txt`, `s2-ui.txt`, `s2-ui-block.png`, `s2-deploy.txt`, `s2-lint.txt`.
-- **Result:** PASS. The update path attached the gate as the app on a project that has issues, the create path worked on an empty project, and the block test passed on both. One gap: issue types mapped to the shared system workflow `jira` cannot be gated by either path, because it cannot be edited.
+- **Result:** PASS. The update path attached the gate as the app on a project that has issues, the create path worked on an empty project, and the block test passed on both. Two gaps:
+  - Issue types mapped to the shared system workflow `jira` cannot be gated by either path, because it cannot be edited.
+  - The Service Request Fulfilment transitions, "Cancel request" among them, are gated by the read-back only. So §6.3 step 4's block check runs on every gated workflow, and Plan 3 also tries a customer's cancel from the portal.
 - **Decision (19 Nov, Task 8):** update path works (asApp). The wizard attaches the gate with `workflows/update` as the app. Issue types on a workflow that cannot be edited are reported as not gated and covered by the safety net.
 - **Spec change (done in Task 8):**
   - §6.3 step 4 is rewritten. It names the update path as the app and the rule key, and says what happens to workflows that cannot be edited: they are left out, listed as "not gated", and covered by the safety net. Demo tickets use a gated issue type.
@@ -275,6 +278,12 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
     With a budget of 1,500, no call was cut off.
   - **The 3 replies run2 could not parse.** D16, D17 and E25, all `unlikely`, ended their JSON with a stray `,"` before the closing brace (`"rationale":"…alleged.","}`), on both attempts. `parseLlmAssessment` rejects that. Those tickets fell back to the rules, which is safe for an `unlikely` ticket.
   - L01's complaint sits beyond the 6,000-character cut. In both runs it came out `possible`, not `unlikely`: the merge's safety floor held.
+  - The plan expected `slowest` to include L01 (Review Focus 5). It did not, in either run:
+    - run1's three slowest were E28, E01 and E30 (1,413, 931 and 546 characters), each with 2 calls;
+    - run2's were E06 (1,817 characters, 2 calls, 10.6 s), then E21 and E16 (765 and 1,311 characters, 1 call);
+    - L01, at 6,162 characters, took 2.8 s and 2.6 s.
+
+    So a second call after a reply that does not parse sets the p95, not ticket length. §10's fallback "shrink the prompt" is the wrong lever; fixing the replies is the right one.
   - Proof: `2026-11-18-nightround-plan-2-evidence/probe-s7-models.txt`, `probe-s7-start.txt`, `probe-s7-report.txt` (run1, run1 again with finish reasons, run2, run2 again with the replies it could not parse), `probe-last.txt` (stored rows of E28 in run1 and E06 in `diag1`), `s7-lint.txt`, `s7-deploy.txt`, `s7-install.txt`.
 - **Cost line:**
   - Forge LLM bills in credits. The pricing page gives dollar prices only for older models, so these figures use Haiku 4.5's $1 in / $5 out per 1M tokens. Haiku 5.5 lists half of Haiku 4.5's credits, so they are an upper bound.
@@ -375,7 +384,7 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
     3. a Log action with `forge={{fetchedNightroundProbeoutcome.outcome}} quoted={{issue.properties."nightround-determination".outcome}} dotted={{issue.properties.nightround-determination.outcome}}`.
 
     The rule was saved, turned on, and run from NRPB-16's Automation menu.
-  - Before the step could be configured, Automation asked to connect it to the app. On the user's yes, **Connect** was clicked. The step then showed "Logged in to Nightround-probe as" the site admin. That user is the rule actor whose identity the action uses.
+  - Before the step could be configured, Automation asked to connect it to the app. On the user's yes, **Connect** was clicked. The step then showed "Logged in to Nightround-probe as" the site admin. The step says the action runs as that user. The same admin triggered the rule and is the rule actor, so this run does not separate the three.
   - **The plan's manifest was not enough.** With no `config` on the action, the step's form stayed on a loading spinner, and the page logged a rejected `Response`. The Forge docs say the form is the app's own UI: a `config.resource` with `render: native`, which saves the inputs with `view.submit({ issueKey })`. The probe added a UI Kit resource `probe-automation-config` (`src/frontend/automation-config.jsx`), and the form then loaded.
   - The first version of that form held the field value in React state. Fast typing lost characters, because each key round-trips through the bridge. The second deploy made the field uncontrolled. Typing one key at a time worked. It is not verified whether Automation served the second version on this run: it caches actions for up to 20 minutes.
 - **Evidence:**
@@ -385,9 +394,9 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
     - the manual trigger ran on NRPB-16;
     - "Probe echo determination" reported "Action executed successfully";
     - the Log line was `forge=COMPLAINT quoted=COMPLAINT dotted=COMPLAINT`.
-  - The stored action record has `at` 05:47:09Z, `issueKey` NRPB-16, `determinationOutcome` COMPLAINT, `status` Open and `summary` "S11 automation check". So the action read the property as the rule actor.
+  - The stored action record has `at` 05:47:09Z, `issueKey` NRPB-16, `determinationOutcome` COMPLAINT, `status` Open and `summary` "S11 automation check". So the action read the property. The admin who clicked Connect also triggered the rule and is the rule actor, and the action record stores no identity, so this run cannot tell which of those identities the action used.
   - Proof: `2026-11-18-nightround-plan-2-evidence/s11-lint.txt`, `s11-deploy.txt` (three deploys), `probe-make-issue.txt`, `probe-last.txt` (the action record), `s11-action-connect.jpg`, `s11-rule.jpg`, `s11-smart-value.png`, `s11-audit.jpg`, `s11-audit.txt`.
-- **Result:** PASS. The Forge action ran in a JSM rule as the rule actor, and its output smart value carried the outcome. `quoted` read the property, and so did `dotted`.
+- **Result:** PASS. The Forge action ran in a JSM rule, as the admin who connected the step (not separated from the user who triggered it), and its output smart value carried the outcome. `quoted` read the property, and so did `dotted`.
 - **Decision:**
   - Plan 3 keeps `nightround-automation`.
   - Each Nightround action ships a UI Kit config form (`config.resource`, `render: native`) whose field is uncontrolled and saves with `view.submit`. Plan 3 checks the form with normal typing.
@@ -406,7 +415,7 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
   - The rule "NR probe S11" was turned off, not deleted.
   - `forge uninstall -e development`; `forge install list` then said the app is not installed anywhere.
   - In the browser, NRPB-17: Mark as done, Resolution Done, Update.
-  - `claude mcp remove nightround-probe`; no project in Claude Code's config holds the server any more.
+  - `claude mcp remove nightround-probe`. Afterwards, `claude mcp list` from `apps/forge-probe` showed no `nightround-probe`, and a read of Claude Code's config found it in no project and not at user level (`fail-closed.txt`).
 - **Evidence:** Resolve was **blocked**, although the issue had a valid determination. The dialog showed a red banner: "The transition failed because we couldn't find validator "probe-gate". Check if the app that provided it is still installed and declares the extension in the manifest." After Cancel and a reload, NRPB-17 is still Open. Proof: `2026-11-18-nightround-plan-2-evidence/fail-closed.txt`, `fail-closed-blocked.png`, `probe-make-issue.txt`, `probe-last.txt` (the stored `s5-cleanup` run), `probe-ping.txt` (the 404).
 - **Consequence for the product:**
   - The validator fails closed after an uninstall: every gated Done transition is blocked until an admin takes the validator off. Jira's message names the validator key, not the app.

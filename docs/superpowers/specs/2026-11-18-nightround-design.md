@@ -36,7 +36,7 @@
 
 ## 3. Architecture
 
-A single Forge app on the `nodejs24.x` runtime. All UI is Custom UI (React + Atlaskit, following the Atlassian Design System).
+A single Forge app on the `nodejs24.x` runtime. All UI is Custom UI (React + Atlaskit, following the Atlassian Design System), with one exception: the config form of each Automation action is UI Kit (`render: native`), the form S11 proved. Custom UI was not tried there (§17, S11).
 
 ### 3.1 Modules
 
@@ -240,10 +240,10 @@ The demo data uses GTINs with GS1 prefix 952, the range reserved for examples an
 1. **Project:** create the demo project "Corvane Support" (key `CORV`) from the JSM template `com.atlassian.servicedesk:simplified-external-service-desk` (company-managed; S1/S8 in §17), or pick an existing project to protect.
 2. **Demo data:** load it as described in §7.
 3. **Devices:** create the Assets schema and load 2 products and 6 lots. If that fails, switch to the device registry in SQL.
-4. **Gate:** attach the validator with `POST /rest/api/3/workflows/update`, as the app (`asApp`), to **every transition into a status in the Done category** of each workflow the project uses, including "Cancel request", because a canceled request can still contain a complaint. The rule is `forge:expression-validator` with the validator's extension ARI (§17, S2). Jira does not let anyone edit a workflow it marks as not editable, such as the shared system workflow `jira`. The wizard leaves those workflows out, the diagnostics panel lists the issue types that use them as "not gated", and the safety net covers them. Demo tickets use an issue type whose workflow is gated. The wizard then runs the S2 block check on a test issue and shows the result. If attaching fails on a customer's workflow, show the 60-second GIF guide and a **Verify** button; meanwhile, turn on the safety-net trigger.
+4. **Gate:** attach the validator with `POST /rest/api/3/workflows/update`, as the app (`asApp`), to **every transition into a status in the Done category** of each workflow the project uses, including "Cancel request", because a canceled request can still contain a complaint. The rule is `forge:expression-validator` with the validator's extension ARI (§17, S2). Jira does not let anyone edit a workflow it marks as not editable, such as the shared system workflow `jira`. The wizard leaves those workflows out, the diagnostics panel lists the issue types that use them as "not gated", and the safety net covers them. `workflows/update` changes a workflow for every project that uses it, so the wizard first reads which projects use each workflow. A workflow shared with another project is not updated in place: the panel lists it as "not gated (shared)" and the safety net covers it. Copying it and switching the scheme is the create path, which S2 proved only on an empty project. Demo tickets use an issue type whose workflow is gated. The wizard then runs the S2 block check on a test issue of each gated workflow, through every Done transition the check can reach, "Cancel request" included, and shows the result. S2 tried only the JSM default workflow; the Service Request Fulfilment transitions were gated by the read-back alone (§17). If attaching fails on a customer's workflow, show the 60-second GIF guide and a **Verify** button; meanwhile, turn on the safety-net trigger.
 5. **MCP (optional):** explain how a site admin turns on **"Expose tools to MCP-compatible apps"**: in Atlassian Administration, Connected apps, Nightround, Details, the TOOLS section, **Enable tools** (§17, S6). Then show the command `claude mcp add --transport http nightround https://mcp.atlassian.com/forge/<appId>` and the OAuth sign-in with `/mcp`. The server name `nightround` matters: the skills pre-approve `mcp__nightround` (§14.4).
 
-The page also has the **reviewer list** (user picker; defaults to the person running the wizard), the **diagnostics panel** (LLM and model, Assets, validator, safety net, today's usage against the cap) and the **Remove demo data** button.
+The page also has the **reviewer list** (user picker; defaults to the person running the wizard), the **diagnostics panel** (LLM and model, Assets, validator, safety net, today's usage against the cap), the **Remove demo data** button and the **Remove gate** button. Remove gate runs the update path in reverse: it takes the validator off every workflow the wizard gated. The admin guide says to run it before uninstalling, because the validator fails closed (§9).
 
 ## 7. Demo data
 
@@ -291,6 +291,7 @@ The page also has the **reviewer list** (user picker; defaults to the person run
 |---|---|
 | The validator cannot be attached | Turn on the safety net; the panel shows "Gate not active"; the wizard guides manual attachment |
 | A workflow the project uses cannot be edited (for example the system workflow `jira`) | The panel lists its issue types as "not gated"; the safety net covers them |
+| A workflow the project uses is shared with another project | Not updated in place, so other projects are not gated without a determination flow; the panel lists it as "not gated (shared)"; the safety net covers it (§6.3 step 4) |
 | The safety net detects a ticket resolved without a determination | Move the ticket back to an in-progress status and add an internal comment explaining why. Ignore events the app itself generated (`selfGenerated`) |
 | LLM error, timeout or cap reached | Rules-only mode, "Rules only" badge; the job retries up to 3 times with `retryAfter` |
 | Assets returns 401 or is unavailable | `SqlRegistry`; record the reason in the diagnostics panel |
@@ -299,7 +300,7 @@ The page also has the **reviewer list** (user picker; defaults to the person run
 | Realtime disconnects | The page polls for progress every 5 seconds |
 | Data loading is interrupted | Rerun from the wizard; tickets that already have a seed ID are skipped |
 | The SQL record and the issue property disagree | The panel shows a mismatch warning and lets a reviewer rewrite the determination |
-| The app is uninstalled while the validator is still on a workflow | Uninstalling the app leaves the validator failing closed: Resolve is blocked until an admin removes it (§17). The admin guide and the wizard's **Remove** path take the validator off before uninstalling |
+| The app is uninstalled while the validator is still on a workflow | Uninstalling the app leaves the validator failing closed: Resolve is blocked until an admin removes it (§17). The admin guide says to run the wizard's **Remove gate** (§6.3) before uninstalling |
 
 ## 10. Week 1 spikes and decision criteria
 
@@ -356,7 +357,7 @@ Every Monday, check Devpost for overlapping entries.
 | 18 Nov | No custom REST API through a web trigger | Forge does not authenticate web triggers, HMAC is not supported yet, and dynamic triggers lose Runs on Atlassian. The data contract, MCP and Automation already cover the integration needs |
 | 18 Nov | The LLM gives the primary verdict when it has a valid quote, with a safety floor | "Take the higher level" kept the LLM step from reducing false alarms (§15) |
 | 18 Nov | Live triage always calls the LLM; Night round keeps rules first | Rules alone catch only 61.1% of the complaints in the blind test set. Open tickets are where a miss costs most (§15 item 9) |
-| 19 Nov | Resolve gate: the wizard attaches the validator with `workflows/update` as the app; workflows Jira will not let it edit are reported as not gated and covered by the safety net | S2 (§17): Done transitions on both probe projects returned 400 with the gate message; with a valid determination the same transition returned 204 |
+| 19 Nov | Resolve gate: the wizard attaches the validator with `workflows/update` as the app; workflows Jira will not let it edit are reported as not gated and covered by the safety net | S2 (§17): Done transitions on the gated workflows of both probe projects returned 400 with the gate message; with a valid determination the same transition returned 204. The issue type on the system workflow `jira` leaked (204) |
 | 19 Nov | Devices: Assets, created and read `asUser`; `SqlRegistry` only where the site has no Assets workspace | S5 (§17): the user created the schema, both types, the objects and the Lot-to-Product reference; every AQL read returned 1 |
 
 ## 14. Developer ecosystem
@@ -492,7 +493,7 @@ Read directly on developer.atlassian.com and agentskills.io on 18 Nov 2026. Plan
 | CI/CD | `FORGE_EMAIL` and `FORGE_API_TOKEN` replace `forge login`; `forge deploy --non-interactive`, `forge install --upgrade --non-interactive`. There is no official GitHub Actions example |
 | Testing | There is no official mock library. The plain TypeScript core is tested directly; Forge adapters use hand-written fakes. The local storage emulator is only a prototype |
 | `jira:entityProperty` | `values[]` with `path`, `type` (`number`, `text`, `string`, `user`, `date`), `searchAlias`; at most 100 values per app. `IS EMPTY` is not documented. On the demo site, a search alias and `issue.property[...]` matched within 0.6 s of the write, `IS EMPTY` and `IS NOT EMPTY` worked, and `!=` did not match an issue without the property (§17, S4) |
-| Automation action | GA. `automation:actionProvider` lists the actions; an action has `inputs` and `outputs` and can write data; at most 20 actions per app. The docs say only "Jira" and do not mention JSM explicitly. S11 ran one in a JSM project, as the rule actor, after a one-time Connect. The step's form is the app's own UI (`config.resource`, `render: native`) and saves the inputs with `view.submit`; without it the form never loads. The output smart value is `{{<verb in past tense><Domain><Entity>.<output>}}`, for example `{{fetchedNightroundProbeoutcome.outcome}}` (§17, S11) |
+| Automation action | GA. `automation:actionProvider` lists the actions; an action has `inputs` and `outputs` and can write data; at most 20 actions per app. The docs say only "Jira" and do not mention JSM explicitly. S11 ran one in a JSM project after a one-time Connect, as the admin who connected the step; that admin also triggered the rule, so which identity the action used was not separated. The step's form is the app's own UI (`config.resource`, `render: native`) and saves the inputs with `view.submit`; without it the form never loads. The output smart value is `{{<verb in past tense><Domain><Entity>.<output>}}`, for example `{{fetchedNightroundProbeoutcome.outcome}}` (§17, S11) |
 | Runs on Atlassian | `forge eligibility` reports whether the app is eligible, with reasons |
 | Forge Realtime | GA. Backend `publish` / `publishGlobal`; frontend `realtime.subscribe` / `subscribeGlobal`. Consumers and triggers must use the Global variants. 50 operations per second per installation, payload at most 1 MB |
 | Custom UI | One resource holds at most 50 HTML entries (flat in the build folder); a module points to `resource: app/<entry>`. At most 50 resources per app |
@@ -504,7 +505,7 @@ Details and evidence: `docs/superpowers/plans/2026-11-18-nightround-plan-2-resul
 | # | Result | Decision |
 |---|---|---|
 | S1 | PASS | The demo site has Rovo Chat, an Assets workspace and JSM. The wizard creates "Corvane Support" from `com.atlassian.servicedesk:simplified-external-service-desk` (company-managed), whose Done-category transitions are all directed |
-| S2 | PASS | The validator is attached with `POST /rest/api/3/workflows/update` as the app. Workflows that cannot be edited, such as the system workflow `jira`, stay ungated and are covered by the safety net |
+| S2 | PASS | The validator is attached with `POST /rest/api/3/workflows/update` as the app. Workflows that cannot be edited, such as the system workflow `jira`, stay ungated and are covered by the safety net. Only the JSM default workflow's transitions were tried; the Service Request Fulfilment ones ("Cancel request" among them) are gated by the read-back alone, so the wizard's block check covers every gated workflow |
 | S3 | PASS | The gate expression is `['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties['nightround-determination']?.outcome ?? '')`. A presence-only check would let an unknown outcome through |
 | S4 | PASS | JQL uses the search alias (or `issue.property[...]`); the index delay was under a second. `IS EMPTY` worked, but stays an optional pre-filter: "already evaluated" still comes from the `determination` table (§6.2, §15 item 6) |
 | S5 | PASS | `AssetsRegistry` is the default; `SqlRegistry` is used only where the site has no Assets workspace. The Lot-to-Product reference needs `additionalValue` set to a reference type ID |

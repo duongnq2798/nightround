@@ -91,3 +91,12 @@ Issue made at 06:28:38Z with make-issue: determination NOT_COMPLAINT (probe-make
 Status Open -> Mark as done, Resolution Done, Update.
 Result: blocked. The dialog showed a red banner: "The transition failed because we couldn't find validator "probe-gate". Check if the app that provided it is still installed and declares the extension in the manifest." (fail-closed-blocked.png)
 The status button behind the dialog briefly read Done; after Cancel and a reload, NRPB-17 is still Open.
+
+=== 2026-11-19T06:55Z | exit 0 | cwd apps/forge-probe
+$ claude mcp list
+(entries for nightround-probe: 0; the user's other MCP servers are personal config and are left out of this proof)
+
+$ node: read ~/.claude.json, list every project and the user level whose mcpServers holds nightround-probe
+projects with nightround-probe: []
+user-level: false
+(The remove at 06:38:37Z reported the main checkout as its project path, while the add at 05:08:17Z named the worktree's apps/forge-probe. These two checks show that no entry is left anywhere.)
