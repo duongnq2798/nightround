@@ -1240,3 +1240,22 @@ $ probe.sh last {"key":"last:action:probe-echo-determination"}
   }
 }
 
+=== 2026-11-19T05:53:45Z
+$ probe.sh last {"key":"last:action:probe-get-issue"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 233,
+  "at": "2026-11-19T05:53:48.168Z",
+  "result": {
+    "at": "2026-11-19T05:53:26.816Z",
+    "result": {
+      "determinationOutcome": "COMPLAINT",
+      "issueKey": "NRPB-15",
+      "status": "Open",
+      "summary": "S6 agent check"
+    }
+  }
+}
+

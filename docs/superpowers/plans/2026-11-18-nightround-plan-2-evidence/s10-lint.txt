@@ -1,0 +1,20 @@
+=== 2026-11-19T05:50:51Z | exit 1
+$ forge lint
+The linter checks the app code for known errors. Warnings are issues you should fix, but they won't stop the app code from building.
+Press Ctrl+C to cancel.
+
+E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-2-spikes\apps\forge-probe\manifest.yml
+47:11   error    Skill probe-triage has an invalid source. Must define source.dir as a relative path from the manifest root.  valid-module-required
+
+X 1 issue (1 error, 0 warnings, 0 approvals)
+  Run forge lint --fix to automatically fix 1 error and 0 warnings.
+
+
+=== 2026-11-19T05:51:10Z | exit 0
+$ forge lint
+The linter checks the app code for known errors. Warnings are issues you should fix, but they won't stop the app code from building.
+Press Ctrl+C to cancel.
+
+No issues found.
+
+

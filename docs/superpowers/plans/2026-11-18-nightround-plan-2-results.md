@@ -17,7 +17,7 @@ The probes ran from `apps/forge-probe`, a throwaway Forge app, on a Forge demo d
 | S7 | Forge LLM latency in an async consumer; `list()` | PASS | `claude-haiku-5-5`; `maxLlmChars` 6,000; Plan 3 raises the output budget to 1,500 and fixes a JSON-tail parse failure | §5.3 output budget |
 | S8 | Create a JSM project `asUser`; issues with `properties` in the create call | PASS | Seed property goes in the create call; bulk create allowed | none |
 | S9 | Workspace packages bundled by `forge deploy` | PASS | Plan 3 imports `@nightround/*` from the workspace | none |
-| S10 | `rovo:skill` used by the agent; same folder in Claude Code | pending | | |
+| S10 | `rovo:skill` used by the agent; same folder in Claude Code | pending (Rovo passes; Claude Code run pending) | Skills folder lives in the app folder | §3.3, §14.4, §14.6 |
 | S11 | Automation action in a JSM rule; issue-property smart value | PASS | Keep `nightround-automation`; each action ships a UI Kit config form that saves with `view.submit` | §3.1, §16 |
 
 Result values: **PASS**, the spec's success criterion holds. **FALLBACK**, the spec's fallback is taken. **PARTIAL**, part holds; the section says which part and what the spec does.
@@ -313,12 +313,28 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
 
 ## S10: Rovo skill and Claude Code skill
 
-- **Date:**
+- **Date:** 19 Nov 2026
 - **Probe:**
+  - `SKILL.md` for `probe-triage` follows the brief, and it meets the §14.4 rules:
+    - the name matches the folder;
+    - the description is 200 characters;
+    - the body is 8 lines, with no scripts;
+    - `allowed-tools: probe-get-issue`.
+
+    The skill tells the agent to end each answer with `Checked by probe-triage skill.`. That line is in neither the agent's prompt nor the action.
+  - The manifest gained a `rovo:skill` `probe-triage` with `dependencies.tools: [probe-get-issue]`, and the `probe-auditor` agent gained `skills: [probe-triage]`.
+  - The first try used the repo-root folder (`source.dir: ../../skills/probe-triage`). `forge lint` rejected it: "Skill probe-triage has an invalid source. Must define source.dir as a relative path from the manifest root."
+  - The folder was copied to `apps/forge-probe/skills/probe-triage/`, with `dir: skills/probe-triage`. Then lint passed and the deploy went through as a minor version, 3.8.0. It adds no scopes, so there was no install upgrade.
+  - Rovo: a new chat with "Nightround Probe Auditor" on NRPB-15, in the user's browser, asked "Run a Nightround probe check on NRPB-15."
+  - Claude Code: the same `SKILL.md` was copied, untracked, to `apps/forge-probe/.claude/skills/probe-triage/`. That is the folder whose local config holds the `nightround-probe` MCP server (S6). The run is the user's, after the OAuth sign-in.
 - **Evidence:**
-- **Result:**
-- **Decision:**
-- **Spec change:**
+  - Rovo answered: "For the issue **NRPB-15**: **Summary**: S6 agent check; **Status**: Open; **Determination Outcome**: COMPLAINT. Checked by probe-triage skill." (`s10-rovo.png`).
+  - The stored action record for `probe-get-issue` has `at` 05:53:26Z, during that chat, with `issueKey` NRPB-15 and `determinationOutcome` COMPLAINT. So the agent used the skill and the skill's tool.
+  - Claude Code answer: pending.
+  - Proof: `2026-11-18-nightround-plan-2-evidence/s10-lint.txt` (the rejection, then the pass), `s10-deploy.txt`, `probe-last.txt`, `s10-rovo.png`.
+- **Result:** pending the Claude Code run. The Rovo half passes.
+- **Decision:** pending. Already settled: the skills folder lives inside the Forge app folder.
+- **Spec change (Task 14):** in §3.3, §14.4 and §14.6, the skills folder is `apps/forge/skills/`, "because `rovo:skill` reads `source.dir` only inside the app folder (§17, S10)".
 
 ## S11: Automation action and smart value
 

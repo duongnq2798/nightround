@@ -78,6 +78,15 @@ modules:
         - What is the determination outcome of NRPB-1?
       actions:
         - probe-get-issue
+      skills:
+        - probe-triage
+  rovo:skill:
+    - key: probe-triage
+      source:
+        dir: skills/probe-triage
+      dependencies:
+        tools:
+          - probe-get-issue
   action:
     - key: probe-get-issue
       name: Get probe issue
