@@ -1,0 +1,50 @@
+=== 2026-11-19T04:39:40Z
+$ probe.sh s7-start @.superpowers/sdd/2026-11-18-nightround-plan-2-spikes/s7-run1.json
+{
+  "op": "s7-start",
+  "identity": "app",
+  "ok": true,
+  "ms": 760,
+  "at": "2026-11-19T04:39:44.061Z",
+  "result": {
+    "runId": "run1",
+    "model": "claude-haiku-5-5",
+    "maxLlmChars": null,
+    "pushed": 59
+  }
+}
+
+=== 2026-11-19T04:44:28Z
+$ probe.sh s7-start @.superpowers/sdd/2026-11-18-nightround-plan-2-spikes/s7-run2.json
+{
+  "op": "s7-start",
+  "identity": "app",
+  "ok": true,
+  "ms": 1018,
+  "at": "2026-11-19T04:44:30.993Z",
+  "result": {
+    "runId": "run2",
+    "model": "claude-haiku-5-5",
+    "maxLlmChars": null,
+    "maxOutputTokens": 1500,
+    "pushed": 59
+  }
+}
+
+=== 2026-11-19T04:48:34Z
+$ probe.sh s7-start @.superpowers/sdd/2026-11-18-nightround-plan-2-spikes/s7-diag1.json
+{
+  "op": "s7-start",
+  "identity": "app",
+  "ok": true,
+  "ms": 598,
+  "at": "2026-11-19T04:48:37.303Z",
+  "result": {
+    "runId": "diag1",
+    "model": "claude-haiku-5-5",
+    "maxLlmChars": null,
+    "maxOutputTokens": 1500,
+    "pushed": 1
+  }
+}
+

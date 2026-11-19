@@ -58,11 +58,22 @@ modules:
         - path: outcome
           type: string
           searchAlias: nrProbeOutcome
+  llm:
+    - key: probe-llm
+      model:
+        - claude
+  consumer:
+    - key: probe-llm-consumer
+      queue: probe-llm
+      function: probe-llm-consume
   function:
     - key: probe-webtrigger-fn
       handler: index.webtrigger
     - key: probe-resolver
       handler: index.resolver
+    - key: probe-llm-consume
+      handler: index.llmConsumer
+      timeoutSeconds: 300
 resources:
   - key: probe-ui
     path: src/frontend/index.jsx

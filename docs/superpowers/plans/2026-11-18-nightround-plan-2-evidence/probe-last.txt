@@ -1102,3 +1102,103 @@ $ probe.sh last {"op":"s5-reference"}
   }
 }
 
+=== 2026-11-19T04:42:05Z
+$ probe.sh last {"key":"s7:run1:E28"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 38,
+  "at": "2026-11-19T04:42:07.175Z",
+  "result": {
+    "calls": [
+      {
+        "finishReason": "max_tokens",
+        "inputTokens": 1197,
+        "ms": 4221,
+        "outputTokens": 600
+      },
+      {
+        "finishReason": "max_tokens",
+        "inputTokens": 1197,
+        "ms": 4808,
+        "outputTokens": 600
+      }
+    ],
+    "caseId": "E28",
+    "chars": 1413,
+    "fallbackReason": "llm-unparseable",
+    "harm": true,
+    "label": "complaint",
+    "mode": "rules-only",
+    "ms": 9309,
+    "verdict": "possible"
+  }
+}
+
+=== 2026-11-19T04:47:14Z
+$ probe.sh last {"key":"s7:run2:E06"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 48,
+  "at": "2026-11-19T04:47:15.507Z",
+  "result": {
+    "calls": [
+      {
+        "finishReason": "end_turn",
+        "head": "{\"assessment\":\"likely\",\"categories\":[\"performance\",\"reliability\",\"safety\"],\"evidence\":[{\"quote\":\"When we looked at the screen afterwards it still showed the rate as 125 mL/h.\",\"source\":\"comment:3\"},{\"quote\":\"the bag was empty at roughly the 40-minute mark\",\"source\":\"comment:3\"},{\"quote\":\"That pump h",
+        "inputTokens": 1404,
+        "ms": 5082,
+        "outputTokens": 906
+      },
+      {
+        "finishReason": "end_turn",
+        "head": "{\"assessment\":\"likely\",\"categories\":[\"reliability\",\"performance\",\"safety\"],\"evidence\":[{\"quote\":\"the bag was empty at roughly the 40-minute mark\",\"source\":\"comment:3\"},{\"quote\":\"When we looked at the screen afterwards it still showed the rate as 125 mL/h.\",\"source\":\"comment:3\"},{\"quote\":\"He became f",
+        "inputTokens": 1404,
+        "ms": 5203,
+        "outputTokens": 992
+      }
+    ],
+    "caseId": "E06",
+    "chars": 1817,
+    "fallbackReason": null,
+    "harm": true,
+    "label": "complaint",
+    "mode": "hybrid",
+    "ms": 10580,
+    "verdict": "likely"
+  }
+}
+
+=== 2026-11-19T04:49:02Z
+$ probe.sh last {"key":"s7:diag1:E06"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 148,
+  "at": "2026-11-19T04:49:03.911Z",
+  "result": {
+    "calls": [
+      {
+        "finishReason": "end_turn",
+        "head": "{\"assessment\":\"likely\",\"categories\":[\"safety\",\"performance\",\"reliability\"],\"evidence\":[{\"quote\":\"the bag was empty at roughly the 40-minute mark\",\"source\":\"comment:3\"},{\"quote\":\"When we looked at the screen afterwards it still showed the rate as 125 mL/h.\",\"source\":\"comment:3\"}],\"ae\":{\"death\":\"no\",\"",
+        "inputTokens": 1404,
+        "ms": 4862,
+        "outputTokens": 893,
+        "tail": " as 125 mL/h.\",\"source\":\"comment:3\"}],\"ae\":{\"death\":\"no\",\"serious_injury\":\"unknown\",\"malfunction\":\"yes\"},\"rationale\":\"Pump unit PL-28803 apparently infused a 250 mL bag far faster than programmed, causing a patient reaction requiring ED observation and diphenhydramine. Pump withdrawn and retained.\"}"
+      }
+    ],
+    "caseId": "E06",
+    "chars": 1817,
+    "fallbackReason": null,
+    "harm": true,
+    "label": "complaint",
+    "mode": "hybrid",
+    "ms": 5201,
+    "verdict": "likely"
+  }
+}
+

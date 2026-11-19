@@ -14,7 +14,7 @@ The probes ran from `apps/forge-probe`, a throwaway Forge app, on a Forge demo d
 | S4 | JQL on indexed issue properties; `IS EMPTY` | PASS | JQL uses the search alias; `IS EMPTY` worked but stays a pre-filter only | none |
 | S5 | Assets create and AQL read `asUser` from the admin page | PASS | `AssetsRegistry` is the default; `SqlRegistry` stays the fallback | §4.3, §3.2, §13, §17 |
 | S6 | Rovo agent + action + `rovo:mcp`, called from Claude Code | pending | | |
-| S7 | Forge LLM latency in an async consumer; `list()` | pending | | |
+| S7 | Forge LLM latency in an async consumer; `list()` | PASS | `claude-haiku-5-5`; `maxLlmChars` 6,000; Plan 3 raises the output budget to 1,500 and fixes a JSON-tail parse failure | §5.3 output budget |
 | S8 | Create a JSM project `asUser`; issues with `properties` in the create call | PASS | Seed property goes in the create call; bulk create allowed | none |
 | S9 | Workspace packages bundled by `forge deploy` | PASS | Plan 3 imports `@nightround/*` from the workspace | none |
 | S10 | `rovo:skill` used by the agent; same folder in Claude Code | pending | | |
@@ -209,12 +209,62 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
 
 ## S7: Forge LLM latency
 
-- **Date:**
+- **Date:** 19 Nov 2026
 - **Probe:**
+  - The manifest gained an `llm` module (model `claude`), a queue consumer and its function, with a 300-second timeout. Adding `llm` is a major version change, and `forge lint` flagged it as `MAJOR_VERSION_RULE`. On the user's yes (19 Nov), the deploy ran with `--approve MAJOR_VERSION_RULE` (version 3.0.0), then `forge install --upgrade` on the demo site.
+  - Every op ran as the app through the web trigger:
+    - `s7-models`;
+    - `s7-start` and `s7-report`, for 59 cases: dev (18) and dev2 (40), tuning sets reported for context, plus the synthetic L01 at 6,162 characters.
+  - Each case was one queue event. The consumer ran `triage()` from `@nightround/screening` with `llmPolicy: 'always'` through `ForgeLlmClient`.
+  - run1 used the package's request as it is, with `maxOutputTokens` 600.
+  - run1 showed that the replies are cut off, and why (see Evidence). So run2 was used for that cause, not for latency. It repeated the 59 cases with the probe's client overriding the output budget to 1,500 tokens, and recorded the start and end of each reply. `maxLlmChars` stayed at 6,000.
+  - One extra one-case run (`diag1`, E06) recorded the end of a long reply.
 - **Evidence:**
-- **Result:**
+  - Models from `list()`. All 11 are `active`, and pricing is in credits per million tokens, the same for input and output:
+    - `claude-haiku-5-5`: 5;
+    - `claude-haiku-4-5-20251001`: 10;
+    - `claude-sonnet-5`, `claude-sonnet-5-5`: 20;
+    - `claude-sonnet-4-5-20250929`, `claude-sonnet-4-6`: 30;
+    - `claude-opus-5-5`: 40;
+    - `claude-opus-4-6`, `claude-opus-4-7`, `claude-opus-4-8`, `claude-opus-5`: 50.
+
+    `pickModel()` chose `claude-haiku-5-5`.
+
+  | | run1 (budget 600) | run2 (budget 1,500) |
+  |---|---|---|
+  | Received | 59 | 59 |
+  | Ticket ms p50 / p95 / max | 4,600 / 9,276 / 9,309 | 3,540 / 5,161 / 10,580 |
+  | Call ms p50 / p95 / max | 3,754 / 4,695 / 6,153 | 2,778 / 4,840 / 5,203 |
+  | Calls (errors) | 93 (0) | 66 (0) |
+  | Tickets with a parse retry | 34 | 7 |
+  | Finish reasons | `end_turn` 51, `max_tokens` 42 | `end_turn` 66 |
+  | Output tokens per call p50 / p95 / max | 457 / 600 / 600 | 307 / 886 / 992 |
+  | Tokens per ticket, input / output | 1,306 / 625 | 917 / 448 |
+  | Fallbacks | `llm-unparseable` 26, hybrid 33 | `llm-unparseable` 3, hybrid 56 |
+  | With the LLM, recall / false alarms (dev + dev2 + L01) | 33/35, 4/24 | 35/35, 5/24 |
+  | L01 | `possible`, 2.8 s | `possible`, 2.6 s |
+
+  - **Why run1 replies were cut off.** 42 of 93 calls stopped at `max_tokens`, so the JSON was cut off and could not be parsed. The replies are short, but Haiku 5.5 counts reasoning tokens as output:
+    - E06 in `diag1`: the full visible reply is about 600 characters, yet `outputTokens` is 893;
+    - run2 calls reached 992 output tokens with every reply complete.
+
+    With a budget of 1,500, no call was cut off.
+  - **The 3 replies run2 could not parse.** D16, D17 and E25, all `unlikely`, ended their JSON with a stray `,"` before the closing brace (`"rationale":"…alleged.","}`), on both attempts. `parseLlmAssessment` rejects that. Those tickets fell back to the rules, which is safe for an `unlikely` ticket.
+  - L01's complaint sits beyond the 6,000-character cut. In both runs it came out `possible`, not `unlikely`: the merge's safety floor held.
+  - Proof: `2026-11-18-nightround-plan-2-evidence/probe-s7-models.txt`, `probe-s7-start.txt`, `probe-s7-report.txt` (run1, run1 again with finish reasons, run2, run2 again with the replies it could not parse), `probe-last.txt` (stored rows of E28 in run1 and E06 in `diag1`), `s7-lint.txt`, `s7-deploy.txt`, `s7-install.txt`.
+- **Cost line:**
+  - Forge LLM bills in credits. The pricing page gives dollar prices only for older models, so these figures use Haiku 4.5's $1 in / $5 out per 1M tokens. Haiku 5.5 lists half of Haiku 4.5's credits, so they are an upper bound.
+  - Per call in run2: 819 input and 400 output tokens, about $0.0028. The ceiling of 300 calls a day is about $0.84 a day, or about $64 from 19 Nov to 3 Feb 2027 if every day hits the cap.
+  - That is within §1 measure 4 ($50–80) before the credit discount.
+- **Result:** PASS. run1 p95 was 9.3 s with the package as it is, and run2 p95 was 5.2 s once replies were no longer cut off. Neither run made an API error.
+
+  Two parsing problems do not change the latency result, but Plan 3 must fix them:
+  - an output budget that reasoning tokens use up;
+  - a stray `,"` at the end of some replies.
 - **Decision:**
-- **Spec change:**
+  - Plan 3 uses `pickModel()`, which picks `claude-haiku-5-5` today, and keeps `maxLlmChars` at 6,000.
+  - In `packages/screening`, Plan 3 raises `maxOutputTokens` from 600 to 1,500, and makes `parseLlmAssessment` accept a stray `,"` before the closing brace. Each change gets a failing test first.
+- **Spec change (Task 14):** §5.3 states the output budget of 1,500 tokens and the reason (Haiku 5.5 counts reasoning tokens as output). The chosen model is a Haiku, so the model bullet stays. §1 measure 4 holds by the cost line.
 
 ## S8: project and issue creation
 
