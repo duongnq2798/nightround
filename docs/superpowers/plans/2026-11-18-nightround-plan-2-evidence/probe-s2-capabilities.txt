@@ -1,0 +1,35 @@
+=== 2026-11-19T04:11:53Z
+$ probe.sh s2-capabilities {"projectKey":"NRPB"}
+{
+  "op": "s2-capabilities",
+  "identity": "app",
+  "ok": true,
+  "ms": 1027,
+  "at": "2026-11-19T04:11:56.926Z",
+  "result": {
+    "editorScope": "GLOBAL",
+    "projectTypes": [
+      "service_desk"
+    ],
+    "forgeRuleCount": 1,
+    "probeRules": [
+      {
+        "ruleKey": "forge:expression-validator",
+        "ruleType": "Validator",
+        "name": "Nightround probe gate",
+        "description": "Spike S2 probe. Blocks the transition until the issue has a Nightround determination.",
+        "id": "ari:cloud:ecosystem::extension/38f5886b-d5d2-4046-ba14-0d3871a701b8/1c8574e5-b1b9-4b59-a3b6-b28ea265812e/static/probe-gate"
+      }
+    ],
+    "ruleWeWouldSend": {
+      "ruleKey": "forge:expression-validator",
+      "parameters": {
+        "key": "ari:cloud:ecosystem::extension/38f5886b-d5d2-4046-ba14-0d3871a701b8/1c8574e5-b1b9-4b59-a3b6-b28ea265812e/static/probe-gate",
+        "config": "{}",
+        "disabled": "false",
+        "tag": ""
+      }
+    }
+  }
+}
+

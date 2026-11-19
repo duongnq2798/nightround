@@ -1,0 +1,39 @@
+=== 2026-11-19T04:15:36Z
+$ probe.sh s2-scheme {"projectKey":"NRPB"}
+{
+  "op": "s2-scheme",
+  "identity": "app",
+  "ok": true,
+  "ms": 580,
+  "at": "2026-11-19T04:15:39.594Z",
+  "result": {
+    "scheme": {
+      "id": 10203,
+      "name": "Jira Service Management IT Support Workflow Scheme generated for Space NRPB",
+      "defaultWorkflow": "jira"
+    },
+    "issueTypes": [
+      {
+        "id": "10004",
+        "name": "New Feature",
+        "workflow": "NRPB: Jira Service Management default workflow"
+      },
+      {
+        "id": "10011",
+        "name": "Support",
+        "workflow": "NRPB: Service Request Fulfilment workflow for Jira Service Management"
+      },
+      {
+        "id": "10205",
+        "name": "Developer escalation",
+        "workflow": "jira"
+      },
+      {
+        "id": "10005",
+        "name": "Bug",
+        "workflow": "NRPB: Jira Service Management default workflow"
+      }
+    ]
+  }
+}
+

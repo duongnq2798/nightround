@@ -9,7 +9,7 @@ The probes ran from `apps/forge-probe`, a throwaway Forge app, on a Forge demo d
 | # | Test | Result | Decision | Spec change |
 |---|---|---|---|---|
 | S1 | Demo site: Rovo Chat, Assets workspace, JSM template with a Resolve transition | PASS | Wizard uses `simplified-external-service-desk` | §6.3 names the template |
-| S2 | Attach the validator by REST; a ticket is blocked without a determination | pending | | |
+| S2 | Attach the validator by REST; a ticket is blocked without a determination | PASS | Wizard attaches the gate with `workflows/update` as the app; issue types on the system workflow `jira` are reported as not gated | §6.3 step 4 names the update path and the system-workflow gap |
 | S3 | Jira expression reads the determination property | PASS | Gate expression E2 (outcome is COMPLAINT or NOT_COMPLAINT) | none |
 | S4 | JQL on indexed issue properties; `IS EMPTY` | pending | | |
 | S5 | Assets create and AQL read `asUser` from the admin page | pending | | |
@@ -70,12 +70,34 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
 
 ## S2: validator attached by REST
 
-- **Date:**
-- **Probe:**
+- **Date:** 19 Nov 2026
+- **Probe:** every op ran as the app through the web trigger. The `probe-gate` module uses the S3 expression E2. The rule was variant a, with no `strip` and no override.
+  - `s2-capabilities` on NRPB listed `probe-gate` with `ruleKey` `forge:expression-validator` and an id equal to the key the probe sends.
+  - `s2-update` on NRPB, which has issues. The first dry run failed validation with `NON_EDITABLE_WORKFLOW`, "You cannot edit system workflows.": the project's issue types use the shared system workflow `jira` as well as the project's own two. The probe now leaves out workflows named `jira` or marked not editable. The next dry run was clean, and the real run applied.
+  - `s2-create` on NRPA, which was empty: dry run, then the real run.
+  - `s2-block-test` on NRPB (New Feature), on NRPA, and on NRPB with the issue type mapped to `jira` (Developer escalation). `s2-scheme` read NRPB's issue type mapping.
 - **Evidence:**
-- **Result:**
-- **Decision:**
-- **Spec change:**
+  - Update path: validation 200 with no errors; `workflows/update` 200, `ruleUpdateErrors` null, no task. Afterwards every Done-category transition in "NRPB: Service Request Fulfilment workflow" ("Cancel request", "Resolve this issue", "Close") and "NRPB: Jira Service Management default workflow" ("Mark as done") has the gate. The system workflow `jira` ("Resolve Issue", "Close Issue") has none.
+  - Create path: validation 200; `workflows/create` 200; `POST /workflowscheme` 201; `PUT /workflowscheme/project` 204 on the empty project. Every Done-category transition of the new workflow has the gate. The probe copied the project's first workflow, which here was the system workflow `jira`, and made it the scheme default, so NRPA lost its JSM workflows. A real wizard must map each issue type.
+  - NRPB's scheme: New Feature and Bug use the JSM default workflow, Support uses Service Request Fulfilment, and Developer escalation uses `jira`.
+  - Block tests:
+
+    | Project (issue type) | From | Transition | Status | Gate message |
+    |---|---|---|---|---|
+    | NRPB (New Feature) | Open | Mark as done | 400 | yes |
+    | NRPB (New Feature) | Work in progress | Mark as done | 400 | yes |
+    | NRPA | Open | Resolve Issue | 400 | yes |
+    | NRPA | Open | Close Issue | 400 | yes |
+    | NRPA | In Progress | Resolve Issue | 400 | yes |
+    | NRPA | In Progress | Close Issue | 400 | yes |
+    | NRPB (Developer escalation, system workflow) | Open | Resolve Issue | **204, leaked** | no |
+
+    On NRPB and NRPA, an outcome of `MAYBE` was blocked (400, gate message), and a valid `NOT_COMPLAINT` written just before the transition let it through (204). Read-after-write holds.
+  - UI (NRPB-10, in the user's browser): "Mark as done" opens a transition screen that requires Resolution. Update shows the gate message as an inline red banner at the top of the dialog, not as a flag: "A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)." While the dialog is open, the status pill behind it reads "Done"; after Cancel, Discard and a reload, the issue is still Open.
+  - Proof: `2026-11-18-nightround-plan-2-evidence/probe-s2-*.txt`, `s2-ui.txt`, `s2-ui-block.png`, `s2-deploy.txt`, `s2-lint.txt`.
+- **Result:** PASS. The update path attached the gate as the app on a project that has issues, the create path worked on an empty project, and the block test passed on both. One gap: issue types mapped to the shared system workflow `jira` cannot be gated by either path, because it cannot be edited.
+- **Decision input for Task 8:** update path works (asApp). Issue types on the system workflow need a gated project copy of that workflow, or the safety net.
+- **Spec change (Task 14):** §6.3 step 4: the wizard attaches the gate with `POST /rest/api/3/workflows/update` as the app. Workflows that cannot be edited, such as the shared system workflow `jira`, are skipped. The issue types that use them are listed in the diagnostics panel as "not gated" and covered by the safety net. The demo tickets use an issue type whose workflow is gated.
 
 ## S3: Jira expression on an issue property
 

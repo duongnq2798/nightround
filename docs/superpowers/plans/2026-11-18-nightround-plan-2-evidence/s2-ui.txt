@@ -1,0 +1,8 @@
+=== 2026-11-19 | UI check in the signed-in user's browser (Claude in Chrome); screenshot: s2-ui-block.png
+Issue NRPB-10 ("S2 UI check", type New Feature, workflow "NRPB: Jira Service Management default workflow"), status Open.
+Status menu offered: Pending, Start progress (Work in progress), Mark as done (Done).
+"Mark as done" opened the transition screen, which requires Resolution. With Resolution = Done, Update returned:
+  inline error banner at the top of the transition dialog (not a flag):
+  "A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)."
+While the dialog stayed open, the status pill behind it showed "Done". Cancel asked "Your changes won't be saved";
+after Discard and a page reload the issue was still Open.

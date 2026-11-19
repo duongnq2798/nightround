@@ -1,0 +1,139 @@
+=== 2026-11-19T04:14:01Z
+$ probe.sh s2-create {"projectKey":"NRPA","dryRun":true}
+{
+  "op": "s2-create",
+  "identity": "app",
+  "ok": true,
+  "ms": 988,
+  "at": "2026-11-19T04:14:04.130Z",
+  "result": {
+    "rule": {
+      "ruleKey": "forge:expression-validator",
+      "parameters": {
+        "key": "ari:cloud:ecosystem::extension/38f5886b-d5d2-4046-ba14-0d3871a701b8/1c8574e5-b1b9-4b59-a3b6-b28ea265812e/static/probe-gate",
+        "config": "{}",
+        "disabled": "false",
+        "tag": ""
+      }
+    },
+    "created": {
+      "validation": {
+        "status": 200,
+        "errors": []
+      },
+      "applied": null
+    }
+  }
+}
+
+=== 2026-11-19T04:14:09Z
+$ probe.sh s2-create {"projectKey":"NRPA"}
+{
+  "op": "s2-create",
+  "identity": "app",
+  "ok": true,
+  "ms": 3226,
+  "at": "2026-11-19T04:14:14.251Z",
+  "result": {
+    "rule": {
+      "ruleKey": "forge:expression-validator",
+      "parameters": {
+        "key": "ari:cloud:ecosystem::extension/38f5886b-d5d2-4046-ba14-0d3871a701b8/1c8574e5-b1b9-4b59-a3b6-b28ea265812e/static/probe-gate",
+        "config": "{}",
+        "disabled": "false",
+        "tag": ""
+      }
+    },
+    "created": {
+      "validation": {
+        "status": 200,
+        "errors": []
+      },
+      "applied": {
+        "status": 200,
+        "ruleUpdateErrors": null,
+        "task": null
+      }
+    },
+    "scheme": {
+      "status": 201,
+      "id": "10205"
+    },
+    "assign": {
+      "status": 204
+    },
+    "after": [
+      {
+        "id": "a6ae3c08-27a7-466b-a419-631c663e6667",
+        "name": "NR Probe gate NRPA 1795061651607",
+        "scope": "GLOBAL",
+        "transitions": [
+          {
+            "id": "1",
+            "name": "Create Issue",
+            "type": "INITIAL",
+            "to": "Open",
+            "toCategory": "TODO",
+            "validators": 1,
+            "gated": false
+          },
+          {
+            "id": "301",
+            "name": "Stop Progress",
+            "type": "DIRECTED",
+            "to": "Open",
+            "toCategory": "TODO",
+            "validators": 0,
+            "gated": false
+          },
+          {
+            "id": "701",
+            "name": "Close Issue",
+            "type": "DIRECTED",
+            "to": "Closed",
+            "toCategory": "DONE",
+            "validators": 1,
+            "gated": true
+          },
+          {
+            "id": "2",
+            "name": "Close Issue",
+            "type": "DIRECTED",
+            "to": "Closed",
+            "toCategory": "DONE",
+            "validators": 1,
+            "gated": true
+          },
+          {
+            "id": "3",
+            "name": "Reopen Issue",
+            "type": "DIRECTED",
+            "to": "Reopened",
+            "toCategory": "TODO",
+            "validators": 0,
+            "gated": false
+          },
+          {
+            "id": "4",
+            "name": "Start Progress",
+            "type": "DIRECTED",
+            "to": "In Progress",
+            "toCategory": "IN_PROGRESS",
+            "validators": 0,
+            "gated": false
+          },
+          {
+            "id": "5",
+            "name": "Resolve Issue",
+            "type": "DIRECTED",
+            "to": "Resolved",
+            "toCategory": "DONE",
+            "validators": 1,
+            "gated": true
+          }
+        ]
+      }
+    ]
+  }
+}
+

@@ -34,6 +34,15 @@ modules:
       render: native
       resolver:
         function: probe-resolver
+  jira:workflowValidator:
+    - key: probe-gate
+      name: Nightround probe gate
+      description: Spike S2 probe. Blocks the transition until the issue has a Nightround determination.
+      expression: "['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties['nightround-determination']?.outcome ?? '')"
+      errorMessage: "A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)."
+      projectTypes:
+        - company-managed
+        - team-managed
   function:
     - key: probe-webtrigger-fn
       handler: index.webtrigger

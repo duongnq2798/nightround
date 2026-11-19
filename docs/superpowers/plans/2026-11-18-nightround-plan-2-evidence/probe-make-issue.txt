@@ -12,3 +12,17 @@ $ probe.sh make-issue {"projectKey":"NRPB","summary":"S3 expression test"}
   }
 }
 
+=== 2026-11-19T04:16:00Z
+$ probe.sh make-issue {"projectKey":"NRPB","summary":"S2 UI check"}
+{
+  "op": "make-issue",
+  "identity": "app",
+  "ok": true,
+  "ms": 1142,
+  "at": "2026-11-19T04:16:02.974Z",
+  "result": {
+    "issueKey": "NRPB-10",
+    "outcome": null
+  }
+}
+
