@@ -177,19 +177,16 @@ The manifest and its scopes freeze on 13 Dec. Submission is planned for 20 Dec; 
 ### Flow A: the determination gate
 
 ```mermaid
-flowchart TD
-  A["Request created,<br/>commented or edited"] --> B["Forge trigger"]
-  B --> C[("triage-queue")]
-  C --> D["Consumer: rules,<br/>then Haiku via Forge LLM"]
-  D --> E["nightround-triage<br/>issue property"]
-  E --> F["Issue panel: quotes,<br/>categories, device, lot"]
-  F -->|"unlikely, no harm signal"| G["Any agent:<br/>Not a complaint, one click"]
-  F -->|"possible, likely or harm"| H["Designated reviewer:<br/>full determination form"]
-  G --> I["Forge SQL record and<br/>nightround-determination"]
-  H --> I
-  I --> J{"Resolve"}
-  J -->|"determination present"| K["Resolved"]
-  J -->|"missing"| L["Blocked by the<br/>workflow validator"]
+flowchart LR
+  A["Request created,<br/>commented or edited"] --> B[("Trigger and<br/>triage-queue:<br/>rules, then Haiku")]
+  B --> C["Issue panel:<br/>quotes, categories,<br/>device, lot"]
+  C -->|"unlikely,<br/>no harm"| D["Any agent:<br/>one click"]
+  C -->|"possible, likely<br/>or harm"| E["Designated<br/>reviewer:<br/>full form"]
+  D --> F["Determination in<br/>Forge SQL and an<br/>issue property"]
+  E --> F
+  F --> G{"Resolve"}
+  G -->|"recorded"| H["Resolved"]
+  G -->|"missing"| I["Blocked by<br/>the validator"]
 ```
 
 - Triage runs on each new request and again whenever its content changes, so the determination at close time rests on the latest text. The gate itself is a Jira expression: it only checks that a determination exists.
