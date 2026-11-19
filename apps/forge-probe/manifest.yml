@@ -90,6 +90,33 @@ modules:
           type: string
           required: true
           description: The Jira issue key, for example NRPB-1.
+    - key: probe-echo-determination
+      name: Probe echo determination
+      function: probe-echo-fn
+      actionVerb: GET
+      description: Returns the Nightround determination outcome of one work item, read as the rule actor.
+      config:
+        resource: probe-automation-config
+        render: native
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The work item key, usually {{issue.key}}.
+      outputs:
+        outcome:
+          type: string
+          nullable: false
+          description: The determination outcome, or NONE when the work item has none.
+      outputContext:
+        entityName: probeoutcome
+        outputType: OBJECT
+        outputDomain: nightround
+  automation:actionProvider:
+    - key: probe-automation
+      actions:
+        - probe-echo-determination
   rovo:mcp:
     - key: probe-mcp
       name: Nightround Probe MCP
@@ -105,6 +132,10 @@ modules:
       timeoutSeconds: 300
     - key: probe-get-issue-fn
       handler: index.getIssueAction
+    - key: probe-echo-fn
+      handler: index.echoDeterminationAction
 resources:
   - key: probe-ui
     path: src/frontend/index.jsx
+  - key: probe-automation-config
+    path: src/frontend/automation-config.jsx

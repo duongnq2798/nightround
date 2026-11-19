@@ -1221,3 +1221,22 @@ $ probe.sh last {"key":"last:action:probe-get-issue"}
   }
 }
 
+=== 2026-11-19T05:48:09Z
+$ probe.sh last {"key":"last:action:probe-echo-determination"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 237,
+  "at": "2026-11-19T05:48:12.479Z",
+  "result": {
+    "at": "2026-11-19T05:47:09.305Z",
+    "result": {
+      "determinationOutcome": "COMPLAINT",
+      "issueKey": "NRPB-16",
+      "status": "Open",
+      "summary": "S11 automation check"
+    }
+  }
+}
+

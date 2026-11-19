@@ -18,7 +18,7 @@ The probes ran from `apps/forge-probe`, a throwaway Forge app, on a Forge demo d
 | S8 | Create a JSM project `asUser`; issues with `properties` in the create call | PASS | Seed property goes in the create call; bulk create allowed | none |
 | S9 | Workspace packages bundled by `forge deploy` | PASS | Plan 3 imports `@nightround/*` from the workspace | none |
 | S10 | `rovo:skill` used by the agent; same folder in Claude Code | pending | | |
-| S11 | Automation action in a JSM rule; issue-property smart value | pending | | |
+| S11 | Automation action in a JSM rule; issue-property smart value | PASS | Keep `nightround-automation`; each action ships a UI Kit config form that saves with `view.submit` | §3.1, §16 |
 
 Result values: **PASS**, the spec's success criterion holds. **FALLBACK**, the spec's fallback is taken. **PARTIAL**, part holds; the section says which part and what the spec does.
 
@@ -322,12 +322,41 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
 
 ## S11: Automation action and smart value
 
-- **Date:**
+- **Date:** 19 Nov 2026
 - **Probe:**
+  - The manifest gained `automation:actionProvider` `probe-automation`, which lists one `action`, `probe-echo-determination`:
+    - `actionVerb: GET`, input `issueKey`, output `outcome` (string);
+    - `outputContext` entity `probeoutcome`, domain `nightround`.
+
+    Its function key is `probe-echo-fn`, because `forge lint` caps a function key at 23 characters. Lint also required a `description` on each output.
+  - The handler reads the issue and its `nightround-determination` property as the user (`readIssueAsUser`), stores each run under `last:action:probe-echo-determination`, and returns `{ outcome }`.
+  - `make-issue` created NRPB-16 with a COMPLAINT determination.
+  - The rule was built in the user's browser, on the user's yes (19 Nov), in NRPB (a JSM project). Its name is "NR probe S11". It has three steps:
+    1. a manual trigger from the work item;
+    2. "Probe echo determination", with Issue key `{{issue.key}}`;
+    3. a Log action with `forge={{fetchedNightroundProbeoutcome.outcome}} quoted={{issue.properties."nightround-determination".outcome}} dotted={{issue.properties.nightround-determination.outcome}}`.
+
+    The rule was saved, turned on, and run from NRPB-16's Automation menu.
+  - Before the step could be configured, Automation asked to connect it to the app. On the user's yes, **Connect** was clicked. The step then showed "Logged in to Nightround-probe as" the site admin. That user is the rule actor whose identity the action uses.
+  - **The plan's manifest was not enough.** With no `config` on the action, the step's form stayed on a loading spinner, and the page logged a rejected `Response`. The Forge docs say the form is the app's own UI: a `config.resource` with `render: native`, which saves the inputs with `view.submit({ issueKey })`. The probe added a UI Kit resource `probe-automation-config` (`src/frontend/automation-config.jsx`), and the form then loaded.
+  - The first version of that form held the field value in React state. Fast typing lost characters, because each key round-trips through the bridge. The second deploy made the field uncontrolled. Typing one key at a time worked. It is not verified whether Automation served the second version on this run: it caches actions for up to 20 minutes.
 - **Evidence:**
-- **Result:**
+  - The action was listed in the JSM rule editor under "Other apps" (`s11-action-connect.jpg`).
+  - For the output, the smart value panel offers `{{fetchedNightroundProbeoutcome.outcome}}`. Its operator is the past tense of the verb, then the domain, then the entity: GET, `nightround`, `probeoutcome` (`s11-smart-value.png`).
+  - Audit record `532d418f`, Success, 2 steps, 2.40 s (`s11-audit.jpg`, `s11-audit.txt`):
+    - the manual trigger ran on NRPB-16;
+    - "Probe echo determination" reported "Action executed successfully";
+    - the Log line was `forge=COMPLAINT quoted=COMPLAINT dotted=COMPLAINT`.
+  - The stored action record has `at` 05:47:09Z, `issueKey` NRPB-16, `determinationOutcome` COMPLAINT, `status` Open and `summary` "S11 automation check". So the action read the property as the rule actor.
+  - Proof: `2026-11-18-nightround-plan-2-evidence/s11-lint.txt`, `s11-deploy.txt` (three deploys), `probe-make-issue.txt`, `probe-last.txt` (the action record), `s11-action-connect.jpg`, `s11-rule.jpg`, `s11-smart-value.png`, `s11-audit.jpg`, `s11-audit.txt`.
+- **Result:** PASS. The Forge action ran in a JSM rule as the rule actor, and its output smart value carried the outcome. `quoted` read the property, and so did `dotted`.
 - **Decision:**
-- **Spec change:**
+  - Plan 3 keeps `nightround-automation`.
+  - Each Nightround action ships a UI Kit config form (`config.resource`, `render: native`) whose field is uncontrolled and saves with `view.submit`. Plan 3 checks the form with normal typing.
+  - The sample rules use the quoted smart value form, `{{issue.properties."nightround-determination".outcome}}`, which the spec already names.
+- **Spec change (Task 14):**
+  - The §3.1 `automation:actionProvider` row becomes "Kept (§17, S11)".
+  - The §16 Automation action row adds four facts: S11 ran it in a JSM project; an action needs a `config` UI resource; the inputs are saved with `view.submit`; the output smart value is `{{<verb past tense><Domain><Entity>.<output>}}`.
 
 ## Fail-closed check after uninstall (Review Focus 3)
 

@@ -38,3 +38,11 @@ export async function getIssueAction(payload: { issueKey?: unknown }) {
   await kvs.set('last:action:probe-get-issue', { at: new Date().toISOString(), result });
   return result;
 }
+
+export async function echoDeterminationAction(payload: { issueKey?: unknown }) {
+  const issueKey = issueKeyOf(payload);
+  const result = await readIssueAsUser(issueKey);
+  await kvs.set('last:action:probe-echo-determination', { at: new Date().toISOString(), result });
+  if ('error' in result) return { errors: [{ message: String(result.error) }] };
+  return { outcome: result.determinationOutcome };
+}
