@@ -9,3 +9,11 @@ $ claude mcp list
 nightround-probe: https://mcp.atlassian.com/forge/38f5886b-d5d2-4046-ba14-0d3871a701b8 (HTTP) - ! Needs authentication
 
 (Other MCP servers in the user's config are left out of this proof.)
+
+=== 2026-11-19T06:24Z | exit 0
+$ claude mcp list
+(after the user's OAuth sign-in in their own terminal: "Authentication successful. Connected to nightround-probe.")
+
+nightround-probe: https://mcp.atlassian.com/forge/38f5886b-d5d2-4046-ba14-0d3871a701b8 (HTTP) - ✔ Connected
+
+(Other MCP servers in the user's config are left out of this proof.)

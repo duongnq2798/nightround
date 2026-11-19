@@ -1259,3 +1259,60 @@ $ probe.sh last {"key":"last:action:probe-get-issue"}
   }
 }
 
+=== 2026-11-19T06:11:13Z
+$ probe.sh last {"key":"last:action:probe-get-issue"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 257,
+  "at": "2026-11-19T06:11:16.281Z",
+  "result": {
+    "at": "2026-11-19T05:53:26.816Z",
+    "result": {
+      "determinationOutcome": "COMPLAINT",
+      "issueKey": "NRPB-15",
+      "status": "Open",
+      "summary": "S6 agent check"
+    }
+  }
+}
+
+=== 2026-11-19T06:17:22Z
+$ probe.sh last {"key":"last:action:probe-get-issue"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 220,
+  "at": "2026-11-19T06:17:24.423Z",
+  "result": {
+    "at": "2026-11-19T06:16:50.993Z",
+    "result": {
+      "determinationOutcome": "COMPLAINT",
+      "issueKey": "NRPB-15",
+      "status": "Open",
+      "summary": "S6 agent check"
+    }
+  }
+}
+
+=== 2026-11-19T06:23:02Z
+$ probe.sh last {"key":"last:action:probe-get-issue"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 221,
+  "at": "2026-11-19T06:23:04.895Z",
+  "result": {
+    "at": "2026-11-19T06:22:37.201Z",
+    "result": {
+      "determinationOutcome": "COMPLAINT",
+      "issueKey": "NRPB-15",
+      "status": "Open",
+      "summary": "S6 agent check"
+    }
+  }
+}
+

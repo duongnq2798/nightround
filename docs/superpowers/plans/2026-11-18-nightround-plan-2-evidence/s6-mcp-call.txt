@@ -1,0 +1,22 @@
+=== 2026-11-19T06:16Z | Claude Code 2.1.328, headless, cwd apps/forge-probe, model claude-sonnet-5-5
+The user signed in to nightround-probe with OAuth in their own terminal ("Authentication successful. Connected to nightround-probe.").
+Their interactive session then failed on the model call (401 Invalid API key, then API error), so the question ran headless:
+$ claude -p "Use the nightround-probe MCP tools to get NRPB-15, and show the raw tool result." --model claude-sonnet-5-5 --allowedTools mcp__nightround-probe --output-format stream-json --verbose
+Extract of the stream (scratchpad cc-extract.js: init, tool calls, tool results, final result):
+
+init: model=claude-sonnet-5-5 permissionMode=default
+  mcp_servers: [{"name":"nightround-probe","status":"connected","source":"local"}]
+  nightround tools: ["mcp__nightround-probe__probe-get-issue_development"]
+  probe skill listed: ["probe-triage"]
+tool_use: ToolSearch {"query":"select:mcp__nightround-probe__probe-get-issue_development","max_results":1}
+tool_result:
+tool_use: mcp__nightround-probe__probe-get-issue_development {"issueKey":"NRPB-15"}
+tool_result: {"issueKey":"NRPB-15","summary":"S6 agent check","status":"Open","determinationOutcome":"COMPLAINT"}
+result: subtype=success is_error=false duration_ms=11259 turns=3
+  permission_denials: []
+  final answer:
+Raw tool result for NRPB-15:
+
+```json
+{"issueKey":"NRPB-15","summary":"S6 agent check","status":"Open","determinationOutcome":"COMPLAINT"}
+```

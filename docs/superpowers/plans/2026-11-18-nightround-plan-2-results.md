@@ -13,11 +13,11 @@ The probes ran from `apps/forge-probe`, a throwaway Forge app, on a Forge demo d
 | S3 | Jira expression reads the determination property | PASS | Gate expression E2 (outcome is COMPLAINT or NOT_COMPLAINT) | none |
 | S4 | JQL on indexed issue properties; `IS EMPTY` | PASS | JQL uses the search alias; `IS EMPTY` worked but stays a pre-filter only | none |
 | S5 | Assets create and AQL read `asUser` from the admin page | PASS | `AssetsRegistry` is the default; `SqlRegistry` stays the fallback | §4.3, §3.2, §13, §17 |
-| S6 | Rovo agent + action + `rovo:mcp`, called from Claude Code | pending (agent passes; MCP call pending) | | |
+| S6 | Rovo agent + action + `rovo:mcp`, called from Claude Code | PASS | Keep agent and MCP; tool names carry the environment, so docs and skills name the server `mcp__nightround` | §6.3 step 5, §16 |
 | S7 | Forge LLM latency in an async consumer; `list()` | PASS | `claude-haiku-5-5`; `maxLlmChars` 6,000; Plan 3 raises the output budget to 1,500 and fixes a JSON-tail parse failure | §5.3 output budget |
 | S8 | Create a JSM project `asUser`; issues with `properties` in the create call | PASS | Seed property goes in the create call; bulk create allowed | none |
 | S9 | Workspace packages bundled by `forge deploy` | PASS | Plan 3 imports `@nightround/*` from the workspace | none |
-| S10 | `rovo:skill` used by the agent; same folder in Claude Code | pending (Rovo passes; Claude Code run pending) | Skills folder lives in the app folder | §3.3, §14.4, §14.6 |
+| S10 | `rovo:skill` used by the agent; same folder in Claude Code | PASS | Skills folder lives in the app folder; `allowed-tools` lists the action keys and `mcp__nightround` | §3.3, §14.4, §14.6 |
 | S11 | Automation action in a JSM rule; issue-property smart value | PASS | Keep `nightround-automation`; each action ships a UI Kit config form that saves with `view.submit` | §3.1, §16 |
 
 Result values: **PASS**, the spec's success criterion holds. **FALLBACK**, the spec's fallback is taken. **PARTIAL**, part holds; the section says which part and what the spec does.
@@ -216,11 +216,20 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
   - The stored action record has `at` 04:54:30Z, `issueKey` NRPB-15, `determinationOutcome` COMPLAINT, `status` Open and `summary` "S6 agent check". So the agent called the action, and the action read the property as the user.
   - The admin setting is in Atlassian Administration, under the site's Connected apps, then nightround-probe, then Details, in the **TOOLS** section. Its label is **"Expose tools to MCP-compatible apps"**, it was **Disabled** until an admin clicks **Enable tools** and confirms, and it is now **Enabled** (`s6-mcp-setting.png`). It is not the org-level "Atlassian MCP server" page under Connectors, which only lists allowed AI domains.
   - Before sign-in, `claude mcp list` shows `nightround-probe … (HTTP) - ! Needs authentication`.
-  - MCP tool call: pending the user's OAuth sign-in.
-  - Proof: `2026-11-18-nightround-plan-2-evidence/s6-lint.txt`, `s6-deploy.txt`, `probe-make-issue.txt`, `probe-last.txt` (the action record), `s6-agent.png`, `s6-mcp-setting.png`, `s6-mcp.txt`.
-- **Result:** pending the MCP call. The agent half passes.
-- **Decision:** pending.
-- **Spec change (Task 14):** §6.3 step 5 names the admin path and the label "Expose tools to MCP-compatible apps" (Connected apps, the app, Details, TOOLS, **Enable tools**).
+  - The user signed in with OAuth from `/mcp` in their own terminal, which reported "Authentication successful. Connected to nightround-probe." After that, `claude mcp list` shows `✔ Connected`.
+  - The user's interactive session could not reach the model: first `401 Invalid API key`, then `API error` after an update to 2.1.328. That error is in Claude Code's own call to Anthropic, not in the MCP server. So the question ran headless with `claude -p` in the same folder, on the same sign-in, with model `claude-sonnet-5-5` and `--allowedTools mcp__nightround-probe` (`s6-mcp-call.txt`).
+  - **MCP tool call:**
+    - The server is `connected`. Its one tool is named **`mcp__nightround-probe__probe-get-issue_development`**: the action key plus a `_development` suffix for the Forge environment.
+    - The call `{"issueKey":"NRPB-15"}` returned the raw result `{"issueKey":"NRPB-15","summary":"S6 agent check","status":"Open","determinationOutcome":"COMPLAINT"}`.
+    - The app stored the call at 06:16:50Z, as the signed-in user.
+  - Proof: `2026-11-18-nightround-plan-2-evidence/s6-lint.txt`, `s6-deploy.txt`, `probe-make-issue.txt`, `probe-last.txt` (the action records), `s6-agent.png`, `s6-mcp-setting.png`, `s6-mcp.txt`, `s6-mcp-call.txt`.
+- **Result:** PASS. The Rovo agent called the action, and Claude Code called the same action as an MCP tool over OAuth. Both read the property as the user.
+- **Decision:**
+  - Keep `rovo:agent` and `rovo:mcp` as specified.
+  - MCP tool names carry the environment, as in `<action key>_development`. So docs and skills name the server, `mcp__nightround`, never a full tool name.
+- **Spec change (Task 14):**
+  - §6.3 step 5 names the admin path and the label "Expose tools to MCP-compatible apps" (Connected apps, the app, Details, TOOLS, **Enable tools**).
+  - §16's `rovo:mcp` row adds the tool name form.
 
 ## S7: Forge LLM latency
 
@@ -326,15 +335,28 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
   - The first try used the repo-root folder (`source.dir: ../../skills/probe-triage`). `forge lint` rejected it: "Skill probe-triage has an invalid source. Must define source.dir as a relative path from the manifest root."
   - The folder was copied to `apps/forge-probe/skills/probe-triage/`, with `dir: skills/probe-triage`. Then lint passed and the deploy went through as a minor version, 3.8.0. It adds no scopes, so there was no install upgrade.
   - Rovo: a new chat with "Nightround Probe Auditor" on NRPB-15, in the user's browser, asked "Run a Nightround probe check on NRPB-15."
-  - Claude Code: the same `SKILL.md` was copied, untracked, to `apps/forge-probe/.claude/skills/probe-triage/`. That is the folder whose local config holds the `nightround-probe` MCP server (S6). The run is the user's, after the OAuth sign-in.
+  - Claude Code: the same `SKILL.md` was copied, untracked, to `apps/forge-probe/.claude/skills/probe-triage/`. That is the folder whose local config holds the `nightround-probe` MCP server (S6). The user's interactive session could not reach the model (S6), so the question ran headless with `claude -p` (Claude Code 2.1.328, `claude-sonnet-5-5`), after the user's OAuth sign-in. Headless mode denies a tool that is not pre-approved, where an interactive session would ask. The question was run four times (`s10-claude-code.txt`):
+    - A: nothing pre-approved;
+    - B: only `Skill(probe-triage)` pre-approved;
+    - C: the skill and the server `mcp__nightround-probe` pre-approved;
+    - D: like B, with the untracked copy's `allowed-tools` changed to `probe-get-issue mcp__nightround-probe`.
+  - Run D worked, so the app's copy got the same two-name `allowed-tools`. It was linted and deployed (3.9.0), and Rovo was asked the same question in a new chat.
 - **Evidence:**
-  - Rovo answered: "For the issue **NRPB-15**: **Summary**: S6 agent check; **Status**: Open; **Determination Outcome**: COMPLAINT. Checked by probe-triage skill." (`s10-rovo.png`).
-  - The stored action record for `probe-get-issue` has `at` 05:53:26Z, during that chat, with `issueKey` NRPB-15 and `determinationOutcome` COMPLAINT. So the agent used the skill and the skill's tool.
-  - Claude Code answer: pending.
-  - Proof: `2026-11-18-nightround-plan-2-evidence/s10-lint.txt` (the rejection, then the pass), `s10-deploy.txt`, `probe-last.txt`, `s10-rovo.png`.
-- **Result:** pending the Claude Code run. The Rovo half passes.
-- **Decision:** pending. Already settled: the skills folder lives inside the Forge app folder.
-- **Spec change (Task 14):** in §3.3, §14.4 and §14.6, the skills folder is `apps/forge/skills/`, "because `rovo:skill` reads `source.dir` only inside the app folder (§17, S10)".
+  - Rovo, with `allowed-tools: probe-get-issue`, answered: "For the issue **NRPB-15**: **Summary**: S6 agent check; **Status**: Open; **Determination Outcome**: COMPLAINT. Checked by probe-triage skill." (`s10-rovo.png`). The stored action record has `at` 05:53:26Z, during that chat.
+  - Claude Code:
+    - A: Claude Code picked the `probe-triage` skill on its own. The skill and the tool were both denied.
+    - B: the skill launched. The call to `mcp__nightround-probe__probe-get-issue_development` was still denied, because `allowed-tools: probe-get-issue` does not match the MCP tool name. The answer ended with the marker anyway.
+    - C: skill, then tool, then COMPLAINT, then the marker. No denials.
+    - D: the same as C, with only the skill pre-approved. The skill's `mcp__nightround-probe` entry approved the tool.
+  - Rovo, with `allowed-tools: probe-get-issue mcp__nightround-probe`: the same answer, ending with the marker (`s10-rovo-both-names.png`). The action record has `at` 06:22:37Z. `forge lint` accepted the extra entry.
+  - Proof: `2026-11-18-nightround-plan-2-evidence/s10-lint.txt` (the rejection, then two passes), `s10-deploy.txt` (two deploys), `probe-last.txt`, `s10-rovo.png`, `s10-claude-code.txt`, `s10-rovo-both-names.png`.
+- **Result:** PASS. Both answers carry the marker, and Claude Code called the tool through the skill. One file works for both clients once `allowed-tools` names the action key for Rovo and the MCP server for Claude Code.
+- **Decision:**
+  - The skills folder lives inside the Forge app folder.
+  - Each SKILL.md's `allowed-tools` lists the action keys and `mcp__nightround`, the server name §6.3 step 5 tells users to add. A user who names the server differently gets a permission prompt instead.
+- **Spec change (Task 14):**
+  - In §3.3, §14.4 and §14.6, the skills folder is `apps/forge/skills/`, "because `rovo:skill` reads `source.dir` only inside the app folder (§17, S10)".
+  - §14.4's rules list adds the two-name `allowed-tools` form.
 
 ## S11: Automation action and smart value
 

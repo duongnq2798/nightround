@@ -1,0 +1,68 @@
+=== 2026-11-19T06:17Z-06:20Z | Claude Code 2.1.328, headless, cwd apps/forge-probe, model claude-sonnet-5-5
+The untracked copy of SKILL.md sits in apps/forge-probe/.claude/skills/probe-triage/. The nightround-probe MCP server is in this
+folder's local config and was signed in with OAuth by the user. Each run used `--output-format stream-json --verbose`, and the extract
+below comes from the scratchpad script cc-extract.js. In headless mode, a tool that is not pre-approved is denied instead of prompting.
+
+--- Run A: no pre-approval. SKILL.md allowed-tools: probe-get-issue
+$ claude -p "Run a Nightround probe check on NRPB-15." --model claude-sonnet-5-5 --output-format stream-json --verbose
+init: model=claude-sonnet-5-5 permissionMode=default
+  mcp_servers: [{"name":"nightround-probe","status":"connected","source":"local"}]
+  nightround tools: ["mcp__nightround-probe__probe-get-issue_development"]
+  probe skill listed: ["probe-triage"]
+tool_use: Skill {"skill":"probe-triage","args":"NRPB-15"}
+tool_result (error): Execute skill: probe-triage. The user can add the allow rule Skill(probe-triage) to .claude/settings.local.json to let it run without asking.
+tool_use: ToolSearch {"query":"select:mcp__nightround-probe__probe-get-issue_development","max_results":1}
+tool_result:
+tool_use: mcp__nightround-probe__probe-get-issue_development {"issueKey":"NRPB-15"}
+tool_result (error): Claude requested permissions to use mcp__nightround-probe__probe-get-issue_development, but you haven't granted it yet.
+result: subtype=success is_error=false duration_ms=11352 turns=4
+  permission_denials: [Skill probe-triage, mcp__nightround-probe__probe-get-issue_development]
+  final answer: the check could not run, because the skill and the tool were both denied.
+
+--- Run B: skill pre-approved only. SKILL.md allowed-tools: probe-get-issue
+$ claude -p "Run a Nightround probe check on NRPB-15." --model claude-sonnet-5-5 --allowedTools "Skill(probe-triage)" --output-format stream-json --verbose
+tool_use: Skill {"skill":"probe-triage","args":"NRPB-15"}
+tool_result: Launching skill: probe-triage
+tool_use: mcp__nightround-probe__probe-get-issue_development {"issueKey":"NRPB-15"}
+tool_result (error): Claude requested permissions to use mcp__nightround-probe__probe-get-issue_development, but you haven't granted it yet.
+result: subtype=success is_error=false duration_ms=7053 turns=4
+  permission_denials: [mcp__nightround-probe__probe-get-issue_development]
+  final answer (last lines):
+I couldn't check NRPB-15. The call to the `probe-get-issue` tool (`mcp__nightround-probe__probe-get-issue_development`) was denied because permission for it hasn't been granted. ...
+Checked by probe-triage skill.
+
+--- Run C: skill and MCP server pre-approved. SKILL.md allowed-tools: probe-get-issue
+$ claude -p "Run a Nightround probe check on NRPB-15." --model claude-sonnet-5-5 --allowedTools "Skill(probe-triage)" "mcp__nightround-probe" --output-format stream-json --verbose
+tool_use: Skill {"skill":"probe-triage","args":"NRPB-15"}
+tool_result: Launching skill: probe-triage
+tool_use: mcp__nightround-probe__probe-get-issue_development {"issueKey":"NRPB-15"}
+tool_result: {"issueKey":"NRPB-15","summary":"S6 agent check","status":"Open","determinationOutcome":"COMPLAINT"}
+result: subtype=success is_error=false duration_ms=11193 turns=4
+  permission_denials: []
+  final answer:
+NRPB-15 probe check:
+
+- **Summary:** S6 agent check
+- **Status:** Open
+- **Determination outcome:** COMPLAINT
+
+Checked by probe-triage skill.
+
+--- Run D: skill pre-approved only. The untracked copy's allowed-tools is changed to: probe-get-issue mcp__nightround-probe
+$ claude -p "Run a Nightround probe check on NRPB-15." --model claude-sonnet-5-5 --allowedTools "Skill(probe-triage)" --output-format stream-json --verbose
+tool_use: Skill {"skill":"probe-triage","args":"NRPB-15"}
+tool_result: Launching skill: probe-triage
+tool_use: ToolSearch {"query":"select:mcp__nightround-probe__probe-get-issue_development","max_results":1}
+tool_result:
+tool_use: mcp__nightround-probe__probe-get-issue_development {"issueKey":"NRPB-15"}
+tool_result: {"issueKey":"NRPB-15","summary":"S6 agent check","status":"Open","determinationOutcome":"COMPLAINT"}
+result: subtype=success is_error=false duration_ms=9425 turns=5
+  permission_denials: []
+  final answer:
+NRPB-15 probe check:
+
+- **Summary:** S6 agent check
+- **Status:** Open
+- **Determination outcome:** COMPLAINT
+
+Checked by probe-triage skill.

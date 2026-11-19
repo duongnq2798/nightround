@@ -1,7 +1,7 @@
 ---
 name: probe-triage
 description: Spike S10 probe skill for Nightround. Use it when someone asks for a Nightround probe check of a Jira issue key. It reads the issue with the probe-get-issue tool and reports the determination outcome.
-allowed-tools: probe-get-issue
+allowed-tools: probe-get-issue mcp__nightround-probe
 ---
 
 # Probe triage
