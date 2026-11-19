@@ -1,0 +1,31 @@
+=== 2026-11-19 | Done-category transitions per template, from the s8-create-project runs as the user (full records in probe-last.txt)
+NRPA: template com.atlassian.servicedesk:simplified-external-service-desk, created 201, style classic
+  workflow "NRPA: Jira Service Management default workflow" (6 transitions)
+    -> Done: "Mark as done" DIRECTED
+  workflow "NRPA: Service Request Fulfilment workflow for Jira Service Management" (11 transitions)
+    -> Canceled: "Cancel request" DIRECTED
+    -> Resolved: "Resolve this issue" DIRECTED
+    -> Closed: "Close" DIRECTED
+  workflow "jira" (7 transitions)
+    -> Closed: "Close Issue" DIRECTED
+    -> Resolved: "Resolve Issue" DIRECTED
+    -> Closed: "Close Issue" DIRECTED
+NRPB: template com.atlassian.servicedesk:simplified-external-service-desk, created 201, style classic
+  workflow "NRPB: Jira Service Management default workflow" (6 transitions)
+    -> Done: "Mark as done" DIRECTED
+  workflow "NRPB: Service Request Fulfilment workflow for Jira Service Management" (11 transitions)
+    -> Canceled: "Cancel request" DIRECTED
+    -> Resolved: "Resolve this issue" DIRECTED
+    -> Closed: "Close" DIRECTED
+  workflow "jira" (7 transitions)
+    -> Closed: "Close Issue" DIRECTED
+    -> Resolved: "Resolve Issue" DIRECTED
+    -> Closed: "Close Issue" DIRECTED
+NRPC: template com.atlassian.servicedesk:company-managed-general-service-project, created 201, style classic
+  workflow "NRPC: Default ESM workflow for Jira Service Management" (8 transitions)
+    -> Done: "Resolved" DIRECTED
+    -> Done: "Resolved" DIRECTED
+  workflow "NRPC: Simple ESM workflow for Jira Service Management" (4 transitions)
+    -> Done: "Resolved" DIRECTED
+  workflow "NRPC: Jira Service Management default workflow" (6 transitions)
+    -> Done: "Mark as done" DIRECTED

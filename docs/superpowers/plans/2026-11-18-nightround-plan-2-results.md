@@ -8,14 +8,14 @@ The probes ran from `apps/forge-probe`, a throwaway Forge app, on a Forge demo d
 
 | # | Test | Result | Decision | Spec change |
 |---|---|---|---|---|
-| S1 | Demo site: Rovo Chat, Assets workspace, JSM template with a Resolve transition | pending | | |
+| S1 | Demo site: Rovo Chat, Assets workspace, JSM template with a Resolve transition | PASS | Wizard uses `simplified-external-service-desk` | §6.3 names the template |
 | S2 | Attach the validator by REST; a ticket is blocked without a determination | pending | | |
 | S3 | Jira expression reads the determination property | pending | | |
 | S4 | JQL on indexed issue properties; `IS EMPTY` | pending | | |
 | S5 | Assets create and AQL read `asUser` from the admin page | pending | | |
 | S6 | Rovo agent + action + `rovo:mcp`, called from Claude Code | pending | | |
 | S7 | Forge LLM latency in an async consumer; `list()` | pending | | |
-| S8 | Create a JSM project `asUser`; issues with `properties` in the create call | pending | | |
+| S8 | Create a JSM project `asUser`; issues with `properties` in the create call | PASS | Seed property goes in the create call; bulk create allowed | none |
 | S9 | Workspace packages bundled by `forge deploy` | PASS | Plan 3 imports `@nightround/*` from the workspace | none |
 | S10 | `rovo:skill` used by the agent; same folder in Claude Code | pending | | |
 | S11 | Automation action in a JSM rule; issue-property smart value | pending | | |
@@ -60,10 +60,13 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
   - Rovo: the top bar shows "Ask Rovo" and "Open Rovo Chat". The chat answered "What can you do?" in about 15 seconds. The agent picker lists agents such as Work Item Planner and Customer Insights, plus "Create agent".
   - The first `s1-site` call, right after a deploy that followed a stopped `forge tunnel`, returned 424 Failed Dependency from the web trigger with no function log. A retry 30 seconds later passed.
   - `forge install` warns that the demo site is a production site for a development app.
-  - Proof: `2026-11-18-nightround-plan-2-evidence/probe-s1-site.txt`, `s1-rovo.txt`, `s1-deploy.txt`, `s1-logs.txt`, `s9-install-user.txt`.
-- **Result:** pending until Task 4 checks the JSM template's Resolve transition.
-- **Decision:**
-- **Spec change:**
+  - Templates (from S8, all company-managed). Transitions into Done-category statuses; every one is DIRECTED, none GLOBAL:
+    - `com.atlassian.servicedesk:simplified-external-service-desk` (NRPA, NRPB). "Service Request Fulfilment" workflow: "Resolve this issue" → Resolved, "Close" → Closed, "Cancel request" → Canceled. "Jira Service Management default workflow": "Mark as done" → Done. The shared system workflow `jira` also appears: "Resolve Issue" → Resolved, "Close Issue" → Closed.
+    - `com.atlassian.servicedesk:company-managed-general-service-project` (NRPC). "Default ESM workflow" and "Simple ESM workflow": "Resolved" → Done. "Jira Service Management default workflow": "Mark as done" → Done.
+  - Proof: `2026-11-18-nightround-plan-2-evidence/probe-s1-site.txt`, `s1-rovo.txt`, `s1-templates.txt`, `s1-deploy.txt`, `s1-logs.txt`, `s9-install-user.txt`.
+- **Result:** PASS. Rovo Chat works, an Assets workspace exists, and the company-managed template has a Resolve transition into a Done-category status.
+- **Decision:** the wizard creates "Corvane Support" from `com.atlassian.servicedesk:simplified-external-service-desk`, the NRPB template.
+- **Spec change (Task 14):** §6.3 step 1: replace "from a built-in JSM template" with "from the JSM template `com.atlassian.servicedesk:simplified-external-service-desk` (company-managed; S1/S8 in §17)".
 
 ## S2: validator attached by REST
 
@@ -121,12 +124,16 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
 
 ## S8: project and issue creation
 
-- **Date:**
-- **Probe:**
+- **Date:** 19 Nov 2026
+- **Probe:** `s8-create-project` three times and `s8-create-issues` once, as the user from the "Nightround probe" admin page, driven in the user's browser. Then `s8-create-issues` as the app through the web trigger.
 - **Evidence:**
-- **Result:**
-- **Decision:**
-- **Spec change:**
+  - `POST /rest/api/3/project` returned 201 for NRPA and NRPB (`com.atlassian.servicedesk:simplified-external-service-desk`) and NRPC (`com.atlassian.servicedesk:company-managed-general-service-project`). All three have `style` `classic`. No consent prompt appeared for the user identity.
+  - As the user: a single `POST /rest/api/3/issue` with `properties` (NRPB-1) and a bulk `POST /rest/api/3/issue/bulk` with two issues (NRPB-2, NRPB-3, status 201, no errors). In every issue, `nightround-seed` was present and matched the id sent.
+  - As the app: the same calls created NRPB-4 to NRPB-6 with the same result.
+  - Proof: `2026-11-18-nightround-plan-2-evidence/probe-last.txt` (the user runs), `probe-s8-create-issues.txt` (the app run), `s8-deploy.txt`.
+- **Result:** PASS, for single and bulk create, as the user and as the app.
+- **Decision:** the loader puts `nightround-seed` in the create call and may use bulk create. The app identity can create issues as well.
+- **Spec change:** none
 
 ## S9: workspace packages in a Forge bundle
 

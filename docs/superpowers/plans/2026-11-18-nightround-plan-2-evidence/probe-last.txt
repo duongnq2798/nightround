@@ -1,0 +1,844 @@
+=== 2026-11-19T04:03:01Z
+$ probe.sh last {"op":"s8-create-project"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 238,
+  "at": "2026-11-19T04:03:04.214Z",
+  "result": {
+    "at": "2026-11-19T04:02:41.092Z",
+    "identity": "user",
+    "ms": 9930,
+    "ok": true,
+    "op": "s8-create-project",
+    "result": {
+      "created": {
+        "status": 201
+      },
+      "project": {
+        "id": "10202",
+        "issueTypes": [
+          {
+            "id": "10004",
+            "name": "New Feature"
+          },
+          {
+            "id": "10011",
+            "name": "Support"
+          },
+          {
+            "id": "10205",
+            "name": "Developer escalation"
+          },
+          {
+            "id": "10005",
+            "name": "Bug"
+          }
+        ],
+        "key": "NRPA",
+        "projectTypeKey": "service_desk",
+        "simplified": false,
+        "style": "classic"
+      },
+      "workflows": [
+        {
+          "id": "e6f39247-da9a-4ee9-91f1-81c140ed278d",
+          "name": "NRPA: Jira Service Management default workflow",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "71",
+              "name": "Reopen issue",
+              "to": "Reopened",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "51",
+              "name": "Back to open",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "41",
+              "name": "Pending",
+              "to": "Pending",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "11",
+              "name": "Start progress",
+              "to": "Work in progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "61",
+              "name": "Mark as done",
+              "to": "Done",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        },
+        {
+          "id": "3854c3da-6a70-48b8-9fca-a44baa9496d1",
+          "name": "NRPA: Service Request Fulfilment workflow for Jira Service Management",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create issue",
+              "to": "Waiting for support",
+              "toCategory": "IN_PROGRESS",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "921",
+              "name": "Escalate",
+              "to": "Escalated",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "781",
+              "name": "Respond to support",
+              "to": "Waiting for support",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "931",
+              "name": "Back to in progress",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "851",
+              "name": "Respond to customer",
+              "to": "Waiting for customer",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "901",
+              "name": "Cancel request",
+              "to": "Canceled",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "871",
+              "name": "Pending",
+              "to": "Pending",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "761",
+              "name": "Resolve this issue",
+              "to": "Resolved",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "891",
+              "name": "In progress",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "941",
+              "name": "Close",
+              "to": "Closed",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "911",
+              "name": "Escalate this issue",
+              "to": "Escalated",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        },
+        {
+          "id": "jira",
+          "name": "jira",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create Issue",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "301",
+              "name": "Stop Progress",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "701",
+              "name": "Close Issue",
+              "to": "Closed",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "5",
+              "name": "Resolve Issue",
+              "to": "Resolved",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "2",
+              "name": "Close Issue",
+              "to": "Closed",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "3",
+              "name": "Reopen Issue",
+              "to": "Reopened",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "4",
+              "name": "Start Progress",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+
+=== 2026-11-19T04:03:38Z
+$ probe.sh last {"op":"s8-create-project"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 178,
+  "at": "2026-11-19T04:03:39.173Z",
+  "result": {
+    "at": "2026-11-19T04:03:23.100Z",
+    "identity": "user",
+    "ms": 9037,
+    "ok": true,
+    "op": "s8-create-project",
+    "result": {
+      "created": {
+        "status": 201
+      },
+      "project": {
+        "id": "10203",
+        "issueTypes": [
+          {
+            "id": "10004",
+            "name": "New Feature"
+          },
+          {
+            "id": "10011",
+            "name": "Support"
+          },
+          {
+            "id": "10205",
+            "name": "Developer escalation"
+          },
+          {
+            "id": "10005",
+            "name": "Bug"
+          }
+        ],
+        "key": "NRPB",
+        "projectTypeKey": "service_desk",
+        "simplified": false,
+        "style": "classic"
+      },
+      "workflows": [
+        {
+          "id": "71fd9908-f1a7-48b1-abd0-14f1f1c15458",
+          "name": "NRPB: Jira Service Management default workflow",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "71",
+              "name": "Reopen issue",
+              "to": "Reopened",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "51",
+              "name": "Back to open",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "41",
+              "name": "Pending",
+              "to": "Pending",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "11",
+              "name": "Start progress",
+              "to": "Work in progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "61",
+              "name": "Mark as done",
+              "to": "Done",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        },
+        {
+          "id": "81387524-a925-46e7-ab3e-6260297275a8",
+          "name": "NRPB: Service Request Fulfilment workflow for Jira Service Management",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create issue",
+              "to": "Waiting for support",
+              "toCategory": "IN_PROGRESS",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "921",
+              "name": "Escalate",
+              "to": "Escalated",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "781",
+              "name": "Respond to support",
+              "to": "Waiting for support",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "931",
+              "name": "Back to in progress",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "851",
+              "name": "Respond to customer",
+              "to": "Waiting for customer",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "901",
+              "name": "Cancel request",
+              "to": "Canceled",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "871",
+              "name": "Pending",
+              "to": "Pending",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "761",
+              "name": "Resolve this issue",
+              "to": "Resolved",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "891",
+              "name": "In progress",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "941",
+              "name": "Close",
+              "to": "Closed",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "911",
+              "name": "Escalate this issue",
+              "to": "Escalated",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        },
+        {
+          "id": "jira",
+          "name": "jira",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create Issue",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "301",
+              "name": "Stop Progress",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "701",
+              "name": "Close Issue",
+              "to": "Closed",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "5",
+              "name": "Resolve Issue",
+              "to": "Resolved",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "2",
+              "name": "Close Issue",
+              "to": "Closed",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "3",
+              "name": "Reopen Issue",
+              "to": "Reopened",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "4",
+              "name": "Start Progress",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+
+=== 2026-11-19T04:04:13Z
+$ probe.sh last {"op":"s8-create-project"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 265,
+  "at": "2026-11-19T04:04:14.700Z",
+  "result": {
+    "at": "2026-11-19T04:04:00.128Z",
+    "identity": "user",
+    "ms": 10175,
+    "ok": true,
+    "op": "s8-create-project",
+    "result": {
+      "created": {
+        "status": 201
+      },
+      "project": {
+        "id": "10204",
+        "issueTypes": [
+          {
+            "id": "10027",
+            "name": "Submit a request or incident"
+          },
+          {
+            "id": "10028",
+            "name": "Ask a question"
+          },
+          {
+            "id": "10016",
+            "name": "Emailed request"
+          },
+          {
+            "id": "10002",
+            "name": "Task"
+          }
+        ],
+        "key": "NRPC",
+        "projectTypeKey": "service_desk",
+        "simplified": false,
+        "style": "classic"
+      },
+      "workflows": [
+        {
+          "id": "53927eae-4876-4c1c-97fc-63f8f5e0f300",
+          "name": "NRPC: Default ESM workflow for Jira Service Management",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create",
+              "to": "To Do",
+              "toCategory": "TODO",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "81",
+              "name": "Start",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "91",
+              "name": "In review",
+              "to": "Pending",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "101",
+              "name": "Approved",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "131",
+              "name": "Resolved",
+              "to": "Done",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "141",
+              "name": "Reopened",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "111",
+              "name": "In review",
+              "to": "Pending",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "121",
+              "name": "Resolved",
+              "to": "Done",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        },
+        {
+          "id": "1f05914c-96c4-48cc-bc83-b2dc230e03fb",
+          "name": "NRPC: Simple ESM workflow for Jira Service Management",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create",
+              "to": "To Do",
+              "toCategory": "TODO",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "81",
+              "name": "Start",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "131",
+              "name": "Reopened",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "121",
+              "name": "Resolved",
+              "to": "Done",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        },
+        {
+          "id": "a53f9f12-8879-434c-a911-445395c27bc8",
+          "name": "NRPC: Jira Service Management default workflow",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "71",
+              "name": "Reopen issue",
+              "to": "Reopened",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "51",
+              "name": "Back to open",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "41",
+              "name": "Pending",
+              "to": "Pending",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "11",
+              "name": "Start progress",
+              "to": "Work in progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "61",
+              "name": "Mark as done",
+              "to": "Done",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+
+=== 2026-11-19T04:04:43Z
+$ probe.sh last {"op":"s8-create-issues"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 60,
+  "at": "2026-11-19T04:04:44.672Z",
+  "result": {
+    "at": "2026-11-19T04:04:35.187Z",
+    "identity": "user",
+    "ms": 3327,
+    "ok": true,
+    "op": "s8-create-issues",
+    "result": {
+      "bulk": {
+        "errors": [],
+        "issues": [
+          {
+            "key": "NRPB-2",
+            "matches": true,
+            "propertyPresent": true
+          },
+          {
+            "key": "NRPB-3",
+            "matches": true,
+            "propertyPresent": true
+          }
+        ],
+        "status": 201
+      },
+      "single": {
+        "key": "NRPB-1",
+        "matches": true,
+        "propertyPresent": true
+      }
+    }
+  }
+}
+
