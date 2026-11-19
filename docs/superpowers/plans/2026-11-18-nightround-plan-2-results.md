@@ -9,10 +9,10 @@ The probes ran from `apps/forge-probe`, a throwaway Forge app, on a Forge demo d
 | # | Test | Result | Decision | Spec change |
 |---|---|---|---|---|
 | S1 | Demo site: Rovo Chat, Assets workspace, JSM template with a Resolve transition | PASS | Wizard uses `simplified-external-service-desk` | §6.3 names the template |
-| S2 | Attach the validator by REST; a ticket is blocked without a determination | PASS | Wizard attaches the gate with `workflows/update` as the app; issue types on the system workflow `jira` are reported as not gated | §6.3 step 4 names the update path and the system-workflow gap |
+| S2 | Attach the validator by REST; a ticket is blocked without a determination | PASS | Wizard attaches the gate with `workflows/update` as the app; issue types on the system workflow `jira` are reported as not gated | §6.3 step 4, §9, §13, §17 |
 | S3 | Jira expression reads the determination property | PASS | Gate expression E2 (outcome is COMPLAINT or NOT_COMPLAINT) | none |
 | S4 | JQL on indexed issue properties; `IS EMPTY` | pending | | |
-| S5 | Assets create and AQL read `asUser` from the admin page | PASS | `AssetsRegistry` is the default; `SqlRegistry` stays the fallback | §4.3 reference attribute body; §3.2 Assets reads as the app |
+| S5 | Assets create and AQL read `asUser` from the admin page | PASS | `AssetsRegistry` is the default; `SqlRegistry` stays the fallback | §4.3, §3.2, §13, §17 |
 | S6 | Rovo agent + action + `rovo:mcp`, called from Claude Code | pending | | |
 | S7 | Forge LLM latency in an async consumer; `list()` | pending | | |
 | S8 | Create a JSM project `asUser`; issues with `properties` in the create call | PASS | Seed property goes in the create call; bulk create allowed | none |
@@ -96,8 +96,11 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
   - UI (NRPB-10, in the user's browser): "Mark as done" opens a transition screen that requires Resolution. Update shows the gate message as an inline red banner at the top of the dialog, not as a flag: "A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)." While the dialog is open, the status pill behind it reads "Done"; after Cancel, Discard and a reload, the issue is still Open.
   - Proof: `2026-11-18-nightround-plan-2-evidence/probe-s2-*.txt`, `s2-ui.txt`, `s2-ui-block.png`, `s2-deploy.txt`, `s2-lint.txt`.
 - **Result:** PASS. The update path attached the gate as the app on a project that has issues, the create path worked on an empty project, and the block test passed on both. One gap: issue types mapped to the shared system workflow `jira` cannot be gated by either path, because it cannot be edited.
-- **Decision input for Task 8:** update path works (asApp). Issue types on the system workflow need a gated project copy of that workflow, or the safety net.
-- **Spec change (Task 14):** §6.3 step 4: the wizard attaches the gate with `POST /rest/api/3/workflows/update` as the app. Workflows that cannot be edited, such as the shared system workflow `jira`, are skipped. The issue types that use them are listed in the diagnostics panel as "not gated" and covered by the safety net. The demo tickets use an issue type whose workflow is gated.
+- **Decision (19 Nov, Task 8):** update path works (asApp). The wizard attaches the gate with `workflows/update` as the app. Issue types on a workflow that cannot be edited are reported as not gated and covered by the safety net.
+- **Spec change (done in Task 8):**
+  - §6.3 step 4 is rewritten. It names the update path as the app and the rule key, and says what happens to workflows that cannot be edited: they are left out, listed as "not gated", and covered by the safety net. Demo tickets use a gated issue type.
+  - §9 has a new row for a workflow that cannot be edited.
+  - §13 and §17 record the decision.
 
 ## S3: Jira expression on an issue property
 
@@ -165,10 +168,11 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
   - AQL as the app: `s5-read` found the schema and returned 200, count 1. On this site, reads as the app work; ECO-1808 did not show for reads.
   - Proof: `2026-11-18-nightround-plan-2-evidence/probe-last.txt` (the user runs of `s5-assets` and `s5-reference`), `probe-s5-read.txt`, `s5-deploy.txt`.
 - **Result:** PASS. The user identity created the schema, both types and the objects, and every AQL read returned 1. The Lot-to-Product reference works when `additionalValue` carries a reference type id.
-- **Decision input for Task 8:** Assets works asUser (reference attribute: yes, with `additionalValue` set to a reference type id). AQL reads also work as the app.
-- **Spec change (Task 8):**
-  - §4.3: the wizard creates the Product reference with `type: 1`, `typeValue` set to the Product type id, and `additionalValue` set to a reference type id. It finds that id in an existing reference attribute; if none exists, it falls back to the UDI-DI text attribute.
-  - §3.2: the Assets row notes that reads as the app returned 200 in S5. Writes stay as the user, from a click.
+- **Decision (19 Nov, Task 8):** Assets works asUser (reference attribute: yes, with `additionalValue` set to a reference type id). `AssetsRegistry` is the default, and `SqlRegistry` is used only where the site has no Assets workspace. AQL reads also work as the app.
+- **Spec change (done in Task 8):**
+  - §4.3 says S5 created and read the schema. It gives the reference attribute body and the text-attribute fallback for a site with no reference attribute in use.
+  - The §3.2 Assets row notes that AQL reads as the app returned 200. Writes stay as the user, from a click.
+  - §13 and §17 record the decision. §6.3 step 3 is unchanged.
 
 ## S6: Rovo agent and MCP
 

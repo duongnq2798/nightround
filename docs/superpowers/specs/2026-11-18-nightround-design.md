@@ -65,7 +65,7 @@ A single Forge app on the `nodejs24.x` runtime. All UI is Custom UI (React + Atl
 | Write a determination, reopen a ticket, comment on reopen | `asUser` | The audit trail must name the actual decision-maker |
 | Background triage, reading tickets during a scan | `asApp` | An async consumer has no user |
 | Safety net reopens a ticket and comments | `asApp` | A trigger has no user; the comment states that Nightround made it |
-| All Assets calls | `asUser`, only from a click in the UI | `asApp` gets 401 ([ECO-1808](https://jira.atlassian.com/browse/ECO-1808)) |
+| All Assets calls | `asUser`, only from a click in the UI | `asApp` gets 401 ([ECO-1808](https://jira.atlassian.com/browse/ECO-1808)). On the demo site, AQL reads as the app returned 200 (§17, S5); the rule stays until writes are checked |
 | Rovo and MCP actions | `asUser` | MCP blocks `asApp`; the caller's view permissions must be respected |
 | Loading demo data | `asUser` (the admin who clicks) | Avoids missing-permission errors for the app user in the JSM project |
 
@@ -122,6 +122,8 @@ Schema "Nightround Devices":
 - **Lot:** Lot number, Product (reference), Manufactured, Expiry, Quantity.
 
 The app accesses it through the `DeviceRegistry` interface, with two adapters: `AssetsRegistry` and `SqlRegistry`. The wizard picks the adapter based on the result of the Assets check.
+
+Spike S5 created this schema and read it with AQL `asUser` (§17). The Product reference on Lot is created with `type: 1`, `typeValue` set to the Product type ID, and `additionalValue` set to a reference type ID. The wizard takes that ID from an existing reference attribute; if the site has none, Lot stores the product's UDI-DI as a text attribute.
 
 ### 4.4 KVS
 
@@ -237,7 +239,7 @@ The demo data uses GTINs with GS1 prefix 952, the range reserved for examples an
 1. **Project:** create the demo project "Corvane Support" (key `CORV`) from a built-in JSM template, or pick an existing project to protect.
 2. **Demo data:** load it as described in §7.
 3. **Devices:** create the Assets schema and load 2 products and 6 lots. If that fails, switch to the device registry in SQL.
-4. **Gate:** try to attach the validator automatically to **every transition into a status in the Done category**, including "Cancel request", because a canceled request can still contain a complaint (see §10, spike S2). If that fails, show a 60-second GIF guide and a **Verify** button; meanwhile, turn on the safety-net trigger.
+4. **Gate:** attach the validator with `POST /rest/api/3/workflows/update`, as the app (`asApp`), to **every transition into a status in the Done category** of each workflow the project uses, including "Cancel request", because a canceled request can still contain a complaint. The rule is `forge:expression-validator` with the validator's extension ARI (§17, S2). Jira does not let anyone edit a workflow it marks as not editable, such as the shared system workflow `jira`. The wizard leaves those workflows out, the diagnostics panel lists the issue types that use them as "not gated", and the safety net covers them. Demo tickets use an issue type whose workflow is gated. The wizard then runs the S2 block check on a test issue and shows the result. If attaching fails on a customer's workflow, show the 60-second GIF guide and a **Verify** button; meanwhile, turn on the safety-net trigger.
 5. **MCP (optional):** explain how to turn on "Expose tools via external MCP endpoint" and show the command `claude mcp add --transport http nightround https://mcp.atlassian.com/forge/<appId>`.
 
 The page also has the **reviewer list** (user picker; defaults to the person running the wizard), the **diagnostics panel** (LLM and model, Assets, validator, safety net, today's usage against the cap) and the **Remove demo data** button.
@@ -287,6 +289,7 @@ The page also has the **reviewer list** (user picker; defaults to the person run
 | Failure | Handling |
 |---|---|
 | The validator cannot be attached | Turn on the safety net; the panel shows "Gate not active"; the wizard guides manual attachment |
+| A workflow the project uses cannot be edited (for example the system workflow `jira`) | The panel lists its issue types as "not gated"; the safety net covers them |
 | The safety net detects a ticket resolved without a determination | Move the ticket back to an in-progress status and add an internal comment explaining why. Ignore events the app itself generated (`selfGenerated`) |
 | LLM error, timeout or cap reached | Rules-only mode, "Rules only" badge; the job retries up to 3 times with `retryAfter` |
 | Assets returns 401 or is unavailable | `SqlRegistry`; record the reason in the diagnostics panel |
@@ -311,6 +314,8 @@ The page also has the **reviewer list** (user picker; defaults to the person run
 | S9 | `apps/forge` imports `@nightround/*` from the npm workspace; `forge deploy` bundles it and the functions run | Deploys and runs | A build step copies each package's `dist` into `apps/forge/src/vendor/` |
 | S10 | `rovo:skill` points to `skills/complaint-triage/` (SKILL.md in the agentskills.io format), attached to the agent; the same folder is installed in Claude Code and calls the app's MCP endpoint | The Rovo agent uses the skill; Claude Code can call the tools | The Rovo agent keeps the instructions in its prompt; the skill is for external agents only |
 | S11 | `automation:actionProvider` runs in an Automation rule of a JSM project; the smart value `{{issue.properties."nightround-determination".outcome}}` can be read | Both work | Drop the action; the sample Automation rules use only JQL conditions and smart values |
+
+Results and the decisions they led to are in §17 and in `docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md`.
 
 **On 24 Nov**, decide how to block Resolve and whether to use Assets. If, during week 1, Devpost has an entry that matches Night round 1:1, switch to the CAPA/SCAR fallback in the idea-decision document.
 
@@ -349,6 +354,8 @@ Every Monday, check Devpost for overlapping entries.
 | 18 Nov | No custom REST API through a web trigger | Forge does not authenticate web triggers, HMAC is not supported yet, and dynamic triggers lose Runs on Atlassian. The data contract, MCP and Automation already cover the integration needs |
 | 18 Nov | The LLM gives the primary verdict when it has a valid quote, with a safety floor | "Take the higher level" kept the LLM step from reducing false alarms (§15) |
 | 18 Nov | Live triage always calls the LLM; Night round keeps rules first | Rules alone catch only 61.1% of the complaints in the blind test set. Open tickets are where a miss costs most (§15 item 9) |
+| 19 Nov | Resolve gate: the wizard attaches the validator with `workflows/update` as the app; workflows Jira will not let it edit are reported as not gated and covered by the safety net | S2 (§17): Done transitions on both probe projects returned 400 with the gate message; with a valid determination the same transition returned 204 |
+| 19 Nov | Devices: Assets, created and read `asUser`; `SqlRegistry` only where the site has no Assets workspace | S5 (§17): the user created the schema, both types, the objects and the Lot-to-Product reference; every AQL read returned 1 |
 
 ## 14. Developer ecosystem
 
@@ -482,3 +489,12 @@ Read directly on developer.atlassian.com and agentskills.io on 18 Nov 2026. Plan
 | Runs on Atlassian | `forge eligibility` reports whether the app is eligible, with reasons |
 | Forge Realtime | GA. Backend `publish` / `publishGlobal`; frontend `realtime.subscribe` / `subscribeGlobal`. Consumers and triggers must use the Global variants. 50 operations per second per installation, payload at most 1 MB |
 | Custom UI | One resource holds at most 50 HTML entries (flat in the build folder); a module points to `resource: app/<entry>`. At most 50 resources per app |
+
+## 17. Spike results (Plan 2)
+
+Details and evidence: `docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md`.
+
+| # | Result | Decision |
+|---|---|---|
+| S2 | PASS | The validator is attached with `POST /rest/api/3/workflows/update` as the app. Workflows that cannot be edited, such as the system workflow `jira`, stay ungated and are covered by the safety net |
+| S5 | PASS | `AssetsRegistry` is the default; `SqlRegistry` is used only where the site has no Assets workspace. The Lot-to-Product reference needs `additionalValue` set to a reference type ID |
