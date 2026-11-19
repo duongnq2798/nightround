@@ -16,7 +16,7 @@ The probes ran from `apps/forge-probe`, a throwaway Forge app, on a Forge demo d
 | S6 | Rovo agent + action + `rovo:mcp`, called from Claude Code | pending | | |
 | S7 | Forge LLM latency in an async consumer; `list()` | pending | | |
 | S8 | Create a JSM project `asUser`; issues with `properties` in the create call | pending | | |
-| S9 | Workspace packages bundled by `forge deploy` | pending | | |
+| S9 | Workspace packages bundled by `forge deploy` | PASS | Plan 3 imports `@nightround/*` from the workspace | none |
 | S10 | `rovo:skill` used by the agent; same folder in Claude Code | pending | | |
 | S11 | Automation action in a JSM rule; issue-property smart value | pending | | |
 
@@ -26,10 +26,11 @@ Result values: **PASS**, the spec's success criterion holds. **FALLBACK**, the s
 
 | Item | Value |
 |---|---|
-| Dates | |
+| Dates | 19 Nov 2026 onward |
 | Node | 24.22.2 (nvm), used for the Forge CLI only; the workspace build and tests stay on the machine's Node 24.12.0 |
 | Forge CLI | `@forge/cli` 15.1.0, logged in with a Forge-scoped API token |
-| `@forge/*` | |
+| `@forge/*` | api 8.5.0, bridge 7.3.0, events 3.0.10, kvs 2.1.2, llm 1.0.10, react 12.5.0, resolver 2.0.2 |
+| Forge runtime | `nodejs24.x`, which reported Node v24.22.3 |
 | App environment | development |
 | Site | Forge demo development site from `forge site provision`, expires 17 Feb 2027 |
 
@@ -121,12 +122,20 @@ Proof: `2026-11-18-nightround-plan-2-evidence/checkpoint-a-*.txt`.
 
 ## S9: workspace packages in a Forge bundle
 
-- **Date:**
-- **Probe:**
-- **Evidence:**
-- **Result:**
-- **Decision:**
-- **Spec change:**
+- **Date:** 19 Nov 2026
+- **Probe:** `s9-bundle` imports `@nightround/screening`, `@nightround/udi` and `@nightround/contract/hash` from the npm workspace. It ran as the app through the web trigger, once on the deployed bundle and once through `forge tunnel`.
+- **Evidence:** `forge deploy` bundled the workspace links with no extra step. The deployed run returned, on Node v24.22.3:
+
+  ```json
+  { "rulesVersion": "1.0.0", "verdict": "likely", "harmSignal": true, "fallbackReason": "no-llm",
+    "udis": [{ "di": "09520000123451", "lot": "2406A", "expiry": "2027-12-31", "valid": true }],
+    "lots": ["2406A"], "hash": "1aa3fcaa140a9ff20462c086d284d4afcadc4d1ddaf901da62ca02b414fd842f" }
+  ```
+
+  These are the values the packages give under plain Node. The tunnel bundled the same code and served the call: the tunnel log shows the `index.webtrigger` invocation, and the run reported the local Node v24.22.2. `forge lint` first rejected a function key equal to the web trigger key; the function is now `probe-webtrigger-fn`. Proof: `2026-11-18-nightround-plan-2-evidence/s9-*.txt` and `probe-s9-bundle.txt`.
+- **Result:** PASS
+- **Decision:** Plan 3's `apps/forge` imports `@nightround/*` from the workspace. Function keys never equal a module key.
+- **Spec change:** none
 
 ## S10: Rovo skill and Claude Code skill
 

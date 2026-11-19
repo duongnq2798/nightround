@@ -1,0 +1,12 @@
+=== 2026-11-19T03:08:48Z | exit 0
+$ forge install list
+
+Showing all the current installations and connections for your app.
+┌──────────────────────────────────────┬─────────────┬──────────────┬────────────────────────────────────┬─────────┬────────────┐
+│ Installation ID                      │ Environment │ Installed in │ Connected to                       │ Version │ Status     │
+├──────────────────────────────────────┼─────────────┼──────────────┼────────────────────────────────────┼─────────┼────────────┤
+│ 61aee9e8-0bed-4203-8ddb-a65fa19ebcbc │ development │ Site         │ <demo-site>: Jira │ 2       │ Up-to-date │
+└──────────────────────────────────────┴─────────────┴──────────────┴────────────────────────────────────┴─────────┴────────────┘
+
+View the full list in the developer console: https://developer.atlassian.com/console/myapps/38f5886b-d5d2-4046-ba14-0d3871a701b8/monitoring/installations
+

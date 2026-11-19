@@ -24,7 +24,7 @@ permissions:
 modules:
   webtrigger:
     - key: probe-webtrigger
-      function: probe-webtrigger
+      function: probe-webtrigger-fn
       response:
         type: dynamic
   jira:adminPage:
@@ -35,7 +35,7 @@ modules:
       resolver:
         function: probe-resolver
   function:
-    - key: probe-webtrigger
+    - key: probe-webtrigger-fn
       handler: index.webtrigger
     - key: probe-resolver
       handler: index.resolver

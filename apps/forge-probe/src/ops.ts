@@ -1,6 +1,7 @@
 import { kvs } from '@forge/kvs';
 import { type Identity, jiraAs } from './http';
 import type { Args, Op } from './op';
+import { s9Ops } from './ops/s9-bundle';
 
 export interface RunRecord {
   op: string;
@@ -23,7 +24,7 @@ const baseOps: Record<string, Op> = {
   },
 };
 
-export const OPS: Record<string, Op> = { ...baseOps };
+export const OPS: Record<string, Op> = { ...baseOps, ...s9Ops };
 
 const MAX_STORED_CHARS = 200_000;
 
