@@ -1,0 +1,40 @@
+// The parts of the Task 9 WCAG 2.1 AA code audit that the source itself can show, kept as gates.
+// Contrast in both Jira themes and keyboard use in the real page are checked live in Task 12.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const src = fileURLToPath(new URL('../../static/app/src', import.meta.url));
+const sources = readdirSync(src, { recursive: true, encoding: 'utf8' })
+  .filter((file) => /\.tsx?$/.test(file))
+  .map((file) => ({ file, body: readFileSync(join(src, file), 'utf8') }));
+const html = readFileSync(new URL('../../static/app/panel/index.html', import.meta.url), 'utf8');
+
+/** Opening JSX tags of one component, attributes included (none of ours holds a `>`). */
+const tags = (name: string) =>
+  sources.flatMap(({ file, body }) =>
+    (body.match(new RegExp(`<${name}\\b[^>]*>`, 'g')) ?? []).map((tag) => `${file}: ${tag}`),
+  );
+
+describe('panel source (WCAG 2.1 AA, code half)', () => {
+  it('ties every field caption to its control or its group (1.3.1, 3.3.2)', () => {
+    const fields = tags('Field');
+    expect(fields.length).toBeGreaterThan(5);
+    for (const field of fields) expect(field).toMatch(/\bhtmlFor=|\bgroup\b/);
+  });
+
+  it('sets every heading level on purpose (1.3.1)', () => {
+    const headings = tags('Heading');
+    expect(headings.length).toBeGreaterThan(2);
+    for (const heading of headings) expect(heading).toMatch(/\bas=/);
+  });
+
+  it('colours only through ADS tokens, so both Jira themes apply (1.4.3, 1.4.11)', () => {
+    for (const { file, body } of sources) {
+      expect(body, file).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i);
+    }
+    const withoutFallbacks = html.replace(/var\(--ds-[a-z0-9-]+,[^)]*\)/g, '');
+    expect(withoutFallbacks).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(/i);
+  });
+});

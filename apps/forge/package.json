@@ -5,7 +5,8 @@
   "description": "Nightround, the Forge app for Jira Service Management.",
   "license": "MIT",
   "scripts": {
-    "build": "node scripts/copy-eval.mjs && tsc -p tsconfig.json"
+    "build": "node scripts/copy-eval.mjs && tsc -p tsconfig.json && tsc -p static/app/tsconfig.json && npm run build:ui",
+    "build:ui": "vite build --config static/app/vite.config.ts --mode panel"
   },
   "dependencies": {
     "@forge/api": "8.5.0",
@@ -20,6 +21,23 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@forge/cli": "15.1.0"
+    "@atlaskit/button": "25.8.1",
+    "@atlaskit/checkbox": "19.3.2",
+    "@atlaskit/heading": "8.0.0",
+    "@atlaskit/lozenge": "17.0.8",
+    "@atlaskit/primitives": "22.7.1",
+    "@atlaskit/radio": "10.2.6",
+    "@atlaskit/section-message": "10.3.0",
+    "@atlaskit/spinner": "20.4.4",
+    "@atlaskit/textarea": "10.3.1",
+    "@atlaskit/textfield": "10.3.1",
+    "@forge/bridge": "7.3.0",
+    "@forge/cli": "15.1.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "8.3.8"
   }
 }

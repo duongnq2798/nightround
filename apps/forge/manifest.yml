@@ -9,7 +9,17 @@ permissions:
     - read:jira-user
     - manage:jira-configuration
     - storage:app
+  content:
+    styles:
+      - unsafe-inline
 modules:
+  jira:issuePanel:
+    - key: nightround-panel
+      resource: panel
+      resolver:
+        function: panel-resolver-fn
+      title: Complaint determination
+      icon: resource:panel;icon.svg
   jira:workflowValidator:
     - key: nightround-gate
       name: Nightround complaint gate
@@ -87,3 +97,8 @@ modules:
     - key: eval-consumer-fn
       handler: eval-entry.evalConsumer
       timeoutSeconds: 900
+    - key: panel-resolver-fn
+      handler: index.panelResolver
+resources:
+  - key: panel
+    path: static/app/dist/panel

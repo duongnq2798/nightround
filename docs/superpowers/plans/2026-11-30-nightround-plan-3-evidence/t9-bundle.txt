@@ -1,0 +1,22 @@
+=== 2026-11-30T12:54:44Z
+# bundle budget
+# budget (premium-product-ui): 200 KB gzip across every file of static/app/dist/panel; the first build measured 337.0 KB, cut by the stand-in for the unused feature-gate client, the supported button path, compiled primitives and a Notice in place of SectionMessage
+
+=== 2026-11-30T12:54:51Z | exit 0
+$ node scripts/bundle-size.mjs static/app/dist/panel
+assets/iframe-resizer-BesQyeAY.js  28.5 KB  gzip 10.0 KB
+assets/index-BGIx6r3z.css  58.9 KB  gzip 11.3 KB
+assets/index-CEvvhqDw.js  434.5 KB  gzip 128.6 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  0.9 KB  gzip 0.5 KB
+total  523.0 KB  gzip 150.6 KB
+
+=== 2026-11-30T13:04:14Z | exit 0
+$ node scripts/bundle-size.mjs static/app/dist/panel
+assets/iframe-resizer-Y-Z2yt3u.js  28.5 KB  gzip 10.0 KB
+assets/index-BGIx6r3z.css  58.9 KB  gzip 11.3 KB
+assets/index-CI1UzlCT.js  435.5 KB  gzip 129.0 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  1.3 KB  gzip 0.7 KB
+total  524.4 KB  gzip 151.2 KB
+
