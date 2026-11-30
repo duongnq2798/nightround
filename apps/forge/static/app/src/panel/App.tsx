@@ -5,6 +5,7 @@ import { events } from '@forge/bridge';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PanelState, SubmitPayload } from '../../../../src/api-types';
 import { call, messageOf } from '../shared/api';
+import { LoadFailed } from '../shared/LoadFailed';
 import { DECISION_SUPPORT, mirrorMessage, statusChip } from '../shared/labels';
 import { Notice } from '../shared/Notice';
 import { announcement } from './announce';
@@ -89,13 +90,7 @@ export function App() {
   };
 
   if (!state) {
-    return error ? (
-      <Notice tone="error">
-        <Text>{error}</Text>
-      </Notice>
-    ) : (
-      <Spinner label="Loading" />
-    );
+    return error ? <LoadFailed message={error} onRetry={load} /> : <Spinner label="Loading" />;
   }
   if (!state.protectedProject) {
     return (
@@ -111,7 +106,7 @@ export function App() {
       <div role="status" className="nr-sr-only">
         {status}
       </div>
-      <Inline space="space.100" alignBlock="center">
+      <Inline space="space.100" alignBlock="center" shouldWrap>
         <Lozenge appearance={chip.appearance} isBold>
           {chip.text}
         </Lozenge>

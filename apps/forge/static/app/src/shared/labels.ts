@@ -109,3 +109,9 @@ export function rulesOnlyNote(llm: PanelState['llm']): string {
 }
 
 export const shortTime = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
+
+/** The first call of a page failed (src/shared/LoadFailed.tsx). */
+export const LOAD_FAILED = {
+  title: 'Nightround did not load',
+  hint: 'Jira can take a few seconds to start the app, most often just after an update. Try again; if it keeps failing, reload the page.',
+} as const;

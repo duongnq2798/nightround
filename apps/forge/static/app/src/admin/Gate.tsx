@@ -22,6 +22,7 @@ import {
   GATE_STATE_TEXT,
   gateAppearance,
   gateReadText,
+  workflowNote,
 } from './admin-labels';
 
 function BlockCheckResult({ check }: { check: BlockCheck }) {
@@ -58,6 +59,7 @@ function WorkflowRow({
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<BlockCheck | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const note = workflowNote(workflow);
   // WCAG 2.4.3: the trigger and the confirmation replace each other, so focus follows the swap.
   const trigger = useRef<HTMLButtonElement>(null);
   const confirm = useRef<HTMLButtonElement>(null);
@@ -104,6 +106,7 @@ function WorkflowRow({
       <Text size="small" color="color.text.subtle">
         Issue types: {workflow.issueTypeIds.map(typeName).join(', ') || 'none'}
       </Text>
+      {note && <Text size="small">{note}</Text>}
       {canCheck(workflow) &&
         (confirming ? (
           <Inline space="space.100" alignBlock="center" shouldWrap>
@@ -125,7 +128,7 @@ function WorkflowRow({
             </Button>
           </Inline>
         ) : (
-          <Inline>
+          <Inline shouldWrap>
             <Button
               ref={trigger}
               spacing="compact"
@@ -198,7 +201,7 @@ export function GateCard({
       <div role="status" className="nr-sr-only">
         {said}
       </div>
-      <Inline space="space.100" alignBlock="center">
+      <Inline space="space.100" alignBlock="center" shouldWrap>
         <Heading size="small" as="h2">
           Resolve gate: {projectKey}
         </Heading>
@@ -213,7 +216,7 @@ export function GateCard({
           Last read {shortTime(record.checkedAt)}.
         </Text>
       )}
-      <Inline space="space.100">
+      <Inline space="space.100" shouldWrap>
         <Button isLoading={busy === 'read'} onClick={() => void read()}>
           Read gate status
         </Button>

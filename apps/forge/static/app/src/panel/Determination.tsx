@@ -121,7 +121,7 @@ export function DeterminationForm({
   }
   if (!open) {
     return (
-      <Inline>
+      <Inline shouldWrap>
         <Button onClick={() => setOpen(true)}>Revise the determination</Button>
       </Inline>
     );
@@ -219,7 +219,7 @@ export function DeterminationForm({
           {form.dayZeroSource}
         </Text>
         {suggestion && suggestion.date !== form.dayZero && (
-          <Inline>
+          <Inline shouldWrap>
             <Button
               appearance="subtle"
               spacing="compact"
@@ -259,7 +259,7 @@ export function DeterminationForm({
           ))}
         </Notice>
       )}
-      <Inline space="space.100">
+      <Inline space="space.100" shouldWrap>
         <Button appearance="primary" isLoading={busy} onClick={submit}>
           Record determination
         </Button>

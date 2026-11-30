@@ -7,7 +7,7 @@ import type { AdminState, UserOption } from '../../../../src/api-types';
 import { call, messageOf } from '../shared/api';
 import { Field } from '../shared/Field';
 import { Notice } from '../shared/Notice';
-import { parseProjectKeys, searchResultText } from './admin-labels';
+import { parseProjectKeys, searchProblem, searchResultText } from './admin-labels';
 
 type Reviewer = AdminState['settings']['reviewers'][number];
 
@@ -28,7 +28,16 @@ export function SettingsCard({
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [problem, setProblem] = useState<string | null>(null);
+
   const search = async () => {
+    const issue = searchProblem(query);
+    setProblem(issue);
+    if (issue) {
+      setFound([]);
+      setSearched(false);
+      return;
+    }
     try {
       setFound(await call<UserOption[]>('findUsers', { query }));
       setSearched(true);
@@ -41,6 +50,7 @@ export function SettingsCard({
     if (!reviewers.some((r) => r.accountId === user.accountId)) setReviewers([...reviewers, user]);
     setFound([]);
     setSearched(false);
+    setProblem(null);
     setQuery('');
   };
 
@@ -82,7 +92,7 @@ export function SettingsCard({
           </Text>
         )}
         {reviewers.map((r) => (
-          <Inline key={r.accountId} space="space.100" alignBlock="center">
+          <Inline key={r.accountId} space="space.100" alignBlock="center" shouldWrap>
             <Text>{r.displayName ?? r.accountId}</Text>
             <Button
               appearance="subtle"
@@ -94,26 +104,32 @@ export function SettingsCard({
             </Button>
           </Inline>
         ))}
-        <Inline space="space.100">
+        {/* A form, so Enter in the field searches; a grid, so the field shrinks and the button
+            stays beside it at 320 px (a Textfield takes a whole wrapped row). */}
+        <form
+          className="nr-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void search();
+          }}
+        >
           <Textfield
             aria-label="Find a person"
             placeholder="Find a person by name"
             value={query}
             onChange={(e) => setQuery(e.currentTarget.value)}
           />
-          <Button isDisabled={query.trim().length < 2} onClick={() => void search()}>
-            Search
-          </Button>
-        </Inline>
+          <Button type="submit">Search</Button>
+        </form>
         <div role="status">
-          {searched && (
+          {(problem || searched) && (
             <Text size="small" color="color.text.subtle">
-              {searchResultText(found.length)}
+              {problem ?? searchResultText(found.length)}
             </Text>
           )}
         </div>
         {found.map((user) => (
-          <Inline key={user.accountId} space="space.100" alignBlock="center">
+          <Inline key={user.accountId} space="space.100" alignBlock="center" shouldWrap>
             <Text>{user.displayName}</Text>
             <Button
               spacing="compact"
@@ -140,7 +156,7 @@ export function SettingsCard({
           <Text>{note.text}</Text>
         </Notice>
       )}
-      <Inline>
+      <Inline shouldWrap>
         <Button appearance="primary" isLoading={busy} onClick={() => void save()}>
           Save settings
         </Button>

@@ -33,7 +33,7 @@ export function SuggestionCard({
   return (
     <Box padding="space.150" backgroundColor="color.background.neutral.subtle">
       <Stack space="space.100">
-        <Inline spread="space-between" alignBlock="center">
+        <Inline spread="space-between" alignBlock="center" shouldWrap>
           <Heading size="xsmall" as="h2">
             Triage suggestion
           </Heading>
@@ -47,7 +47,7 @@ export function SuggestionCard({
           </Button>
         </Inline>
         {state.pending && (
-          <Inline space="space.100" alignBlock="center">
+          <Inline space="space.100" alignBlock="center" shouldWrap>
             <Spinner size="small" label="Triage running" />
             <Text size="small">Triage is running. The result appears here.</Text>
           </Inline>
@@ -138,7 +138,7 @@ export function FastPath({
           onChange={(e) => setRationale(e.target.value)}
         />
       </Field>
-      <Inline>
+      <Inline shouldWrap>
         <Button
           appearance="primary"
           isDisabled={busy}

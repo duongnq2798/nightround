@@ -88,7 +88,8 @@ export interface ProjectGate {
 export interface GateChange {
   projectKey: string;
   changed: string[];
-  skipped: string[];
+  /** Workflows left as they were, with the state that kept the change off them. */
+  skipped: { name: string; state: WorkflowGateState }[];
   errors: string[];
   status: ProjectGate;
 }

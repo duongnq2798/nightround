@@ -29,6 +29,16 @@ export const gateAppearance = (state: WorkflowGateState | GateState): Appearance
 export const canCheck = (workflow: WorkflowGate) =>
   workflow.state === 'gated' || workflow.state === 'partly-gated';
 
+/** What happens on a workflow the gate does not cover, said under its row. */
+export const workflowNote = (workflow: WorkflowGate) =>
+  canCheck(workflow)
+    ? null
+    : 'Resolve is not blocked here: the safety net reopens a request resolved without a determination.';
+
+/** Why a reviewer search cannot run yet; findUsers needs two characters too. */
+export const searchProblem = (query: string) =>
+  query.trim().length < 2 ? 'Type at least 2 letters of a name.' : null;
+
 /** Said to screen readers when a gate read finishes (WCAG 4.1.3). */
 export function gateReadText(gate: ProjectGate): string {
   const n = gate.workflows.length;
@@ -77,19 +87,37 @@ export function usageLevel(
   return { level: 'ok', ratio, note: null };
 }
 
+// The near fill is the chart token: warning bold is a light yellow that sat on its own track at
+// 1.44:1 in the light theme (test/ui/meter-contrast.test.ts).
 const METER = {
   ok: { track: 'color.background.brand.subtlest', fill: 'color.background.brand.bold' },
-  near: { track: 'color.background.warning', fill: 'color.background.warning.bold' },
+  near: { track: 'color.background.warning', fill: 'color.chart.warning.bold' },
   reached: { track: 'color.background.danger', fill: 'color.background.danger.bold' },
 } as const;
 
 /** dataviz meter: the fill carries the level; the track is a lighter step of the same hue. */
 export const meterTokens = (level: ReturnType<typeof usageLevel>['level']) => METER[level];
 
+/** The CSS variable Jira's theme sets for an ADS colour token. */
+export const cssVar = (token: string) =>
+  `var(--ds-${token.replace(/^color\./, '').replaceAll('.', '-')})`;
+
+/** Why a gate change left a workflow alone, in the words the workflow rows use. */
+const SKIP_REASON: Record<WorkflowGateState, string> = {
+  gated: 'already gated',
+  'partly-gated': 'partly gated',
+  'not-gated': 'not gated',
+  'not-editable': 'managed by Jira',
+  shared: 'shared with other projects',
+};
+
 export function changeSummary(change: GateChange): string {
   const parts: string[] = [];
   if (change.changed.length > 0) parts.push(`Changed: ${change.changed.join(', ')}.`);
-  if (change.skipped.length > 0) parts.push(`Left alone: ${change.skipped.join(', ')}.`);
+  if (change.skipped.length > 0) {
+    const left = change.skipped.map((w) => `${w.name} (${SKIP_REASON[w.state]})`);
+    parts.push(`Left alone: ${left.join(', ')}.`);
+  }
   if (change.errors.length > 0) parts.push(`Jira refused: ${change.errors.join(' ')}`);
   return parts.join(' ') || 'Nothing to change.';
 }

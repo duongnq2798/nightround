@@ -1,11 +1,10 @@
-import Heading from '@atlaskit/heading';
 import { Box, Stack, Text } from '@atlaskit/primitives/compiled';
 import Spinner from '@atlaskit/spinner';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { AdminState } from '../../../../src/api-types';
 import { call, messageOf } from '../shared/api';
+import { LoadFailed } from '../shared/LoadFailed';
 import { DECISION_SUPPORT } from '../shared/labels';
-import { Notice } from '../shared/Notice';
 import { llmLine } from './admin-labels';
 import { GateCard } from './Gate';
 import { MeasurementCard } from './Measurement';
@@ -16,43 +15,52 @@ export function App() {
   const [admin, setAdmin] = useState<AdminState | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    call<AdminState>('getAdmin').then(setAdmin, (e: unknown) => setError(messageOf(e)));
+  const load = useCallback(async () => {
+    try {
+      setAdmin(await call<AdminState>('getAdmin'));
+      setError(null);
+    } catch (e) {
+      setError(messageOf(e));
+    }
   }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   if (!admin) {
     return error ? (
-      <Notice tone="error">
-        <Text>{error}</Text>
-      </Notice>
+      <Box padding="space.300">
+        <LoadFailed message={error} onRetry={load} />
+      </Box>
     ) : (
       <Spinner label="Loading" />
     );
   }
+  // No h1 here: Jira's own header above the app already reads "Nightround setup" as the page h1.
   return (
     <Box padding="space.300">
-      <Stack space="space.400">
-        <Stack space="space.100">
-          <Heading size="large" as="h1">
-            Nightround setup
-          </Heading>
-          <Text>
-            Nightround screens Jira Service Management requests for possible complaints. Where its
-            gate is attached, Resolve is blocked until a determination is recorded; elsewhere the
-            safety net reopens a request resolved without one.
-          </Text>
-          <Text size="small">{DECISION_SUPPORT}</Text>
-          <Text size="small" color="color.text.subtle">
-            {llmLine(admin.llm)}
-          </Text>
-          <UsageMeter used={admin.llm.usedToday} cap={admin.llm.cap} />
+      <div className="nr-page">
+        <Stack space="space.400">
+          <Stack space="space.100">
+            <Text>
+              Nightround screens Jira Service Management requests for possible complaints. Where its
+              gate is attached, Resolve is blocked until a determination is recorded; elsewhere the
+              safety net reopens a request resolved without one.
+            </Text>
+            <Text size="small">{DECISION_SUPPORT}</Text>
+            <Text size="small" color="color.text.subtle">
+              {llmLine(admin.llm)}
+            </Text>
+            <UsageMeter used={admin.llm.usedToday} cap={admin.llm.cap} />
+          </Stack>
+          <SettingsCard admin={admin} onSaved={setAdmin} />
+          {admin.settings.protectedProjects.map((key) => (
+            <GateCard key={key} projectKey={key} record={admin.gates[key] ?? null} />
+          ))}
+          {admin.development && <MeasurementCard />}
         </Stack>
-        <SettingsCard admin={admin} onSaved={setAdmin} />
-        {admin.settings.protectedProjects.map((key) => (
-          <GateCard key={key} projectKey={key} record={admin.gates[key] ?? null} />
-        ))}
-        {admin.development && <MeasurementCard />}
-      </Stack>
+      </div>
     </Box>
   );
 }

@@ -97,7 +97,7 @@ describe('the gate', () => {
     const f = setup();
     const change = await changeGate('NRT', 'attach', f.deps);
     expect(change.changed).toEqual(['NRT: Service Request Fulfilment workflow']);
-    expect(change.skipped).toEqual(['jira (not-editable)']);
+    expect(change.skipped).toEqual([{ name: 'jira', state: 'not-editable' }]);
     const sent = (f.gates.applied[0]?.workflows as Json[] | undefined)?.[0];
     const validators = (sent?.transitions as Json[] | undefined)?.map((x) => x.validators);
     expect(validators).toEqual([[gateRule('app-1', 'env-1')], [gateRule('app-1', 'env-1')]]);

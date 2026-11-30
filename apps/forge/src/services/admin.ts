@@ -156,7 +156,9 @@ export async function changeGate(
   const { bundle, summary } = await readGate(projectKey, deps);
   const targets = gateTargets(bundle, summary, mode);
   const targetIds = new Set(targets.map((wf) => String(wf.id)));
-  const skipped = summary.filter((w) => !targetIds.has(w.id)).map((w) => `${w.name} (${w.state})`);
+  const skipped = summary
+    .filter((w) => !targetIds.has(w.id))
+    .map((w) => ({ name: w.name, state: w.state }));
   let errors: string[] = [];
   if (targets.length > 0) {
     const { appId, environmentId } = deps.app.info();

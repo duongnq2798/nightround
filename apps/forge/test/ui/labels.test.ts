@@ -7,6 +7,7 @@ import {
   DECISION_SUPPORT,
   daysBetween,
   evidenceSource,
+  LOAD_FAILED,
   mirrorMessage,
   reportabilityText,
   rulesOnlyNote,
@@ -126,5 +127,14 @@ describe('rulesOnlyNote and shortTime', () => {
   });
   it('shows a UTC time to the minute', () => {
     expect(shortTime('2026-11-30T04:05:06.000Z')).toBe('2026-11-30 04:05 UTC');
+  });
+});
+
+describe('LOAD_FAILED', () => {
+  it('says what happened and what to do, apart from the raw message', () => {
+    expect(LOAD_FAILED.title).toBe('Nightround did not load');
+    expect(LOAD_FAILED.hint).toBe(
+      'Jira can take a few seconds to start the app, most often just after an update. Try again; if it keeps failing, reload the page.',
+    );
   });
 });

@@ -10,7 +10,8 @@ const mask = (input: string) => {
   return run.stdout;
 };
 
-describe('mask.sh (the privacy rules for committed proof)', () => {
+// Each case starts bash; on Windows under the full suite one start took 7.9 s, past the 5 s default.
+describe('mask.sh (the privacy rules for committed proof)', { timeout: 30_000 }, () => {
   it('masks site hostnames, account IDs, emails and cloud IDs', () => {
     const out = mask(
       [

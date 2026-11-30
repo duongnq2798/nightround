@@ -6,6 +6,7 @@ import {
   blockCheckSummary,
   canCheck,
   changeSummary,
+  cssVar,
   deletionNote,
   EVAL_SET_NAMES,
   gateAppearance,
@@ -16,8 +17,10 @@ import {
   parseProjectKeys,
   percent,
   reportLines,
+  searchProblem,
   searchResultText,
   usageLevel,
+  workflowNote,
 } from '../../static/app/src/admin/admin-labels';
 
 const blocked = {
@@ -93,9 +96,10 @@ describe('settings helpers', () => {
       track: 'color.background.brand.subtlest',
       fill: 'color.background.brand.bold',
     });
+    // The chart token, not warning bold: see test/ui/meter-contrast.test.ts.
     expect(meterTokens('near')).toEqual({
       track: 'color.background.warning',
-      fill: 'color.background.warning.bold',
+      fill: 'color.chart.warning.bold',
     });
     expect(meterTokens('reached')).toEqual({
       track: 'color.background.danger',
@@ -141,14 +145,44 @@ describe('gate helpers', () => {
       changeSummary({
         projectKey: 'NRT',
         changed: ['A'],
-        skipped: ['jira (not-editable)'],
+        skipped: [{ name: 'jira', state: 'not-editable' }],
         errors: [],
         status,
       }),
-    ).toBe('Changed: A. Left alone: jira (not-editable).');
+    ).toBe('Changed: A. Left alone: jira (managed by Jira).');
+    expect(
+      changeSummary({
+        projectKey: 'NRT',
+        changed: [],
+        skipped: [
+          { name: 'B', state: 'shared' },
+          { name: 'C', state: 'not-gated' },
+        ],
+        errors: [],
+        status,
+      }),
+    ).toBe('Left alone: B (shared with other projects), C (not gated).');
     expect(changeSummary({ projectKey: 'NRT', changed: [], skipped: [], errors: [], status })).toBe(
       'Nothing to change.',
     );
+  });
+  it('says what happens on a workflow the gate does not cover', () => {
+    for (const state of ['not-gated', 'not-editable', 'shared'] as const) {
+      expect(workflowNote(workflow(state))).toBe(
+        'Resolve is not blocked here: the safety net reopens a request resolved without a determination.',
+      );
+    }
+    expect(workflowNote(workflow('gated'))).toBeNull();
+    expect(workflowNote(workflow('partly-gated'))).toBeNull();
+  });
+  it('asks for two letters before a reviewer search', () => {
+    expect(searchProblem(' r ')).toBe('Type at least 2 letters of a name.');
+    expect(searchProblem('')).toBe('Type at least 2 letters of a name.');
+    expect(searchProblem('ri')).toBeNull();
+  });
+  it('turns a meter token into its ADS variable', () => {
+    expect(cssVar('color.chart.warning.bold')).toBe('var(--ds-chart-warning-bold)');
+    expect(cssVar('color.background.brand.subtlest')).toBe('var(--ds-background-brand-subtlest)');
   });
   it('passes a check only when every Done transition was blocked and a determination let it through', () => {
     expect(blockCheckSummary(check()).ok).toBe(true);
