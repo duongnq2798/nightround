@@ -9,5 +9,6 @@ Raw output of every live step in Plan 3, kept as proof for the handoff file (`..
 - `t12-*.txt`: live triage, the panel, its load time and live review, re-triage, Resolve blocked, the determination, JQL, the fast path, the safety net, the forged property and the kill switch.
 - `t13-*.txt`: the live LLM measurement (blind as aggregates only) and the test count.
 - `t14-design-critique.txt`: the design critique on live screenshots (added in Task 14).
+- `final-review-*.txt`: the final whole-branch review's findings, fixes and tests, the live check of Nightround's note authors, the deploy of the fixes and the re-triage they caused on NRT.
 
 Each run starts with a `===` line giving its UTC time (and, for commands, the exit code), then the command or a `#` line saying what the text is. Output passes through `apps/forge/scripts/mask.sh` before it is written: site hostnames, account IDs, cloud IDs, email addresses and web trigger URLs are replaced with placeholders such as `<demo-site>`. Text read from the panel is marked when it was transcribed from a screenshot.

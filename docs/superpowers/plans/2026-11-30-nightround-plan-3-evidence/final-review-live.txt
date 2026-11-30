@@ -1,0 +1,18 @@
+=== 2026-11-30T19:54:48Z
+# Final review I2 live: a triage property without the app's mark is triaged again once (NRT-4, 2.16.0)
+After the deploy of 2.16.0 (final-review-deploy), NRT-4 still carried the triage property written at 15:42:46 UTC
+by an earlier version, before any triage-hash mark existed. Read from the Jira page (Claude in Chrome) with
+GET /rest/api/3/issue/NRT-4/properties/nightround-triage, and the app's own logs (forge logs -e development):
+
+19:53:34  property at 2026-11-30T15:42:46.264Z, verdict likely, mode hybrid
+19:53:45  page reloaded: the panel finds no mark for the property, treats it as not written by Nightround and
+          queues a re-triage (reason "stale")
+19:54:01  app log: {"message":"triage written","issueKey":"NRT-4","reason":"stale","mode":"hybrid",
+          "fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+19:54:08  property at 2026-11-30T19:54:01.295Z, verdict likely, mode hybrid (same text, so the cached result)
+19:54:13  page reloaded again: the property now matches its mark
+19:54:28  property still at 19:54:01.295Z; the logs of the last five minutes hold that one triage only
+
+So a property without the app's mark is triaged again once, from the cache when the text is unchanged (no LLM
+call), and a property the app wrote is trusted on the next load.
+

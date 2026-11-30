@@ -1,5 +1,5 @@
 === 2026-11-30T19:52:22Z
-# Final review: findings, fixes and tests (1 Dec 2026)
+# Final review: findings, fixes and tests (30 Nov 2026, UTC)
 Final whole-branch review (fresh reviewer, opus, range 07faf26..a0329c1): "With fixes"; 1 Critical, 3 Important,
 8 Minor. Each finding was checked against the code before fixing; all four Critical/Important findings held.
 One fix pass, test first: each new test was run and seen failing for the missing behaviour, then made to pass.
@@ -46,7 +46,7 @@ npm run check after the fixes: 62 test files, 1,050 tests passed (1,038 before; 
 (dev recall 100.0%, dev2 recall 91.7%), unchanged; no rule source changed, RULES_VERSION unchanged.
 
 === 2026-11-30T19:52:23Z
-# Final review I2: live check of Nightround's note authors on NRT, 1 Dec 2026
+# Final review I2: live check of Nightround's note authors on NRT (30 Nov 2026, UTC)
 Live check before relying on the note rule: the comments of NRT-4, NRT-6 and NRT-7, read with
 GET /rest/api/3/issue/{key}/comment?expand=properties from the Jira page (Claude in Chrome), author account type
 and property keys only:

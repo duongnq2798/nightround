@@ -5,17 +5,18 @@ Written 30 Nov 2026 (UTC) at the end of [Plan 3](2026-11-30-nightround-plan-3-co
 ## Summary
 
 1. `apps/forge` holds the Forge app's determination gate: live triage (rules plus Forge LLM) on created, commented and updated requests, the "Complaint determination" issue panel, the Resolve gate (a Jira expression validator), the safety net and an admin page.
-2. It is deployed to the development environment of `<demo-site>` (version 2.14.0), installed, and gated on the test project NRT: both of its editable workflows are gated, and the system workflow `jira` is covered by the safety net.
+2. It is deployed to the development environment of `<demo-site>` (version 2.16.0), installed, and gated on the test project NRT: both of its editable workflows are gated, and the system workflow `jira` is covered by the safety net.
 3. Every flow ran live on NRT: triage, the panel, re-triage, Resolve blocked, a reviewer determination, JQL, the fast path, the safety net, a forged property and the LLM kill switch.
 4. Through the deployed app, rules plus Forge LLM met the blind-set target: recall 100% and a false alarm rate of 16.7%, against at least 90% and at most 20%.
-5. 1,033 tests pass, `npm run check` passes, and each Custom UI bundle stays under its 200 KB gzip budget.
+5. 1,050 tests pass, `npm run check` passes, and each Custom UI bundle stays under its 200 KB gzip budget.
+6. A final whole-branch review found one Critical and three Important issues, all in how far the app trusts what anyone can write on a request; they are fixed, tested and deployed (see "Final review").
 
 ## Done means, item by item
 
 | Item from the brief | Result | Evidence |
 |---|---|---|
 | The plan is committed | PASS: `fea2eff` | [the plan](2026-11-30-nightround-plan-3-core-app.md) |
-| Deployed to the dev site | PASS: registered, deployed, installed; now 2.14.0 | `t3-register`, `t11-deploy`, `t11-install`, `t12-forged`, `t12-panel-perf` |
+| Deployed to the dev site | PASS: registered, deployed, installed; now 2.16.0 | `t3-register`, `t11-deploy`, `t11-install`, `t12-forged`, `t12-panel-perf`, `final-review-deploy` |
 | It triages a new ticket | PASS: NRT-3 triaged 6 s after creation, Rules + LLM | `t12-triage` |
 | It shows the panel | PASS: every state seen live, at three widths, with a keyboard pass and contrast in both themes | `t12-panel`, `t12-panel-review` |
 | The panel's load budget (median of warm loads ≤ 1,800 ms) | PASS on 2.14.0: median 1,699 ms over five page reloads (max 1,817), against 1,977 ms on 2.10.0 and 2,185 ms on 2.3.0; about 100 ms of margin (see open items) | `t12-panel-perf` |
@@ -23,9 +24,9 @@ Written 30 Nov 2026 (UTC) at the end of [Plan 3](2026-11-30-nightround-plan-3-co
 | It blocks Resolve when no determination exists | PASS: Jira refused Resolve with the gate's message, and the block check held on every Done transition of both gated workflows | `t12-resolve-blocked`, `t11-block-check` |
 | The safety net covers the rest | PASS: NRT-4 on the ungated workflow was reopened with an internal comment; NRT-7, resolved with a forged property, was reopened too | `t12-safety-net`, `t12-forged` |
 | The live LLM path is measured on the eval sets, blind as aggregates only | PASS: dev, dev2 and blind below | `t13-measure-dev`, `t13-measure-dev2`, `t13-measure-blind` |
-| `npm run check` passes | PASS: 62 test files, 1,033 tests, both dev-set gates | `t13-tests` |
-| An evidence file for each live step | PASS: 35 proof files, indexed in the evidence README | [evidence](2026-11-30-nightround-plan-3-evidence/README.md) |
-| The PR is open with CI green | Task 14, after this file: the PR and its CI result are on GitHub | the PR |
+| `npm run check` passes | PASS: 62 test files, 1,050 tests after the final review's fixes, both dev-set gates | `t13-tests`, `final-review-fixes` |
+| An evidence file for each live step | PASS: 39 proof files, indexed in the evidence README | [evidence](2026-11-30-nightround-plan-3-evidence/README.md) |
+| The PR is open with CI green | Open against `main`, not merged; its CI result is on the PR | [PR 3](https://github.com/duongnq2798/nightround/pull/3) |
 
 ## Live LLM measurement
 
@@ -73,9 +74,23 @@ Each was recorded as a ruling in the plan's ledger when it was made.
 - **Task 12.** Test requests were created with the REST API from the Jira page, not the Create dialog. Panel load time was first read page-side from Resource Timing, because the panel's own console line is inside a cross-origin iframe. The panel was over its budget (median 2,185 ms); two uncommitted timing builds (2.4.0, 2.5.0) found six reads made one after another, and the fix runs the independent reads together (`057d062`). The five console lines were to come from the user's DevTools; under the user's full authority the measurement was redone from the Jira page instead. Jira now sends the invoke as a persisted query and fills its Resource Timing buffer before the panel loads, so reloads were read with a buffered PerformanceObserver; temporary timing builds (2.11.0 to 2.13.0, never committed) checked that reading against the panel's own clock (within 1 ms) and found the rest of the time: about 450 to 570 ms inside the Jira page while it fetches a Forge context token before sending the panel's first call, and a resolver that still read in three rounds on a request with a determination. The second fix starts the record and name reads beside the issue read (`3319dcf`, deployed as 2.14.0); starting the call before React rendered saved only a few ms and was not kept. The first determination on NRT-3 kept a category whose box looked unticked; it did not reproduce, two clicks into the iframe in the same session had only taken focus, so it was ruled a lost click, and the revision records the asked-for categories. The live design review fixed a transparent triage card and a one-word last line (`e434320`), and Step 9 fixed a fast-path line that contradicted the mismatch notice (`83dc2f2`); Task 9's code changed after Task 9 closed. One trigger failed once with 400 four seconds after a deploy and the built-in retry handled it. A grep printed one line of the bundled blind copy; the file was not opened and nothing was tuned.
 - **Task 13.** `tail -6` of `npm test` held no count under vitest 5, so `t13-tests` keeps the count lines. The README also lost every sentence that described the Forge app as not built yet (the callout, the limits, the repository tree, the technology table and the CI time), beyond the rows the plan named.
 
+- **Task 14.** A design critique on live screenshots (`t14-design-critique`) fixed three findings (`8c45d11`, 2.15.0): the reportability notice now sits right under the Determination heading, the form says where its prefilled adverse-event answers came from, and the triage card no longer repeats a lot a device line shows. Six findings stay as they are, each with its reason in the proof file; four of them are copy for Plan 4's copy pass.
+
+## Final review
+
+A fresh reviewer read the whole branch (`07faf26..a0329c1`) and returned "With fixes": 1 Critical, 3 Important, 8 Minor. Each finding was checked against the code, and one fix pass, test first, closed the four that matter (`4206b93`, deployed as 2.16.0; `final-review-fixes`, `final-review-deploy`, `final-review-live`). All four are ruling R4 again: anyone who can edit a request can write its properties, so the app's own storage decides.
+
+- **C1.** A forged `nightround-seed` property switched off triage and the safety net. A seed now needs the app's KVS mark (`seed:<issueKey>`) as well; the block check marks its test request and clears the mark once it is deleted.
+- **I2.** A forged `nightround-triage` property could open the fast path, and the `nightround-note` comment property hid any comment from triage. The triage job now stores the hash of what it writes (`triage-hash:<issueKey>`); anything else is triaged again (live on NRT-4: once, from the cache, no LLM call). A note counts only when an app account wrote it; both live notes were checked to come from the app.
+- **I3.** A failure to create the LLM client left no triage; triage now falls back to the rules with `llm-error` and retries.
+- **I4.** Unprotecting a gated project left Jira refusing Resolve with no panel; the admin page refuses it until the gate is removed.
+- **Minor 9**, from Task 14's own hint: the adverse-event hint is read once when the form is filled.
+
+Deferred, unchanged: a failed public-comment delete is logged as an ordinary error; a moved request loses its determination, since records are keyed by issue key; `MAX_COMMENTS` keeps the oldest 1,000 comments; the server does not check that day 0 is not after today; a block check cut off at 25 s can leave its test request; `isGateRule` matches by suffix only; the safety net has no loop guard. The panel's load time was not measured again on 2.16.0; the one added read runs beside the others in the first round.
+
 ## Moved to Plan 4
 
-Night round, Realtime, Lots, `complaint_index`, `scan` and `finding`, CSV, the setup wizard (it reuses `services/admin.ts`), demo data, Assets and the device registry; and the `scans` column of `llm_usage`.
+Night round, Realtime, Lots, `complaint_index`, `scan` and `finding`, CSV, the setup wizard (it reuses `services/admin.ts`), demo data, Assets and the device registry; and the `scans` column of `llm_usage`. The demo loader must mark every seed it creates in KVS (`seed:<issueKey>`, spec §18 item 9), or triage and the safety net will treat its tickets as live ones.
 
 ## Open items for the user
 
