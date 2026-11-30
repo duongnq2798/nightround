@@ -1,0 +1,9 @@
+=== 2026-11-30T14:28:18Z
+# NRT created and read back, trimmed
+POST /rest/api/3/project from the user's signed-in Jira session (Claude in Chrome), on the user's yes in chat
+body: key NRT, name "Nightround Plan 3 test", projectTypeKey service_desk, projectTemplateKey com.atlassian.servicedesk:simplified-external-service-desk, leadAccountId <account-id> (the user), assigneeType UNASSIGNED
+-> 201 {"self":"https://<demo-site>/rest/api/3/project/10205","id":10205,"key":"NRT"}
+
+GET /rest/api/3/project/NRT, trimmed to the named fields (plus issue type names, for Task 12)
+{"key":"NRT","name":"Nightround Plan 3 test","projectTypeKey":"service_desk","style":"classic","simplified":false,"issueTypes":["New Feature","Support","Developer escalation","Bug"]}
+

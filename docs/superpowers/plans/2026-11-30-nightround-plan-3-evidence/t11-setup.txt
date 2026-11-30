@@ -1,0 +1,24 @@
+=== 2026-11-30T14:38:02Z
+# Nightround setup after saving
+# transcribed from a screenshot (the Custom UI iframe text is not reachable from the Jira page)
+Jira admin settings > Apps > Nightround setup (DEV), after entering NRT, leaving reviewers empty, keeping 300 and pressing Save settings
+
+Nightround setup
+Nightround screens Jira Service Management requests for possible complaints. Where its gate is attached, Resolve is blocked until a determination is recorded; elsewhere the safety net reopens a request resolved without one.
+Nightround is decision support. It is not validated software, it does not replace the person responsible for complaint handling, and it files nothing with any regulator.
+LLM on · claude-haiku-5-5 · 0 of 300 calls used today (UTC)
+[usage meter: empty track]
+
+Settings
+Protected projects (project keys, comma separated): NRT
+Complaint reviewers: <reviewer>  [Remove]
+[Find a person by name] [Search]
+Daily LLM limit (calls per day, resets at 00:00 UTC): 300
+[success notice] Settings saved.
+[Save settings]
+
+Resolve gate: NRT
+[Read gate status] [Attach gate] [Remove gate]
+
+Measurement (development only)
+

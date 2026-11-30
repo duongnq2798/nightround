@@ -1,0 +1,134 @@
+=== 2026-11-30T13:54:14Z | exit 1
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+
+Error: Bundling failed: Module build failed (from ../../node_modules/@forge/cli/node_modules/ts-loader/index.js):
+Error: TypeScript emitted no output for E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-3-core-app\apps\forge\src\eval-entry.ts.
+    at makeSourceMapAndFinish (E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-3-core-app\node_modules\@forge\cli\node_modules\ts-loader\dist\index.js:55:18)
+    at successLoader (E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-3-core-app\node_modules\@forge\cli\node_modules\ts-loader\dist\index.js:42:5)
+    at Object.loader (E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-3-core-app\node_modules\@forge\cli\node_modules\ts-loader\dist\index.js:23:5), Module build failed (from ../../node_modules/@forge/cli/node_modules/ts-loader/index.js):
+Error: TypeScript emitted no output for E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-3-core-app\apps\forge\src\index.ts.
+    at makeSourceMapAndFinish (E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-3-core-app\node_modules\@forge\cli\node_modules\ts-loader\dist\index.js:55:18)
+    at successLoader (E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-3-core-app\node_modules\@forge\cli\node_modules\ts-loader\dist\index.js:42:5)
+    at Object.loader (E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-3-core-app\node_modules\@forge\cli\node_modules\ts-loader\dist\index.js:23:5)
+
+Rerunning the command with --verbose may give more details.
+
+=== 2026-11-30T13:57:05Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+We've detected new scopes or egress URLs in your app.
+Run forge install --upgrade and restart your tunnel to put them into effect.
+
+ℹ The version of your app [2.0.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-11-30T14:36:41Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [2.1.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-11-30T14:57:51Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [2.2.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-11-30T15:06:02Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [2.3.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
