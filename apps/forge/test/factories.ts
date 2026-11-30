@@ -1,4 +1,8 @@
-import { SCHEMA_VERSION, type TriageProperty } from '@nightround/contract';
+import {
+  type DeterminationRecord,
+  SCHEMA_VERSION,
+  type TriageProperty,
+} from '@nightround/contract';
 import { RULES_VERSION, type TriageResult } from '@nightround/screening';
 import type { IssueSnapshot } from '../src/domain/content';
 
@@ -53,6 +57,27 @@ export function triageProperty(overrides: Partial<TriageProperty> = {}): TriageP
     at: '2026-11-30T03:00:00.000Z',
     rationale: 'A how-to question.',
     contentHash: 'a'.repeat(64),
+    ...overrides,
+  };
+}
+
+export function record(overrides: Partial<DeterminationRecord> = {}): DeterminationRecord {
+  return {
+    id: 'rec-1',
+    issueKey: 'NRT-1',
+    outcome: 'COMPLAINT',
+    allegationQuote: 'the alarm went off three times',
+    categories: ['performance'],
+    ae: { death: 'NO', seriousInjury: 'NO', malfunction: 'YES' },
+    dayZero: '2026-11-30',
+    dayZeroSource: 'Ticket created',
+    rationale: null,
+    reportabilityFlag: true,
+    path: 'reviewer',
+    triageMode: 'hybrid',
+    decidedBy: 'acc-reviewer',
+    decidedAt: '2026-11-30T04:00:00.000Z',
+    supersedesId: null,
     ...overrides,
   };
 }
