@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest';
+import { contentHash, issueSegments } from '../../src/domain/content';
+import { REVIEWER_REQUIRED } from '../../src/domain/copy';
+import {
+  getPanelState,
+  PENDING_WINDOW_MS,
+  requestRetriage,
+  submitDetermination,
+} from '../../src/services/panel';
+import { runTriageJob } from '../../src/services/triage-job';
+import { snapshot, triageProperty } from '../factories';
+import { fakeDeps } from '../fakes';
+
+const agent = { issueKey: 'NRT-1', accountId: 'acc-agent' };
+const reviewer = { issueKey: 'NRT-1', accountId: 'acc-reviewer' };
+const current = () => contentHash(issueSegments(snapshot()));
+
+function withTriage(overrides = {}) {
+  const f = fakeDeps();
+  f.issues.add(
+    snapshot({
+      properties: {
+        triage: triageProperty({ contentHash: current(), ...overrides }),
+        determination: null,
+        seed: null,
+      },
+    }),
+  );
+  return f;
+}
+
+const complaint = {
+  path: 'reviewer',
+  outcome: 'COMPLAINT',
+  allegationQuote: 'alarm went off three times',
+  categories: ['performance'],
+  ae: { death: 'NO', seriousInjury: 'UNKNOWN', malfunction: 'YES' },
+  dayZero: '2026-11-28',
+  dayZeroSource: 'Mentioned in comment 10023',
+};
+
+describe('getPanelState', () => {
+  it('reads as the app and agrees with the consumer on the content hash (Review Focus 1)', async () => {
+    const f = fakeDeps();
+    f.issues.add(snapshot());
+    await runTriageJob(
+      { issueKey: 'NRT-1', reason: 'created', requestedAt: 0, requestedBy: null },
+      f.deps,
+    );
+    const state = await getPanelState(agent, f.deps);
+    expect(state.triageCurrent).toBe(true);
+    expect(f.queue.triage).toHaveLength(0);
+    expect(f.issues.reads.every((r) => r.as === 'app')).toBe(true);
+  });
+
+  it('hides the fast path on a stale triage and queues one job per two minutes (Review Focus 2)', async () => {
+    const f = withTriage({ contentHash: 'c'.repeat(64) });
+    const first = await getPanelState(agent, f.deps);
+    expect(first).toMatchObject({ triageCurrent: false, pending: true });
+    expect(first.fastPath.eligible).toBe(false);
+    await getPanelState(agent, f.deps);
+    expect(f.queue.triage.map((j) => j.reason)).toEqual(['stale']);
+    f.time.tick(PENDING_WINDOW_MS + 1000);
+    await getPanelState(agent, f.deps);
+    expect(f.queue.triage).toHaveLength(2);
+  });
+
+  it('offers the fast path on a current, unlikely, harmless triage', async () => {
+    const state = await getPanelState(agent, withTriage().deps);
+    expect(state.fastPath).toEqual({ eligible: true, reason: '' });
+    expect(state).toMatchObject({ protectedProject: true, canReview: false, mirror: 'none' });
+    expect(state.llm).toEqual({ enabled: true, usedToday: 0, cap: 300 });
+  });
+
+  it('prefills the form from the triage and suggests an earlier day 0', async () => {
+    const f = fakeDeps();
+    f.issues.add(
+      snapshot({
+        description: 'It started on 14 November 2026, the alarm went off three times.',
+        properties: {
+          triage: triageProperty({
+            verdict: 'possible',
+            ae: null,
+            categories: ['performance'],
+            evidence: [{ quote: 'the alarm went off three times', source: 'description' }],
+          }),
+          determination: null,
+          seed: null,
+        },
+      }),
+    );
+    const { form } = await getPanelState(reviewer, f.deps);
+    expect(form).toMatchObject({
+      allegationQuote: 'the alarm went off three times',
+      categories: ['performance'],
+      ae: { death: 'UNKNOWN', seriousInjury: 'UNKNOWN', malfunction: 'UNKNOWN' },
+      dayZero: '2026-11-30',
+      dayZeroSource: 'Ticket created',
+      suggestedDayZero: { date: '2026-11-14', source: 'Mentioned in the description' },
+    });
+  });
+
+  it('queues nothing outside protected projects and reports the gate state', async () => {
+    const f = withTriage({ contentHash: 'c'.repeat(64) });
+    f.settings.value.protectedProjects = [];
+    const state = await getPanelState(agent, f.deps);
+    expect(state.protectedProject).toBe(false);
+    expect(f.queue.triage).toHaveLength(0);
+    expect(state.gateActive).toBeNull();
+    f.settings.gateRecords.NRT = {
+      state: 'partly-gated',
+      notGatedIssueTypeIds: ['10001'],
+      checkedAt: '2026-11-30T03:00:00.000Z',
+    };
+    expect((await getPanelState(agent, f.deps)).gateActive).toBe(false);
+  });
+});
+
+describe('submitDetermination', () => {
+  it('records a fast-path NOT_COMPLAINT as the user, mirrored in the property', async () => {
+    const f = withTriage({ mode: 'rules-only', model: null });
+    const state = await submitDetermination(agent, { path: 'fast' }, f.deps);
+    expect(state.mirror).toBe('ok');
+    expect(state.determination).toMatchObject({
+      outcome: 'NOT_COMPLAINT',
+      path: 'fast',
+      decidedBy: 'acc-agent',
+      triageMode: 'rules-only',
+    });
+    expect(f.determinations.rows).toHaveLength(1);
+    expect(f.issues.determinationWrites[0]?.value.recordId).toBe('rec-1');
+  });
+
+  it('refuses the fast path on a stale triage and after a determination exists', async () => {
+    const stale = withTriage({ contentHash: 'c'.repeat(64) });
+    await expect(submitDetermination(agent, { path: 'fast' }, stale.deps)).rejects.toThrow(
+      /out of date/,
+    );
+    const f = withTriage();
+    await submitDetermination(agent, { path: 'fast' }, f.deps);
+    await expect(submitDetermination(agent, { path: 'fast' }, f.deps)).rejects.toThrow(
+      /A determination exists/,
+    );
+  });
+
+  it('lets only reviewers submit the full form', async () => {
+    const f = withTriage({ verdict: 'possible' });
+    await expect(submitDetermination(agent, complaint, f.deps)).rejects.toThrow(REVIEWER_REQUIRED);
+    const state = await submitDetermination(reviewer, complaint, f.deps);
+    expect(state.determination).toMatchObject({ outcome: 'COMPLAINT', reportabilityFlag: true });
+  });
+
+  it('records a revision that supersedes the previous record', async () => {
+    const f = withTriage({ verdict: 'possible' });
+    await submitDetermination(reviewer, complaint, f.deps);
+    f.time.tick(60_000);
+    const revised = {
+      ...complaint,
+      outcome: 'NOT_COMPLAINT',
+      rationale: 'Asked about setup only.',
+    };
+    const state = await submitDetermination(reviewer, revised, f.deps);
+    expect(f.determinations.rows[1]?.record.supersedesId).toBe('rec-1');
+    expect(state).toMatchObject({ mirror: 'ok', determination: { recordId: 'rec-2' } });
+  });
+
+  it('returns the schema message for an incomplete form', async () => {
+    const f = withTriage({ verdict: 'possible' });
+    await expect(
+      submitDetermination(reviewer, { ...complaint, categories: [] }, f.deps),
+    ).rejects.toThrow('Pick at least one deficiency category.');
+  });
+
+  it('keeps the record and says so when the property cannot be written', async () => {
+    const f = withTriage();
+    f.issues.failDetermination = true;
+    await expect(submitDetermination(agent, { path: 'fast' }, f.deps)).rejects.toThrow(
+      /could not write it to the request/,
+    );
+    expect(f.determinations.rows).toHaveLength(1);
+    f.issues.failDetermination = false;
+    expect((await getPanelState(agent, f.deps)).mirror).toBe('no-property');
+  });
+});
+
+describe('requestRetriage', () => {
+  it('queues a rerun with the requester, once per two minutes', async () => {
+    const f = withTriage();
+    const state = await requestRetriage(agent, f.deps);
+    expect(state.pending).toBe(true);
+    expect(f.queue.triage[0]).toMatchObject({ reason: 'rerun', requestedBy: 'acc-agent' });
+    await expect(requestRetriage(agent, f.deps)).rejects.toThrow(/already running/);
+  });
+});
