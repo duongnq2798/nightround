@@ -10,6 +10,12 @@ const sources = readdirSync(src, { recursive: true, encoding: 'utf8' })
   .filter((file) => /\.tsx?$/.test(file))
   .map((file) => ({ file, body: readFileSync(join(src, file), 'utf8') }));
 const suggestion = sources.find(({ file }) => /Suggestion\.tsx$/.test(file))?.body ?? '';
+const determination = sources.find(({ file }) => /Determination\.tsx$/.test(file))?.body ?? '';
+const summary = determination.slice(
+  determination.indexOf('export function DeterminationSummary'),
+  determination.indexOf('function ReadOnlyForm'),
+);
+const form = determination.slice(determination.indexOf('export function DeterminationForm'));
 const html = readFileSync(new URL('../../static/app/panel/index.html', import.meta.url), 'utf8');
 
 describe('panel design (Task 12 live review)', () => {
@@ -30,5 +36,25 @@ describe('panel design (Task 12 live review)', () => {
 
   it('wraps text without a one-word last line where the browser can', () => {
     expect(html).toMatch(/body\s*\{[^}]*text-wrap:\s*pretty/);
+  });
+});
+
+describe('panel design (Task 14 design critique on live screenshots)', () => {
+  it('shows the reportability notice before the record lines, where the reviewer looks first', () => {
+    expect(summary).toContain('view.reportabilityFlag');
+    expect(summary.indexOf('view.reportabilityFlag')).toBeLessThan(summary.indexOf('recorded by'));
+  });
+
+  it('says where the prefilled adverse-event answers came from', () => {
+    expect(form).toContain('Adverse event answers are prefilled from');
+    expect(form).toContain("'the recorded determination'");
+    expect(form).toContain("'the triage suggestion'");
+    expect(form.indexOf('Adverse event answers are prefilled from')).toBeLessThan(
+      form.indexOf('AE_FIELDS.map'),
+    );
+  });
+
+  it('lists only the lots that no device line already shows', () => {
+    expect(suggestion).toMatch(/lotsBeyondDevices\(triage\.lots, triage\.udis\)/);
   });
 });

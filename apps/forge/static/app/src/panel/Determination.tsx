@@ -49,6 +49,11 @@ export function DeterminationSummary({
         <Heading size="xsmall" as="h2" id="nr-determination-title">
           Determination
         </Heading>
+        {view.reportabilityFlag && (
+          <Notice tone="warning">
+            <Text>{reportabilityText(daysBetween(view.dayZero, today))}</Text>
+          </Notice>
+        )}
         <Text>
           {view.outcome === 'COMPLAINT' ? 'Complaint' : 'Not a complaint'}, recorded by{' '}
           {view.decidedByName ?? 'a reviewer'} (
@@ -72,11 +77,6 @@ export function DeterminationSummary({
           Day 0: {view.dayZero} ({view.dayZeroSource}).
         </Text>
         {view.rationale && <Text size="small">Rationale: {view.rationale}</Text>}
-        {view.reportabilityFlag && (
-          <Notice tone="warning">
-            <Text>{reportabilityText(daysBetween(view.dayZero, today))}</Text>
-          </Notice>
-        )}
       </Stack>
     </section>
   );
@@ -134,6 +134,12 @@ export function DeterminationForm({
     showErrors ? issues.find((i) => i.field === field)?.text : undefined;
   const describedBy = (field: FormField, id: string) => (issue(field) ? errorIdFor(id) : undefined);
   const suggestion = state.form.suggestedDayZero;
+  // Task 14 design critique: a preselected "No" must read as a suggestion, not as a decision.
+  const aeSource = state.determination
+    ? 'the recorded determination'
+    : state.triage?.ae
+      ? 'the triage suggestion'
+      : null;
   const submit = () => {
     setShowErrors(true);
     const payload = toPayload(form, state.today);
@@ -186,6 +192,11 @@ export function DeterminationForm({
             ))}
           </Field>
         </>
+      )}
+      {aeSource && (
+        <Text size="small" color="color.text.subtle">
+          Adverse event answers are prefilled from {aeSource}. Check each one.
+        </Text>
       )}
       {AE_FIELDS.map(([key, label]) => (
         <Field key={key} label={label} group>

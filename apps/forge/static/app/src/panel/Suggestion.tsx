@@ -11,6 +11,7 @@ import { Field } from '../shared/Field';
 import {
   categoryLabel,
   evidenceSource,
+  lotsBeyondDevices,
   rulesOnlyNote,
   udiLine,
   verdictAppearance,
@@ -30,6 +31,7 @@ export function SuggestionCard({
 }) {
   const triage = state.triage;
   const openedWith = useRef(triage?.at);
+  const lots = triage ? lotsBeyondDevices(triage.lots, triage.udis) : [];
   return (
     <div className="nr-card">
       <Box padding="space.150" backgroundColor="elevation.surface.sunken">
@@ -96,7 +98,7 @@ export function SuggestionCard({
                     Device: {udiLine(u)}
                   </Text>
                 ))}
-                {triage.lots.length > 0 && <Text size="small">Lot: {triage.lots.join(', ')}</Text>}
+                {lots.length > 0 && <Text size="small">Lot: {lots.join(', ')}</Text>}
               </Stack>
             </div>
           )}

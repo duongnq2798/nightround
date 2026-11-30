@@ -8,6 +8,7 @@ import {
   daysBetween,
   evidenceSource,
   LOAD_FAILED,
+  lotsBeyondDevices,
   mirrorMessage,
   reportabilityText,
   rulesOnlyNote,
@@ -113,6 +114,21 @@ describe('udiLine', () => {
     expect(udiLine({ issuer: 'GS1', di: '09520000123452', valid: false })).toBe(
       'GS1 DI 09520000123452 · check failed, low confidence',
     );
+  });
+});
+
+// Task 14 design critique: the triage card printed the lot of a device line again on its own line.
+describe('lotsBeyondDevices', () => {
+  const device = { issuer: 'GS1', di: '09520000123451', lot: '2406A', valid: true } as const;
+
+  it('leaves out a lot that a device line already shows', () => {
+    expect(lotsBeyondDevices(['2406A'], [device])).toEqual([]);
+    expect(lotsBeyondDevices(['2406A', 'B7731'], [device])).toEqual(['B7731']);
+  });
+
+  it('keeps every lot when no device line shows one', () => {
+    expect(lotsBeyondDevices(['2406A'], [])).toEqual(['2406A']);
+    expect(lotsBeyondDevices(['2406A'], [{ ...device, lot: undefined }])).toEqual(['2406A']);
   });
 });
 

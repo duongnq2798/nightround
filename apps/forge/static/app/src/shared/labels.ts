@@ -92,6 +92,12 @@ export function reportabilityText(days: number): string {
   return `Reportability assessment needed: FDA 21 CFR 803 / EU MDR Art. 87, ${days} ${days === 1 ? 'day' : 'days'} since day 0`;
 }
 
+/** The lots found in the text that no device line already shows (a device line names its own lot). */
+export function lotsBeyondDevices(lots: string[], udis: UdiRef[]): string[] {
+  const shown = new Set(udis.map((udi) => udi.lot).filter(Boolean));
+  return lots.filter((lot) => !shown.has(lot));
+}
+
 export function udiLine(udi: UdiRef): string {
   const parts = [`${udi.issuer} DI ${udi.di}`];
   if (udi.lot) parts.push(`lot ${udi.lot}`);
