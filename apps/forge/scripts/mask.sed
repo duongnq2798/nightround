@@ -1,5 +1,7 @@
-# Masks site hostnames, web trigger URLs, account IDs, cloud IDs, Assets workspace IDs and email addresses.
-# Applied by mask.sh, which probe.sh and proof.sh pipe their output through.
+# Masks site hostnames, web trigger URLs, account IDs, cloud IDs, Assets workspace IDs, email addresses
+# and the person named by forge whoami. Applied by mask.sh, which proof.sh and save-proof.sh pipe
+# their output through. test/infra/mask.test.ts holds each rule.
+s#(Logged in as )[^(<]+ \(#\1<name> (#g
 s#https?://[^ "'<>]*atlassian-dev\.net[^ "'<>]*#<webtrigger-url>#g
 s#/x1/[A-Za-z0-9_-]+#/x1/<webtrigger-path>#g
 s#[a-z0-9-]+\.atlassian\.net#<demo-site>#g
