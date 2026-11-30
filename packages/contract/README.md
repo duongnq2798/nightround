@@ -8,6 +8,14 @@ The data Nightround writes to Jira is a public, versioned contract. Any tool tha
 | `nightround-determination` | Mirror of the complaint determination. The record in Nightround storage is the source of truth; `hash` detects tampering. |
 | `nightround-seed` | Marks demo data. |
 
+## What `hash` covers
+
+`nightround-determination.hash` is `determinationHash(record)` from `@nightround/contract/hash`: the sha256 of the canonical JSON (sorted keys, `undefined` dropped) of the full determination record Nightround stores in Forge SQL. The record is every field of `DeterminationRecordSchema`; the hash itself is not part of it.
+
+The record, not the property, is the source of truth. Nightround compares the property's `recordId`, `outcome`, `path`, `decidedBy`, `decidedAt` and `hash` with the stored record. A property that was edited by hand, copied from another issue, or written by something other than Nightround has no matching record: the panel shows "Determination record mismatch", and the safety net reopens the request if it was resolved. An external tool that wants to check a property gets the record from Nightround's actions and recomputes the hash with `determinationHash`.
+
+`nightround-triage` may also carry `contentHash` (the sha256 of the ticket text the triage read, so a reader can tell whether the triage is current) and `rationale` (the LLM's reason, at most 400 characters). Both are optional, so `schemaVersion` stays 1.
+
 Every property carries `schemaVersion`. JSON Schemas live in [`schema/`](./schema) and are generated from the zod schemas in this package; a test fails if they drift.
 
 ```ts

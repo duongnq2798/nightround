@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { type DeterminationRecord, DeterminationRecordSchema } from './schemas.js';
 
 /** Applies toJSON() first, as JSON.stringify does, so a Date becomes its ISO string. */
 function resolveToJSON(value: unknown): unknown {
@@ -52,4 +53,12 @@ export function canonicalJson(value: unknown): string {
 
 export function hashRecord(value: unknown): string {
   return createHash('sha256').update(canonicalJson(value)).digest('hex');
+}
+
+/**
+ * The value of `nightround-determination.hash`: sha256 of the canonical JSON of the full record
+ * (spec §14.5). Throws when the record does not pass DeterminationRecordSchema.
+ */
+export function determinationHash(record: DeterminationRecord): string {
+  return hashRecord(DeterminationRecordSchema.parse(record));
 }

@@ -183,6 +183,21 @@
         "rules-only"
       ]
     },
+    "rationale": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 400
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "contentHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
     "at": {
       "type": "string",
       "format": "date-time",
