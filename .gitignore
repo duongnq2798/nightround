@@ -13,3 +13,6 @@ prompts/
 
 # Forge CLI build output (forge tunnel writes .forge/tunnel-output)
 .forge/
+
+# Eval sets copied in by the Forge build (scripts/copy-eval.mjs)
+apps/forge/src/eval/data/

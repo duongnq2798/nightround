@@ -1,0 +1,8 @@
+=== 2026-11-30T12:23:17Z | exit 1
+$ forge lint
+
+Error: Invalid ari string: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000. '00000000-0000-0000-0000-000000000000' is not a valid value for appId as it violates the following constraints:
+  - value must match regex ^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$ (requestId: c2bbfb8ebfe144559c2efc3df730ea5b)
+
+Rerunning the command with --verbose may give more details.
+

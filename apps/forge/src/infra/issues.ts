@@ -1,0 +1,125 @@
+import { route } from '@forge/api';
+import {
+  type DeterminationProperty,
+  PROPERTY_KEYS,
+  type TriageProperty,
+} from '@nightround/contract';
+import type { UserOption } from '../api-types';
+import { adfParagraph } from '../domain/adf';
+import type { IssueSnapshot } from '../domain/content';
+import { field } from '../domain/json';
+import { collectPages } from '../domain/pages';
+import type { TransitionOption } from '../domain/safety-net';
+import type { Identity, IssuePort } from '../ports';
+import { jiraAs, ok, success } from './jira';
+import {
+  commentPage,
+  NOTE_PROPERTY,
+  snapshotFrom,
+  transitionOptions,
+  userOptions,
+} from './jira-map';
+
+const FIELDS = 'summary,description,created,status,issuetype,project';
+const PROPERTIES = [PROPERTY_KEYS.triage, PROPERTY_KEYS.determination, PROPERTY_KEYS.seed].join(
+  ',',
+);
+const COMMENT_PAGE = '100';
+/** Comments read per ticket; later ones are left out of the triage text. */
+export const MAX_COMMENTS = 1000;
+
+export class ForgeIssues implements IssuePort {
+  async read(issueKey: string, as: Identity): Promise<IssueSnapshot | null> {
+    const jira = jiraAs(as);
+    const reply = await jira.request(
+      route`/rest/api/3/issue/${issueKey}?fields=${FIELDS}&properties=${PROPERTIES}`,
+    );
+    if (reply.status === 404 || reply.status === 403) return null;
+    const issue = ok(reply, `read ${issueKey}`);
+    const comments = await collectPages(async (startAt) => {
+      const page = await jira.request(
+        route`/rest/api/3/issue/${issueKey}/comment?startAt=${String(startAt)}&maxResults=${COMMENT_PAGE}&orderBy=created&expand=properties`,
+      );
+      return commentPage(ok(page, `comments of ${issueKey}`));
+    }, MAX_COMMENTS);
+    return snapshotFrom(issue, comments);
+  }
+
+  async setTriage(issueKey: string, value: TriageProperty): Promise<void> {
+    ok(
+      await jiraAs('app').request(
+        route`/rest/api/3/issue/${issueKey}/properties/${PROPERTY_KEYS.triage}`,
+        { method: 'PUT', body: value },
+      ),
+      `write the triage of ${issueKey}`,
+    );
+  }
+
+  async setDetermination(issueKey: string, value: DeterminationProperty): Promise<void> {
+    ok(
+      await jiraAs('user').request(
+        route`/rest/api/3/issue/${issueKey}/properties/${PROPERTY_KEYS.determination}`,
+        { method: 'PUT', body: value },
+      ),
+      `write the determination of ${issueKey}`,
+    );
+  }
+
+  async transitions(issueKey: string): Promise<TransitionOption[]> {
+    const reply = await jiraAs('app').request(route`/rest/api/3/issue/${issueKey}/transitions`);
+    return transitionOptions(ok(reply, `transitions of ${issueKey}`));
+  }
+
+  async transition(issueKey: string, transitionId: string): Promise<void> {
+    ok(
+      await jiraAs('app').request(route`/rest/api/3/issue/${issueKey}/transitions`, {
+        method: 'POST',
+        body: { transition: { id: transitionId } },
+      }),
+      `transition ${issueKey}`,
+    );
+  }
+
+  /** `sd.public.comment` makes it internal in JSM; `nightround-note` keeps it out of triage. */
+  async addInternalComment(
+    issueKey: string,
+    text: string,
+  ): Promise<{ id: string; public: boolean }> {
+    const body = ok(
+      await jiraAs('app').request(route`/rest/api/3/issue/${issueKey}/comment`, {
+        method: 'POST',
+        body: {
+          body: adfParagraph(text),
+          properties: [
+            { key: 'sd.public.comment', value: { internal: true } },
+            { key: NOTE_PROPERTY, value: { schemaVersion: 1 } },
+          ],
+        },
+      }),
+      `comment on ${issueKey}`,
+    );
+    return { id: String(field(body, 'id') ?? ''), public: field(body, 'jsdPublic') === true };
+  }
+
+  async deleteComment(issueKey: string, commentId: string): Promise<void> {
+    ok(
+      await jiraAs('app').request(route`/rest/api/3/issue/${issueKey}/comment/${commentId}`, {
+        method: 'DELETE',
+      }),
+      `delete comment ${commentId} on ${issueKey}`,
+    );
+  }
+
+  async displayName(accountId: string): Promise<string | null> {
+    const reply = await jiraAs('app').request(route`/rest/api/3/user?accountId=${accountId}`);
+    const name = success(reply) ? field(reply.body, 'displayName') : null;
+    return typeof name === 'string' ? name : null;
+  }
+
+  async findUsers(query: string): Promise<UserOption[]> {
+    const reply = await jiraAs('user').request(
+      route`/rest/api/3/user/search?query=${query}&maxResults=20`,
+    );
+    return userOptions(ok(reply, 'find users'));
+  }
+}
