@@ -29,10 +29,17 @@ export function isTriageCurrent(
 export function fastPathEligible(input: {
   triage: TriageProperty | null;
   current: boolean;
-  hasDetermination: boolean;
+  /** A record of this issue exists. */
+  hasRecord: boolean;
+  /** The determination property is on the issue. */
+  hasProperty: boolean;
 }): { eligible: boolean; reason: string } {
   const no = (reason: string) => ({ eligible: false, reason });
-  if (input.hasDetermination) return no('A determination exists. A reviewer can revise it.');
+  if (input.hasRecord) return no('A determination exists. A reviewer can revise it.');
+  // Ruling R4: a property no record backs is not a determination (the panel shows a mismatch).
+  if (input.hasProperty) {
+    return no('The stored determination is not one Nightround made. A reviewer must decide.');
+  }
   if (!input.triage) return no('Waiting for triage.');
   if (!input.current) return no('The triage is out of date. A new triage has been queued.');
   if (input.triage.harmSignal) return no('Triage found a harm signal. A reviewer must decide.');

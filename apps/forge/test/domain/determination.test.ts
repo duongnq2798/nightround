@@ -33,14 +33,17 @@ describe('isTriageCurrent', () => {
 });
 
 describe('fastPathEligible (spec §6.1)', () => {
-  const base = { triage: triageProperty(), current: true, hasDetermination: false };
+  const base = { triage: triageProperty(), current: true, hasRecord: false, hasProperty: false };
   it('allows an unlikely, harmless, current triage, hybrid or rules only', () => {
     expect(fastPathEligible(base)).toEqual({ eligible: true, reason: '' });
     const rulesOnly = { ...base, triage: triageProperty({ mode: 'rules-only', model: null }) };
     expect(fastPathEligible(rulesOnly).eligible).toBe(true);
   });
   it('refuses with a reason in every other case', () => {
-    expect(fastPathEligible({ ...base, hasDetermination: true }).eligible).toBe(false);
+    expect(fastPathEligible({ ...base, hasRecord: true, hasProperty: true })).toEqual({
+      eligible: false,
+      reason: 'A determination exists. A reviewer can revise it.',
+    });
     expect(fastPathEligible({ ...base, triage: null }).reason).toMatch(/triage/i);
     expect(fastPathEligible({ ...base, current: false }).reason).toMatch(/out of date/);
     expect(
@@ -49,6 +52,13 @@ describe('fastPathEligible (spec §6.1)', () => {
     expect(
       fastPathEligible({ ...base, triage: triageProperty({ harmSignal: true }) }).reason,
     ).toMatch(/harm/);
+  });
+  // Task 12 Step 9: under the mismatch notice the panel said "A determination exists".
+  it('does not call a property with no record behind it a determination (ruling R4)', () => {
+    expect(fastPathEligible({ ...base, hasProperty: true })).toEqual({
+      eligible: false,
+      reason: 'The stored determination is not one Nightround made. A reviewer must decide.',
+    });
   });
 });
 

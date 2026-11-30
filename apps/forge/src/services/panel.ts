@@ -106,7 +106,10 @@ export async function getPanelState(ctx: PanelContext, deps: Deps): Promise<Pane
     deps.determinations,
     latest,
   );
-  const hasDetermination = latest !== null || issue.properties.determination != null;
+  const presence = {
+    hasRecord: latest !== null,
+    hasProperty: issue.properties.determination != null,
+  };
   return {
     issueKey: issue.key,
     protectedProject,
@@ -116,7 +119,7 @@ export async function getPanelState(ctx: PanelContext, deps: Deps): Promise<Pane
     pending,
     determination: latest ? toView(latest, await deps.issues.displayName(latest.decidedBy)) : null,
     mirror,
-    fastPath: fastPathEligible({ triage, current: triageCurrent, hasDetermination }),
+    fastPath: fastPathEligible({ triage, current: triageCurrent, ...presence }),
     canReview: isReviewer(settings, ctx.accountId),
     form: formDefaults(issue, segments, triage, latest),
     gateActive: gateActiveFor(gates, issue.projectKey, issue.issueTypeId),
@@ -169,7 +172,8 @@ export async function submitDetermination(
   const fastPath = fastPathEligible({
     triage,
     current,
-    hasDetermination: latest !== null || issue.properties.determination != null,
+    hasRecord: latest !== null,
+    hasProperty: issue.properties.determination != null,
   });
   const denied = authorizationError(input, {
     isReviewer: isReviewer(settings, ctx.accountId),

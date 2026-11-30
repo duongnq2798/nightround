@@ -121,6 +121,37 @@ describe('getPanelState', () => {
     expect(state.llm).toEqual({ enabled: true, usedToday: 0, cap: 300 });
   });
 
+  // Task 12 Step 9: a property that no record backs (forged, or copied from another request).
+  it('shows a forged property as a mismatch, with a fast-path line that agrees', async () => {
+    const f = fakeDeps();
+    f.issues.add(
+      snapshot({
+        properties: {
+          triage: triageProperty({ contentHash: current() }),
+          determination: {
+            schemaVersion: 1,
+            outcome: 'NOT_COMPLAINT',
+            path: 'reviewer',
+            decidedBy: 'forged-test',
+            decidedAt: '2026-11-30T00:00:00.000Z',
+            recordId: 'forged-0001',
+            hash: '0'.repeat(64),
+          },
+          seed: null,
+        },
+      }),
+    );
+    const state = await getPanelState(agent, f.deps);
+    expect(state).toMatchObject({ mirror: 'no-record', determination: null });
+    expect(state.fastPath).toEqual({
+      eligible: false,
+      reason: 'The stored determination is not one Nightround made. A reviewer must decide.',
+    });
+    await expect(submitDetermination(agent, { path: 'fast' }, f.deps)).rejects.toThrow(
+      /not one Nightround made/,
+    );
+  });
+
   it('prefills the form from the triage and suggests an earlier day 0', async () => {
     const f = fakeDeps();
     f.issues.add(
