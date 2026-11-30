@@ -1,0 +1,4 @@
+app:
+  runtime:
+    name: nodejs24.x
+modules: {}
