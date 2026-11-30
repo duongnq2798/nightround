@@ -1,4 +1,5 @@
 import {
+  LLM_MAX_OUTPUT_TOKENS,
   type LlmClient,
   type LlmRequest,
   parseLlmAssessment,
@@ -426,5 +427,37 @@ describe('parseLlmAssessment', () => {
       }),
     );
     expect(parsed).toMatchObject({ assessment: 'unlikely', evidence: [] });
+  });
+});
+
+describe('LLM request budget', () => {
+  it('asks for 1,500 output tokens, because Haiku 5.5 counts reasoning as output (S7)', async () => {
+    const llm = new FakeLlm([
+      reply({ evidence: [{ quote: 'The cartridge leaked twice', source: 'description' }] }),
+    ]);
+    await triage(leak, { llm });
+    expect(LLM_MAX_OUTPUT_TOKENS).toBe(1500);
+    expect(llm.requests[0]?.maxOutputTokens).toBe(1500);
+  });
+});
+
+describe('parseLlmAssessment and a damaged JSON tail', () => {
+  const head =
+    '{"assessment":"unlikely","categories":[],"evidence":[],"ae":{"death":"no","serious_injury":"no","malfunction":"no"},"rationale":"No device deficiency is alleged.';
+  it('accepts a stray `,"` before the closing brace (S7 run2: D16, D17, E25)', () => {
+    expect(parseLlmAssessment(`${head}","}`)).toMatchObject({
+      assessment: 'unlikely',
+      rationale: 'No device deficiency is alleged.',
+    });
+  });
+  it('accepts a trailing comma before the closing brace', () => {
+    expect(parseLlmAssessment(`${head}",}`)?.assessment).toBe('unlikely');
+  });
+  it('still rejects a reply that was cut off', () => {
+    expect(parseLlmAssessment('{"assessment":"likely","categories":["perf')).toBeNull();
+  });
+  it('leaves valid JSON that ends in a comma inside a string alone', () => {
+    const raw = reply({ rationale: 'Leak, then alarm,' });
+    expect(parseLlmAssessment(raw)?.rationale).toBe('Leak, then alarm,');
   });
 });

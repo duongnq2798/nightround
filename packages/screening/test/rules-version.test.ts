@@ -14,8 +14,8 @@ describe('RULES_VERSION', () => {
     const digest = createHash('sha256').update(text).digest('hex');
     // If this fails, bump RULES_VERSION in src/version.ts, then update both values here.
     expect({ version: RULES_VERSION, sources: digest }).toEqual({
-      version: '1.0.0',
-      sources: '668f7e34b479f6d455520b4cf81594bb88d57d51e9b4bb0e4ba5cdbf8f524b66',
+      version: '1.1.0',
+      sources: '0d43db39527ab30914e90c9faa0549d88274f44d36b9687d92b66bd6e8f14bc3',
     });
   });
 });

@@ -72,15 +72,28 @@ export interface LlmAssessment {
 
 const upper = (v: 'yes' | 'no' | 'unknown') => v.toUpperCase() as Tri;
 
+/**
+ * Repairs the one damaged tail seen in S7: a stray `,"` (or a bare `,`) before the closing brace,
+ * as in `"rationale":"...alleged.","}`. Called only after JSON.parse has failed.
+ */
+export function repairJsonTail(json: string): string {
+  return json.replace(/,\s*"?\s*}\s*$/, '}');
+}
+
 export function parseLlmAssessment(raw: string): LlmAssessment | null {
   const start = raw.indexOf('{');
   const end = raw.lastIndexOf('}');
   if (start === -1 || end <= start) return null;
+  const slice = raw.slice(start, end + 1);
   let json: unknown;
   try {
-    json = JSON.parse(raw.slice(start, end + 1));
+    json = JSON.parse(slice);
   } catch {
-    return null;
+    try {
+      json = JSON.parse(repairJsonTail(slice));
+    } catch {
+      return null;
+    }
   }
   const parsed = RawAssessment.safeParse(json);
   if (!parsed.success) return null;

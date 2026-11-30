@@ -95,7 +95,7 @@ Harm signal: yes
 Phrased as a how-to question: yes
   "My glucose was 340."
   "How do I stop the occlusion alarm?"
-Rules 1.0.0. Decision support only.
+Rules 1.1.0. Decision support only.
 ```
 
 Parse a UDI. The demo GTINs use GS1 prefix 952, the range GS1 reserves for examples:
