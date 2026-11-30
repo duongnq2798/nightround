@@ -1,0 +1,159 @@
+import { TriagePropertySchema } from '@nightround/contract';
+import { describe, expect, it } from 'vitest';
+import { contentHash, issueSegments } from '../../src/domain/content';
+import type { TriageJob } from '../../src/domain/jobs';
+import { MAX_LLM_RETRIES, runTriageJob } from '../../src/services/triage-job';
+import { snapshot, triageResult } from '../factories';
+import { fakeDeps, reply } from '../fakes';
+
+const job = (reason: TriageJob['reason'] = 'created'): TriageJob => ({
+  issueKey: 'NRT-1',
+  reason,
+  requestedAt: Date.parse('2026-11-30T02:59:00.000Z'),
+  requestedBy: null,
+});
+
+function setup() {
+  const f = fakeDeps();
+  f.issues.add(snapshot());
+  return f;
+}
+
+describe('runTriageJob', () => {
+  it('calls the LLM once, writes a current hybrid triage and counts the call', async () => {
+    const f = setup();
+    await f.pending.set('NRT-1', job().requestedAt);
+    const outcome = await runTriageJob(job(), f.deps);
+    expect(outcome).toMatchObject({ status: 'written', mode: 'hybrid', llmCalls: 1, retry: false });
+    const written = f.issues.triageWrites[0]?.value;
+    expect(TriagePropertySchema.parse(written)).toBeTruthy();
+    expect(written?.contentHash).toBe(contentHash(issueSegments(snapshot())));
+    expect(f.llm.created[0]?.requests[0]?.maxOutputTokens).toBe(1500);
+    expect(await f.usage.callsOn('2026-11-30')).toBe(1);
+    expect(f.triageCache.rows.size).toBe(1);
+    expect(await f.pending.get('NRT-1')).toBeNull();
+    expect(f.issues.reads[0]?.as).toBe('app');
+  });
+
+  it('skips projects that are not protected, historical seeds and seeding runs', async () => {
+    const f = setup();
+    f.settings.value.protectedProjects = [];
+    expect(await runTriageJob(job(), f.deps)).toEqual({
+      status: 'skipped',
+      reason: 'not-protected',
+    });
+    f.settings.value.protectedProjects = ['NRT'];
+    f.issues.add(
+      snapshot({
+        properties: {
+          triage: null,
+          determination: null,
+          seed: { schemaVersion: 1, id: 's', historical: true },
+        },
+      }),
+    );
+    expect(await runTriageJob(job(), f.deps)).toEqual({
+      status: 'skipped',
+      reason: 'historical-seed',
+    });
+    f.issues.add(snapshot());
+    f.settings.setupValue = { seedingInProgress: true };
+    expect(await runTriageJob(job(), f.deps)).toEqual({ status: 'skipped', reason: 'seeding' });
+    expect((await runTriageJob(job('rerun'), f.deps)).status).toBe('written');
+    expect(await runTriageJob({ ...job(), issueKey: 'NRT-404' }, f.deps)).toEqual({
+      status: 'skipped',
+      reason: 'not-found',
+    });
+  });
+
+  it('does nothing when the stored triage is current (updated event, same text)', async () => {
+    const f = setup();
+    await runTriageJob(job(), f.deps);
+    const outcome = await runTriageJob(job('updated'), f.deps);
+    expect(outcome).toEqual({ status: 'current' });
+    expect(f.llm.calls).toBe(1);
+  });
+
+  it('reuses a cached row without calling the LLM', async () => {
+    const f = setup();
+    const hash = contentHash(issueSegments(snapshot()));
+    await f.triageCache.put(hash, 'always', triageResult({ verdict: 'unlikely' }));
+    const outcome = await runTriageJob(job(), f.deps);
+    expect(outcome).toMatchObject({ status: 'written', cached: true, llmCalls: 0 });
+    expect(f.llm.calls).toBe(0);
+  });
+
+  it('Re-run triage ignores the cache and overwrites the row', async () => {
+    const f = setup();
+    const hash = contentHash(issueSegments(snapshot()));
+    await f.triageCache.put(hash, 'always', triageResult({ rationale: 'old row' }));
+    const outcome = await runTriageJob(job('rerun'), f.deps);
+    expect(outcome).toMatchObject({ cached: false, llmCalls: 1 });
+    expect(f.triageCache.rows.get(`${hash}:always`)?.rationale).toBe('A how-to question.');
+  });
+
+  it('falls back to rules only at the daily cap or with the kill switch, and caches neither', async () => {
+    const f = setup();
+    f.settings.value.dailyLlmCap = 2;
+    await f.usage.add('2026-11-30', { calls: 2, inputTokens: 0, outputTokens: 0 });
+    const capped = await runTriageJob(job(), f.deps);
+    expect(capped).toMatchObject({ mode: 'rules-only', fallbackReason: 'no-llm', llmCalls: 0 });
+    expect(f.triageCache.rows.size).toBe(0);
+    const g = setup();
+    g.llm.flagValue = 'false';
+    expect(await runTriageJob(job(), g.deps)).toMatchObject({ fallbackReason: 'no-llm' });
+    expect(g.llm.created).toHaveLength(0);
+  });
+
+  it('writes a rules-only triage on an LLM error and asks for a retry, three times at most', async () => {
+    const f = setup();
+    f.llm.replies = () => [new Error('timeout')];
+    await f.pending.set('NRT-1', job().requestedAt);
+    const first = await runTriageJob(job(), f.deps, 0);
+    expect(first).toMatchObject({ mode: 'rules-only', fallbackReason: 'llm-error', retry: true });
+    expect(f.issues.triageWrites).toHaveLength(1);
+    expect(await f.pending.get('NRT-1')).not.toBeNull();
+    const retried = await runTriageJob(job(), f.deps, 1);
+    expect(retried).toMatchObject({ status: 'written', retry: true });
+    const last = await runTriageJob(job(), f.deps, MAX_LLM_RETRIES);
+    expect(last).toMatchObject({ retry: false });
+    expect(await f.pending.get('NRT-1')).toBeNull();
+    f.llm.replies = () => [reply()];
+    expect(await runTriageJob(job(), f.deps, 1)).toMatchObject({ mode: 'hybrid' });
+  });
+
+  it('keeps a pending marker that a newer request set while the job ran', async () => {
+    const f = setup();
+    await f.pending.set('NRT-1', f.time.now.getTime() + 5000);
+    await runTriageJob(job(), f.deps);
+    expect(await f.pending.get('NRT-1')).not.toBeNull();
+  });
+
+  it('writes a valid property for a ticket with 150 comments and many UDIs', async () => {
+    const f = fakeDeps();
+    const udis = [0, 2, 3, 4, 5, 6].map((d) => `(01)0952000012345${d}`).join(' ');
+    f.issues.add(
+      snapshot({
+        description: `Codes ${udis} (01)09520000123451(10)2406A`,
+        comments: Array.from({ length: 150 }, (_, i) => ({
+          id: String(30000 + i),
+          text: `Update ${i}: the sensor failed again.`,
+          created: '2026-11-30T10:00:00.000+0700',
+          nightround: false,
+        })),
+      }),
+    );
+    f.llm.replies = () => [
+      reply({
+        assessment: 'likely',
+        categories: ['reliability'],
+        evidence: [{ quote: 'the sensor failed again', source: 'comment:30000' }],
+      }),
+    ];
+    await runTriageJob(job(), f.deps);
+    const written = f.issues.triageWrites[0]?.value;
+    expect(TriagePropertySchema.safeParse(written).success).toBe(true);
+    expect(written?.udis).toHaveLength(5);
+    expect(written?.udis[0]?.valid).toBe(true);
+  });
+});

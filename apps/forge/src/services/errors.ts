@@ -1,0 +1,44 @@
+import type { z } from 'zod';
+import type { Result } from '../api-types';
+import type { Logger } from '../ports';
+
+/** An error whose message the user may see. */
+export class UserError extends Error {}
+
+/** Jira answered 429; the job is retried after the Retry-After value (spec §9). */
+export class RateLimitError extends Error {
+  constructor(readonly retryAfterSeconds: number) {
+    super(`Jira rate limit; retry after ${retryAfterSeconds} s`);
+  }
+}
+
+export function userParse<T>(schema: z.ZodType<T>, value: unknown): T {
+  const parsed = schema.safeParse(value);
+  if (parsed.success) return parsed.data;
+  throw new UserError(parsed.error.issues.map((issue) => issue.message).join(' '));
+}
+
+const message = (error: unknown) =>
+  (error instanceof Error ? error.message : String(error)).slice(0, 300);
+
+/** Runs a resolver call and turns errors into a message the UI can show. */
+export async function respond<T>(
+  log: Logger,
+  what: string,
+  run: () => Promise<T>,
+): Promise<Result<T>> {
+  try {
+    return { ok: true, data: await run() };
+  } catch (error) {
+    if (error instanceof UserError) return { ok: false, error: error.message };
+    if (error instanceof RateLimitError) {
+      return { ok: false, error: 'Jira is busy. Try again in a minute.' };
+    }
+    log.warn(`${what} failed`, { error: message(error) });
+    return {
+      ok: false,
+      error:
+        'Something went wrong. Try again. If it keeps failing, an admin can check the app logs.',
+    };
+  }
+}
