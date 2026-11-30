@@ -31,6 +31,9 @@
 - The repo stays private. Pushing to `plan-3-core-app` and opening the PR are part of this plan; merging waits for the user's word.
 - Test project key `NRT` ("Nightround Plan 3 test"). Never use `CORV`; the Corvane name check is still open. Leave `NRPA`, `NRPB` and `NRPC` alone: they still carry the uninstalled probe's validator.
 - Commands are written for Git Bash from the worktree root `E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-3-core-app`. `<demo-site>` in a command means the site hostname, which is in the Plan 2 ledger notes outside the repo; it never goes into a committed file.
+- UI design (the user's rules, 30 Nov): read the project first (README, spec §1, §3, §6.1, §6.3). Invoke each design skill with the Skill tool right before the step it covers, not up front: `premium-product-ui` (main standard for both surfaces; its Vietnamese typesetting part does not apply), `design:ux-copy`, `design:accessibility-review` (WCAG 2.1 AA before a surface is called done), `design-motion-principles` (only the triage card update), `dataviz` (only the admin page's usage meter and figures), and `design:design-critique` (once, on live screenshots, in Task 14). The design should be bold and distinctive, and inside Jira that comes from the night-round metaphor, honest states, copy and real data, not from a custom palette, custom fonts or a theme: use Atlaskit components and ADS tokens, and keep both Jira themes (light and dark) correct. Every number shown or reported is real; performance is measured on the live site; a budget or threshold is never loosened to pass.
+- Never install an extra skill or an unfamiliar package without reading it first and asking the user. Task 9's UI packages are listed to the user for a yes before the install.
+- The decision-support sentence stays word for word as the README has it: "Nightround is decision support. It is not validated software, it does not replace the person responsible for complaint handling, and it files nothing with any regulator." A test pins it (Task 9).
 
 ## Review Focus
 
@@ -74,6 +77,7 @@ apps/forge/
   package.json, tsconfig.json, README.md, manifest.yml
   scripts/proof.sh, save-proof.sh, mask.sh, mask.sed     proof workflow (Task 3)
   scripts/copy-eval.mjs                 copies the eval sets for the measurement consumer (Task 8)
+  scripts/bundle-size.mjs               raw and gzip size of a UI build, for the budget (Task 9)
   src/api-types.ts                      types shared by services and the UI (Task 4)
   src/domain/model.ts                   newest active Haiku, by version (Task 3)
   src/domain/adf.ts, content.ts         ADF to text, issue segments, content hash (Task 4)
@@ -100,10 +104,10 @@ apps/forge/
   src/eval-entry.ts, src/eval/cases.ts  measurement consumer entry (Task 8)
   static/app/vite.config.ts, tsconfig.json, public/icon.svg (Task 9)
   static/app/panel/index.html, src/panel/*, src/shared/* (Task 9)
-  static/app/admin/index.html, src/admin/* (Task 10)
+  static/app/admin/index.html, src/admin/* including UsageMeter.tsx (Task 10)
   test/fakes.ts, test/domain/*.test.ts, test/services/*.test.ts, test/ui/*.test.ts
 docs/superpowers/plans/2026-11-30-nightround-plan-3-core-app.md   this plan
-docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/      masked proof (Tasks 3, 8, 11–14)
+docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/      masked proof (Tasks 3, 8–14)
 docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md     results, rulings, moved to Plan 4 (Task 13)
 README.md, docs/superpowers/specs/2026-11-18-nightround-design.md  updated in Task 13
 package.json, package-lock.json, vitest.config.ts, .gitignore      workspace wiring (Tasks 3, 8, 9)
@@ -7228,22 +7232,31 @@ Expected from `git status --short` before the commit: only the paths above are s
 
 **Files:**
 - Create: `apps/forge/static/app/tsconfig.json`, `apps/forge/static/app/vite.config.ts`, `apps/forge/static/app/public/icon.svg`, `apps/forge/static/app/panel/index.html`, `apps/forge/static/app/panel/main.tsx`, `apps/forge/static/app/src/shared/api.ts`, `apps/forge/static/app/src/shared/labels.ts`, `apps/forge/static/app/src/shared/Field.tsx`, `apps/forge/static/app/src/panel/form-state.ts`, `apps/forge/static/app/src/panel/App.tsx`, `apps/forge/static/app/src/panel/Suggestion.tsx`, `apps/forge/static/app/src/panel/Determination.tsx`
+- Create: `apps/forge/scripts/bundle-size.mjs`
 - Modify: `apps/forge/package.json` (UI devDependencies, `build`, `build:ui`), `package-lock.json`, `apps/forge/manifest.yml` (panel module, its function and resource, `content.styles`)
 - Test: `apps/forge/test/ui/labels.test.ts`, `apps/forge/test/ui/form-state.test.ts`
-- Evidence: `docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t9-lint.txt`
+- Evidence: `docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t9-lint.txt`, `t9-bundle.txt`, `t9-a11y.txt`
 
 **Interfaces:**
 - Consumes: `PanelState`, `DeterminationView`, `DeterminationForm`, `SubmitPayload`, `MirrorState`, `Result` (Task 4 `api-types.ts`, types only); `REVIEWER_REQUIRED`, `FAST_PATH_RATIONALE` (Task 5 `copy.ts`, no imports); `sourceLabel` (Task 5 `day-zero.ts`, type-only imports); the panel resolver keys `getState`, `rerun`, `submit` (Task 8).
 - Produces:
   - `shared/api.ts`: `call<T>(key, payload?): Promise<T>` (throws `Error(message)` on `{ok: false}`), `messageOf(error)`.
-  - `shared/labels.ts` (pure): `type Appearance`, `statusChip(state)`, `verdictLabel`, `verdictAppearance`, `CATEGORY_ORDER`, `categoryLabel`, `TRI_ORDER`, `triLabel`, `AE_FIELDS`, `evidenceSource`, `mirrorMessage`, `daysBetween`, `reportabilityText`, `udiLine`, `rulesOnlyNote`, `shortTime`.
+  - `shared/labels.ts` (pure): `DECISION_SUPPORT`, `type Appearance`, `statusChip(state)`, `verdictLabel`, `verdictAppearance`, `CATEGORY_ORDER`, `categoryLabel`, `TRI_ORDER`, `triLabel`, `AE_FIELDS`, `evidenceSource`, `mirrorMessage`, `daysBetween`, `reportabilityText`, `udiLine`, `rulesOnlyNote`, `shortTime`.
   - `panel/form-state.ts` (pure): `MANUAL_SOURCE`, `FormState`, `initialForm`, `toggle`, `withDayZero`, `formErrors(form, today)`, `toPayload(form, today)`, `needsReportability(form)`.
   - `shared/Field.tsx`: `Field({label, htmlFor?, children})`.
   - Build output `apps/forge/static/app/dist/panel/` (ignored by the root `dist/` rule).
+  - `scripts/bundle-size.mjs`: `node scripts/bundle-size.mjs <dist dir>` prints each file's raw and gzip size and the totals.
+  - The panel logs `nightround panel ready in <N> ms` to the browser console once, after its first state loads (Task 12 measures it).
 
 The UI imports nothing that pulls in `node:crypto` or zod: only types from `api-types.ts` and `@nightround/contract`, plus `copy.ts` and `day-zero.ts`, which have no runtime imports. The pure modules are tested by Vitest and type-checked by the app's own tsconfig too.
 
-- [ ] **Step 1: Add the UI dependencies**
+- [ ] **Step 0: Read the project, then load the UI standard**
+
+Read `README.md` (the top through "Nightround in 60 seconds", and "Limits, stated plainly"), and spec §1, §3, §6.1 and §6.3. Then invoke `premium-product-ui` with the Skill tool. From it, write down in a scratch note, before any UI code: the one product metaphor (the night round: a reviewer's quiet second look at what support closed), how each honest state reads on the panel (hybrid vs rules only, out-of-date triage, triage running, "Gate not active", the daily LLM limit, a record mismatch), and the performance and accessibility budgets the skill sets for a Custom UI surface (bundle size, time to first content). Those budgets are fixed from here on: Steps 6 and 7 and Task 12 measure against them and never raise them. Skip the skill's Vietnamese typesetting part; the repo is English only.
+
+- [ ] **Step 1: Add the UI dependencies (the user's yes)**
+
+List the packages and versions below to the user in chat, with one line each on what it is for, and wait for a yes (user rule: no package is installed without asking). Read each one's peer dependencies first: `npm view <name>@<version> peerDependencies`.
 
 Run: `npm install -w @nightround/forge --save-dev --save-exact @forge/bridge@7.3.0 react@19.3.1 react-dom@19.3.1 @types/react@19.3.0 @types/react-dom@19.3.0 vite@8.3.8 @vitejs/plugin-react@6.3.0 @atlaskit/button@25.8.1 @atlaskit/lozenge@17.0.8 @atlaskit/section-message@10.3.0 @atlaskit/textarea@10.3.1 @atlaskit/textfield@10.3.1 @atlaskit/checkbox@19.3.2 @atlaskit/radio@10.2.6 @atlaskit/spinner@20.4.4 @atlaskit/heading@8.0.0 @atlaskit/primitives@22.7.1`
 Expected: no `ERESOLVE` peer error. If npm reports one, stop and report the conflicting peer range rather than adding `--legacy-peer-deps`.
@@ -7254,11 +7267,13 @@ Expected: finishes without `EUSAGE` or a missing-package error.
 - [ ] **Step 2: Write the failing label tests** `apps/forge/test/ui/labels.test.ts`:
 
 ```ts
+import { readFileSync } from 'node:fs';
 import { CATEGORIES, TRI } from '@nightround/contract';
 import { describe, expect, it } from 'vitest';
 import { toView } from '../../src/domain/determination';
 import {
   CATEGORY_ORDER,
+  DECISION_SUPPORT,
   daysBetween,
   evidenceSource,
   mirrorMessage,
@@ -7274,6 +7289,13 @@ import {
 import { record } from '../factories';
 
 const view = toView(record(), 'Dana');
+
+describe('DECISION_SUPPORT', () => {
+  it('is the README sentence, word for word', () => {
+    const readme = readFileSync(new URL('../../../../README.md', import.meta.url), 'utf8');
+    expect(readme.replaceAll('**', '')).toContain(DECISION_SUPPORT);
+  });
+});
 
 describe('statusChip', () => {
   it('asks for a determination until a matching one exists', () => {
@@ -7494,6 +7516,10 @@ Expected: FAIL, the modules under `static/app/src` do not exist.
 import type { AeFacts, Category, Tri, UdiRef, Verdict } from '@nightround/contract';
 import type { MirrorState, PanelState } from '../../../../src/api-types';
 import { sourceLabel } from '../../../../src/domain/day-zero';
+
+/** The README's positioning sentence, word for word (test/ui/labels.test.ts pins it). */
+export const DECISION_SUPPORT =
+  'Nightround is decision support. It is not validated software, it does not replace the person responsible for complaint handling, and it files nothing with any regulator.';
 
 /** The appearances @atlaskit/lozenge accepts. */
 export type Appearance = 'default' | 'inprogress' | 'moved' | 'new' | 'removed' | 'success';
@@ -7771,6 +7797,15 @@ export default defineConfig(({ mode }) => {
         color: var(--ds-text, #172b4d);
         background: var(--ds-surface, #ffffff);
       }
+      /* A new triage result settles in: opacity and transform only, none with reduced motion. */
+      @keyframes nr-arrive {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: none; }
+      }
+      .nr-arrive { animation: nr-arrive 180ms ease-out; }
+      @media (prefers-reduced-motion: reduce) {
+        .nr-arrive { animation: none; }
+      }
     </style>
   </head>
   <body>
@@ -7806,7 +7841,9 @@ In `apps/forge/package.json` set the scripts to:
 "build:ui": "vite build --config static/app/vite.config.ts --mode panel"
 ```
 
-- [ ] **Step 5: Write the panel components.** `apps/forge/static/app/src/shared/Field.tsx`:
+- [ ] **Step 5: Write the panel components.** First invoke `design:ux-copy` and review every user-facing string below against it: the chip, the triage card, the fast path, the form labels, the error, empty and loading states, and "Gate not active". Fixed by the spec or by a test, and not to be reworded: `GATE_ERROR_MESSAGE` (the validator's message, proven in S2), `REVIEWER_REQUIRED`, `reportabilityText` (spec §6.1) and `DECISION_SUPPORT`. A string the review changes is changed in the component and in its label test in this same step. Then invoke `design-motion-principles` for the one motion on the panel, the triage card settling in when a newer result arrives (`nr-arrive` in `index.html`, keyed by `triage.at`): opacity and transform only, no motion under `prefers-reduced-motion`, nothing decorative elsewhere. Adjust its duration and easing to what the skill says; do not add other animations.
+
+`apps/forge/static/app/src/shared/Field.tsx`:
 
 ```tsx
 import { Stack, Text } from '@atlaskit/primitives';
@@ -7890,7 +7927,9 @@ export function SuggestionCard({
         )}
         {!triage && !state.pending && <Text>No triage yet.</Text>}
         {triage && (
-          <>
+          // keyed by the triage time, so a newer result remounts and plays nr-arrive once
+          <div key={triage.at} className="nr-arrive">
+            <Stack space="space.100">
             <Inline space="space.100" shouldWrap>
               <Lozenge appearance={verdictAppearance(triage.verdict)} isBold>
                 {verdictLabel(triage.verdict)}
@@ -7927,7 +7966,8 @@ export function SuggestionCard({
               </Text>
             ))}
             {triage.lots.length > 0 && <Text size="small">Lot: {triage.lots.join(', ')}</Text>}
-          </>
+            </Stack>
+          </div>
         )}
       </Stack>
     </Box>
@@ -8236,7 +8276,7 @@ import { events } from '@forge/bridge';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PanelState, SubmitPayload } from '../../../../src/api-types';
 import { call, messageOf } from '../shared/api';
-import { mirrorMessage, statusChip } from '../shared/labels';
+import { DECISION_SUPPORT, mirrorMessage, statusChip } from '../shared/labels';
 import { DeterminationForm, DeterminationSummary } from './Determination';
 import { FastPath, SuggestionCard } from './Suggestion';
 
@@ -8249,11 +8289,17 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const pollingSince = useRef<number | null>(null);
+  const reported = useRef(false);
 
   const load = useCallback(async () => {
     try {
       setState(await call<PanelState>('getState'));
       setError(null);
+      if (!reported.current) {
+        reported.current = true;
+        // Measured live in Task 12: time from the iframe's start to the first state.
+        console.info(`nightround panel ready in ${Math.round(performance.now())} ms`);
+      }
     } catch (e) {
       setError(messageOf(e));
     }
@@ -8350,6 +8396,9 @@ export function App() {
         busy={busy}
         onSubmit={(p) => void act('submit', p)}
       />
+      <Text size="small" color="color.text.subtle">
+        {DECISION_SUPPORT}
+      </Text>
     </Stack>
   );
 }
@@ -8362,6 +8411,41 @@ Expected: both `tsc` runs pass and Vite writes `static/app/dist/panel/index.html
 
 Run: `grep -c "<script" apps/forge/static/app/dist/panel/index.html && grep -L "src=" apps/forge/static/app/dist/panel/index.html`
 Expected: `1`, and the second command prints nothing: the only script is an external file, because Custom UI forbids inline scripts.
+
+Measure the bundle. `apps/forge/scripts/bundle-size.mjs`:
+
+```js
+// Prints each file's raw and gzip size under a build folder, then the totals.
+// Usage: node scripts/bundle-size.mjs static/app/dist/panel
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+const root = process.argv[2];
+if (!root) throw new Error('usage: node scripts/bundle-size.mjs <dist dir>');
+
+function files(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? files(path) : [path];
+  });
+}
+
+const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
+let raw = 0;
+let gzip = 0;
+for (const file of files(root).sort()) {
+  const body = readFileSync(file);
+  const zipped = gzipSync(body).length;
+  raw += body.length;
+  gzip += zipped;
+  console.log(`${relative(root, file).replaceAll('\\', '/')}  ${kb(body.length)}  gzip ${kb(zipped)}`);
+}
+console.log(`total  ${kb(raw)}  gzip ${kb(gzip)}`);
+```
+
+Run: `bash apps/forge/scripts/proof.sh t9-bundle node scripts/bundle-size.mjs static/app/dist/panel`
+Expected: the gzip total is within the bundle budget written down in Step 0; write the budget on the line above the run in the proof file with `echo "# budget (premium-product-ui): <value>" | bash apps/forge/scripts/save-proof.sh t9-bundle "bundle budget"` before running it. If the total is over, make the bundle smaller (drop an Atlaskit package the panel barely uses, or split the form into a lazy chunk) and measure again; the budget does not move.
 
 - [ ] **Step 7: Add the panel to the manifest.** In `apps/forge/manifest.yml` add under `permissions:` (after `scopes`):
 
@@ -8404,17 +8488,23 @@ Expected: PASS, including `manifest.test.ts`, which now also sees `panel-resolve
 Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t9-lint forge lint`
 Expected: exit 0 and no error lines. `forge lint` checks that `static/app/dist/panel` exists, so it runs after the build. If the login has expired, ask the user to run `forge login` in their own terminal.
 
+- [ ] **Step 7b: Accessibility audit of the code.** Invoke `design:accessibility-review` and audit the panel's components against WCAG 2.1 AA as far as code shows it: every input has a label tied to it (`Field` with `htmlFor`, `RadioGroup` and `Checkbox` labels); the tab order follows the reading order; the harm signal, the verdict, "Out of date", "Rules only" and the record mismatch are said in words, never by colour alone; status text uses ADS tokens, not hard-coded colours (the only literals are the `index.html` fallbacks); errors name the field and how to fix it; the spinner has a label; motion respects `prefers-reduced-motion`. Fix what fails, with a test where the fix is in a pure module, and save the checklist with each item's result:
+Run: `bash apps/forge/scripts/save-proof.sh t9-a11y "WCAG 2.1 AA code audit of the panel (design:accessibility-review)" < <scratch file>`
+The live half of the audit (contrast in both Jira themes, keyboard use in the real page) runs in Task 12 Step 2b, before the panel is called done.
+
 - [ ] **Step 8: Commit**
 
 ```bash
-git add apps/forge/static/app/tsconfig.json apps/forge/static/app/vite.config.ts apps/forge/static/app/public/icon.svg apps/forge/static/app/panel apps/forge/static/app/src apps/forge/test/ui apps/forge/package.json package-lock.json apps/forge/manifest.yml docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t9-lint.txt
+git add apps/forge/static/app/tsconfig.json apps/forge/static/app/vite.config.ts apps/forge/static/app/public/icon.svg apps/forge/static/app/panel apps/forge/static/app/src apps/forge/scripts/bundle-size.mjs apps/forge/test/ui apps/forge/package.json package-lock.json apps/forge/manifest.yml docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t9-lint.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t9-bundle.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t9-a11y.txt
 git status --short
 git commit -m "feat(forge): Complaint determination panel
 
 Custom UI (React and Atlaskit, one Vite build per resource). Shows the
 status chip, the triage suggestion with evidence and devices, the fast path
 for routine requests, the reviewer form with the reportability banner, and
-a mismatch warning when the property and the SQL record disagree.
+a mismatch warning when the property and the SQL record disagree. Copy,
+motion and accessibility were reviewed with the design skills; the bundle
+size is measured against its budget.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
@@ -8426,14 +8516,14 @@ Expected from `git status --short`: nothing under `static/app/dist/`.
 ### Task 10: The "Nightround setup" admin page
 
 **Files:**
-- Create: `apps/forge/static/app/admin/index.html`, `apps/forge/static/app/admin/main.tsx`, `apps/forge/static/app/src/admin/admin-labels.ts`, `apps/forge/static/app/src/admin/App.tsx`, `apps/forge/static/app/src/admin/Settings.tsx`, `apps/forge/static/app/src/admin/Gate.tsx`, `apps/forge/static/app/src/admin/Measurement.tsx`
+- Create: `apps/forge/static/app/admin/index.html`, `apps/forge/static/app/admin/main.tsx`, `apps/forge/static/app/src/admin/admin-labels.ts`, `apps/forge/static/app/src/admin/App.tsx`, `apps/forge/static/app/src/admin/Settings.tsx`, `apps/forge/static/app/src/admin/Gate.tsx`, `apps/forge/static/app/src/admin/Measurement.tsx`, `apps/forge/static/app/src/admin/UsageMeter.tsx`
 - Modify: `apps/forge/package.json` (`build:ui`), `apps/forge/manifest.yml` (admin module, function, resource)
 - Test: `apps/forge/test/ui/admin-labels.test.ts`
-- Evidence: `docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t10-lint.txt`
+- Evidence: `docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t10-lint.txt`, `t10-bundle.txt`, `t10-a11y.txt`
 
 **Interfaces:**
-- Consumes: `AdminState`, `ProjectGate`, `WorkflowGate`, `GateChange`, `BlockCheck`, `BlockAttempt`, `EvalReport`, `UserOption`, `GateState`, `WorkflowGateState` (types); `call`, `messageOf`, `Field`, `shortTime`, `Appearance` (Task 9); the admin resolver keys (Task 8).
-- Produces: `admin-labels.ts` (pure): `EVAL_SET_NAMES`, `GATE_STATE_TEXT`, `gateAppearance`, `canCheck(workflow)`, `parseProjectKeys(text)`, `percent(x)`, `missedIds(rows)`, `changeSummary(change)`, `attemptLine(attempt)`, `blockCheckSummary(check)`, `deletionNote(check)`, `reportLines(report)`, `llmLine(llm)`; build output `static/app/dist/admin/`.
+- Consumes: `AdminState`, `ProjectGate`, `WorkflowGate`, `GateChange`, `BlockCheck`, `BlockAttempt`, `EvalReport`, `UserOption`, `GateState`, `WorkflowGateState` (types); `call`, `messageOf`, `Field`, `shortTime`, `Appearance`, `DECISION_SUPPORT` (Task 9); `scripts/bundle-size.mjs` and the budgets from Task 9 Step 0; the admin resolver keys (Task 8).
+- Produces: `admin-labels.ts` (pure): `EVAL_SET_NAMES`, `GATE_STATE_TEXT`, `gateAppearance`, `canCheck(workflow)`, `parseProjectKeys(text)`, `percent(x)`, `missedIds(rows)`, `changeSummary(change)`, `attemptLine(attempt)`, `blockCheckSummary(check)`, `deletionNote(check)`, `reportLines(report)`, `llmLine(llm)`, `usageLevel(used, cap)`; `UsageMeter({used, cap})`; build output `static/app/dist/admin/`.
 
 - [ ] **Step 1: Write the failing tests** `apps/forge/test/ui/admin-labels.test.ts`:
 
@@ -8454,6 +8544,7 @@ import {
   parseProjectKeys,
   percent,
   reportLines,
+  usageLevel,
 } from '../../static/app/src/admin/admin-labels';
 
 const blocked = {
@@ -8502,6 +8593,22 @@ describe('settings helpers', () => {
     expect(llmLine({ enabled: false, usedToday: 0, cap: 300, model: null })).toMatch(
       /^LLM off \(NIGHTROUND_LLM_ENABLED\)/,
     );
+  });
+  it('grades usage against the cap, in words as well as in the bar', () => {
+    expect(usageLevel(10, 300)).toEqual({ level: 'ok', ratio: 10 / 300, note: null });
+    expect(usageLevel(250, 300)).toEqual({
+      level: 'near',
+      ratio: 250 / 300,
+      note: '50 LLM calls left today.',
+    });
+    const reached = {
+      level: 'reached',
+      ratio: 1,
+      note: 'Daily LLM limit reached: live triage is rules only until 00:00 UTC.',
+    };
+    expect(usageLevel(300, 300)).toEqual(reached);
+    expect(usageLevel(310, 300)).toEqual(reached);
+    expect(usageLevel(0, 0)).toEqual(reached);
   });
 });
 
@@ -8654,6 +8761,23 @@ export function llmLine(llm: AdminState['llm']): string {
   return `${state} · ${llm.model ?? 'model unknown'} · ${llm.usedToday} of ${llm.cap} calls used today (UTC)`;
 }
 
+/** Usage against the daily cap (spec §5.3): near from 80%, reached at the cap. */
+export function usageLevel(
+  used: number,
+  cap: number,
+): { level: 'ok' | 'near' | 'reached'; ratio: number; note: string | null } {
+  if (cap <= 0 || used >= cap) {
+    return {
+      level: 'reached',
+      ratio: 1,
+      note: 'Daily LLM limit reached: live triage is rules only until 00:00 UTC.',
+    };
+  }
+  const ratio = used / cap;
+  if (ratio >= 0.8) return { level: 'near', ratio, note: `${cap - used} LLM calls left today.` };
+  return { level: 'ok', ratio, note: null };
+}
+
 export function changeSummary(change: GateChange): string {
   const parts: string[] = [];
   if (change.changed.length > 0) parts.push(`Changed: ${change.changed.join(', ')}.`);
@@ -8734,7 +8858,50 @@ Expected: PASS.
 
 - [ ] **Step 3: Write the admin entry.** `apps/forge/static/app/admin/index.html` is the panel's `index.html` with `<title>Nightround setup</title>`. `apps/forge/static/app/admin/main.tsx` is the panel's `main.tsx` with `import { App } from '../src/admin/App';`.
 
-- [ ] **Step 4: Write the admin components.** `apps/forge/static/app/src/admin/Settings.tsx`:
+- [ ] **Step 4: Write the admin components.** Re-read the notes from Task 9 Step 0 (invoke `premium-product-ui` again if it is no longer in context). Then invoke `design:ux-copy` and review the page's strings: the intro, the settings labels and help, the gate states, the block-check confirmation (it must say plainly that a test request is created and deleted), the result and error messages, and the measurement card. `DECISION_SUPPORT` and `GATE_ERROR_MESSAGE` stay word for word. Then invoke `dataviz` for the two places that show figures: the usage meter below (usage against the daily cap, with the figures in text so the bar is never the only carrier) and the measurement report lines. Keep ADS tokens for every colour and no chart library; a change the skill asks for goes into `UsageMeter.tsx`, `admin-labels.ts` and their tests in this step.
+
+`apps/forge/static/app/src/admin/UsageMeter.tsx`:
+
+```tsx
+import { Stack, Text } from '@atlaskit/primitives';
+import { usageLevel } from './admin-labels';
+
+const FILL = {
+  ok: 'var(--ds-background-brand-bold, #0c66e4)',
+  near: 'var(--ds-background-warning-bold, #f5cd47)',
+  reached: 'var(--ds-background-danger-bold, #c9372c)',
+} as const;
+
+/** LLM calls today against the daily cap. The bar is decoration; the text carries the figures. */
+export function UsageMeter({ used, cap }: { used: number; cap: number }) {
+  const usage = usageLevel(used, cap);
+  return (
+    <Stack space="space.050">
+      <div
+        aria-hidden="true"
+        style={{
+          height: 6,
+          maxWidth: 320,
+          borderRadius: 3,
+          overflow: 'hidden',
+          background: 'var(--ds-background-neutral, #091e420f)',
+        }}
+      >
+        <div
+          style={{
+            width: `${Math.round(usage.ratio * 100)}%`,
+            height: '100%',
+            background: FILL[usage.level],
+          }}
+        />
+      </div>
+      {usage.note && <Text size="small">{usage.note}</Text>}
+    </Stack>
+  );
+}
+```
+
+`apps/forge/static/app/src/admin/Settings.tsx`:
 
 ```tsx
 import Button from '@atlaskit/button/new';
@@ -9176,10 +9343,12 @@ import Spinner from '@atlaskit/spinner';
 import { useEffect, useState } from 'react';
 import type { AdminState } from '../../../../src/api-types';
 import { call, messageOf } from '../shared/api';
+import { DECISION_SUPPORT } from '../shared/labels';
 import { llmLine } from './admin-labels';
 import { GateCard } from './Gate';
 import { MeasurementCard } from './Measurement';
 import { SettingsCard } from './Settings';
+import { UsageMeter } from './UsageMeter';
 
 export function App() {
   const [admin, setAdmin] = useState<AdminState | null>(null);
@@ -9205,12 +9374,13 @@ export function App() {
           <Heading size="large">Nightround setup</Heading>
           <Text>
             Nightround screens Jira Service Management requests for possible complaints and blocks
-            Resolve until a determination is recorded. It supports the reviewer’s decision; it
-            does not make it.
+            Resolve until a determination is recorded.
           </Text>
+          <Text size="small">{DECISION_SUPPORT}</Text>
           <Text size="small" color="color.text.subtle">
             {llmLine(admin.llm)}
           </Text>
+          <UsageMeter used={admin.llm.usedToday} cap={admin.llm.cap} />
         </Stack>
         <SettingsCard admin={admin} onSaved={setAdmin} />
         {admin.settings.protectedProjects.map((key) => (
@@ -9254,10 +9424,17 @@ Expected: PASS; `static/app/dist/admin/index.html` exists.
 Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t10-lint forge lint`
 Expected: exit 0 and no error lines.
 
+Run: `echo "# budget (premium-product-ui, from Task 9 Step 0): <value>" | bash apps/forge/scripts/save-proof.sh t10-bundle "bundle budget"`, with the budget written in, then `bash apps/forge/scripts/proof.sh t10-bundle node scripts/bundle-size.mjs static/app/dist/admin`
+Expected: the gzip total is within the budget. If it is over, make the bundle smaller and measure again; the budget does not move.
+
+- [ ] **Step 5b: Accessibility audit of the code.** Invoke `design:accessibility-review` and audit the admin page as Task 9 Step 7b did the panel: labelled inputs (the reviewer search field has `aria-label`), a heading order with no skipped level, the block-check confirmation reachable and cancellable by keyboard, gate states and the usage level said in words, never by colour alone, and errors that name what to do. Fix what fails, then:
+Run: `bash apps/forge/scripts/save-proof.sh t10-a11y "WCAG 2.1 AA code audit of the admin page (design:accessibility-review)" < <scratch file>`
+The live half (both Jira themes, keyboard use in the real page) runs in Task 11 Step 5b.
+
 - [ ] **Step 6: Commit**
 
 ```bash
-git add apps/forge/static/app/admin apps/forge/static/app/src/admin apps/forge/test/ui/admin-labels.test.ts apps/forge/package.json apps/forge/manifest.yml docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t10-lint.txt
+git add apps/forge/static/app/admin apps/forge/static/app/src/admin apps/forge/test/ui/admin-labels.test.ts apps/forge/package.json apps/forge/manifest.yml docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t10-lint.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t10-bundle.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t10-a11y.txt
 git status --short
 git commit -m "feat(forge): Nightround setup admin page
 
@@ -9273,7 +9450,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ### Task 11: Deploy, install and set up on the dev site
 
 **Files:**
-- Evidence (all under `docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/`): `t11-whoami.txt`, `t11-lint.txt`, `t11-deploy.txt`, `t11-install.txt`, `t11-logs.txt`, `t11-project.txt`, `t11-setup.txt`, `t11-gate.txt`, `t11-block-check.txt`
+- Evidence (all under `docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/`): `t11-whoami.txt`, `t11-lint.txt`, `t11-deploy.txt`, `t11-install.txt`, `t11-logs.txt`, `t11-project.txt`, `t11-setup.txt`, `t11-admin-review.txt`, `t11-gate.txt`, `t11-block-check.txt`
 
 **Interfaces:**
 - Consumes: the deployable app from Tasks 8–10; `proof.sh`, `save-proof.sh` (Task 3); the admin page (Task 10).
@@ -9330,6 +9507,12 @@ Open Jira settings → Apps → "Nightround setup" in the browser pane. Enter `N
 Expected: "Saved.", one reviewer listed (the user), and the LLM line `LLM on · claude-haiku-… · 0 of 300 calls used today (UTC)`. Save the page text with the reviewer's name written as `<reviewer>`:
 Run: `bash apps/forge/scripts/save-proof.sh t11-setup "Nightround setup after saving" < <scratch file>`
 
+- [ ] **Step 5b: Review the live admin page (before it is called done)**
+
+With `premium-product-ui` loaded, look at the page at three widths (`resize_window` presets `mobile`, `tablet`, `desktop`) and in both themes (`resize_window` with `colorScheme` `light`, then `dark`). Jira follows the browser's scheme only when the user's Jira theme is set to match the browser; if the page does not change, ask the user to switch their Jira theme (it is their account setting; do not change it yourself), and switch back afterwards. Apply the skill's three-lens screenshot review. Then invoke `design:accessibility-review` for the live half of the WCAG 2.1 AA audit: contrast of text, lozenges and the usage meter in both themes; the whole page by keyboard alone (Tab through settings, search and add a reviewer, Save, Read gate status, open and cancel the block-check confirmation) with a visible focus ring at each stop; nothing said by colour alone. Fix what fails in Task 10's code with tests, rebuild, redeploy through `proof.sh` (append to `t11-deploy`), and look again. Save the findings, each with its fix or "passes":
+Run: `bash apps/forge/scripts/save-proof.sh t11-admin-review "admin page: 3 widths x 2 themes, three-lens review, live WCAG 2.1 AA audit" < <scratch file>`
+Do not commit screenshots that show a hostname, a name or an avatar.
+
 - [ ] **Step 6: Attach the gate**
 
 On the same page, in the "Resolve gate: NRT" card, press **Read gate status**, then **Attach gate**, then **Read gate status** again.
@@ -9348,7 +9531,7 @@ Expected: `settings saved`, `gate attach` with `errors: 0`, and one `gate check`
 - [ ] **Step 8: Commit the evidence**
 
 ```bash
-git add docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-whoami.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-lint.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-deploy.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-install.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-logs.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-project.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-setup.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-gate.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-block-check.txt
+git add docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-whoami.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-lint.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-deploy.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-install.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-logs.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-project.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-setup.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-admin-review.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-gate.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t11-block-check.txt
 git status --short
 grep -rIlE "atlassian\.net|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|\b[0-9a-f]{24}\b|712020:" docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence || true
 git commit -m "test(forge): deploy, install and attach the gate on the dev site
@@ -9366,7 +9549,7 @@ Expected: the `grep` prints nothing. If it prints a file, fix `mask.sed`, re-mas
 ### Task 12: Live end-to-end checks on NRT
 
 **Files:**
-- Evidence: `t12-triage.txt`, `t12-panel.txt`, `t12-retriage.txt`, `t12-resolve-blocked.txt`, `t12-determination.txt`, `t12-jql.txt`, `t12-fast-path.txt`, `t12-safety-net.txt`, `t12-forged.txt`, `t12-kill-switch.txt`, `t12-logs.txt` (same folder)
+- Evidence: `t12-triage.txt`, `t12-panel.txt`, `t12-panel-perf.txt`, `t12-panel-review.txt`, `t12-retriage.txt`, `t12-resolve-blocked.txt`, `t12-determination.txt`, `t12-jql.txt`, `t12-fast-path.txt`, `t12-safety-net.txt`, `t12-forged.txt`, `t12-kill-switch.txt`, `t12-logs.txt` (same folder)
 
 **Interfaces:**
 - Consumes: Task 11's installed app, settings and gate; the panel (Task 9); the triggers, consumer and safety net (Tasks 6, 8).
@@ -9392,6 +9575,15 @@ Expected: `schemaVersion: 1`, `verdict` `likely` or `possible`, `harmSignal: tru
 Open the request. In the "Complaint determination" panel:
 Expected: the chip "Determination required"; "Nightround suggests; a reviewer decides."; the triage card with the verdict lozenge, "Harm signal" and "Rules + LLM"; the LLM's reason; the device line `GS1 DI 09520000123451 · lot 2406A · expires 2027-12-31`; at least one quoted line with "From the description"; the fast-path reason "Triage found a harm signal. A reviewer must decide."; and the "Record the determination" form. No "Gate not active" warning.
 Run: `bash apps/forge/scripts/save-proof.sh t12-panel "panel on the UDI ticket" < <scratch file>`
+
+- [ ] **Step 2b: Measure the panel and review it live (before it is called done)**
+
+Load time: reload the request five times and read the console line `nightround panel ready in <N> ms` each time (`read_console_messages` with pattern `nightround panel ready`). If the panel's iframe console is not reachable from the pane, say so in the proof file and ask the user to read the five lines from their browser's DevTools console instead; do not estimate. Write the budget from Task 9 Step 0 first, then the five values, the median and the max:
+Run: `bash apps/forge/scripts/save-proof.sh t12-panel-perf "panel time to first state, 5 loads, against the premium-product-ui budget" < <scratch file>`
+If the median is over the budget, find the cause (bundle, resolver time in `forge logs`, or the Jira page), fix it in Task 9's or Task 7's code, redeploy, and measure again. The budget does not move.
+
+Review: with `premium-product-ui` loaded, look at this request's panel at three widths (`resize_window` presets `mobile`, `tablet`, `desktop`) and in both themes, switching themes as in Task 11 Step 5b, and apply the skill's three-lens review. Then invoke `design:accessibility-review` for the live half of the WCAG 2.1 AA audit: contrast of text and lozenges in both themes; the form by keyboard alone (Tab order, arrow keys in the radio groups, Space on checkboxes, the date field, Enter on **Record determination**) with a visible focus ring at each stop; the harm signal, verdict and mismatch said in words, not only by colour. The triage card's settle-in plays once when Re-run brings a newer result (Step 3) and not at all with reduced motion (`resize_window` cannot emulate it; check that the rule is in the built CSS with `grep -c "prefers-reduced-motion" apps/forge/static/app/dist/panel/index.html`, expected `1`). Fix what fails with tests, redeploy, and look again. Save the findings, each with its fix or "passes":
+Run: `bash apps/forge/scripts/save-proof.sh t12-panel-review "panel: 3 widths x 2 themes, three-lens review, live WCAG 2.1 AA audit" < <scratch file>`
 
 - [ ] **Step 3: Re-run and comment re-triage**
 
@@ -9478,7 +9670,7 @@ Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge
 Expected: no `triage failed`, no `schema migration failed`, no `safety net could not comment`, and no ticket text in any line.
 
 ```bash
-git add docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-triage.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-panel.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-retriage.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-resolve-blocked.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-determination.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-jql.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-fast-path.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-safety-net.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-forged.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-kill-switch.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-logs.txt
+git add docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-triage.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-panel.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-panel-perf.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-panel-review.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-retriage.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-resolve-blocked.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-determination.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-jql.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-fast-path.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-safety-net.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-forged.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-kill-switch.txt docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t12-logs.txt
 git status --short
 grep -rIlE "atlassian\.net|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|\b[0-9a-f]{24}\b|712020:" docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence || true
 git commit -m "test(forge): live triage, panel, gate, fast path and safety net on NRT
@@ -9566,9 +9758,11 @@ Raw output of every live step in Plan 3, kept as proof for the handoff file (`..
 
 - `t3-register.txt`: the app registration.
 - `t8-lint.txt`, `t9-lint.txt`, `t10-lint.txt`: `forge lint` after the manifest, the panel and the admin page.
-- `t11-*.txt`: login, deploy, install, the NRT project, settings, gate attach and the block check.
-- `t12-*.txt`: live triage, the panel, re-triage, Resolve blocked, the determination, JQL, the fast path, the safety net, the forged property and the kill switch.
+- `t9-bundle.txt`, `t10-bundle.txt`: bundle sizes against the budget; `t9-a11y.txt`, `t10-a11y.txt`: the WCAG 2.1 AA code audits.
+- `t11-*.txt`: login, deploy, install, the NRT project, settings, the live admin-page review, gate attach and the block check.
+- `t12-*.txt`: live triage, the panel, its load time and live review, re-triage, Resolve blocked, the determination, JQL, the fast path, the safety net, the forged property and the kill switch.
 - `t13-*.txt`: the live LLM measurement (blind as aggregates only) and the test count.
+- `t14-design-critique.txt`: the design critique on live screenshots (added in Task 14).
 
 Each run starts with a `===` line giving its UTC time (and, for commands, the exit code), then the command or a `#` line saying what the text is. Output passes through `apps/forge/scripts/mask.sh` before it is written: site hostnames, account IDs, cloud IDs, email addresses and web trigger URLs are replaced with placeholders such as `<demo-site>`. Text read from the panel is marked when it was transcribed from a screenshot.
 ```
@@ -9609,6 +9803,7 @@ Expected: the `grep` prints nothing.
 
 **Files:**
 - Create: the PR body in the session scratchpad (not committed); a status note in the shared notes folder `C:\Users\eric\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_13291625-2842-40c2-8b23-401d6405acb9\`
+- Evidence: `docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t14-design-critique.txt`
 
 **Interfaces:**
 - Consumes: the finished branch `plan-3-core-app`.
@@ -9634,6 +9829,18 @@ Then call `get_status` from the ccd_pr tools; if it does not report this PR, bin
 - [ ] **Step 4: Review the whole branch**
 
 Use superpowers:requesting-code-review for one fresh review of `main..HEAD` on the most capable model, pointing the reviewer at this plan, the spec and the Review Focus list. Check each finding against the code before acting (superpowers:receiving-code-review). Fix the real ones in new commits with tests, run `npm run format && npm run check`, and push the fixes to the same branch after telling the user. If a fix touches the deployed app, redeploy through `proof.sh` and add the run to the evidence.
+
+- [ ] **Step 4b: Design critique on live screenshots**
+
+Take fresh screenshots on the dev site, in both themes: the panel on the UDI request (complaint recorded, reportability banner), on the fast-path request, on the forged-property request (record mismatch), and on a request on the `jira` workflow ("Gate not active"); and the admin page with the gate card and the usage meter. Then invoke `design:design-critique` and critique them as a fresh pass, apart from the reviews in Tasks 11 and 12: hierarchy, the night-round metaphor carried through the copy, honest states, consistency with Jira and ADS, and what a first-time reviewer would misread. Fix the findings that are real with tests, redeploy through `proof.sh`, push after telling the user, and save each finding with its outcome (fixed, or why not):
+Run: `bash apps/forge/scripts/save-proof.sh t14-design-critique "design critique on live screenshots (design:design-critique)" < <scratch file>`
+
+```bash
+git add docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t14-design-critique.txt
+git commit -m "test(forge): design critique on live screenshots
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+```
 
 - [ ] **Step 5: Hand over**
 
