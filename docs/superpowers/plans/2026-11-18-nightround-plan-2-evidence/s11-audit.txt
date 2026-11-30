@@ -1,0 +1,24 @@
+=== 2026-11-19T05:48Z | audit log of the rule "NR probe S11", copied from the rule editor (Audit log tab)
+Rule: NR probe S11 (project NRPB, Enabled)
+Steps:
+  1. Manual trigger from work item (all logged-in users)
+  2. Probe echo determination (Forge action from nightround-probe), Issue key = {{issue.key}}
+  3. Log action, message:
+     forge={{fetchedNightroundProbeoutcome.outcome}} quoted={{issue.properties."nightround-determination".outcome}} dotted={{issue.properties.nightround-determination.outcome}}
+
+Smart value the editor offers for the action output (smart value panel, Probe echo determination > fetchedNightroundProbeoutcome):
+  {{fetchedNightroundProbeoutcome.outcome}}  "The determination outcome, or NONE when the work item has none."
+
+Audit record 532d418f-5f4b-4fe5-abad-67ee80d90c40
+  11/19/2026, 12:47:07 (ICT)  Flow: NR probe S11  Automation steps: 2  Status: Success  Total time: 2.40s
+  Manual trigger from work item  11/19/2026, 12:47:07
+    <rule actor, the site admin> triggered the flow
+    NRPB-16: S11 automation check
+  Probe echo determination  11/19/2026, 12:47:07
+    Action executed successfully
+  Log action  11/19/2026, 12:47:09
+    Log
+    forge=COMPLAINT quoted=COMPLAINT dotted=COMPLAINT
+
+Audit record 3424a1aa-3098-4f0b-9d6c-43aed7287bbb
+  11/19/2026, 12:46:35 (ICT)  Flow: NR probe S11  Status: Config change

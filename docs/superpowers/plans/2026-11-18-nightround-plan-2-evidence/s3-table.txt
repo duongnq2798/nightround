@@ -1,0 +1,12 @@
+=== 2026-11-19 | table of the second s3-expression run on NRPB-7 (raw records in probe-s3-expression.txt); cell = value(endpoint, expensiveOperations)
+absent           expected false  E1=false(evaluate, 1/10)  E2=false(evaluate, 1/10)  E3=false(evaluate, 1/10)  E4=false(evaluate, 1/10)
+complaint        expected true   E1=true(evaluate, 1/10)  E2=true(evaluate, 1/10)  E3=true(evaluate, 1/10)  E4=true(evaluate, 1/10)
+not-complaint    expected true   E1=true(evaluate, 1/10)  E2=true(evaluate, 1/10)  E3=true(evaluate, 1/10)  E4=true(evaluate, 1/10)
+unknown-outcome  expected false  E1=true(evaluate, 1/10)  E2=false(evaluate, 1/10)  E3=false(evaluate, 1/10)  E4=false(evaluate, 1/10)
+no-outcome       expected false  E1=true(evaluate, 1/10)  E2=false(evaluate, 1/10)  E3=false(evaluate, 1/10)  E4=false(evaluate, 1/10)
+bare-string      expected false  E1=true(evaluate, 1/10)  E2=false(evaluate, 1/10)  E3=false(evaluate, 1/10)  E4=false(evaluate, 1/10)
+passing ["E2","E3","E4"] chosen E2
+E1: issue.properties['nightround-determination'] != null
+E2: ['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties['nightround-determination']?.outcome ?? '')
+E3: ['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties.get('nightround-determination')?.outcome ?? '')
+E4: typeof issue.properties['nightround-determination'] == 'Map' && ['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties['nightround-determination'].outcome)

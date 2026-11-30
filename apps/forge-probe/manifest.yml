@@ -1,0 +1,150 @@
+app:
+  id: ari:cloud:ecosystem::app/38f5886b-d5d2-4046-ba14-0d3871a701b8
+  runtime:
+    name: nodejs24.x
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-configuration
+    - manage:jira-project
+    - storage:app
+    - read:servicedesk-request
+    - read:cmdb-schema:jira
+    - write:cmdb-schema:jira
+    - delete:cmdb-schema:jira
+    - read:cmdb-type:jira
+    - write:cmdb-type:jira
+    - read:cmdb-attribute:jira
+    - write:cmdb-attribute:jira
+    - read:cmdb-object:jira
+    - write:cmdb-object:jira
+    - read:cmdb-icon:jira
+modules:
+  webtrigger:
+    - key: probe-webtrigger
+      function: probe-webtrigger-fn
+      response:
+        type: dynamic
+  jira:adminPage:
+    - key: probe-admin
+      title: Nightround probe
+      resource: probe-ui
+      render: native
+      resolver:
+        function: probe-resolver
+  jira:workflowValidator:
+    - key: probe-gate
+      name: Nightround probe gate
+      description: Spike S2 probe. Blocks the transition until the issue has a Nightround determination.
+      expression: "['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties['nightround-determination']?.outcome ?? '')"
+      errorMessage: "A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)."
+      projectTypes:
+        - company-managed
+        - team-managed
+  jira:entityProperty:
+    - key: probe-triage-index
+      entityType: issue
+      propertyKey: nightround-triage
+      values:
+        - path: verdict
+          type: string
+          searchAlias: nrProbeVerdict
+    - key: probe-determination-index
+      entityType: issue
+      propertyKey: nightround-determination
+      values:
+        - path: outcome
+          type: string
+          searchAlias: nrProbeOutcome
+  llm:
+    - key: probe-llm
+      model:
+        - claude
+  consumer:
+    - key: probe-llm-consumer
+      queue: probe-llm
+      function: probe-llm-consume
+  rovo:agent:
+    - key: probe-auditor
+      name: Nightround Probe Auditor
+      description: Spike S6 probe agent. Answers questions about one Jira work item.
+      prompt: |
+        You answer questions about Jira work items for a spike test.
+        When the user names an issue key, call the "Get probe issue" action with that key.
+        Report the summary, the status and the determination outcome it returns, and quote the issue key.
+      conversationStarters:
+        - What is the determination outcome of NRPB-1?
+      actions:
+        - probe-get-issue
+      skills:
+        - probe-triage
+  rovo:skill:
+    - key: probe-triage
+      source:
+        dir: skills/probe-triage
+      dependencies:
+        tools:
+          - probe-get-issue
+  action:
+    - key: probe-get-issue
+      name: Get probe issue
+      function: probe-get-issue-fn
+      actionVerb: GET
+      description: Returns the summary, status and Nightround determination outcome of one Jira work item, read with the caller's permissions.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example NRPB-1.
+    - key: probe-echo-determination
+      name: Probe echo determination
+      function: probe-echo-fn
+      actionVerb: GET
+      description: Returns the Nightround determination outcome of one work item, read as the rule actor.
+      config:
+        resource: probe-automation-config
+        render: native
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The work item key, usually {{issue.key}}.
+      outputs:
+        outcome:
+          type: string
+          nullable: false
+          description: The determination outcome, or NONE when the work item has none.
+      outputContext:
+        entityName: probeoutcome
+        outputType: OBJECT
+        outputDomain: nightround
+  automation:actionProvider:
+    - key: probe-automation
+      actions:
+        - probe-echo-determination
+  rovo:mcp:
+    - key: probe-mcp
+      name: Nightround Probe MCP
+      tools:
+        - probe-get-issue
+  function:
+    - key: probe-webtrigger-fn
+      handler: index.webtrigger
+    - key: probe-resolver
+      handler: index.resolver
+    - key: probe-llm-consume
+      handler: index.llmConsumer
+      timeoutSeconds: 300
+    - key: probe-get-issue-fn
+      handler: index.getIssueAction
+    - key: probe-echo-fn
+      handler: index.echoDeterminationAction
+resources:
+  - key: probe-ui
+    path: src/frontend/index.jsx
+  - key: probe-automation-config
+    path: src/frontend/automation-config.jsx

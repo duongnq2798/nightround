@@ -1,0 +1,11 @@
+=== 2026-11-19 | exit 0
+$ forge webtrigger create -f probe-webtrigger -e development --site <demo-site> --product jira
+
+Getting the web trigger URL for the provided context.
+
+Press Ctrl+C to cancel.
+
+
+Copy your web trigger URL below to start using it:
+
+<webtrigger-url>

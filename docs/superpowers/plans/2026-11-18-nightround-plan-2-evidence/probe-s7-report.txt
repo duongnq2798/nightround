@@ -1,0 +1,400 @@
+=== 2026-11-19T04:41:52Z
+$ probe.sh s7-report {"runId":"run1"}
+{
+  "op": "s7-report",
+  "identity": "app",
+  "ok": true,
+  "ms": 213,
+  "at": "2026-11-19T04:41:54.415Z",
+  "result": {
+    "runId": "run1",
+    "meta": {
+      "at": "2026-11-19T04:39:44.031Z",
+      "count": 59,
+      "maxLlmChars": null,
+      "model": "claude-haiku-5-5"
+    },
+    "received": 59,
+    "ticketMs": {
+      "p50": 4600,
+      "p95": 9276,
+      "max": 9309
+    },
+    "callMs": {
+      "p50": 3754,
+      "p95": 4695,
+      "max": 6153
+    },
+    "calls": {
+      "total": 93,
+      "errors": 0,
+      "errorSamples": [],
+      "ticketsWithRetry": 34
+    },
+    "tokens": {
+      "input": 77049,
+      "output": 36860,
+      "perTicketInput": 1306,
+      "perTicketOutput": 625
+    },
+    "fallbacks": {
+      "llm-unparseable": 26,
+      "none (hybrid)": 33
+    },
+    "withLlm": {
+      "recall": "33/35",
+      "falseAlarm": "4/24"
+    },
+    "slowest": [
+      {
+        "caseId": "E28",
+        "chars": 1413,
+        "ms": 9309,
+        "calls": 2
+      },
+      {
+        "caseId": "E01",
+        "chars": 931,
+        "ms": 9302,
+        "calls": 2
+      },
+      {
+        "caseId": "E30",
+        "chars": 546,
+        "ms": 9276,
+        "calls": 2
+      }
+    ]
+  }
+}
+
+=== 2026-11-19T04:44:11Z
+$ probe.sh s7-report {"runId":"run1"}
+{
+  "op": "s7-report",
+  "identity": "app",
+  "ok": true,
+  "ms": 303,
+  "at": "2026-11-19T04:44:13.380Z",
+  "result": {
+    "runId": "run1",
+    "meta": {
+      "at": "2026-11-19T04:39:44.031Z",
+      "count": 59,
+      "maxLlmChars": null,
+      "model": "claude-haiku-5-5"
+    },
+    "received": 59,
+    "ticketMs": {
+      "p50": 4600,
+      "p95": 9276,
+      "max": 9309
+    },
+    "callMs": {
+      "p50": 3754,
+      "p95": 4695,
+      "max": 6153
+    },
+    "calls": {
+      "total": 93,
+      "errors": 0,
+      "errorSamples": [],
+      "ticketsWithRetry": 34
+    },
+    "tokens": {
+      "input": 77049,
+      "output": 36860,
+      "perTicketInput": 1306,
+      "perTicketOutput": 625,
+      "perCallOutput": {
+        "p50": 457,
+        "p95": 600,
+        "max": 600
+      }
+    },
+    "finishReasons": {
+      "end_turn": 51,
+      "max_tokens": 42
+    },
+    "samples": [
+      {
+        "finishReason": "max_tokens",
+        "outputTokens": 600
+      },
+      {
+        "finishReason": "max_tokens",
+        "outputTokens": 600
+      },
+      {
+        "finishReason": "end_turn",
+        "outputTokens": 552
+      }
+    ],
+    "l01": {
+      "verdict": "possible",
+      "fallbackReason": null,
+      "ms": 2840,
+      "chars": 6162
+    },
+    "fallbacks": {
+      "llm-unparseable": 26,
+      "none (hybrid)": 33
+    },
+    "withLlm": {
+      "recall": "33/35",
+      "falseAlarm": "4/24"
+    },
+    "slowest": [
+      {
+        "caseId": "E28",
+        "chars": 1413,
+        "ms": 9309,
+        "calls": 2
+      },
+      {
+        "caseId": "E01",
+        "chars": 931,
+        "ms": 9302,
+        "calls": 2
+      },
+      {
+        "caseId": "E30",
+        "chars": 546,
+        "ms": 9276,
+        "calls": 2
+      }
+    ]
+  }
+}
+
+=== 2026-11-19T04:47:04Z
+$ probe.sh s7-report {"runId":"run2"}
+{
+  "op": "s7-report",
+  "identity": "app",
+  "ok": true,
+  "ms": 293,
+  "at": "2026-11-19T04:47:05.927Z",
+  "result": {
+    "runId": "run2",
+    "meta": {
+      "at": "2026-11-19T04:44:30.952Z",
+      "count": 59,
+      "maxLlmChars": null,
+      "maxOutputTokens": 1500,
+      "model": "claude-haiku-5-5"
+    },
+    "received": 59,
+    "ticketMs": {
+      "p50": 3540,
+      "p95": 5161,
+      "max": 10580
+    },
+    "callMs": {
+      "p50": 2778,
+      "p95": 4840,
+      "max": 5203
+    },
+    "calls": {
+      "total": 66,
+      "errors": 0,
+      "errorSamples": [],
+      "ticketsWithRetry": 7
+    },
+    "tokens": {
+      "input": 54081,
+      "output": 26405,
+      "perTicketInput": 917,
+      "perTicketOutput": 448,
+      "perCallOutput": {
+        "p50": 307,
+        "p95": 886,
+        "max": 992
+      }
+    },
+    "finishReasons": {
+      "end_turn": 66
+    },
+    "samples": [
+      {
+        "finishReason": "end_turn",
+        "outputTokens": 526,
+        "head": "{\"assessment\":\"likely\",\"categories\":[\"reliability\",\"performance\",\"safety\"],\"evidence\":[{\"quote\":\"It went off 4 times last night and in the morning my glucose was 340.\",\"source\":\"description\"}],\"ae\":{\"death\":\"no\",\"serious_injury\":\"unknown\",\"malfunction\":\"unknown\"},\"rationale\":\"Customer reports the pu"
+      }
+    ],
+    "l01": {
+      "verdict": "possible",
+      "fallbackReason": null,
+      "ms": 2597,
+      "chars": 6162
+    },
+    "fallbacks": {
+      "none (hybrid)": 56,
+      "llm-unparseable": 3
+    },
+    "withLlm": {
+      "recall": "35/35",
+      "falseAlarm": "5/24"
+    },
+    "slowest": [
+      {
+        "caseId": "E06",
+        "chars": 1817,
+        "ms": 10580,
+        "calls": 2
+      },
+      {
+        "caseId": "E21",
+        "chars": 765,
+        "ms": 5199,
+        "calls": 1
+      },
+      {
+        "caseId": "E16",
+        "chars": 1311,
+        "ms": 5161,
+        "calls": 1
+      }
+    ]
+  }
+}
+
+=== 2026-11-19T04:50:15Z
+$ probe.sh s7-report {"runId":"run2"}
+{
+  "op": "s7-report",
+  "identity": "app",
+  "ok": true,
+  "ms": 306,
+  "at": "2026-11-19T04:50:18.880Z",
+  "result": {
+    "runId": "run2",
+    "meta": {
+      "at": "2026-11-19T04:44:30.952Z",
+      "count": 59,
+      "maxLlmChars": null,
+      "maxOutputTokens": 1500,
+      "model": "claude-haiku-5-5"
+    },
+    "received": 59,
+    "ticketMs": {
+      "p50": 3540,
+      "p95": 5161,
+      "max": 10580
+    },
+    "callMs": {
+      "p50": 2778,
+      "p95": 4840,
+      "max": 5203
+    },
+    "calls": {
+      "total": 66,
+      "errors": 0,
+      "errorSamples": [],
+      "ticketsWithRetry": 7
+    },
+    "tokens": {
+      "input": 54081,
+      "output": 26405,
+      "perTicketInput": 917,
+      "perTicketOutput": 448,
+      "perCallOutput": {
+        "p50": 307,
+        "p95": 886,
+        "max": 992
+      }
+    },
+    "finishReasons": {
+      "end_turn": 66
+    },
+    "samples": [
+      {
+        "finishReason": "end_turn",
+        "outputTokens": 526,
+        "head": "{\"assessment\":\"likely\",\"categories\":[\"reliability\",\"performance\",\"safety\"],\"evidence\":[{\"quote\":\"It went off 4 times last night and in the morning my glucose was 340.\",\"source\":\"description\"}],\"ae\":{\"death\":\"no\",\"serious_injury\":\"unknown\",\"malfunction\":\"unknown\"},\"rationale\":\"Customer reports the pu"
+      }
+    ],
+    "unparseable": [
+      {
+        "caseId": "D16",
+        "calls": [
+          {
+            "finishReason": "end_turn",
+            "outputTokens": 105,
+            "head": "{\"assessment\":\"unlikely\",\"categories\":[],\"evidence\":[],\"ae\":{\"death\":\"no\",\"serious_injury\":\"no\",\"malfunction\":\"no\"},\"rationale\":\"Routine supply order for glucose test strips to a clinic address. No deficiency in identity, quality, performance or safety is alleged.\",\"}"
+          },
+          {
+            "finishReason": "end_turn",
+            "outputTokens": 106,
+            "head": "{\"assessment\":\"unlikely\",\"categories\":[],\"evidence\":[],\"ae\":{\"death\":\"no\",\"serious_injury\":\"no\",\"malfunction\":\"no\"},\"rationale\":\"Routine reorder request for glucose test strips to a clinic address. No deficiency in identity, quality, performance or safety is alleged.\",\"}"
+          }
+        ]
+      },
+      {
+        "caseId": "D17",
+        "calls": [
+          {
+            "finishReason": "end_turn",
+            "outputTokens": 113,
+            "head": "{\"assessment\":\"unlikely\",\"categories\":[],\"evidence\":[],\"ae\":{\"death\":\"no\",\"serious_injury\":\"no\",\"malfunction\":\"no\"},\"rationale\":\"Ticket concerns price and discount for cartridges only; no deficiency in identity, quality, durability, reliability, usability, safety or performance is alleged.\",\"}"
+          },
+          {
+            "finishReason": "end_turn",
+            "outputTokens": 105,
+            "head": "{\"assessment\":\"unlikely\",\"categories\":[],\"evidence\":[],\"ae\":{\"death\":\"no\",\"serious_injury\":\"no\",\"malfunction\":\"no\"},\"rationale\":\"Customer complains about cartridge price and asks for a discount. No device deficiency in identity, quality, safety or performance is alleged.\",\"}"
+          }
+        ]
+      },
+      {
+        "caseId": "E25",
+        "calls": [
+          {
+            "finishReason": "end_turn",
+            "outputTokens": 155,
+            "head": "{\"assessment\":\"unlikely\",\"categories\":[],\"evidence\":[{\"quote\":\"Her Pulse pump (PL-30052) was working fine and wasn't part of this at all\",\"source\":\"description\"}],\"ae\":{\"death\":\"no\",\"serious_injury\":\"no\",\"malfunction\":\"no\"},\"rationale\":\"Customer requests pump collection and supply pause due to unrel"
+          },
+          {
+            "finishReason": "end_turn",
+            "outputTokens": 148,
+            "head": "{\"assessment\":\"unlikely\",\"categories\":[],\"evidence\":[{\"quote\":\"Her Pulse pump (PL-30052) was working fine and wasn't part of this at all\",\"source\":\"description\"}],\"ae\":{\"death\":\"no\",\"serious_injury\":\"no\",\"malfunction\":\"no\"},\"rationale\":\"Request to pause supplies and collect pump after patient's unre"
+          }
+        ]
+      }
+    ],
+    "l01": {
+      "verdict": "possible",
+      "fallbackReason": null,
+      "ms": 2597,
+      "chars": 6162
+    },
+    "fallbacks": {
+      "none (hybrid)": 56,
+      "llm-unparseable": 3
+    },
+    "withLlm": {
+      "recall": "35/35",
+      "falseAlarm": "5/24"
+    },
+    "slowest": [
+      {
+        "caseId": "E06",
+        "chars": 1817,
+        "ms": 10580,
+        "calls": 2
+      },
+      {
+        "caseId": "E21",
+        "chars": 765,
+        "ms": 5199,
+        "calls": 1
+      },
+      {
+        "caseId": "E16",
+        "chars": 1311,
+        "ms": 5161,
+        "calls": 1
+      }
+    ]
+  }
+}
+

@@ -1,0 +1,18 @@
+=== 2026-11-19 | stopped after one call (Ctrl+C equivalent)
+$ forge tunnel -e development
+Tunnel redirects requests you make to your local machine. This occurs for any Atlassian site where your app is installed in the specific development environment. You will not see requests from other users.
+Press Ctrl+C to cancel.
+
+
+=== Running forge lint...
+No issues found.
+
+=== Bundling code...
+✔ Functions bundled.
+✔ Resources bundled.
+
+Listening for requests on local port 56535...
+
+
+invocation: e62015a115854c179a6e50de54926e2c index.webtrigger
+INFO    10:11:41.171  bb491f00-a768-41ef-9faa-e33199918f87  {"op":"s9-bundle","identity":"app","ok":true,"ms":57,"at":"2026-11-19T03:11:39.822Z","result":{"node":"v24.22.2","rulesVersion":"1.0.0","verdict":"likely","harmSignal":true,"fallbackReason":"no-llm","udis":[{"di":"09520000123451","lot":"2406A","expiry":"2027-12-31","valid":true}],"lots":["2406A"],"hash":"1aa3fcaa140a9ff20462c086d284d4afcadc4d1ddaf901da62ca02b414fd842f"}}

@@ -36,7 +36,7 @@
 
 ## 3. Architecture
 
-A single Forge app on the `nodejs24.x` runtime. All UI is Custom UI (React + Atlaskit, following the Atlassian Design System).
+A single Forge app on the `nodejs24.x` runtime. All UI is Custom UI (React + Atlaskit, following the Atlassian Design System), with one exception: the config form of each Automation action is UI Kit (`render: native`), the form S11 proved. Custom UI was not tried there (§17, S11).
 
 ### 3.1 Modules
 
@@ -55,7 +55,7 @@ A single Forge app on the `nodejs24.x` runtime. All UI is Custom UI (React + Atl
 | `action` ×8 | see §8 and §14.3 | All `GET` |
 | `rovo:skill` ×3 | see §14.4 | Skills in the agentskills.io format, attached to `complaint-auditor` |
 | `rovo:mcp` | `nightround-mcp` | Exposes the 8 actions to Claude, Cursor and other MCP clients |
-| `automation:actionProvider` | `nightround-automation` | Only if spike S11 passes (§14.2) |
+| `automation:actionProvider` | `nightround-automation` | Kept (§17, S11): Automation actions for rules; each action ships a UI Kit config form |
 | `sql`, `llm`, KVS, Forge Realtime | n/a | Storage, Haiku, configuration, progress push |
 
 ### 3.2 Which identity writes
@@ -65,7 +65,7 @@ A single Forge app on the `nodejs24.x` runtime. All UI is Custom UI (React + Atl
 | Write a determination, reopen a ticket, comment on reopen | `asUser` | The audit trail must name the actual decision-maker |
 | Background triage, reading tickets during a scan | `asApp` | An async consumer has no user |
 | Safety net reopens a ticket and comments | `asApp` | A trigger has no user; the comment states that Nightround made it |
-| All Assets calls | `asUser`, only from a click in the UI | `asApp` gets 401 ([ECO-1808](https://jira.atlassian.com/browse/ECO-1808)) |
+| All Assets calls | `asUser`, only from a click in the UI | `asApp` gets 401 ([ECO-1808](https://jira.atlassian.com/browse/ECO-1808)). On the demo site, AQL reads as the app returned 200 (§17, S5); the rule stays until writes are checked |
 | Rovo and MCP actions | `asUser` | MCP blocks `asApp`; the caller's view permissions must be respected |
 | Loading demo data | `asUser` (the admin who clicks) | Avoids missing-permission errors for the app user in the JSM project |
 
@@ -82,7 +82,7 @@ A single Forge app on the `nodejs24.x` runtime. All UI is Custom UI (React + Atl
   - `src/handlers/`: resolvers, triggers, consumers, actions.
   - `static/app/`: Custom UI, one Vite build with several HTML entries.
   - `fixtures/`: demo data (JSON) and a generator for routine tickets.
-- `skills/`: SKILL.md files for `rovo:skill` and external agents.
+  - `skills/`: SKILL.md files for `rovo:skill` and external agents. They live inside the app folder, because `rovo:skill` reads `source.dir` only inside the app folder (§17, S10).
 - `eval/`: the blind test set and the two dev sets (`dev`, `dev2`).
 
 ## 4. Data model
@@ -122,6 +122,8 @@ Schema "Nightround Devices":
 - **Lot:** Lot number, Product (reference), Manufactured, Expiry, Quantity.
 
 The app accesses it through the `DeviceRegistry` interface, with two adapters: `AssetsRegistry` and `SqlRegistry`. The wizard picks the adapter based on the result of the Assets check.
+
+Spike S5 created this schema and read it with AQL `asUser` (§17). The Product reference on Lot is created with `type: 1`, `typeValue` set to the Product type ID, and `additionalValue` set to a reference type ID. The wizard takes that ID from an existing reference attribute; if the site has none, Lot stores the product's UDI-DI as a text attribute.
 
 ### 4.4 KVS
 
@@ -196,6 +198,7 @@ The demo data uses GTINs with GS1 prefix 952, the range reserved for examples an
 ### 5.3 Model and cost
 
 - At runtime, the app calls `list()` and picks the newest ACTIVE Haiku model. If there is no Haiku, it uses `claude-sonnet-4-6`. It does not pass `temperature`, because newer models reject that parameter.
+- The output budget is 1,500 tokens per call. Haiku 5.5 counts reasoning tokens as output: with 600, 42 of 93 calls were cut off before the JSON ended, and with 1,500 none were (§17, S7).
 - **Default caps per installation:** 300 LLM calls per day, at most 500 tickets per scan, at most 3 scans per day. Live triage shares the daily call cap with Night round; the per-scan and scans-per-day caps apply to Night round only. Live triage costs at least one call per new ticket (two when a parse retry is needed), plus one per content change, per "Re-run triage" and per job retry (§9).
 - On hitting the cap or an LLM error, switch to rules-only mode and show the "Rules only" badge.
 - Global kill switch: the `NIGHTROUND_LLM_ENABLED` variable, set with `forge variables`.
@@ -234,13 +237,13 @@ The demo data uses GTINs with GS1 prefix 952, the range reserved for examples an
 
 ### 6.3 "Nightround setup" wizard
 
-1. **Project:** create the demo project "Corvane Support" (key `CORV`) from a built-in JSM template, or pick an existing project to protect.
+1. **Project:** create the demo project "Corvane Support" (key `CORV`) from the JSM template `com.atlassian.servicedesk:simplified-external-service-desk` (company-managed; S1/S8 in §17), or pick an existing project to protect.
 2. **Demo data:** load it as described in §7.
 3. **Devices:** create the Assets schema and load 2 products and 6 lots. If that fails, switch to the device registry in SQL.
-4. **Gate:** try to attach the validator automatically to **every transition into a status in the Done category**, including "Cancel request", because a canceled request can still contain a complaint (see §10, spike S2). If that fails, show a 60-second GIF guide and a **Verify** button; meanwhile, turn on the safety-net trigger.
-5. **MCP (optional):** explain how to turn on "Expose tools via external MCP endpoint" and show the command `claude mcp add --transport http nightround https://mcp.atlassian.com/forge/<appId>`.
+4. **Gate:** attach the validator with `POST /rest/api/3/workflows/update`, as the app (`asApp`), to **every transition into a status in the Done category** of each workflow the project uses, including "Cancel request", because a canceled request can still contain a complaint. The rule is `forge:expression-validator` with the validator's extension ARI (§17, S2). Jira does not let anyone edit a workflow it marks as not editable, such as the shared system workflow `jira`. The wizard leaves those workflows out, the diagnostics panel lists the issue types that use them as "not gated", and the safety net covers them. `workflows/update` changes a workflow for every project that uses it, so the wizard first reads which projects use each workflow. A workflow shared with another project is not updated in place: the panel lists it as "not gated (shared)" and the safety net covers it. Copying it and switching the scheme is the create path, which S2 proved only on an empty project. Demo tickets use an issue type whose workflow is gated. The wizard then runs the S2 block check on a test issue of each gated workflow, through every Done transition the check can reach, "Cancel request" included, and shows the result. S2 tried only the JSM default workflow; the Service Request Fulfilment transitions were gated by the read-back alone (§17). If attaching fails on a customer's workflow, show the 60-second GIF guide and a **Verify** button; meanwhile, turn on the safety-net trigger.
+5. **MCP (optional):** explain how a site admin turns on **"Expose tools to MCP-compatible apps"**: in Atlassian Administration, Connected apps, Nightround, Details, the TOOLS section, **Enable tools** (§17, S6). Then show the command `claude mcp add --transport http nightround https://mcp.atlassian.com/forge/<appId>` and the OAuth sign-in with `/mcp`. The server name `nightround` matters: the skills pre-approve `mcp__nightround` (§14.4).
 
-The page also has the **reviewer list** (user picker; defaults to the person running the wizard), the **diagnostics panel** (LLM and model, Assets, validator, safety net, today's usage against the cap) and the **Remove demo data** button.
+The page also has the **reviewer list** (user picker; defaults to the person running the wizard), the **diagnostics panel** (LLM and model, Assets, validator, safety net, today's usage against the cap), the **Remove demo data** button and the **Remove gate** button. Remove gate runs the update path in reverse: it takes the validator off every workflow the wizard gated. The admin guide says to run it before uninstalling, because the validator fails closed (§9).
 
 ## 7. Demo data
 
@@ -287,6 +290,8 @@ The page also has the **reviewer list** (user picker; defaults to the person run
 | Failure | Handling |
 |---|---|
 | The validator cannot be attached | Turn on the safety net; the panel shows "Gate not active"; the wizard guides manual attachment |
+| A workflow the project uses cannot be edited (for example the system workflow `jira`) | The panel lists its issue types as "not gated"; the safety net covers them |
+| A workflow the project uses is shared with another project | Not updated in place, so other projects are not gated without a determination flow; the panel lists it as "not gated (shared)"; the safety net covers it (§6.3 step 4) |
 | The safety net detects a ticket resolved without a determination | Move the ticket back to an in-progress status and add an internal comment explaining why. Ignore events the app itself generated (`selfGenerated`) |
 | LLM error, timeout or cap reached | Rules-only mode, "Rules only" badge; the job retries up to 3 times with `retryAfter` |
 | Assets returns 401 or is unavailable | `SqlRegistry`; record the reason in the diagnostics panel |
@@ -295,6 +300,7 @@ The page also has the **reviewer list** (user picker; defaults to the person run
 | Realtime disconnects | The page polls for progress every 5 seconds |
 | Data loading is interrupted | Rerun from the wizard; tickets that already have a seed ID are skipped |
 | The SQL record and the issue property disagree | The panel shows a mismatch warning and lets a reviewer rewrite the determination |
+| The app is uninstalled while the validator is still on a workflow | Uninstalling the app leaves the validator failing closed: Resolve is blocked until an admin removes it (§17). The admin guide says to run the wizard's **Remove gate** (§6.3) before uninstalling |
 
 ## 10. Week 1 spikes and decision criteria
 
@@ -311,6 +317,8 @@ The page also has the **reviewer list** (user picker; defaults to the person run
 | S9 | `apps/forge` imports `@nightround/*` from the npm workspace; `forge deploy` bundles it and the functions run | Deploys and runs | A build step copies each package's `dist` into `apps/forge/src/vendor/` |
 | S10 | `rovo:skill` points to `skills/complaint-triage/` (SKILL.md in the agentskills.io format), attached to the agent; the same folder is installed in Claude Code and calls the app's MCP endpoint | The Rovo agent uses the skill; Claude Code can call the tools | The Rovo agent keeps the instructions in its prompt; the skill is for external agents only |
 | S11 | `automation:actionProvider` runs in an Automation rule of a JSM project; the smart value `{{issue.properties."nightround-determination".outcome}}` can be read | Both work | Drop the action; the sample Automation rules use only JQL conditions and smart values |
+
+Results and the decisions they led to are in §17 and in `docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md`.
 
 **On 24 Nov**, decide how to block Resolve and whether to use Assets. If, during week 1, Devpost has an entry that matches Night round 1:1, switch to the CAPA/SCAR fallback in the idea-decision document.
 
@@ -349,6 +357,8 @@ Every Monday, check Devpost for overlapping entries.
 | 18 Nov | No custom REST API through a web trigger | Forge does not authenticate web triggers, HMAC is not supported yet, and dynamic triggers lose Runs on Atlassian. The data contract, MCP and Automation already cover the integration needs |
 | 18 Nov | The LLM gives the primary verdict when it has a valid quote, with a safety floor | "Take the higher level" kept the LLM step from reducing false alarms (§15) |
 | 18 Nov | Live triage always calls the LLM; Night round keeps rules first | Rules alone catch only 61.1% of the complaints in the blind test set. Open tickets are where a miss costs most (§15 item 9) |
+| 19 Nov | Resolve gate: the wizard attaches the validator with `workflows/update` as the app; workflows Jira will not let it edit are reported as not gated and covered by the safety net | S2 (§17): Done transitions on the gated workflows of both probe projects returned 400 with the gate message; with a valid determination the same transition returned 204. The issue type on the system workflow `jira` leaked (204) |
+| 19 Nov | Devices: Assets, created and read `asUser`; `SqlRegistry` only where the site has no Assets workspace | S5 (§17): the user created the schema, both types, the objects and the Lot-to-Product reference; every AQL read returned 1 |
 
 ## 14. Developer ecosystem
 
@@ -368,7 +378,7 @@ Every Monday, check Devpost for overlapping entries.
 | API (data contract) | Build | Three issue properties with `schemaVersion`, a public JSON Schema, `hash` | Automation, ScriptRunner, an eQMS or BI tools read them through Jira's standard REST API; the app does not have to open any endpoint | 1 |
 | MCP | Build, extended | `rovo:mcp` with 8 `GET` tools (§14.3) | Targets the Best MCP App bonus | 5 |
 | Agent Skills | Build | 3 skills in the agentskills.io format; the same file serves `rovo:skill` and external agents (§14.4) | Matches the wording of the MCP bonus: tools may come with "open-source skill.md files" | 5 |
-| Integrations | Build, lean | `automation:actionProvider` if spike S11 passes; sample Automation rules | Customers connect Slack, Teams, email or an eQMS themselves with built-in Jira Automation | 5 |
+| Integrations | Build, lean | `automation:actionProvider` (S11 passed, §17); sample Automation rules | Customers connect Slack, Teams, email or an eQMS themselves with built-in Jira Automation | 5 |
 | Templates & Examples | Build, lean | `examples/`: sample export files, mappings for Zendesk and Freshdesk, sample Automation rules, MCP client configuration | Shortens the path to the first run | 5, 6 |
 | Observability | Build, lean | "Health" tab in the admin page (LLM calls, fallback reasons, scans, latest errors); structured logs with no patient data | Admins and judges see what the system is doing; helps debugging on the judges' site | 6 |
 | Security & Reliability | Build | Threat model, prompt injection tests, minimal scopes, `forge eligibility` in CI, data policy | The first question medtech customers ask: where does the data go | 1, 3, 6 |
@@ -396,7 +406,7 @@ Inputs use only the types `rovo:mcp` supports (`string`, `integer`, `number`, `b
 
 ### 14.4 Agent Skills
 
-The `skills/` folder, one folder per skill:
+The `apps/forge/skills/` folder holds one folder per skill. It sits inside the app folder, because `rovo:skill` reads `source.dir` only inside the app folder (§17, S10). The skills:
 
 - `complaint-triage`: evaluates a ticket against ISO 13485 §3.4 with `screen-text`, `parse-udi`, `get-complaint-file`. Always cites the issue key and quote; never draws a conclusion about reporting obligations.
 - `night-round-review`: reads retrospective review results, prioritizes harm signals, and proposes tickets to reopen. The user clicks reopen in Jira themselves.
@@ -407,9 +417,9 @@ Rules from Forge and agentskills.io:
 - `name` matches the folder name and contains only lowercase letters, digits and `-`.
 - `description` is 50–1,024 characters long; the SKILL.md body is at most 500 lines.
 - No scripts, because `rovo:skill` in Preview does not support them yet.
-- `allowed-tools` contains every action declared in `dependencies.tools`.
+- `allowed-tools` contains every action declared in `dependencies.tools`, plus `mcp__nightround`. Rovo reads the action keys; Claude Code reads `mcp__nightround`, which pre-approves every tool of the MCP server named in §6.3 step 5. MCP tool names carry the Forge environment (`<action key>_development`), so the server name is the stable entry (§17, S10).
 
-A CI test checks these rules and compares `allowed-tools` with the manifest. The same folder is used in two places: declared as a `rovo:skill` for the `complaint-auditor` agent, and installed in external agents (Claude Code or another client that supports agentskills.io), which call the tools through the app's MCP endpoint.
+A CI test checks these rules and compares the action keys in `allowed-tools` with the manifest. The same folder is used in two places: declared as a `rovo:skill` for the `complaint-auditor` agent, and installed in external agents (Claude Code or another client that supports agentskills.io), which call the tools through the app's MCP endpoint.
 
 ### 14.5 Data contract
 
@@ -423,13 +433,13 @@ A CI test checks these rules and compares `allowed-tools` with the manifest. The
 ```
 packages/udi, contract, screening, cli   core and CLI (plan 1)
 apps/forge/                              Forge app (plans 3–5)
-skills/                                  SKILL.md (plan 5)
+apps/forge/skills/                       SKILL.md (plan 5); inside the app, because rovo:skill reads source.dir only there (§17, S10)
 examples/                                sample files, Automation rules, MCP client config
 eval/                                    blind test set and dev sets (dev, dev2)
 docs/                                    spec, plans, user docs
 ```
 
-Spike S9 checks whether Forge can bundle workspace packages.
+Spike S9 confirmed that `forge deploy` bundles the workspace packages (§17).
 
 ### 14.7 Plan breakdown
 
@@ -468,17 +478,42 @@ The ecosystem barely lengthens the schedule: plan 1 is the `src/domain` work tha
 
 ## 16. Verified Forge facts (18 Nov)
 
-Read directly on developer.atlassian.com and agentskills.io on 18 Nov 2026. Plans 2–6 rely on these facts; the spikes reconfirm the items with Preview status.
+Read directly on developer.atlassian.com and agentskills.io on 18 Nov 2026. Plans 2–6 rely on these facts; the spikes reconfirm the items with Preview status. Text that cites §17 was observed in the Plan 2 spikes on 19 Nov, on the demo site.
 
 | Topic | Fact |
 |---|---|
-| `rovo:skill` | Preview. Declares `key`, `source.dir` (the folder that holds SKILL.md), `dependencies.tools` (actions in the same app). An agent uses only the skills listed in its `skills` property. SKILL.md follows the agentskills.io format; scripts are not supported yet |
-| `rovo:mcp` | Preview; an admin must turn it on; clients connect to `https://mcp.atlassian.com/forge/<appId>` over OAuth 2.1. At most 50 tools, one module per app. Tools only: no resources or prompts, and no annotations such as `readOnlyHint` |
-| Web trigger | Forge does not authenticate; the app checks for itself. HMAC authentication is not officially supported yet. Only static triggers are eligible for Runs on Atlassian |
+| `rovo:skill` | Preview. Declares `key`, `source.dir` (the folder that holds SKILL.md), `dependencies.tools` (actions in the same app). An agent uses only the skills listed in its `skills` property. SKILL.md follows the agentskills.io format; scripts are not supported yet. `source.dir` must be a path inside the app folder: `forge lint` rejects `../../skills/…` (§17, S10) |
+| `rovo:mcp` | Preview; an admin must turn it on; clients connect to `https://mcp.atlassian.com/forge/<appId>` over OAuth 2.1. At most 50 tools, one module per app. Tools only: no resources or prompts, and no annotations such as `readOnlyHint`. A client sees each tool as `mcp__<server>__<action key>_<environment>`, for example `mcp__nightround-probe__probe-get-issue_development` (§17, S6) |
+| Web trigger | Forge does not authenticate; the app checks for itself. The docs read on 18 Nov said HMAC authentication was not supported yet, but CLI 15.1.0 offers it (see Forge CLI). Only static triggers are eligible for Runs on Atlassian |
+| Forge CLI | 15.x needs Node `^22.23.4 \|\| ^24.22.1 \|\| >=26.12.1`. 15.1.0 offers authenticated (HMAC) web triggers (`forge webtrigger create --readSecretKey`), seen in its help text. The §13 decision against a web-trigger REST API stands: dynamic triggers still lose Runs on Atlassian, and the contract, MCP and Automation cover the need. A function key may not equal a module key and is at most 23 characters. Adding the `llm` module is a major version change (`MAJOR_VERSION_RULE`) (§17) |
+| Demo site | `forge site provision` gives one demo site per developer that expires after 90 days; running it again shows the active site rather than making a second. It has Jira, JSM with 10 seeded projects, an Assets workspace and Rovo. `forge install` warns that it is a production site for a development app (§17, S1) |
+| Forge LLM | `list()` returns each model's status in lowercase (`active`) and its price in credits per million tokens. On 19 Nov it listed 11 models, all active, and the newest Haiku was `claude-haiku-5-5`. Haiku 5.5 counts reasoning tokens as output. In an async consumer, one ticket took p95 5.2 s with an output budget of 1,500 tokens (§17, S7) |
+| Validator by REST | `POST /rest/api/3/workflows/update` as the app, rule `forge:expression-validator` with the validator's extension ARI, attaches the gate to a project that has issues. A workflow Jira marks as not editable, such as the system workflow `jira`, returns `NON_EDITABLE_WORKFLOW` and cannot be gated. In the UI, the gate message shows as a red banner in the transition dialog (§17, S2) |
+| Jira expression | The gate expression `['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties['nightround-determination']?.outcome ?? '')` costs 1 of 10 expensive operations. It is false for a missing property, an unknown outcome and a bare string (§17, S3) |
 | CI/CD | `FORGE_EMAIL` and `FORGE_API_TOKEN` replace `forge login`; `forge deploy --non-interactive`, `forge install --upgrade --non-interactive`. There is no official GitHub Actions example |
 | Testing | There is no official mock library. The plain TypeScript core is tested directly; Forge adapters use hand-written fakes. The local storage emulator is only a prototype |
-| `jira:entityProperty` | `values[]` with `path`, `type` (`number`, `text`, `string`, `user`, `date`), `searchAlias`; at most 100 values per app. `IS EMPTY` is not documented |
-| Automation action | GA. `automation:actionProvider` lists the actions; an action has `inputs` and `outputs` and can write data; at most 20 actions per app. The docs say only "Jira" and do not mention JSM explicitly |
+| `jira:entityProperty` | `values[]` with `path`, `type` (`number`, `text`, `string`, `user`, `date`), `searchAlias`; at most 100 values per app. `IS EMPTY` is not documented. On the demo site, a search alias and `issue.property[...]` matched within 0.6 s of the write, `IS EMPTY` and `IS NOT EMPTY` worked, and `!=` did not match an issue without the property (§17, S4) |
+| Automation action | GA. `automation:actionProvider` lists the actions; an action has `inputs` and `outputs` and can write data; at most 20 actions per app. The docs say only "Jira" and do not mention JSM explicitly. S11 ran one in a JSM project after a one-time Connect, as the admin who connected the step; that admin also triggered the rule, so which identity the action used was not separated. The step's form is the app's own UI (`config.resource`, `render: native`) and saves the inputs with `view.submit`; without it the form never loads. The output smart value is `{{<verb in past tense><Domain><Entity>.<output>}}`, for example `{{fetchedNightroundProbeoutcome.outcome}}` (§17, S11) |
 | Runs on Atlassian | `forge eligibility` reports whether the app is eligible, with reasons |
 | Forge Realtime | GA. Backend `publish` / `publishGlobal`; frontend `realtime.subscribe` / `subscribeGlobal`. Consumers and triggers must use the Global variants. 50 operations per second per installation, payload at most 1 MB |
 | Custom UI | One resource holds at most 50 HTML entries (flat in the build folder); a module points to `resource: app/<entry>`. At most 50 resources per app |
+
+## 17. Spike results (Plan 2)
+
+Details and evidence: `docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md`.
+
+| # | Result | Decision |
+|---|---|---|
+| S1 | PASS | The demo site has Rovo Chat, an Assets workspace and JSM. The wizard creates "Corvane Support" from `com.atlassian.servicedesk:simplified-external-service-desk` (company-managed), whose Done-category transitions are all directed |
+| S2 | PASS | The validator is attached with `POST /rest/api/3/workflows/update` as the app. Workflows that cannot be edited, such as the system workflow `jira`, stay ungated and are covered by the safety net. Only the JSM default workflow's transitions were tried; the Service Request Fulfilment ones ("Cancel request" among them) are gated by the read-back alone, so the wizard's block check covers every gated workflow |
+| S3 | PASS | The gate expression is `['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties['nightround-determination']?.outcome ?? '')`. A presence-only check would let an unknown outcome through |
+| S4 | PASS | JQL uses the search alias (or `issue.property[...]`); the index delay was under a second. `IS EMPTY` worked, but stays an optional pre-filter: "already evaluated" still comes from the `determination` table (§6.2, §15 item 6) |
+| S5 | PASS | `AssetsRegistry` is the default; `SqlRegistry` is used only where the site has no Assets workspace. The Lot-to-Product reference needs `additionalValue` set to a reference type ID |
+| S6 | PASS | Keep the agent and `rovo:mcp`. After an admin turned on the tools and the user signed in with OAuth, Claude Code called the action and got the issue back. Tool names carry the environment, so docs and skills name the server (`nightround`, pre-approved as `mcp__nightround`), never a full tool name |
+| S7 | PASS | `pickModel()` picks `claude-haiku-5-5`; `maxLlmChars` stays 6,000; p95 5.2 s per ticket. Plan 3 raises the output budget to 1,500 tokens (§5.3) and makes `parseLlmAssessment` accept a stray `,"` before the closing brace. Cost: at most about $0.0028 per call, about $64 to 3 Feb 2027 at the daily cap |
+| S8 | PASS | The demo loader puts `nightround-seed` in the create call and may use bulk create, as the user or as the app |
+| S9 | PASS | `forge deploy` bundles `@nightround/*` workspace packages with no extra step; `apps/forge` imports them directly |
+| S10 | PASS | Skills live in `apps/forge/skills/`. One SKILL.md works in Rovo and in Claude Code when `allowed-tools` lists the action keys and `mcp__nightround` (§14.4) |
+| S11 | PASS | Keep `nightround-automation`. Each action ships a UI Kit config form that saves with `view.submit`. Sample rules read `{{issue.properties."nightround-determination".outcome}}` |
+
+Fail-closed check (19 Nov): after the probe app was uninstalled, Resolve on a gated issue with a valid determination was blocked, because Jira could not find the validator. So the validator must come off before an uninstall (§9).

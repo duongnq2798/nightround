@@ -1,0 +1,102 @@
+=== 2026-11-19T06:33:34Z | exit 0
+$ forge webtrigger list -e development --site <demo-site> --product jira
+
+Listing web trigger URLs for the provided context.
+
+Press Ctrl+C to cancel.
+
+Showing all webtrigger URLs:
+┌─────────────────────────────┬──────────────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ ID                          │ Module Key       │ URL                                                                                                 │
+├─────────────────────────────┼──────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ <webtrigger-id> │ probe-webtrigger │ <webtrigger-url> │
+└─────────────────────────────┴──────────────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+=== 2026-11-19T06:33:48Z | exit 1
+$ forge webtrigger delete -i <webtrigger-id> -e development
+
+Error: Prompts can not be meaningfully rendered in non-TTY environments
+
+Rerunning the command with --verbose may give more details.
+
+=== 2026-11-19T06:33:54Z | exit 0
+$ forge webtrigger delete --help
+Usage: cli webtrigger delete [options]
+
+delete a webtrigger URL
+
+Options:
+  --verbose                          enable verbose mode
+  -i, --webtriggerId <webtriggerId>  ID of the webtrigger URL to delete
+  -s, --site [site]                  site URL (<demo-site>)
+  -p, --product [Atlassian app]      Atlassian app (Jira, Confluence, Compass,
+                                     Bitbucket)
+  -e, --environment [environment]    specify the environment (see your default
+                                     environment by running forge settings list)
+  -h, --help                         display help for command
+
+=== 2026-11-19T06:34:05Z | exit 0
+$ forge webtrigger delete -i <webtrigger-id> -e development --site <demo-site> --product jira
+
+Deleting web trigger URL for the provided context.
+
+Press Ctrl+C to cancel.
+
+Successfully deleted webtrigger URL with ID '<webtrigger-id>'
+
+
+=== 2026-11-19T06:35Z | browser, Jira admin settings, Global automation
+Flow "NR probe S11" (scope NR Probe B): the Enabled toggle was clicked; the row now reads DISABLED. The flow is kept, not deleted.
+=== 2026-11-19T06:35:34Z | exit 0
+$ forge uninstall --help
+Usage: cli uninstall [options]
+
+uninstall the app from an Atlassian site
+
+Options:
+  --verbose                               enable verbose mode
+  -s, --site [site]                       site URL (<demo-site>)
+  -p, --product [Atlassian app]           Atlassian app (Jira, Confluence, Compass, Bitbucket)
+  -e, --environment [environment]         specify the environment (see your default environment by running forge settings list)
+  --batch                                 select up to 10 installations to uninstall (default: false)
+  -i, --installation-id <installationId>  specify the installation ID
+  --app-id-override <appId>               App ID to use (skips reading from manifest)
+  -h, --help                              display help for command
+
+=== 2026-11-19T06:36:49Z | exit 0
+$ forge uninstall -e development --site <demo-site> --product jira
+Uninstalling...
+Press Ctrl+C to cancel.
+
+Uninstalling...
+✔ Uninstalled
+
+
+✔ Uninstalled from the development environment in Jira on <demo-site>.
+
+=== 2026-11-19T06:36:57Z | exit 0
+$ forge install list
+The app is not installed anywhere.
+Run forge install to install your app on an Atlassian site.
+
+
+=== 2026-11-19T06:38:37Z | exit 0
+$ claude mcp remove nightround-probe
+Removed MCP server "nightround-probe" from local config
+File modified: C:\Users\eric\.claude.json [project: E:/1Hackathon2026/atlassian-hackathon]
+
+
+=== 2026-11-19T06:37Z-06:38Z | browser, NRPB-17 (New Feature, JSM default workflow, gated in S2), after the uninstall
+Issue made at 06:28:38Z with make-issue: determination NOT_COMPLAINT (probe-make-issue.txt).
+Status Open -> Mark as done, Resolution Done, Update.
+Result: blocked. The dialog showed a red banner: "The transition failed because we couldn't find validator "probe-gate". Check if the app that provided it is still installed and declares the extension in the manifest." (fail-closed-blocked.png)
+The status button behind the dialog briefly read Done; after Cancel and a reload, NRPB-17 is still Open.
+
+=== 2026-11-19T06:55Z | exit 0 | cwd apps/forge-probe
+$ claude mcp list
+(entries for nightround-probe: 0; the user's other MCP servers are personal config and are left out of this proof)
+
+$ node: read ~/.claude.json, list every project and the user level whose mcpServers holds nightround-probe
+projects with nightround-probe: []
+user-level: false
+(The remove at 06:38:37Z reported the main checkout as its project path, while the add at 05:08:17Z named the worktree's apps/forge-probe. These two checks show that no entry is left anywhere.)

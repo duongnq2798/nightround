@@ -1,0 +1,12 @@
+=== 2026-11-19T04:36:42Z | exit 1
+$ forge lint
+The linter checks the app code for known errors. Warnings are issues you should fix, but they won't stop the app code from building.
+Press Ctrl+C to cancel.
+
+E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-2-spikes\apps\forge-probe\manifest.yml
+0:0     approval This deployment triggers a major version upgrade in the default environment because: Change due to usage of core:llm module
+For more information, see: https://go.atlassian.com/forge-major-app-version-upgrades  MAJOR_VERSION_RULE
+
+⚠ 1 issue (0 errors, 0 warnings, 1 approval)
+  Issue found is not automatically fixable with forge lint.
+

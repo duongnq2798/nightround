@@ -1,0 +1,5 @@
+=== 2026-11-19T03:15:03Z | exit 0
+$ forge logs -e development -n 20
+INFO    2026-11-19T03:10:58.371Z 227f1297-a94a-4fb4-9c14-7103663176e6 {"op":"ping","identity":"app","ok":true,"ms":1,"at":"2026-11-19T03:10:58.032Z","result":{"pong":true,"identity":"app"}}
+INFO    2026-11-19T03:11:03.106Z 6318e896-1a30-4b2f-83fa-e4dd5111bfa0 {"op":"s9-bundle","identity":"app","ok":true,"ms":281,"at":"2026-11-19T03:11:03.032Z","result":{"node":"v24.22.3","rulesVersion":"1.0.0","verdict":"likely","harmSignal":true,"fallbackReason":"no-llm","udis":[{"di":"09520000123451","lot":"2406A","expiry":"2027-12-31","valid":true}],"lots":["2406A"],"hash":"1aa3fcaa140a9ff20462c086d284d4afcadc4d1ddaf901da62ca02b414fd842f"}}
+

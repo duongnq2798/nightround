@@ -1,0 +1,1352 @@
+=== 2026-11-19T04:03:01Z
+$ probe.sh last {"op":"s8-create-project"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 238,
+  "at": "2026-11-19T04:03:04.214Z",
+  "result": {
+    "at": "2026-11-19T04:02:41.092Z",
+    "identity": "user",
+    "ms": 9930,
+    "ok": true,
+    "op": "s8-create-project",
+    "result": {
+      "created": {
+        "status": 201
+      },
+      "project": {
+        "id": "10202",
+        "issueTypes": [
+          {
+            "id": "10004",
+            "name": "New Feature"
+          },
+          {
+            "id": "10011",
+            "name": "Support"
+          },
+          {
+            "id": "10205",
+            "name": "Developer escalation"
+          },
+          {
+            "id": "10005",
+            "name": "Bug"
+          }
+        ],
+        "key": "NRPA",
+        "projectTypeKey": "service_desk",
+        "simplified": false,
+        "style": "classic"
+      },
+      "workflows": [
+        {
+          "id": "e6f39247-da9a-4ee9-91f1-81c140ed278d",
+          "name": "NRPA: Jira Service Management default workflow",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "71",
+              "name": "Reopen issue",
+              "to": "Reopened",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "51",
+              "name": "Back to open",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "41",
+              "name": "Pending",
+              "to": "Pending",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "11",
+              "name": "Start progress",
+              "to": "Work in progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "61",
+              "name": "Mark as done",
+              "to": "Done",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        },
+        {
+          "id": "3854c3da-6a70-48b8-9fca-a44baa9496d1",
+          "name": "NRPA: Service Request Fulfilment workflow for Jira Service Management",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create issue",
+              "to": "Waiting for support",
+              "toCategory": "IN_PROGRESS",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "921",
+              "name": "Escalate",
+              "to": "Escalated",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "781",
+              "name": "Respond to support",
+              "to": "Waiting for support",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "931",
+              "name": "Back to in progress",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "851",
+              "name": "Respond to customer",
+              "to": "Waiting for customer",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "901",
+              "name": "Cancel request",
+              "to": "Canceled",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "871",
+              "name": "Pending",
+              "to": "Pending",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "761",
+              "name": "Resolve this issue",
+              "to": "Resolved",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "891",
+              "name": "In progress",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "941",
+              "name": "Close",
+              "to": "Closed",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "911",
+              "name": "Escalate this issue",
+              "to": "Escalated",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        },
+        {
+          "id": "jira",
+          "name": "jira",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create Issue",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "301",
+              "name": "Stop Progress",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "701",
+              "name": "Close Issue",
+              "to": "Closed",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "5",
+              "name": "Resolve Issue",
+              "to": "Resolved",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "2",
+              "name": "Close Issue",
+              "to": "Closed",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "3",
+              "name": "Reopen Issue",
+              "to": "Reopened",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "4",
+              "name": "Start Progress",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+
+=== 2026-11-19T04:03:38Z
+$ probe.sh last {"op":"s8-create-project"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 178,
+  "at": "2026-11-19T04:03:39.173Z",
+  "result": {
+    "at": "2026-11-19T04:03:23.100Z",
+    "identity": "user",
+    "ms": 9037,
+    "ok": true,
+    "op": "s8-create-project",
+    "result": {
+      "created": {
+        "status": 201
+      },
+      "project": {
+        "id": "10203",
+        "issueTypes": [
+          {
+            "id": "10004",
+            "name": "New Feature"
+          },
+          {
+            "id": "10011",
+            "name": "Support"
+          },
+          {
+            "id": "10205",
+            "name": "Developer escalation"
+          },
+          {
+            "id": "10005",
+            "name": "Bug"
+          }
+        ],
+        "key": "NRPB",
+        "projectTypeKey": "service_desk",
+        "simplified": false,
+        "style": "classic"
+      },
+      "workflows": [
+        {
+          "id": "71fd9908-f1a7-48b1-abd0-14f1f1c15458",
+          "name": "NRPB: Jira Service Management default workflow",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "71",
+              "name": "Reopen issue",
+              "to": "Reopened",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "51",
+              "name": "Back to open",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "41",
+              "name": "Pending",
+              "to": "Pending",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "11",
+              "name": "Start progress",
+              "to": "Work in progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "61",
+              "name": "Mark as done",
+              "to": "Done",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        },
+        {
+          "id": "81387524-a925-46e7-ab3e-6260297275a8",
+          "name": "NRPB: Service Request Fulfilment workflow for Jira Service Management",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create issue",
+              "to": "Waiting for support",
+              "toCategory": "IN_PROGRESS",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "921",
+              "name": "Escalate",
+              "to": "Escalated",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "781",
+              "name": "Respond to support",
+              "to": "Waiting for support",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "931",
+              "name": "Back to in progress",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "851",
+              "name": "Respond to customer",
+              "to": "Waiting for customer",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "901",
+              "name": "Cancel request",
+              "to": "Canceled",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "871",
+              "name": "Pending",
+              "to": "Pending",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "761",
+              "name": "Resolve this issue",
+              "to": "Resolved",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "891",
+              "name": "In progress",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "941",
+              "name": "Close",
+              "to": "Closed",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "911",
+              "name": "Escalate this issue",
+              "to": "Escalated",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        },
+        {
+          "id": "jira",
+          "name": "jira",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create Issue",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "301",
+              "name": "Stop Progress",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "701",
+              "name": "Close Issue",
+              "to": "Closed",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "5",
+              "name": "Resolve Issue",
+              "to": "Resolved",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "2",
+              "name": "Close Issue",
+              "to": "Closed",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "3",
+              "name": "Reopen Issue",
+              "to": "Reopened",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "4",
+              "name": "Start Progress",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+
+=== 2026-11-19T04:04:13Z
+$ probe.sh last {"op":"s8-create-project"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 265,
+  "at": "2026-11-19T04:04:14.700Z",
+  "result": {
+    "at": "2026-11-19T04:04:00.128Z",
+    "identity": "user",
+    "ms": 10175,
+    "ok": true,
+    "op": "s8-create-project",
+    "result": {
+      "created": {
+        "status": 201
+      },
+      "project": {
+        "id": "10204",
+        "issueTypes": [
+          {
+            "id": "10027",
+            "name": "Submit a request or incident"
+          },
+          {
+            "id": "10028",
+            "name": "Ask a question"
+          },
+          {
+            "id": "10016",
+            "name": "Emailed request"
+          },
+          {
+            "id": "10002",
+            "name": "Task"
+          }
+        ],
+        "key": "NRPC",
+        "projectTypeKey": "service_desk",
+        "simplified": false,
+        "style": "classic"
+      },
+      "workflows": [
+        {
+          "id": "53927eae-4876-4c1c-97fc-63f8f5e0f300",
+          "name": "NRPC: Default ESM workflow for Jira Service Management",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create",
+              "to": "To Do",
+              "toCategory": "TODO",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "81",
+              "name": "Start",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "91",
+              "name": "In review",
+              "to": "Pending",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "101",
+              "name": "Approved",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "131",
+              "name": "Resolved",
+              "to": "Done",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "141",
+              "name": "Reopened",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "111",
+              "name": "In review",
+              "to": "Pending",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "121",
+              "name": "Resolved",
+              "to": "Done",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        },
+        {
+          "id": "1f05914c-96c4-48cc-bc83-b2dc230e03fb",
+          "name": "NRPC: Simple ESM workflow for Jira Service Management",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create",
+              "to": "To Do",
+              "toCategory": "TODO",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "81",
+              "name": "Start",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "131",
+              "name": "Reopened",
+              "to": "In Progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "121",
+              "name": "Resolved",
+              "to": "Done",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        },
+        {
+          "id": "a53f9f12-8879-434c-a911-445395c27bc8",
+          "name": "NRPC: Jira Service Management default workflow",
+          "scope": "GLOBAL",
+          "transitions": [
+            {
+              "gated": false,
+              "id": "1",
+              "name": "Create",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "INITIAL",
+              "validators": 1
+            },
+            {
+              "gated": false,
+              "id": "71",
+              "name": "Reopen issue",
+              "to": "Reopened",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "51",
+              "name": "Back to open",
+              "to": "Open",
+              "toCategory": "TODO",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "41",
+              "name": "Pending",
+              "to": "Pending",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "11",
+              "name": "Start progress",
+              "to": "Work in progress",
+              "toCategory": "IN_PROGRESS",
+              "type": "DIRECTED",
+              "validators": 0
+            },
+            {
+              "gated": false,
+              "id": "61",
+              "name": "Mark as done",
+              "to": "Done",
+              "toCategory": "DONE",
+              "type": "DIRECTED",
+              "validators": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+
+=== 2026-11-19T04:04:43Z
+$ probe.sh last {"op":"s8-create-issues"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 60,
+  "at": "2026-11-19T04:04:44.672Z",
+  "result": {
+    "at": "2026-11-19T04:04:35.187Z",
+    "identity": "user",
+    "ms": 3327,
+    "ok": true,
+    "op": "s8-create-issues",
+    "result": {
+      "bulk": {
+        "errors": [],
+        "issues": [
+          {
+            "key": "NRPB-2",
+            "matches": true,
+            "propertyPresent": true
+          },
+          {
+            "key": "NRPB-3",
+            "matches": true,
+            "propertyPresent": true
+          }
+        ],
+        "status": 201
+      },
+      "single": {
+        "key": "NRPB-1",
+        "matches": true,
+        "propertyPresent": true
+      }
+    }
+  }
+}
+
+=== 2026-11-19T04:23:45Z
+$ probe.sh last {"op":"s5-assets"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 240,
+  "at": "2026-11-19T04:23:47.858Z",
+  "result": {
+    "at": "2026-11-19T04:23:16.157Z",
+    "identity": "user",
+    "ms": 3158,
+    "ok": true,
+    "op": "s5-assets",
+    "result": {
+      "lotByNumber": {
+        "count": 1,
+        "status": 200
+      },
+      "productByGtin": {
+        "count": 1,
+        "status": 200
+      },
+      "referenceWorks": false,
+      "schemaId": "16",
+      "steps": [
+        {
+          "detail": {
+            "id": "16"
+          },
+          "status": 201,
+          "step": "create schema"
+        },
+        {
+          "status": 200,
+          "step": "list icons"
+        },
+        {
+          "detail": {
+            "id": "147"
+          },
+          "status": 201,
+          "step": "create Product type"
+        },
+        {
+          "detail": {
+            "id": "1164"
+          },
+          "status": 201,
+          "step": "create UDI-DI text attribute"
+        },
+        {
+          "detail": {
+            "key": "NRPROBE-4688"
+          },
+          "status": 201,
+          "step": "create Product object"
+        },
+        {
+          "detail": {
+            "id": "148"
+          },
+          "status": 201,
+          "step": "create Lot type"
+        },
+        {
+          "detail": {
+            "errorMessages": [],
+            "errors": {}
+          },
+          "status": 400,
+          "step": "create Product reference attribute"
+        },
+        {
+          "status": 201,
+          "step": "create Product UDI-DI text attribute (fallback)"
+        },
+        {
+          "detail": {
+            "key": "NRPROBE-4689"
+          },
+          "status": 201,
+          "step": "create Lot object"
+        }
+      ]
+    }
+  }
+}
+
+=== 2026-11-19T04:29:00Z
+$ probe.sh last {"op":"s5-reference"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 178,
+  "at": "2026-11-19T04:29:04.069Z",
+  "result": {
+    "at": "2026-11-19T04:28:33.504Z",
+    "identity": "user",
+    "ms": 2948,
+    "ok": true,
+    "op": "s5-reference",
+    "result": {
+      "body": {
+        "additionalValue": "87df63e7-9d6f-4dbc-9d14-134b3f111118",
+        "name": "Product",
+        "type": 1,
+        "typeValue": "147"
+      },
+      "discovery": {
+        "seen": [
+          {
+            "name": "a_software_registry_references",
+            "referenceObjectTypeId": "1",
+            "referenceType": {
+              "cdmData": {
+                "types": [
+                  {
+                    "key": "ari:cloud:cdm::referencetype/business_portfolio/depends_on/1",
+                    "opinionated": true,
+                    "version": 1
+                  }
+                ]
+              },
+              "color": "8777D9",
+              "description": "Depends On",
+              "displayName": "Depends On",
+              "globalId": "<workspace-id>:87df63e7-9d6f-4dbc-9d14-134b3f111118",
+              "id": "87df63e7-9d6f-4dbc-9d14-134b3f111118",
+              "name": "a_depends_on",
+              "objectSchemaId": "2",
+              "url16": "https://api.atlassian.com/jsm/assets/workspace/<workspace-id>/v1/config/referencetype/87df63e7-9d6f-4dbc-9d14-134b3f111118/image.png?size=16",
+              "workspaceId": "<workspace-id>"
+            },
+            "schema": "A_BP"
+          },
+          {
+            "name": "a_business_portfolio_references",
+            "referenceObjectTypeId": "2",
+            "referenceType": {
+              "cdmData": {
+                "types": [
+                  {
+                    "key": "ari:cloud:cdm::referencetype/business_portfolio/depends_on/1",
+                    "opinionated": true,
+                    "version": 1
+                  }
+                ]
+              },
+              "color": "8777D9",
+              "description": "Depends On",
+              "displayName": "Depends On",
+              "globalId": "<workspace-id>:87df63e7-9d6f-4dbc-9d14-134b3f111118",
+              "id": "87df63e7-9d6f-4dbc-9d14-134b3f111118",
+              "name": "a_depends_on",
+              "objectSchemaId": "2",
+              "url16": "https://api.atlassian.com/jsm/assets/workspace/<workspace-id>/v1/config/referencetype/87df63e7-9d6f-4dbc-9d14-134b3f111118/image.png?size=16",
+              "workspaceId": "<workspace-id>"
+            },
+            "schema": "A_BP"
+          },
+          {
+            "name": "a_country",
+            "referenceObjectTypeId": "13",
+            "referenceType": {
+              "cdmData": {
+                "types": [
+                  {
+                    "key": "ari:cloud:cdm::referencetype/external_organizations/located_in/1",
+                    "opinionated": true,
+                    "version": 1
+                  }
+                ]
+              },
+              "color": "8777D9",
+              "displayName": "Located in",
+              "globalId": "<workspace-id>:38783f23-0434-420d-861e-aa81d333e2a0",
+              "id": "38783f23-0434-420d-861e-aa81d333e2a0",
+              "name": "a_located_in",
+              "objectSchemaId": "4",
+              "url16": "https://api.atlassian.com/jsm/assets/workspace/<workspace-id>/v1/config/referencetype/38783f23-0434-420d-861e-aa81d333e2a0/image.png?size=16",
+              "workspaceId": "<workspace-id>"
+            },
+            "schema": "A_EO"
+          },
+          {
+            "name": "a_account_manager",
+            "referenceObjectTypeId": "10",
+            "referenceType": {
+              "cdmData": {
+                "types": [
+                  {
+                    "key": "ari:cloud:cdm::referencetype/external_organizations/account_managed_by/1",
+                    "opinionated": true,
+                    "version": 1
+                  }
+                ]
+              },
+              "color": "8777D9",
+              "displayName": "Account managed by",
+              "globalId": "<workspace-id>:b3ed3ea3-bf90-4de1-8f5d-48b7f1178775",
+              "id": "b3ed3ea3-bf90-4de1-8f5d-48b7f1178775",
+              "name": "a_account_managed_by",
+              "objectSchemaId": "4",
+              "url16": "https://api.atlassian.com/jsm/assets/workspace/<workspace-id>/v1/config/referencetype/b3ed3ea3-bf90-4de1-8f5d-48b7f1178775/image.png?size=16",
+              "workspaceId": "<workspace-id>"
+            },
+            "schema": "A_EO"
+          },
+          {
+            "name": "a_parent_region",
+            "referenceObjectTypeId": "12",
+            "referenceType": {
+              "cdmData": {
+                "types": [
+                  {
+                    "key": "ari:cloud:cdm::referencetype/geography/located_in/1",
+                    "opinionated": true,
+                    "version": 1
+                  }
+                ]
+              },
+              "color": "4BCE97",
+              "displayName": "Located in",
+              "globalId": "<workspace-id>:58366cb1-7052-43f8-ba03-665fd2bb6a03",
+              "id": "58366cb1-7052-43f8-ba03-665fd2bb6a03",
+              "name": "a_located_in",
+              "objectSchemaId": "5",
+              "url16": "https://api.atlassian.com/jsm/assets/workspace/<workspace-id>/v1/config/referencetype/58366cb1-7052-43f8-ba03-665fd2bb6a03/image.png?size=16",
+              "workspaceId": "<workspace-id>"
+            },
+            "schema": "A_GEO"
+          }
+        ]
+      },
+      "lot": {
+        "key": "NRPROBE-4690",
+        "status": 201
+      },
+      "lotByProductLabel": {
+        "count": 1,
+        "status": 200
+      },
+      "lotByProductUdi": {
+        "count": 1,
+        "status": 200
+      },
+      "products": {
+        "count": 1,
+        "status": 200
+      },
+      "reference": {
+        "id": "1170",
+        "status": 201
+      }
+    }
+  }
+}
+
+=== 2026-11-19T04:42:05Z
+$ probe.sh last {"key":"s7:run1:E28"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 38,
+  "at": "2026-11-19T04:42:07.175Z",
+  "result": {
+    "calls": [
+      {
+        "finishReason": "max_tokens",
+        "inputTokens": 1197,
+        "ms": 4221,
+        "outputTokens": 600
+      },
+      {
+        "finishReason": "max_tokens",
+        "inputTokens": 1197,
+        "ms": 4808,
+        "outputTokens": 600
+      }
+    ],
+    "caseId": "E28",
+    "chars": 1413,
+    "fallbackReason": "llm-unparseable",
+    "harm": true,
+    "label": "complaint",
+    "mode": "rules-only",
+    "ms": 9309,
+    "verdict": "possible"
+  }
+}
+
+=== 2026-11-19T04:47:14Z
+$ probe.sh last {"key":"s7:run2:E06"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 48,
+  "at": "2026-11-19T04:47:15.507Z",
+  "result": {
+    "calls": [
+      {
+        "finishReason": "end_turn",
+        "head": "{\"assessment\":\"likely\",\"categories\":[\"performance\",\"reliability\",\"safety\"],\"evidence\":[{\"quote\":\"When we looked at the screen afterwards it still showed the rate as 125 mL/h.\",\"source\":\"comment:3\"},{\"quote\":\"the bag was empty at roughly the 40-minute mark\",\"source\":\"comment:3\"},{\"quote\":\"That pump h",
+        "inputTokens": 1404,
+        "ms": 5082,
+        "outputTokens": 906
+      },
+      {
+        "finishReason": "end_turn",
+        "head": "{\"assessment\":\"likely\",\"categories\":[\"reliability\",\"performance\",\"safety\"],\"evidence\":[{\"quote\":\"the bag was empty at roughly the 40-minute mark\",\"source\":\"comment:3\"},{\"quote\":\"When we looked at the screen afterwards it still showed the rate as 125 mL/h.\",\"source\":\"comment:3\"},{\"quote\":\"He became f",
+        "inputTokens": 1404,
+        "ms": 5203,
+        "outputTokens": 992
+      }
+    ],
+    "caseId": "E06",
+    "chars": 1817,
+    "fallbackReason": null,
+    "harm": true,
+    "label": "complaint",
+    "mode": "hybrid",
+    "ms": 10580,
+    "verdict": "likely"
+  }
+}
+
+=== 2026-11-19T04:49:02Z
+$ probe.sh last {"key":"s7:diag1:E06"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 148,
+  "at": "2026-11-19T04:49:03.911Z",
+  "result": {
+    "calls": [
+      {
+        "finishReason": "end_turn",
+        "head": "{\"assessment\":\"likely\",\"categories\":[\"safety\",\"performance\",\"reliability\"],\"evidence\":[{\"quote\":\"the bag was empty at roughly the 40-minute mark\",\"source\":\"comment:3\"},{\"quote\":\"When we looked at the screen afterwards it still showed the rate as 125 mL/h.\",\"source\":\"comment:3\"}],\"ae\":{\"death\":\"no\",\"",
+        "inputTokens": 1404,
+        "ms": 4862,
+        "outputTokens": 893,
+        "tail": " as 125 mL/h.\",\"source\":\"comment:3\"}],\"ae\":{\"death\":\"no\",\"serious_injury\":\"unknown\",\"malfunction\":\"yes\"},\"rationale\":\"Pump unit PL-28803 apparently infused a 250 mL bag far faster than programmed, causing a patient reaction requiring ED observation and diphenhydramine. Pump withdrawn and retained.\"}"
+      }
+    ],
+    "caseId": "E06",
+    "chars": 1817,
+    "fallbackReason": null,
+    "harm": true,
+    "label": "complaint",
+    "mode": "hybrid",
+    "ms": 5201,
+    "verdict": "likely"
+  }
+}
+
+=== 2026-11-19T04:54:41Z
+$ probe.sh last {"key":"last:action:probe-get-issue"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 212,
+  "at": "2026-11-19T04:54:43.470Z",
+  "result": {
+    "at": "2026-11-19T04:54:30.926Z",
+    "result": {
+      "determinationOutcome": "COMPLAINT",
+      "issueKey": "NRPB-15",
+      "status": "Open",
+      "summary": "S6 agent check"
+    }
+  }
+}
+
+=== 2026-11-19T05:48:09Z
+$ probe.sh last {"key":"last:action:probe-echo-determination"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 237,
+  "at": "2026-11-19T05:48:12.479Z",
+  "result": {
+    "at": "2026-11-19T05:47:09.305Z",
+    "result": {
+      "determinationOutcome": "COMPLAINT",
+      "issueKey": "NRPB-16",
+      "status": "Open",
+      "summary": "S11 automation check"
+    }
+  }
+}
+
+=== 2026-11-19T05:53:45Z
+$ probe.sh last {"key":"last:action:probe-get-issue"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 233,
+  "at": "2026-11-19T05:53:48.168Z",
+  "result": {
+    "at": "2026-11-19T05:53:26.816Z",
+    "result": {
+      "determinationOutcome": "COMPLAINT",
+      "issueKey": "NRPB-15",
+      "status": "Open",
+      "summary": "S6 agent check"
+    }
+  }
+}
+
+=== 2026-11-19T06:11:13Z
+$ probe.sh last {"key":"last:action:probe-get-issue"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 257,
+  "at": "2026-11-19T06:11:16.281Z",
+  "result": {
+    "at": "2026-11-19T05:53:26.816Z",
+    "result": {
+      "determinationOutcome": "COMPLAINT",
+      "issueKey": "NRPB-15",
+      "status": "Open",
+      "summary": "S6 agent check"
+    }
+  }
+}
+
+=== 2026-11-19T06:17:22Z
+$ probe.sh last {"key":"last:action:probe-get-issue"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 220,
+  "at": "2026-11-19T06:17:24.423Z",
+  "result": {
+    "at": "2026-11-19T06:16:50.993Z",
+    "result": {
+      "determinationOutcome": "COMPLAINT",
+      "issueKey": "NRPB-15",
+      "status": "Open",
+      "summary": "S6 agent check"
+    }
+  }
+}
+
+=== 2026-11-19T06:23:02Z
+$ probe.sh last {"key":"last:action:probe-get-issue"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 221,
+  "at": "2026-11-19T06:23:04.895Z",
+  "result": {
+    "at": "2026-11-19T06:22:37.201Z",
+    "result": {
+      "determinationOutcome": "COMPLAINT",
+      "issueKey": "NRPB-15",
+      "status": "Open",
+      "summary": "S6 agent check"
+    }
+  }
+}
+
+=== 2026-11-19T06:33:15Z
+$ probe.sh last {"key":"last:s5-cleanup"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 92,
+  "at": "2026-11-19T06:33:16.626Z",
+  "result": {
+    "missing": "last:s5-cleanup"
+  }
+}
+
+=== 2026-11-19T06:33:22Z
+$ probe.sh last {"op":"s5-cleanup","identity":"user"}
+{
+  "op": "last",
+  "identity": "app",
+  "ok": true,
+  "ms": 45,
+  "at": "2026-11-19T06:33:23.495Z",
+  "result": {
+    "at": "2026-11-19T06:33:04.901Z",
+    "identity": "user",
+    "ms": 1149,
+    "ok": true,
+    "op": "s5-cleanup",
+    "result": {
+      "deleted": true,
+      "status": 200
+    }
+  }
+}
+

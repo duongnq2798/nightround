@@ -1,0 +1,414 @@
+=== 2026-11-19T04:07:36Z
+$ probe.sh s3-expression {"issueKey":"NRPB-7"}
+{
+  "op": "s3-expression",
+  "identity": "app",
+  "ok": true,
+  "ms": 5319,
+  "at": "2026-11-19T04:07:42.988Z",
+  "result": {
+    "issueKey": "NRPB-7",
+    "expressions": {
+      "E1": "issue.properties['nightround-determination'] != null",
+      "E2": "['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties['nightround-determination']?.outcome ?? '')",
+      "E3": "['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties.get('nightround-determination')?.outcome ?? '')",
+      "E4": "typeof issue.properties['nightround-determination'] == 'Map' && ['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties['nightround-determination'].outcome)"
+    },
+    "rows": [
+      {
+        "case": "absent",
+        "expected": false,
+        "results": {
+          "E1": {
+            "endpoint": "evaluate",
+            "value": false
+          },
+          "E2": {
+            "endpoint": "evaluate",
+            "value": false
+          },
+          "E3": {
+            "endpoint": "evaluate",
+            "value": false
+          },
+          "E4": {
+            "endpoint": "evaluate",
+            "value": false
+          }
+        }
+      },
+      {
+        "case": "complaint",
+        "expected": true,
+        "results": {
+          "E1": {
+            "endpoint": "evaluate",
+            "value": true
+          },
+          "E2": {
+            "endpoint": "evaluate",
+            "value": true
+          },
+          "E3": {
+            "endpoint": "evaluate",
+            "value": true
+          },
+          "E4": {
+            "endpoint": "evaluate",
+            "value": true
+          }
+        }
+      },
+      {
+        "case": "not-complaint",
+        "expected": true,
+        "results": {
+          "E1": {
+            "endpoint": "evaluate",
+            "value": true
+          },
+          "E2": {
+            "endpoint": "evaluate",
+            "value": true
+          },
+          "E3": {
+            "endpoint": "evaluate",
+            "value": true
+          },
+          "E4": {
+            "endpoint": "evaluate",
+            "value": true
+          }
+        }
+      },
+      {
+        "case": "unknown-outcome",
+        "expected": false,
+        "results": {
+          "E1": {
+            "endpoint": "evaluate",
+            "value": true
+          },
+          "E2": {
+            "endpoint": "evaluate",
+            "value": false
+          },
+          "E3": {
+            "endpoint": "evaluate",
+            "value": false
+          },
+          "E4": {
+            "endpoint": "evaluate",
+            "value": false
+          }
+        }
+      },
+      {
+        "case": "no-outcome",
+        "expected": false,
+        "results": {
+          "E1": {
+            "endpoint": "evaluate",
+            "value": true
+          },
+          "E2": {
+            "endpoint": "evaluate",
+            "value": false
+          },
+          "E3": {
+            "endpoint": "evaluate",
+            "value": false
+          },
+          "E4": {
+            "endpoint": "evaluate",
+            "value": false
+          }
+        }
+      },
+      {
+        "case": "bare-string",
+        "expected": false,
+        "results": {
+          "E1": {
+            "endpoint": "evaluate",
+            "value": true
+          },
+          "E2": {
+            "endpoint": "evaluate",
+            "value": false
+          },
+          "E3": {
+            "endpoint": "evaluate",
+            "value": false
+          },
+          "E4": {
+            "endpoint": "evaluate",
+            "value": false
+          }
+        }
+      }
+    ],
+    "passing": [
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "chosen": "E2"
+  }
+}
+
+=== 2026-11-19T04:08:49Z
+$ probe.sh s3-expression {"issueKey":"NRPB-7"}
+{
+  "op": "s3-expression",
+  "identity": "app",
+  "ok": true,
+  "ms": 6040,
+  "at": "2026-11-19T04:08:58.212Z",
+  "result": {
+    "issueKey": "NRPB-7",
+    "expressions": {
+      "E1": "issue.properties['nightround-determination'] != null",
+      "E2": "['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties['nightround-determination']?.outcome ?? '')",
+      "E3": "['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties.get('nightround-determination')?.outcome ?? '')",
+      "E4": "typeof issue.properties['nightround-determination'] == 'Map' && ['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties['nightround-determination'].outcome)"
+    },
+    "rows": [
+      {
+        "case": "absent",
+        "expected": false,
+        "results": {
+          "E1": {
+            "endpoint": "evaluate",
+            "value": false,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E2": {
+            "endpoint": "evaluate",
+            "value": false,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E3": {
+            "endpoint": "evaluate",
+            "value": false,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E4": {
+            "endpoint": "evaluate",
+            "value": false,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          }
+        }
+      },
+      {
+        "case": "complaint",
+        "expected": true,
+        "results": {
+          "E1": {
+            "endpoint": "evaluate",
+            "value": true,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E2": {
+            "endpoint": "evaluate",
+            "value": true,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E3": {
+            "endpoint": "evaluate",
+            "value": true,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E4": {
+            "endpoint": "evaluate",
+            "value": true,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          }
+        }
+      },
+      {
+        "case": "not-complaint",
+        "expected": true,
+        "results": {
+          "E1": {
+            "endpoint": "evaluate",
+            "value": true,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E2": {
+            "endpoint": "evaluate",
+            "value": true,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E3": {
+            "endpoint": "evaluate",
+            "value": true,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E4": {
+            "endpoint": "evaluate",
+            "value": true,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          }
+        }
+      },
+      {
+        "case": "unknown-outcome",
+        "expected": false,
+        "results": {
+          "E1": {
+            "endpoint": "evaluate",
+            "value": true,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E2": {
+            "endpoint": "evaluate",
+            "value": false,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E3": {
+            "endpoint": "evaluate",
+            "value": false,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E4": {
+            "endpoint": "evaluate",
+            "value": false,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          }
+        }
+      },
+      {
+        "case": "no-outcome",
+        "expected": false,
+        "results": {
+          "E1": {
+            "endpoint": "evaluate",
+            "value": true,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E2": {
+            "endpoint": "evaluate",
+            "value": false,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E3": {
+            "endpoint": "evaluate",
+            "value": false,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E4": {
+            "endpoint": "evaluate",
+            "value": false,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          }
+        }
+      },
+      {
+        "case": "bare-string",
+        "expected": false,
+        "results": {
+          "E1": {
+            "endpoint": "evaluate",
+            "value": true,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E2": {
+            "endpoint": "evaluate",
+            "value": false,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E3": {
+            "endpoint": "evaluate",
+            "value": false,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          },
+          "E4": {
+            "endpoint": "evaluate",
+            "value": false,
+            "expensive": {
+              "value": 1,
+              "limit": 10
+            }
+          }
+        }
+      }
+    ],
+    "passing": [
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "chosen": "E2"
+  }
+}
+

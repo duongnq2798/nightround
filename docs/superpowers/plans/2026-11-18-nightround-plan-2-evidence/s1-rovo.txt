@@ -1,0 +1,14 @@
+=== 2026-11-19 | checked in the signed-in user's browser (Claude in Chrome), read from the page's accessibility tree
+Page: https://<demo-site>/jira/for-you
+
+Top bar: buttons "Ask Rovo" and "Open Rovo Chat". Sidebar: "Assets" and "Customer experiences" links.
+
+Rovo Chat, agent "Rovo", question typed: What can you do?
+Rovo answered within about 15 seconds ("Thinking completed"). Its answer had six headed sections:
+  Find and answer; Jira work (find issues, build JQL, create/update/transition/comment, explain workflows);
+  Analytics and charts; Confluence content; People and teams;
+  Specialised workflows (Service management: draft support replies, knowledge base articles, similar incidents).
+The panel footer reads "Uses AI. Verify results."
+
+Agent picker ("Switch to another agent") listed: Work Item Planner, Work Organizer, Jira Delivery Agent,
+Social Media Writer, Team Recap, Customer Insights, and more below, plus "Browse agents" and "Create agent".

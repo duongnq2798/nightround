@@ -10,3 +10,9 @@ reports/
 research_notes/
 external_research/
 prompts/
+
+# Forge probe web trigger URL: a bearer capability, never committed
+apps/forge-probe/.probe-url
+
+# Forge CLI build output (forge tunnel writes .forge/tunnel-output)
+.forge/

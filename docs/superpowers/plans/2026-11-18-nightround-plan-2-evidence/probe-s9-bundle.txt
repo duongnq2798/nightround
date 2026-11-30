@@ -1,0 +1,58 @@
+=== 2026-11-19T03:11:01Z
+$ probe.sh s9-bundle {}
+{
+  "op": "s9-bundle",
+  "identity": "app",
+  "ok": true,
+  "ms": 281,
+  "at": "2026-11-19T03:11:03.032Z",
+  "result": {
+    "node": "v24.22.3",
+    "rulesVersion": "1.0.0",
+    "verdict": "likely",
+    "harmSignal": true,
+    "fallbackReason": "no-llm",
+    "udis": [
+      {
+        "di": "09520000123451",
+        "lot": "2406A",
+        "expiry": "2027-12-31",
+        "valid": true
+      }
+    ],
+    "lots": [
+      "2406A"
+    ],
+    "hash": "1aa3fcaa140a9ff20462c086d284d4afcadc4d1ddaf901da62ca02b414fd842f"
+  }
+}
+
+=== 2026-11-19T03:11:38Z
+$ probe.sh s9-bundle {}
+{
+  "op": "s9-bundle",
+  "identity": "app",
+  "ok": true,
+  "ms": 57,
+  "at": "2026-11-19T03:11:39.822Z",
+  "result": {
+    "node": "v24.22.2",
+    "rulesVersion": "1.0.0",
+    "verdict": "likely",
+    "harmSignal": true,
+    "fallbackReason": "no-llm",
+    "udis": [
+      {
+        "di": "09520000123451",
+        "lot": "2406A",
+        "expiry": "2027-12-31",
+        "valid": true
+      }
+    ],
+    "lots": [
+      "2406A"
+    ],
+    "hash": "1aa3fcaa140a9ff20462c086d284d4afcadc4d1ddaf901da62ca02b414fd842f"
+  }
+}
+

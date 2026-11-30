@@ -1,0 +1,33 @@
+=== 2026-11-19T04:04:44Z
+$ probe.sh s8-create-issues {"projectKey":"NRPB"}
+{
+  "op": "s8-create-issues",
+  "identity": "app",
+  "ok": true,
+  "ms": 3279,
+  "at": "2026-11-19T04:04:49.106Z",
+  "result": {
+    "single": {
+      "key": "NRPB-4",
+      "propertyPresent": true,
+      "matches": true
+    },
+    "bulk": {
+      "status": 201,
+      "errors": [],
+      "issues": [
+        {
+          "key": "NRPB-5",
+          "propertyPresent": true,
+          "matches": true
+        },
+        {
+          "key": "NRPB-6",
+          "propertyPresent": true,
+          "matches": true
+        }
+      ]
+    }
+  }
+}
+

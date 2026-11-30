@@ -1,0 +1,122 @@
+=== 2026-11-19T04:13:45Z
+$ probe.sh s2-block-test {"projectKey":"NRPB"}
+{
+  "op": "s2-block-test",
+  "identity": "app",
+  "ok": true,
+  "ms": 5175,
+  "at": "2026-11-19T04:13:52.197Z",
+  "result": {
+    "issueKey": "NRPB-8",
+    "leaked": false,
+    "attempts": [
+      {
+        "from": "Open",
+        "transition": "Mark as done",
+        "to": "Done",
+        "status": 400,
+        "gate": true,
+        "message": "A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)."
+      },
+      {
+        "from": "Work in progress",
+        "transition": "Mark as done",
+        "to": "Done",
+        "status": 400,
+        "gate": true,
+        "message": "A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)."
+      }
+    ],
+    "invalidValue": {
+      "status": 400,
+      "gate": true
+    },
+    "validValue": {
+      "transition": "Mark as done",
+      "status": 204,
+      "message": ""
+    }
+  }
+}
+
+=== 2026-11-19T04:14:21Z
+$ probe.sh s2-block-test {"projectKey":"NRPA"}
+{
+  "op": "s2-block-test",
+  "identity": "app",
+  "ok": true,
+  "ms": 5127,
+  "at": "2026-11-19T04:14:28.797Z",
+  "result": {
+    "issueKey": "NRPA-1",
+    "leaked": false,
+    "attempts": [
+      {
+        "from": "Open",
+        "transition": "Resolve Issue",
+        "to": "Resolved",
+        "status": 400,
+        "gate": true,
+        "message": "A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)."
+      },
+      {
+        "from": "Open",
+        "transition": "Close Issue",
+        "to": "Closed",
+        "status": 400,
+        "gate": true,
+        "message": "A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)."
+      },
+      {
+        "from": "In Progress",
+        "transition": "Resolve Issue",
+        "to": "Resolved",
+        "status": 400,
+        "gate": true,
+        "message": "A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)."
+      },
+      {
+        "from": "In Progress",
+        "transition": "Close Issue",
+        "to": "Closed",
+        "status": 400,
+        "gate": true,
+        "message": "A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)."
+      }
+    ],
+    "invalidValue": {
+      "status": 400,
+      "gate": true
+    },
+    "validValue": {
+      "transition": "Resolve Issue",
+      "status": 204,
+      "message": ""
+    }
+  }
+}
+
+=== 2026-11-19T04:15:46Z
+$ probe.sh s2-block-test {"projectKey":"NRPB","issueTypeId":"10205"}
+{
+  "op": "s2-block-test",
+  "identity": "app",
+  "ok": true,
+  "ms": 1889,
+  "at": "2026-11-19T04:15:49.181Z",
+  "result": {
+    "issueKey": "NRPB-9",
+    "leaked": true,
+    "attempts": [
+      {
+        "from": "Open",
+        "transition": "Resolve Issue",
+        "to": "Resolved",
+        "status": 204,
+        "gate": false,
+        "message": ""
+      }
+    ]
+  }
+}
+
