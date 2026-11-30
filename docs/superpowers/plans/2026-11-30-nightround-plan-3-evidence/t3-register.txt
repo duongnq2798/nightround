@@ -1,0 +1,39 @@
+=== 2026-11-30T13:51:57Z
+# forge register, run by the user in their terminal (prompt lines trimmed)
+$ forge register nightround   (run by the user in their own PowerShell terminal, in apps/forge)
+
+You are about to assign your app to a Developer Space. Once you assign your app to the selected Developer Space, all usage and billing for the app will be managed through this space.
+
+? Select or create a Developer Space: nightround
+
+✔ You are assigning your app to this Developer Space: nightround.
+
+Registering the app to you.
+
+? Do you accept? Yes   (Atlassian Developer Terms, Privacy Policy, Forge platform pricing; accepted by the user)
+
+✔ Terms accepted. Continuing with app registration...
+
+ √ Registering app...
+
+i Registering app
+i Creating environments
+
+√ Registered nightround
+
+Your app is ready to work on, deploy, and install. We created 3 environments you can deploy to: production, staging, development.
+
+=== 2026-11-30T13:51:58Z
+# manifest after forge register
+diff --git a/apps/forge/manifest.yml b/apps/forge/manifest.yml
+index 05b4a3d..66f9483 100644
+--- a/apps/forge/manifest.yml
++++ b/apps/forge/manifest.yml
+@@ -1,5 +1,5 @@
+ app:
+-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
++  id: ari:cloud:ecosystem::app/7d76671e-1b94-44a5-a0b5-78e5950f669b
+   runtime:
+     name: nodejs24.x
+ permissions:
+
