@@ -75,24 +75,31 @@ function formDefaults(
 }
 
 export async function getPanelState(ctx: PanelContext, deps: Deps): Promise<PanelState> {
-  const issue = await readIssue(ctx, deps);
-  const settings = await deps.settings.settings();
-  const gates = await deps.settings.gates();
   const now = deps.clock();
   const today = utcDay(now);
+  // The panel waits on this call before it shows anything (Task 12 Step 2b), so the reads that
+  // do not need the issue run beside it, and the two that need its key run together after it.
+  const [issue, settings, gates, usedToday] = await Promise.all([
+    readIssue(ctx, deps),
+    deps.settings.settings(),
+    deps.settings.gates(),
+    deps.usage.callsOn(today),
+  ]);
   const protectedProject = isProtected(settings, issue.projectKey);
   const segments = issueSegments(issue);
   const triage = parseTriageProperty(issue.properties.triage);
   const triageCurrent = isTriageCurrent(triage, contentHash(segments));
 
-  const marker = await deps.pending.get(issue.key);
+  const [marker, latest] = await Promise.all([
+    deps.pending.get(issue.key),
+    deps.determinations.latestFor(issue.key),
+  ]);
   let pending = marker !== null && now.getTime() - marker.at < PENDING_WINDOW_MS;
   if (protectedProject && !triageCurrent && !pending && !isHistoricalSeed(issue.properties.seed)) {
     // Spec §5.1 step 4: a stale triage queues a re-triage; the fast path stays hidden meanwhile.
     pending = await queueTriage(issue.key, 'stale', deps);
   }
 
-  const latest = await deps.determinations.latestFor(issue.key);
   const mirror = await verifyDetermination(
     issue.key,
     issue.properties.determination,
@@ -115,7 +122,7 @@ export async function getPanelState(ctx: PanelContext, deps: Deps): Promise<Pane
     gateActive: gateActiveFor(gates, issue.projectKey, issue.issueTypeId),
     llm: {
       enabled: llmEnabled(deps.llm.flag()),
-      usedToday: await deps.usage.callsOn(today),
+      usedToday,
       cap: settings.dailyLlmCap,
     },
     today,

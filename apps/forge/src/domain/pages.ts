@@ -16,3 +16,18 @@ export async function collectPages<T>(
   }
   return all.slice(0, max);
 }
+
+/**
+ * Reads an issue and its comments at the same time. A missing issue gives null even when the
+ * comment read failed, since that read fails for the same reason.
+ */
+export async function readWithComments<I, C>(
+  issue: () => Promise<I | null>,
+  comments: () => Promise<C>,
+): Promise<{ issue: I; comments: C } | null> {
+  const pending = comments();
+  pending.catch(() => undefined);
+  const found = await issue();
+  if (found === null) return null;
+  return { issue: found, comments: await pending };
+}

@@ -65,6 +65,55 @@ describe('getPanelState', () => {
     expect(f.queue.triage).toHaveLength(2);
   });
 
+  // Task 12 Step 2b: the live panel missed its load budget with six reads run one after another.
+  it('runs the reads that do not need the issue beside the issue read', async () => {
+    const f = withTriage();
+    const started: string[] = [];
+    let open!: () => void;
+    const gate = new Promise<void>((done) => {
+      open = done;
+    });
+    const hold =
+      <A extends unknown[], R>(name: string, run: (...args: A) => Promise<R>) =>
+      async (...args: A): Promise<R> => {
+        started.push(name);
+        await gate;
+        return run(...args);
+      };
+    f.issues.read = hold('issue', f.issues.read.bind(f.issues));
+    f.settings.settings = hold('settings', f.settings.settings.bind(f.settings));
+    f.settings.gates = hold('gates', f.settings.gates.bind(f.settings));
+    f.usage.callsOn = hold('usage', f.usage.callsOn.bind(f.usage));
+    const state = getPanelState(agent, f.deps);
+    await new Promise((done) => setTimeout(done, 0));
+    expect([...started].sort()).toEqual(['gates', 'issue', 'settings', 'usage']);
+    open();
+    await expect(state).resolves.toMatchObject({ protectedProject: true, triageCurrent: true });
+  });
+
+  it('reads the pending marker and the latest record together', async () => {
+    const f = withTriage();
+    const started: string[] = [];
+    let open!: () => void;
+    const gate = new Promise<void>((done) => {
+      open = done;
+    });
+    const hold =
+      <A extends unknown[], R>(name: string, run: (...args: A) => Promise<R>) =>
+      async (...args: A): Promise<R> => {
+        started.push(name);
+        await gate;
+        return run(...args);
+      };
+    f.pending.get = hold('pending', f.pending.get.bind(f.pending));
+    f.determinations.latestFor = hold('latest', f.determinations.latestFor.bind(f.determinations));
+    const state = getPanelState(agent, f.deps);
+    await new Promise((done) => setTimeout(done, 0));
+    expect([...started].sort()).toEqual(['latest', 'pending']);
+    open();
+    await expect(state).resolves.toMatchObject({ determination: null, mirror: 'none' });
+  });
+
   it('offers the fast path on a current, unlikely, harmless triage', async () => {
     const state = await getPanelState(agent, withTriage().deps);
     expect(state.fastPath).toEqual({ eligible: true, reason: '' });

@@ -8,7 +8,7 @@ import type { UserOption } from '../api-types';
 import { adfParagraph } from '../domain/adf';
 import type { IssueSnapshot } from '../domain/content';
 import { field } from '../domain/json';
-import { collectPages } from '../domain/pages';
+import { collectPages, readWithComments } from '../domain/pages';
 import type { TransitionOption } from '../domain/safety-net';
 import type { Identity, IssuePort } from '../ports';
 import { jiraAs, ok, success } from './jira';
@@ -31,18 +31,23 @@ export const MAX_COMMENTS = 1000;
 export class ForgeIssues implements IssuePort {
   async read(issueKey: string, as: Identity): Promise<IssueSnapshot | null> {
     const jira = jiraAs(as);
-    const reply = await jira.request(
-      route`/rest/api/3/issue/${issueKey}?fields=${FIELDS}&properties=${PROPERTIES}`,
+    const both = await readWithComments(
+      async () => {
+        const reply = await jira.request(
+          route`/rest/api/3/issue/${issueKey}?fields=${FIELDS}&properties=${PROPERTIES}`,
+        );
+        if (reply.status === 404 || reply.status === 403) return null;
+        return ok(reply, `read ${issueKey}`);
+      },
+      () =>
+        collectPages(async (startAt) => {
+          const page = await jira.request(
+            route`/rest/api/3/issue/${issueKey}/comment?startAt=${String(startAt)}&maxResults=${COMMENT_PAGE}&orderBy=created&expand=properties`,
+          );
+          return commentPage(ok(page, `comments of ${issueKey}`));
+        }, MAX_COMMENTS),
     );
-    if (reply.status === 404 || reply.status === 403) return null;
-    const issue = ok(reply, `read ${issueKey}`);
-    const comments = await collectPages(async (startAt) => {
-      const page = await jira.request(
-        route`/rest/api/3/issue/${issueKey}/comment?startAt=${String(startAt)}&maxResults=${COMMENT_PAGE}&orderBy=created&expand=properties`,
-      );
-      return commentPage(ok(page, `comments of ${issueKey}`));
-    }, MAX_COMMENTS);
-    return snapshotFrom(issue, comments);
+    return both && snapshotFrom(both.issue, both.comments);
   }
 
   async setTriage(issueKey: string, value: TriageProperty): Promise<void> {
