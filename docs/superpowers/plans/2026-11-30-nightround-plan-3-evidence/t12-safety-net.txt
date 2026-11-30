@@ -1,0 +1,46 @@
+=== 2026-11-30T16:00:10Z
+# safety net on the jira workflow
+# NRT-4: issue type Developer escalation, on the system workflow "jira" (the gate cannot be attached there; t11-gate)
+# created 2026-11-30T15:41:27Z with summary "Display flickers while the pump is charging" (no description)
+# log: "issue created failed" 400 Bad Request at 15:41:30 (4 s after a deploy finished), retried by the platform:
+#      "issue created" retryCount 1 at 15:42:42, "triage written" reason created, mode hybrid, llmCalls 1 at 15:42:46 (t12-logs)
+
+## Panel before the resolve (transcribed from a screenshot; no screenshot is committed), status Open
+Complaint determination DEV
+[Determination required]  Nightround suggests; a reviewer decides.
+Gate not active
+Resolve is not blocked for this request type. If it is resolved without a determination, Nightround reopens it. A Jira
+admin can attach the gate in Nightround setup.
+Triage suggestion                                                    Re-run triage
+[Complaint likely] [Rules + LLM]
+Reports the pump display flickering during charging, a deficiency in device performance after release. No harm described.
+Possible categories: Quality, Reliability
+"Display flickers while the pump is charging"
+From the summary
+Triage suggests a possible complaint. A reviewer must decide.
+Record the determination ...
+
+## Resolve without a determination
+POST /rest/api/3/issue/NRT-4/transitions {transition "5" = "Resolve Issue" (to Resolved), resolution Done} from the Jira
+page in the user's session at 2026-11-30T15:58:56Z: HTTP 204 (no gate on this workflow, so Jira let it through).
+
+## Log (forge logs, t12-logs run at 15:59:51Z)
+15:59:00.722Z safety net  {"issueKey":"NRT-4","state":"none","reopened":true}
+15:59:00.723Z issue updated  {"issueKey":"NRT-4","retryCount":0,"result":{"safetyNet":{"action":"reopened","state":"none","transition":"Reopen Issue","deletedPublicComment":false},"queued":false}}
+Reopened 4 s after the resolve.
+
+## GET /rest/api/3/issue/NRT-4/comment?expand=properties, the Nightround comment only (it is the request's only comment)
+{
+ "id": "84900",
+ "jsdPublic": false,
+ "text": "Nightround reopened this request because it was resolved without a valid complaint determination. Record the determination in the Complaint determination panel, then resolve it again (ISO 13485 §8.2.2).",
+ "sd.public.comment": { "internal": true },
+ "nightround-note": { "schemaVersion": 1 }
+}
+
+## GET /rest/api/3/issue/NRT-4?fields=status,resolution
+{ "status": "Reopened", "resolution": null }
+
+Checks (Review Focus 4): the comment is internal (jsdPublic false, sd.public.comment internal true), the request is in an
+open status, and its resolution is cleared.
+

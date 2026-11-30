@@ -1,0 +1,10 @@
+=== 2026-11-30T16:16:05Z
+# JQL on nightroundOutcome and nightroundVerdict
+# GET /rest/api/3/search/jql?jql=<query>&fields=key&maxResults=50 from the Jira page in the user's session,
+# 2026-11-30T16:15:45Z (31 s after the NRT-3 determination at 16:14:18Z, 1 s after its resolve); issues[].key only
+project = NRT AND nightroundOutcome = COMPLAINT        HTTP 200  ["NRT-3"]
+project = NRT AND nightroundVerdict = likely           HTTP 200  ["NRT-4","NRT-3"]
+project = NRT AND nightroundOutcome = NOT_COMPLAINT    HTTP 200  []   (no fast path yet; Step 7 follows)
+Both expected lists contain NRT-3, the Step 1 request (its verdict is likely). NRT-4 is the Step 8 request, also triaged
+likely and never determined, so it is in the verdict list and not in the outcome list.
+

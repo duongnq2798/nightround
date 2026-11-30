@@ -1,0 +1,84 @@
+=== 2026-11-30T16:42:50Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [2.9.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-11-30T16:44:35Z
+# panel: 3 widths x 2 themes, three-lens review, live WCAG 2.1 AA audit
+# Panel live review: premium-product-ui three lenses, then the live half of design:accessibility-review (WCAG 2.1 AA)
+# Claude in Chrome on the user's Chrome; panel text read from screenshots (none committed).
+# Requests: NRT-4 (gate not active, Determination required, Complaint likely), NRT-3, NRT-5, NRT-6 for the other states.
+
+## Method
+Widths: resize_window had no effect (the window stayed 1920 px wide, innerWidth 1920), so each width was set on the
+panel iframe from the Jira page (a style rule on the Nightround iframe) and the panel was remounted with its own
+Collapse / Expand, so it loaded at that width: 358 px (a 390 px phone less 16 px gutters), 736 px (768 px tablet),
+941 px (the default at 1920).
+Themes: light rendered. The account's theme switch never applied in this browser (Task 11 ruling), so dark is checked
+from the atlassian-dark token values of the same pairs (@atlaskit/tokens in node_modules).
+
+## Findings, each with its fix or "passes"
+1. Design, the triage card: painted with color.background.neutral.subtle, which is #00000000 in both themes, so its
+   12 px padding read as a misaligned indent next to the notices. FIXED in e434320: elevation.surface.sunken with the
+   notice corner (.nr-card, radius.large); test/ui/design-source.test.ts failed first (3 of 3) and passes; deployed
+   as 2.9.0 and looked at again: the card is a grey (#f8f8f8) rounded block aligned with the notice above it.
+2. Design, wrapping: at 736 px the LLM rationale ended on a one-word line ("described."). FIXED in e434320: the panel
+   body sets text-wrap: pretty (same test file).
+3. Widths 358 / 736 / 941: no sideways scroll; at 358 the status chip and "Nightround suggests; a reviewer decides."
+   stack, notices and the rationale wrap, every form control keeps its full width, and Record determination and the
+   decision-support line show at the end. Passes.
+4. Observation, not changed: when the width changed while the panel stayed mounted, Jira kept the iframe's height
+   (1122 px) while the content grew, so the end of the form was cut until the panel remounted; mounted at 358 px the
+   iframe fits (1258 px). This is Forge's iframe sizing, not app code.
+5. Spec lens, states seen live: Determination required with Gate not active (NRT-4); Triage is running and the new
+   result without a reload (NRT-3, t12-retriage); Complaint recorded with the reportability notice (NRT-3,
+   t12-determination); fast path and Not a complaint (NRT-5, t12-fast-path); Rules only with its line (NRT-6,
+   t12-kill-switch); the form error state (below). The mismatch state is Step 9 (t12-forged).
+6. Copy lens: every word read at the three widths. The decision-support sentence is word for word. "Triage suggests a
+   possible complaint. A reviewer must decide." sits under the triage card on a likely verdict and echoes the chip
+   line; it is the fast-path reason from the Task 9 copy review and does not contradict it. Passes.
+7. Motion: the settle-in is 180 ms and keyed to the triage time (test/ui/motion.test.ts); it is too short to catch in
+   screenshots taken seconds apart. The built panel has the reduced-motion rule:
+   grep -c "prefers-reduced-motion" apps/forge/static/app/dist/panel/index.html -> 1. Passes.
+
+## Contrast (WCAG 1.4.3 text >= 4.5, 1.4.11 controls and focus >= 3), token pairs, light | dark
+body text on surface                                   14.34 | 10.56
+secondary text on surface                               7.81 |  7.15
+field error (text-danger) on surface                    6.53 |  7.90
+text on danger notice (Check the form, mismatch)       12.59 |  9.11
+text on warning notice (gate, reportability)           13.20 |  8.64
+text on information notice (reviewer required)         12.69 |  9.15
+triage card text on surface-sunken                     13.50 | 11.30
+triage card secondary text on surface-sunken            7.35 |  7.66
+Record determination label on brand bold                5.20 |  6.00
+focus ring (border-focused) on surface          === 2026-11-30T17:01:26Z
+# addendum: the mismatch state
+## Addendum: the mismatch state, seen live in Step 9 (NRT-7, t12-forged)
+8. Copy, the mismatch state: under the "Determination record mismatch" notice the fast-path line said "A
+   determination exists. A reviewer can revise it.", which contradicts the notice. FIXED in 83dc2f2: a property no
+   record backs now gets "The stored determination is not one Nightround made. A reviewer must decide."
+   (test/domain/determination.test.ts and test/services/panel.test.ts failed first, 3 tests, and pass); deployed as
+   2.10.0 and looked at again on NRT-7: the chip, the notice and the line agree.
+   The mismatch notice is an error notice titled in words (1.4.1), text on danger notice 12.59 | 9.11 (table above).
+

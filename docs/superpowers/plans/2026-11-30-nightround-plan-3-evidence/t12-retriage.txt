@@ -1,0 +1,26 @@
+=== 2026-11-30T16:01:02Z
+# re-run and comment re-triage: log lines and the new at/contentHash
+# NRT-3; panel text transcribed from screenshots (no screenshot is committed); property values read with GET .../properties/nightround-triage
+## Re-run triage (panel button), 2026-11-30 about 15:59:05Z
+Right after the press: the card shows a spinner and "Triage is running. The result appears here."; Re-run triage is disabled.
+About 18 s later, with no reload (the 5-second poll): the line is gone and the card shows the new result:
+  [Complaint likely] [Harm signal] [Rules + LLM]
+  After a cartridge change, glucose rose to 320 and the pump gave no alarm, suggesting a delivery or alarm failure. Causation is not confirmed.
+  "Two hours later my glucose went up to 320 and the pump showed no alarm." From the description
+log 15:59:23.858Z triage written {"issueKey":"NRT-3","reason":"rerun","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+property after the re-run: at 2026-11-30T15:59:23.554Z, contentHash 83e1c494871f32d612d95fa6c99fe270495fae77324714dc6b2cc4493237baf4
+(the same text as Step 1, so the same hash; a new at)
+
+## Comment re-triage
+POST /rest/api/3/issue/NRT-3/comment as the user, text "Update: it happened again tonight, the pump beeped twice and then
+went quiet." at 2026-11-30T16:00:20Z: HTTP 201, comment 84901.
+log 16:00:22.972Z issue commented {"issueKey":"NRT-3","retryCount":0,"result":true}
+log 16:00:26.739Z triage written {"issueKey":"NRT-3","reason":"commented","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+property after the comment:
+  at          2026-11-30T16:00:26.474Z   (Step 1: 2026-11-30T15:30:22.992Z)
+  contentHash 8a95375cdc0bbcab03c232ac92468663a7d8e7f3e17273bd36e21c52f88ef66f   (Step 1: 83e1c494871f32d612d95fa6c99fe270495fae77324714dc6b2cc4493237baf4)
+  verdict likely, harmSignal true, mode hybrid
+  evidence: "the pump showed no alarm" (description); "the pump beeped twice and then went quiet" (comment:84901)
+  rationale: "Pump failed to alarm after cartridge change, glucose rose to 320, and the pump went silent again on recurrence. Indicates a device malfunction affecting insulin delivery monitoring."
+The at is newer and the contentHash differs from Step 1, as expected. Evidence names the comment by id, never its author.
+

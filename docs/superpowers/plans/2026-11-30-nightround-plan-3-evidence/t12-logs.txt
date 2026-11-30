@@ -1,0 +1,75 @@
+=== 2026-11-30T15:30:32Z | exit 0
+$ forge logs -e development -n 30
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+INFO    2026-11-30T14:37:38.985Z de826b77-f5e1-47ba-ae99-10be94313118 {"level":"info","message":"settings saved","projects":1,"reviewers":0}
+INFO    2026-11-30T14:38:42.278Z ae8e01ef-40ed-4321-ab2e-a5bbd4f49e32 {"level":"info","message":"gate attach","projectKey":"NRT","workflows":2,"errors":0}
+INFO    2026-11-30T15:16:57.858Z 553c7b04-8a1b-43f5-9db5-1d0c5016ac31 {"level":"info","message":"gate check","projectKey":"NRT","workflowId":"af7dcf24-6cea-4295-95ad-75afcea0dc34","attempts":8,"leaked":false}
+INFO    2026-11-30T15:17:37.846Z f5deb1e1-37f8-4f51-9c73-02d30f52a9ef {"level":"info","message":"gate check","projectKey":"NRT","workflowId":"1fe4ad20-0b47-40be-8d35-73b3c79a2368","attempts":2,"leaked":false}
+INFO    2026-11-30T15:30:17.373Z ef7f4a86-070d-4e21-b8ac-781c8c7205a2 {"level":"info","message":"issue created","issueKey":"NRT-3","retryCount":0,"result":true}
+INFO    2026-11-30T15:30:23.373Z 28b92b24-cfb2-4833-86a3-d9a2f741f250 {"level":"info","message":"triage written","issueKey":"NRT-3","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-11-30T15:30:23.374Z 28b92b24-cfb2-4833-86a3-d9a2f741f250 {"level":"info","message":"triage","issueKey":"NRT-3","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}}
+
+=== 2026-11-30T15:59:51Z | exit 0
+$ forge logs -e development -n 12
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+INFO    2026-11-30T15:45:33.683Z 3dd6dd9b-3678-4d50-bb86-0b9165470b21 {"level":"info","message":"getState timing (temporary)","totalMs":994,"call":1,"sinceBootMs":1,"steps":"issues.read:681 settings.settings:107 settings.gates:45 pending.get:28 determinations.latestFor:75 usage.callsOn:31"}
+INFO    2026-11-30T15:45:45.587Z c3da3305-6b75-4d6c-aa70-22e456b04e0a {"level":"info","message":"getState timing (temporary)","totalMs":557,"call":3,"sinceBootMs":212200,"steps":"issues.read:423 settings.settings:32 settings.gates:36 pending.get:27 determinations.latestFor:20 usage.callsOn:19"}
+INFO    2026-11-30T15:51:25.903Z 8fe3c7cf-90f7-474e-a754-30c1cccfdddd {"level":"info","message":"getState timing (temporary)","totalMs":682,"call":1,"sinceBootMs":17,"steps":"settings.gates:237 settings.settings:276 usage.callsOn:362 issues.read:555 pending.get:60 determinations.latestFor:61"}
+INFO    2026-11-30T15:53:00.393Z 4ff4bfc7-1c26-4af7-a595-5f357b255476 {"level":"info","message":"getState timing (temporary)","totalMs":428,"call":2,"sinceBootMs":94761,"steps":"settings.settings:340 usage.callsOn:340 settings.gates:358 issues.read:363 pending.get:44 determinations.latestFor:31"}
+INFO    2026-11-30T15:53:38.865Z 0c9f9498-04fe-477a-b114-3a203753b70c {"level":"info","message":"getState timing (temporary)","totalMs":761,"call":1,"sinceBootMs":1,"steps":"settings.gates:236 settings.settings:263 issues.read:578 usage.callsOn:493 determinations.latestFor:60 pending.get:65"}
+INFO    2026-11-30T15:55:47.734Z 0cd88259-8df2-4532-a61d-57b425a3c375 {"level":"info","message":"getState timing (temporary)","totalMs":391,"call":3,"sinceBootMs":262139,"steps":"usage.callsOn:161 settings.gates:199 settings.settings:201 issues.read:362 determinations.latestFor:26 pending.get:28"}
+INFO    2026-11-30T15:56:59.416Z 190aeb03-3203-415d-8d28-16dde867c4a8 {"level":"info","message":"getState timing (temporary)","totalMs":277,"call":4,"sinceBootMs":333935,"steps":"settings.gates:89 settings.settings:90 usage.callsOn:100 issues.read:246 determinations.latestFor:23 pending.get:31"}
+INFO    2026-11-30T15:57:57.802Z 67822e64-7a24-4ef0-ab26-f04d6d187116 {"level":"info","message":"getState timing (temporary)","totalMs":276,"call":5,"sinceBootMs":392322,"steps":"settings.settings:96 settings.gates:105 usage.callsOn:105 issues.read:242 determinations.latestFor:19 pending.get:34"}
+INFO    2026-11-30T15:59:00.722Z 450b53c4-6d1e-4605-9528-a97bd8b7b7cb {"level":"info","message":"safety net","issueKey":"NRT-4","state":"none","reopened":true}
+INFO    2026-11-30T15:59:00.723Z 450b53c4-6d1e-4605-9528-a97bd8b7b7cb {"level":"info","message":"issue updated","issueKey":"NRT-4","retryCount":0,"result":{"safetyNet":{"action":"reopened","state":"none","transition":"Reopen Issue","deletedPublicComment":false},"queued":false}}
+INFO    2026-11-30T15:59:23.858Z a17ab733-abc7-48bd-96e5-1edd290b859a {"level":"info","message":"triage written","issueKey":"NRT-3","reason":"rerun","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-11-30T15:59:23.859Z a17ab733-abc7-48bd-96e5-1edd290b859a {"level":"info","message":"triage","issueKey":"NRT-3","reason":"rerun","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}}
+
+=== 2026-11-30T16:00:48Z | exit 0
+$ forge logs -e development -n 4
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+INFO    2026-11-30T15:59:23.859Z a17ab733-abc7-48bd-96e5-1edd290b859a {"level":"info","message":"triage","issueKey":"NRT-3","reason":"rerun","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}}
+INFO    2026-11-30T16:00:22.972Z 479f7605-ed04-4901-ab08-b217f5028422 {"level":"info","message":"issue commented","issueKey":"NRT-3","retryCount":0,"result":true}
+INFO    2026-11-30T16:00:26.739Z 434abf22-cee6-471a-8ab1-b457b5e03286 {"level":"info","message":"triage written","issueKey":"NRT-3","reason":"commented","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-11-30T16:00:26.740Z 434abf22-cee6-471a-8ab1-b457b5e03286 {"level":"info","message":"triage","issueKey":"NRT-3","reason":"commented","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}}
+
+=== 2026-11-30T17:03:05Z | exit 0
+$ forge logs -e development -n 200
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+INFO    2026-11-30T16:04:53.327Z 83e51b49-33d7-40b4-ad99-19fa2e80cc57 {"level":"info","message":"determination recorded","issueKey":"NRT-3","outcome":"COMPLAINT","path":"reviewer","triageMode":"hybrid"}
+INFO    2026-11-30T16:14:18.419Z 979667b8-9e89-4820-a193-01a725039cdb {"level":"info","message":"determination recorded","issueKey":"NRT-3","outcome":"COMPLAINT","path":"reviewer","triageMode":"hybrid"}
+INFO    2026-11-30T16:14:47.699Z e214f2a0-25a1-4517-8fa4-e1f599fb96c5 {"level":"info","message":"issue updated","issueKey":"NRT-3","retryCount":0,"result":{"safetyNet":{"action":"none","state":"ok"},"queued":false}}
+INFO    2026-11-30T16:16:17.563Z ae0a1ff6-ed2d-454c-83c1-8b2780255d25 {"level":"info","message":"issue created","issueKey":"NRT-5","retryCount":0,"result":true}
+INFO    2026-11-30T16:16:22.587Z 8576c101-d18f-47fd-86d5-69e8ae56d420 {"level":"info","message":"triage written","issueKey":"NRT-5","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-11-30T16:16:22.588Z 8576c101-d18f-47fd-86d5-69e8ae56d420 {"level":"info","message":"triage","issueKey":"NRT-5","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}}
+INFO    2026-11-30T16:16:47.093Z dc450c8b-567d-4893-9dda-c34071488ff1 {"level":"info","message":"determination recorded","issueKey":"NRT-5","outcome":"NOT_COMPLAINT","path":"fast","triageMode":"hybrid"}
+INFO    2026-11-30T16:17:04.053Z 63739a27-b2fe-4ef7-adea-61ef13dec9ed {"level":"info","message":"issue updated","issueKey":"NRT-5","retryCount":0,"result":{"safetyNet":{"action":"none","state":"ok"},"queued":false}}
+INFO    2026-11-30T16:19:02.638Z b5f29c4a-99ce-4055-b46f-dba35f39dd0c {"level":"info","message":"issue created","issueKey":"NRT-6","retryCount":0,"result":true}
+INFO    2026-11-30T16:19:05.653Z 570999f7-4a04-4fc3-946a-814cee4fc00f {"level":"info","message":"triage written","issueKey":"NRT-6","reason":"created","mode":"rules-only","fallbackReason":"no-llm","cached":false,"llmCalls":0,"retry":false}
+INFO    2026-11-30T16:19:05.654Z 570999f7-4a04-4fc3-946a-814cee4fc00f {"level":"info","message":"triage","issueKey":"NRT-6","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"rules-only","fallbackReason":"no-llm","cached":false,"llmCalls":0,"retry":false}}
+INFO    2026-11-30T16:47:04.095Z 7320bb3e-fca6-4ff4-b5e1-977551bb0e43 {"level":"info","message":"issue created","issueKey":"NRT-7","retryCount":0,"result":true}
+INFO    2026-11-30T16:47:09.406Z a6a10c78-fb63-46cd-9c85-697f018075c6 {"level":"info","message":"triage written","issueKey":"NRT-7","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-11-30T16:47:09.407Z a6a10c78-fb63-46cd-9c85-697f018075c6 {"level":"info","message":"triage","issueKey":"NRT-7","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}}
+INFO    2026-11-30T16:55:14.123Z 9c6f3a4d-522f-4438-a3a7-924fc37c46d5 {"level":"info","message":"safety net","issueKey":"NRT-7","state":"no-record","reopened":true}
+INFO    2026-11-30T16:55:14.124Z 9c6f3a4d-522f-4438-a3a7-924fc37c46d5 {"level":"info","message":"issue updated","issueKey":"NRT-7","retryCount":0,"result":{"safetyNet":{"action":"reopened","state":"no-record","transition":"Back to in progress","deletedPublicComment":false},"queued":false}}
+
+=== 2026-11-30T17:03:32Z
+# Step 11 check
+# Step 11 check over the four reads above (log lines from 2026-11-30T14:37:38Z to 16:55:14Z)
+grep -cE 'triage failed|schema migration failed|safety net could not comment' t12-logs.txt -> 0
+Messages seen: getState timing (temporary) 8, triage 7, triage written 6, issue updated 4, issue created 4,
+determination recorded 3, safety net 2, gate check 2, settings saved 1, issue commented 1, gate attach 1.
+No line carries ticket text: each holds an issue key, a reason, a mode, a state or counts.
+"getState timing (temporary)" is the Step 2b instrumentation deployed as 2.4.0 and 2.5.0 to find the slow panel
+load (t12-panel-perf); it is not in the committed code: grep -rn "getState timing" apps/forge/src -> nothing.
+The last read returned 16 lines for -n 200: the CLI serves a recent window only, so the four reads were taken
+during the task, each after the steps it covers.
+

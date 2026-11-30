@@ -1,0 +1,65 @@
+=== 2026-11-30T16:15:34Z
+# Determination recorded on NRT-3, then the Done transition
+# NRT-3 (Support, gated); panel text transcribed from screenshots (no screenshot is committed); property read with
+# GET /rest/api/3/issue/NRT-3/properties/nightround-determination in the user's session; decidedBy masked.
+
+## First record, 2026-11-30 16:04 UTC
+Form before submit: outcome Complaint; quote "the pump showed no alarm" (prefilled); categories prefilled from the triage
+(Reliability, Safety, Performance) and Reliability unticked; Death No, Serious injury Unknown, Malfunction Yes; day 0
+2026-11-30 (Ticket created). The form showed, before submit:
+  Reportability assessment needed: FDA 21 CFR 803 / EU MDR Art. 87, 0 days since day 0
+After "Record determination" the panel showed:
+  [Complaint]  Nightround suggests; a reviewer decides.
+  Determination
+  Complaint, recorded by <name> (reviewer path) on 2026-11-30 16:04 UTC.
+  Record ID 08377672-b5a1-4332-bcf9-f5a4fd366fa2
+  "the pump showed no alarm"
+  Categories: Reliability, Safety, Performance
+  Adverse event facts: Death no, Serious injury unknown, Malfunction yes.
+  Day 0: 2026-11-30 (Ticket created).
+  Reportability assessment needed: FDA 21 CFR 803 / EU MDR Art. 87, 0 days since day 0
+  [Revise the determination]
+property: {"schemaVersion":1,"outcome":"COMPLAINT","path":"reviewer","decidedBy":"<account-id>",
+  "decidedAt":"2026-11-30T16:04:52.829Z","recordId":"08377672-b5a1-4332-bcf9-f5a4fd366fa2",
+  "hash":"b0f0c28ad2586c431734a44f520a75145ee37e26cd15de4d04668eac2ff3b686"}
+log 16:04:53.327Z determination recorded {"issueKey":"NRT-3","outcome":"COMPLAINT","path":"reviewer","triageMode":"hybrid"}
+
+The record kept Reliability although its box looked unticked before submit. Checked before going on:
+- The code path keeps the form's categories as they are: the checkbox toggles form.categories, toPayload sends them,
+  and the server stores input.categories (static/app/src/panel/Determination.tsx, form-state.ts; src/domain/determination.ts).
+- Revise the determination, same steps again: untick Reliability, then switch the outcome to Not a complaint and back,
+  which rebuilds the category boxes from the form state. Reliability stayed unticked, so the form state held the change.
+- In the same session, clicks sent into the panel iframe by the browser extension twice gave focus without acting: a
+  click on the Complaint radio focused it without selecting it (Space then selected it), and one click on Record
+  determination recorded nothing (no log line, property unchanged). The first record's untick was most likely one more
+  such click: the box drew as unticked while the form never got the change.
+Not reproduced, so no code change. The panel shows the recorded categories right after every submit, which is how the
+difference was seen, and the reviewer can revise.
+
+## Revised record, 2026-11-30 16:14 UTC (the plan's values: Performance and Safety)
+After "Record determination" the panel showed (focus moved to the record):
+  [Complaint]  Nightround suggests; a reviewer decides.
+  Determination
+  Complaint, recorded by <name> (reviewer path) on 2026-11-30 16:14 UTC.
+  Record ID ae934e79-215d-422f-a772-4ac645bbd1bf
+  "the pump showed no alarm"
+  Categories: Safety, Performance
+  Adverse event facts: Death no, Serious injury unknown, Malfunction yes.
+  Day 0: 2026-11-30 (Ticket created).
+  Reportability assessment needed: FDA 21 CFR 803 / EU MDR Art. 87, 0 days since day 0
+property at 2026-11-30T16:14:27Z: {"schemaVersion":1,"outcome":"COMPLAINT","path":"reviewer","decidedBy":"<account-id>",
+  "decidedAt":"2026-11-30T16:14:18.033Z","recordId":"ae934e79-215d-422f-a772-4ac645bbd1bf",
+  "hash":"f773cfc83e9c9203dd51ea9d011a3f0f6e36c361265a16eb9071b330354d635b"}
+The property names the newest record; the first record stays in storage (records are append-only).
+
+## Resolve with a determination
+GET /rest/api/3/issue/NRT-3/transitions: 761 "Resolve this issue" (to Resolved, needs a resolution).
+POST /rest/api/3/issue/NRT-3/transitions {transition "761", resolution Done} at 2026-11-30T16:14:43Z: HTTP 204.
+GET /rest/api/3/issue/NRT-3?fields=status,resolution right after: {"status":"Resolved","resolution":"Done"}
+The gate let it through (Step 4 showed it refusing the same transition with no determination).
+
+## Log (forge logs -e development, read at about 16:15Z)
+16:14:18.419Z determination recorded {"issueKey":"NRT-3","outcome":"COMPLAINT","path":"reviewer","triageMode":"hybrid"}
+16:14:47.699Z issue updated {"issueKey":"NRT-3","retryCount":0,"result":{"safetyNet":{"action":"none","state":"ok"},"queued":false}}
+The safety net found a valid determination (state "ok") and did not reopen.
+
