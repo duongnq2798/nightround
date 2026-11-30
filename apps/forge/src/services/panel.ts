@@ -45,6 +45,16 @@ async function readIssue(ctx: PanelContext, deps: Deps): Promise<IssueSnapshot> 
   return issue;
 }
 
+/** The pending marker and the latest record of a request, with the name of the person who decided it. */
+async function readRecords(issueKey: string, deps: Deps) {
+  const [marker, latest] = await Promise.all([
+    deps.pending.get(issueKey),
+    deps.determinations.latestFor(issueKey),
+  ]);
+  const decidedByName = latest ? await deps.issues.displayName(latest.decidedBy) : null;
+  return { marker, latest, decidedByName };
+}
+
 function formDefaults(
   issue: IssueSnapshot,
   segments: TextSegment[],
@@ -77,23 +87,23 @@ function formDefaults(
 export async function getPanelState(ctx: PanelContext, deps: Deps): Promise<PanelState> {
   const now = deps.clock();
   const today = utcDay(now);
-  // The panel waits on this call before it shows anything (Task 12 Step 2b), so the reads that
-  // do not need the issue run beside it, and the two that need its key run together after it.
-  const [issue, settings, gates, usedToday] = await Promise.all([
+  // The panel waits on this call before it shows anything (Task 12 Step 2b), so every read starts
+  // beside the issue read; the records are read by the panel's key, and read again only if the
+  // request has moved since the page loaded and the issue answers with another key.
+  const [issue, settings, gates, usedToday, early] = await Promise.all([
     readIssue(ctx, deps),
     deps.settings.settings(),
     deps.settings.gates(),
     deps.usage.callsOn(today),
+    readRecords(ctx.issueKey, deps),
   ]);
+  const { marker, latest, decidedByName } =
+    issue.key === ctx.issueKey ? early : await readRecords(issue.key, deps);
   const protectedProject = isProtected(settings, issue.projectKey);
   const segments = issueSegments(issue);
   const triage = parseTriageProperty(issue.properties.triage);
   const triageCurrent = isTriageCurrent(triage, contentHash(segments));
 
-  const [marker, latest] = await Promise.all([
-    deps.pending.get(issue.key),
-    deps.determinations.latestFor(issue.key),
-  ]);
   let pending = marker !== null && now.getTime() - marker.at < PENDING_WINDOW_MS;
   if (protectedProject && !triageCurrent && !pending && !isHistoricalSeed(issue.properties.seed)) {
     // Spec §5.1 step 4: a stale triage queues a re-triage; the fast path stays hidden meanwhile.
@@ -117,7 +127,7 @@ export async function getPanelState(ctx: PanelContext, deps: Deps): Promise<Pane
     triage,
     triageCurrent,
     pending,
-    determination: latest ? toView(latest, await deps.issues.displayName(latest.decidedBy)) : null,
+    determination: latest ? toView(latest, decidedByName) : null,
     mirror,
     fastPath: fastPathEligible({ triage, current: triageCurrent, ...presence }),
     canReview: isReviewer(settings, ctx.accountId),

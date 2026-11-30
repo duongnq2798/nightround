@@ -114,6 +114,59 @@ describe('getPanelState', () => {
     await expect(state).resolves.toMatchObject({ determination: null, mirror: 'none' });
   });
 
+  // Task 12 Step 2b, second pass: on a request with a determination, the pending marker and the
+  // latest record waited for the issue read, and the reviewer's name waited for both.
+  it("starts the pending marker, the latest record and the reviewer's name beside the issue read", async () => {
+    const f = withTriage({ verdict: 'possible' });
+    f.issues.names.set('acc-reviewer', 'Reviewer One');
+    await submitDetermination(reviewer, complaint, f.deps);
+    const started: string[] = [];
+    let open!: () => void;
+    const gate = new Promise<void>((done) => {
+      open = done;
+    });
+    const note =
+      <A extends unknown[], R>(name: string, run: (...args: A) => Promise<R>, held = false) =>
+      async (...args: A): Promise<R> => {
+        started.push(name);
+        if (held) await gate;
+        return run(...args);
+      };
+    f.issues.read = note('issue', f.issues.read.bind(f.issues), true);
+    f.pending.get = note('pending', f.pending.get.bind(f.pending));
+    f.determinations.latestFor = note('latest', f.determinations.latestFor.bind(f.determinations));
+    f.issues.displayName = note('name', f.issues.displayName.bind(f.issues));
+    const state = getPanelState(agent, f.deps);
+    await new Promise((done) => setTimeout(done, 0));
+    expect([...started].sort()).toEqual(['issue', 'latest', 'name', 'pending']);
+    open();
+    await expect(state).resolves.toMatchObject({
+      mirror: 'ok',
+      determination: { outcome: 'COMPLAINT', decidedByName: 'Reviewer One' },
+    });
+  });
+
+  it("reads the marker and the record again by the issue's own key when the panel's key is old", async () => {
+    const f = withTriage({ verdict: 'possible' });
+    await submitDetermination(reviewer, complaint, f.deps);
+    // The request moved after the page loaded: the panel still sends its old key.
+    const read = f.issues.read.bind(f.issues);
+    f.issues.read = async (key, as) => read(key === 'OLD-7' ? 'NRT-1' : key, as);
+    const asked: string[] = [];
+    const latestFor = f.determinations.latestFor.bind(f.determinations);
+    f.determinations.latestFor = async (key) => {
+      asked.push(key);
+      return latestFor(key);
+    };
+    const state = await getPanelState({ ...agent, issueKey: 'OLD-7' }, f.deps);
+    expect(asked).toEqual(['OLD-7', 'NRT-1']);
+    expect(state).toMatchObject({
+      issueKey: 'NRT-1',
+      mirror: 'ok',
+      determination: { outcome: 'COMPLAINT' },
+    });
+  });
+
   it('offers the fast path on a current, unlikely, harmless triage', async () => {
     const state = await getPanelState(agent, withTriage().deps);
     expect(state.fastPath).toEqual({ eligible: true, reason: '' });
