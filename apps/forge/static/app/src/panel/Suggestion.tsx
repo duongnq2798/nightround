@@ -31,76 +31,78 @@ export function SuggestionCard({
   const triage = state.triage;
   const openedWith = useRef(triage?.at);
   return (
-    <Box padding="space.150" backgroundColor="color.background.neutral.subtle">
-      <Stack space="space.100">
-        <Inline spread="space-between" alignBlock="center" shouldWrap>
-          <Heading size="xsmall" as="h2">
-            Triage suggestion
-          </Heading>
-          <Button
-            appearance="subtle"
-            spacing="compact"
-            isDisabled={busy || state.pending}
-            onClick={onRerun}
-          >
-            {triage ? 'Re-run triage' : 'Run triage'}
-          </Button>
-        </Inline>
-        {state.pending && (
-          <Inline space="space.100" alignBlock="center" shouldWrap>
-            <Spinner size="small" label="Triage running" />
-            <Text size="small">Triage is running. The result appears here.</Text>
+    <div className="nr-card">
+      <Box padding="space.150" backgroundColor="elevation.surface.sunken">
+        <Stack space="space.100">
+          <Inline spread="space-between" alignBlock="center" shouldWrap>
+            <Heading size="xsmall" as="h2">
+              Triage suggestion
+            </Heading>
+            <Button
+              appearance="subtle"
+              spacing="compact"
+              isDisabled={busy || state.pending}
+              onClick={onRerun}
+            >
+              {triage ? 'Re-run triage' : 'Run triage'}
+            </Button>
           </Inline>
-        )}
-        {!triage && !state.pending && <Text>No triage yet. Run triage to get a suggestion.</Text>}
-        {triage && (
-          // keyed by the triage time, so a newer result remounts and plays nr-arrive once
-          <div
-            key={triage.at}
-            className={arrives(openedWith.current, triage.at) ? 'nr-arrive' : undefined}
-          >
-            <Stack space="space.100">
-              <Inline space="space.100" shouldWrap>
-                <Lozenge appearance={verdictAppearance(triage.verdict)} isBold>
-                  {verdictLabel(triage.verdict)}
-                </Lozenge>
-                {triage.harmSignal && <Lozenge appearance="removed">Harm signal</Lozenge>}
-                {triage.howTo && <Lozenge>Phrased as a question</Lozenge>}
-                <Lozenge appearance="new">
-                  {triage.mode === 'rules-only' ? 'Rules only' : 'Rules + LLM'}
-                </Lozenge>
-                {!state.triageCurrent && <Lozenge appearance="moved">Out of date</Lozenge>}
-              </Inline>
-              {triage.mode === 'rules-only' && (
-                <Text size="small" color="color.text.subtle">
-                  {rulesOnlyNote(state.llm)}
-                </Text>
-              )}
-              {triage.rationale && <Text>{triage.rationale}</Text>}
-              {triage.categories.length > 0 && (
-                <Text size="small">
-                  Possible categories: {triage.categories.map(categoryLabel).join(', ')}
-                </Text>
-              )}
-              {triage.evidence.map((e) => (
-                <Stack key={`${e.source}:${e.quote}`} space="space.050">
-                  <Text as="em">“{e.quote}”</Text>
+          {state.pending && (
+            <Inline space="space.100" alignBlock="center" shouldWrap>
+              <Spinner size="small" label="Triage running" />
+              <Text size="small">Triage is running. The result appears here.</Text>
+            </Inline>
+          )}
+          {!triage && !state.pending && <Text>No triage yet. Run triage to get a suggestion.</Text>}
+          {triage && (
+            // keyed by the triage time, so a newer result remounts and plays nr-arrive once
+            <div
+              key={triage.at}
+              className={arrives(openedWith.current, triage.at) ? 'nr-arrive' : undefined}
+            >
+              <Stack space="space.100">
+                <Inline space="space.100" shouldWrap>
+                  <Lozenge appearance={verdictAppearance(triage.verdict)} isBold>
+                    {verdictLabel(triage.verdict)}
+                  </Lozenge>
+                  {triage.harmSignal && <Lozenge appearance="removed">Harm signal</Lozenge>}
+                  {triage.howTo && <Lozenge>Phrased as a question</Lozenge>}
+                  <Lozenge appearance="new">
+                    {triage.mode === 'rules-only' ? 'Rules only' : 'Rules + LLM'}
+                  </Lozenge>
+                  {!state.triageCurrent && <Lozenge appearance="moved">Out of date</Lozenge>}
+                </Inline>
+                {triage.mode === 'rules-only' && (
                   <Text size="small" color="color.text.subtle">
-                    {evidenceSource(e.source)}
+                    {rulesOnlyNote(state.llm)}
                   </Text>
-                </Stack>
-              ))}
-              {triage.udis.map((u) => (
-                <Text key={`${u.issuer}:${u.di}:${u.lot ?? ''}:${u.serial ?? ''}`} size="small">
-                  Device: {udiLine(u)}
-                </Text>
-              ))}
-              {triage.lots.length > 0 && <Text size="small">Lot: {triage.lots.join(', ')}</Text>}
-            </Stack>
-          </div>
-        )}
-      </Stack>
-    </Box>
+                )}
+                {triage.rationale && <Text>{triage.rationale}</Text>}
+                {triage.categories.length > 0 && (
+                  <Text size="small">
+                    Possible categories: {triage.categories.map(categoryLabel).join(', ')}
+                  </Text>
+                )}
+                {triage.evidence.map((e) => (
+                  <Stack key={`${e.source}:${e.quote}`} space="space.050">
+                    <Text as="em">“{e.quote}”</Text>
+                    <Text size="small" color="color.text.subtle">
+                      {evidenceSource(e.source)}
+                    </Text>
+                  </Stack>
+                ))}
+                {triage.udis.map((u) => (
+                  <Text key={`${u.issuer}:${u.di}:${u.lot ?? ''}:${u.serial ?? ''}`} size="small">
+                    Device: {udiLine(u)}
+                  </Text>
+                ))}
+                {triage.lots.length > 0 && <Text size="small">Lot: {triage.lots.join(', ')}</Text>}
+              </Stack>
+            </div>
+          )}
+        </Stack>
+      </Box>
+    </div>
   );
 }
 
