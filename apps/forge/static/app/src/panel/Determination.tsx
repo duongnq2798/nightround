@@ -9,7 +9,7 @@ import type { Outcome, Tri } from '@nightround/contract';
 import { type Ref, useState } from 'react';
 import type { DeterminationView, PanelState, SubmitPayload } from '../../../../src/api-types';
 import { REVIEWER_REQUIRED } from '../../../../src/domain/copy';
-import { Field } from '../shared/Field';
+import { errorIdFor, Field } from '../shared/Field';
 import {
   AE_FIELDS,
   CATEGORY_ORDER,
@@ -22,8 +22,9 @@ import {
 } from '../shared/labels';
 import { Notice } from '../shared/Notice';
 import {
+  type FormField,
   type FormState,
-  formErrors,
+  formIssues,
   initialForm,
   MANUAL_SOURCE,
   needsReportability,
@@ -52,6 +53,9 @@ export function DeterminationSummary({
           {view.outcome === 'COMPLAINT' ? 'Complaint' : 'Not a complaint'}, recorded by{' '}
           {view.decidedByName ?? 'a reviewer'} (
           {view.path === 'fast' ? 'fast path' : 'reviewer path'}) on {shortTime(view.decidedAt)}.
+        </Text>
+        <Text size="small">
+          Record ID <span className="nr-mono">{view.recordId}</span>
         </Text>
         {view.allegationQuote && <Text as="em">“{view.allegationQuote}”</Text>}
         {view.categories.length > 0 && (
@@ -124,7 +128,11 @@ export function DeterminationForm({
   }
 
   const set = (patch: Partial<FormState>) => setForm((current) => ({ ...current, ...patch }));
-  const errors = formErrors(form, state.today);
+  const issues = formIssues(form, state.today);
+  // WCAG 3.3.1: after a submit attempt each field shows its own error and its control names it.
+  const issue = (field: FormField) =>
+    showErrors ? issues.find((i) => i.field === field)?.text : undefined;
+  const describedBy = (field: FormField, id: string) => (issue(field) ? errorIdFor(id) : undefined);
   const suggestion = state.form.suggestedDayZero;
   const submit = () => {
     setShowErrors(true);
@@ -137,7 +145,7 @@ export function DeterminationForm({
       <Heading size="xsmall" as="h2">
         {state.determination ? 'Revise the determination' : 'Record the determination'}
       </Heading>
-      <Field label="Outcome" group>
+      <Field label="Outcome" group error={issue('outcome')}>
         <RadioGroup
           name="nr-outcome"
           value={form.outcome ?? undefined}
@@ -150,16 +158,22 @@ export function DeterminationForm({
       </Field>
       {form.outcome === 'COMPLAINT' && (
         <>
-          <Field label="Allegation, quoted from the request" htmlFor="nr-quote">
+          <Field
+            label="Allegation, quoted from the request"
+            htmlFor="nr-quote"
+            error={issue('quote')}
+          >
             <TextArea
               id="nr-quote"
+              isInvalid={Boolean(issue('quote'))}
+              aria-describedby={describedBy('quote', 'nr-quote')}
               value={form.allegationQuote}
               maxLength={300}
               minimumRows={2}
               onChange={(e) => set({ allegationQuote: e.target.value })}
             />
           </Field>
-          <Field label="Deficiency categories (ISO 13485 §3.4)" group>
+          <Field label="Deficiency categories (ISO 13485 §3.4)" group error={issue('categories')}>
             {CATEGORY_ORDER.map((category) => (
               <Checkbox
                 key={category}
@@ -187,9 +201,15 @@ export function DeterminationForm({
           />
         </Field>
       ))}
-      <Field label="Day 0 (the date the company became aware)" htmlFor="nr-day-zero">
+      <Field
+        label="Day 0 (the date the company became aware)"
+        htmlFor="nr-day-zero"
+        error={issue('dayZero')}
+      >
         <Textfield
           id="nr-day-zero"
+          isInvalid={Boolean(issue('dayZero'))}
+          aria-describedby={describedBy('dayZero', 'nr-day-zero')}
           type="date"
           value={form.dayZero}
           max={state.today}
@@ -213,9 +233,12 @@ export function DeterminationForm({
       <Field
         label={form.outcome === 'NOT_COMPLAINT' ? 'Rationale (required)' : 'Rationale'}
         htmlFor="nr-rationale"
+        error={issue('rationale')}
       >
         <TextArea
           id="nr-rationale"
+          isInvalid={Boolean(issue('rationale'))}
+          aria-describedby={describedBy('rationale', 'nr-rationale')}
           value={form.rationale}
           maxLength={2000}
           minimumRows={3}
@@ -227,11 +250,11 @@ export function DeterminationForm({
           <Text>{reportabilityText(daysBetween(form.dayZero, state.today))}</Text>
         </Notice>
       )}
-      {showErrors && errors.length > 0 && (
+      {showErrors && issues.length > 0 && (
         <Notice tone="error" title="Check the form" headingLevel="h3">
-          {errors.map((error) => (
-            <Text key={error} as="p">
-              {error}
+          {issues.map(({ text }) => (
+            <Text key={text} as="p">
+              {text}
             </Text>
           ))}
         </Notice>

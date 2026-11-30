@@ -25,6 +25,12 @@
         outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: 2px;
         border-radius: var(--ds-radius-small, 4px);
       }
+      /* src/panel/Determination.tsx: the record ID, in full, in the machine voice; one click
+         selects all of it for an audit search. */
+      .nr-mono {
+        font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+        font-variant-numeric: tabular-nums; overflow-wrap: anywhere; user-select: all;
+      }
       /* src/shared/Notice.tsx: the section message corner (ADS radius.large). */
       .nr-notice { border-radius: var(--ds-radius-large, 8px); overflow: hidden; }
       /* A triage result that arrives while the panel is open settles in (src/panel/motion.ts).

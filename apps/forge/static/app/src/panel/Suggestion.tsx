@@ -48,7 +48,7 @@ export function SuggestionCard({
         </Inline>
         {state.pending && (
           <Inline space="space.100" alignBlock="center">
-            <Spinner size="small" />
+            <Spinner size="small" label="Triage running" />
             <Text size="small">Triage is running. The result appears here.</Text>
           </Inline>
         )}

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { DeterminationForm } from '../../src/api-types';
 import {
   formErrors,
+  formIssues,
   initialForm,
   MANUAL_SOURCE,
   needsReportability,
@@ -61,6 +62,34 @@ describe('formErrors (the contract rules, checked before the round trip)', () =>
     expect(formErrors({ ...form, dayZero: '2026-12-01' }, today)).toEqual([
       'Day 0 cannot be after today.',
     ]);
+  });
+});
+
+describe('formIssues (each error tied to its field, WCAG 3.3.1)', () => {
+  it('names the field each error belongs to, in the order of the form', () => {
+    const complaint = {
+      ...initialForm(defaults),
+      outcome: 'COMPLAINT' as const,
+      allegationQuote: ' ',
+      categories: [],
+      dayZero: '',
+    };
+    expect(formIssues(complaint, today)).toEqual([
+      { field: 'quote', text: 'Quote the allegation that makes this a complaint.' },
+      { field: 'categories', text: 'Pick at least one deficiency category.' },
+      { field: 'dayZero', text: 'Enter day 0 as a date.' },
+    ]);
+    expect(formIssues(initialForm(defaults), today)).toEqual([
+      { field: 'outcome', text: 'Choose complaint or not a complaint.' },
+    ]);
+    const notComplaint = { ...initialForm(defaults), outcome: 'NOT_COMPLAINT' as const };
+    expect(formIssues(notComplaint, today)).toEqual([
+      { field: 'rationale', text: 'A rationale is required when the request is not a complaint.' },
+    ]);
+  });
+  it('keeps formErrors as the same texts in the same order', () => {
+    const form = { ...initialForm(defaults), outcome: 'COMPLAINT' as const, categories: [] };
+    expect(formErrors(form, today)).toEqual(formIssues(form, today).map((issue) => issue.text));
   });
 });
 

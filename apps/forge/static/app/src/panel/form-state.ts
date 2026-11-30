@@ -34,24 +34,34 @@ export function withDayZero(form: FormState, date: string, source: string): Form
   return { ...form, dayZero: date, dayZeroSource: source };
 }
 
-/** DeterminationInputSchema's rules, in its words; the server checks them again. */
-export function formErrors(form: FormState, today: string): string[] {
-  const errors: string[] = [];
-  if (!form.outcome) errors.push('Choose complaint or not a complaint.');
+export type FormField = 'outcome' | 'quote' | 'categories' | 'dayZero' | 'rationale';
+
+/**
+ * DeterminationInputSchema's rules, in its words; the server checks them again. Each error names
+ * its field (WCAG 3.3.1), in the order the fields appear on the form.
+ */
+export function formIssues(form: FormState, today: string): { field: FormField; text: string }[] {
+  const issues: { field: FormField; text: string }[] = [];
+  const add = (field: FormField, text: string) => issues.push({ field, text });
+  if (!form.outcome) add('outcome', 'Choose complaint or not a complaint.');
   if (form.outcome === 'COMPLAINT') {
     if (!form.allegationQuote.trim())
-      errors.push('Quote the allegation that makes this a complaint.');
-    if (form.categories.length === 0) errors.push('Pick at least one deficiency category.');
-    if (form.allegationQuote.length > 300) errors.push('The quote is longer than 300 characters.');
+      add('quote', 'Quote the allegation that makes this a complaint.');
+    if (form.allegationQuote.length > 300) add('quote', 'The quote is longer than 300 characters.');
+    if (form.categories.length === 0) add('categories', 'Pick at least one deficiency category.');
   }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.dayZero)) add('dayZero', 'Enter day 0 as a date.');
+  else if (form.dayZero > today) add('dayZero', 'Day 0 cannot be after today.');
   if (form.outcome === 'NOT_COMPLAINT' && !form.rationale.trim()) {
-    errors.push('A rationale is required when the request is not a complaint.');
+    add('rationale', 'A rationale is required when the request is not a complaint.');
   }
-  if (form.rationale.length > 2000) errors.push('The rationale is longer than 2,000 characters.');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.dayZero)) errors.push('Enter day 0 as a date.');
-  else if (form.dayZero > today) errors.push('Day 0 cannot be after today.');
-  return errors;
+  if (form.rationale.length > 2000)
+    add('rationale', 'The rationale is longer than 2,000 characters.');
+  return issues;
 }
+
+export const formErrors = (form: FormState, today: string): string[] =>
+  formIssues(form, today).map((issue) => issue.text);
 
 export function toPayload(form: FormState, today: string): SubmitPayload | null {
   if (!form.outcome || formErrors(form, today).length > 0) return null;
