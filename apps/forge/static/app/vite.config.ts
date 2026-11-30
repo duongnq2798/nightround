@@ -15,6 +15,11 @@ export default defineConfig(({ mode }) => {
     publicDir: `${here}public`,
     plugins: [react()],
     resolve: {
+      // One React: @atlaskit/analytics-next peers on React 18 only, so npm keeps React 18 at the
+      // workspace root for the hoisted Atlaskit packages. Without this they bundle that copy and
+      // their hooks fail on load (test/ui/single-react.test.ts). Resolved from this root, both
+      // names reach the app's React 19, which every other Atlaskit package declares support for.
+      dedupe: ['react', 'react-dom'],
       // The bundle budget: Statsig never starts in a Forge iframe, so the gate client only ever
       // answers false. src/shared/feature-gates.ts says so without shipping the client.
       alias: [
