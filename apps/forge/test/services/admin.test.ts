@@ -82,6 +82,23 @@ describe('settings', () => {
       saveSettings(admin, { protectedProjects: ['NOPE'], reviewers: [], dailyLlmCap: 1 }, f.deps),
     ).rejects.toThrow('Project NOPE was not found.');
   });
+  // Final review I4: an unprotected project keeps Jira's gate but loses the panel that records.
+  it('refuses to stop protecting a project whose gate is still attached', async () => {
+    const f = setup();
+    const unprotect = { protectedProjects: [], reviewers: [], dailyLlmCap: 150 };
+    const refusal =
+      'Remove the gate from NRT before you stop protecting it. If it was removed in Jira, read the gate status first.';
+    const record = { notGatedIssueTypeIds: [], checkedAt: '2026-11-30T03:00:00.000Z' };
+    f.settings.gateRecords.NRT = { state: 'gated', ...record };
+    await expect(saveSettings(admin, unprotect, f.deps)).rejects.toThrow(refusal);
+    f.settings.gateRecords.NRT = { state: 'partly-gated', ...record };
+    await expect(saveSettings(admin, unprotect, f.deps)).rejects.toThrow(refusal);
+    expect(f.settings.value.protectedProjects).toEqual(['NRT']);
+    f.settings.gateRecords.NRT = { state: 'not-gated', ...record };
+    await saveSettings(admin, unprotect, f.deps);
+    expect(f.settings.value.protectedProjects).toEqual([]);
+  });
+
   it('searches users with at least two characters', async () => {
     const f = setup();
     f.issues.names.set('acc-1', 'Riley Reviewer');
@@ -149,6 +166,23 @@ describe('checkGate', () => {
     const check = await checkGate('NRT', 'w1', f.deps);
     expect(check).toMatchObject({ leaked: true, passedWithDetermination: null, deleted: true });
     expect(check.attempts).toHaveLength(1);
+  });
+  // Final review C1: the test request counts as a seed only by Nightround's own mark.
+  it('marks its test request as a seed while it runs, and clears the mark once it is deleted', async () => {
+    const f = setup();
+    const marked: boolean[] = [];
+    const tryTransition = f.gates.tryTransition.bind(f.gates);
+    f.gates.tryTransition = async (key: string, id: string) => {
+      marked.push(await f.marks.isSeed(key));
+      return tryTransition(key, id);
+    };
+    await checkGate('NRT', 'w1', f.deps);
+    expect(marked).toEqual([true, true, true, true]);
+    expect(f.marks.seeds.size).toBe(0);
+    const g = setup();
+    g.gates.deleteResult = false;
+    expect(await checkGate('NRT', 'w1', g.deps)).toMatchObject({ deleted: false });
+    expect(await g.marks.isSeed('NRT-900')).toBe(true);
   });
   it('refuses a workflow the project does not use', async () => {
     await expect(checkGate('NRT', 'w9', setup().deps)).rejects.toThrow(/not used by this project/);

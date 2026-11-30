@@ -3,7 +3,7 @@ import { getAppContext } from '@forge/api';
 import type { Deps, Logger } from '../ports';
 import { ensureSchema, forgeSql } from './forge-sql';
 import { ForgeIssues } from './issues';
-import { KvsPending, KvsReports, KvsSettings } from './kvs';
+import { KvsMarks, KvsPending, KvsReports, KvsSettings } from './kvs';
 import { forgeLlm } from './llm';
 import { forgeQueue } from './queue';
 import { SqlDeterminations, SqlTriageCache, SqlUsage } from './sql';
@@ -24,6 +24,7 @@ export function forgeDeps(): Deps {
     llm: forgeLlm,
     settings: new KvsSettings(),
     pending: new KvsPending(),
+    marks: new KvsMarks(),
     queue: forgeQueue,
     reports: new KvsReports(),
     gates: new ForgeGates(),

@@ -156,6 +156,7 @@ describe('the safety net', () => {
         properties: { triage: null, determination: null, seed },
       }),
     );
+    await f.marks.markSeed('NRT-1');
     expect(await runSafetyNet('NRT-1', f.deps)).toEqual({
       action: 'skipped',
       reason: 'historical-seed',
@@ -163,6 +164,21 @@ describe('the safety net', () => {
     expect(await runSafetyNet('CORV-1', f.deps)).toEqual({
       action: 'skipped',
       reason: 'not-protected',
+    });
+  });
+
+  // Final review C1: anyone who can edit a request can write a seed property on it.
+  it('reopens a resolved request whose seed property Nightround never marked', async () => {
+    const seed = { schemaVersion: 1, id: 's', historical: true };
+    const f = setup(
+      snapshot({
+        status: { name: 'Resolved', category: 'done' },
+        properties: { triage: null, determination: null, seed },
+      }),
+    );
+    expect(await runSafetyNet('NRT-1', f.deps)).toMatchObject({
+      action: 'reopened',
+      state: 'none',
     });
   });
 });

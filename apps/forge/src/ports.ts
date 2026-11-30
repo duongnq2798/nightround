@@ -94,6 +94,20 @@ export interface PendingPort {
   clear(issueKey: string): Promise<void>;
 }
 
+/**
+ * KVS `seed:<issueKey>` and `triage-hash:<issueKey>`: what the app itself wrote on a request. Anyone
+ * who can edit a request can write its properties, so a seed or triage property counts only when
+ * the app's own storage agrees (ruling R4: the app's storage decides, a property is a mirror).
+ */
+export interface MarksPort {
+  isSeed(issueKey: string): Promise<boolean>;
+  markSeed(issueKey: string): Promise<void>;
+  clearSeed(issueKey: string): Promise<void>;
+  /** The hash of the triage property the app last wrote on the request, or null. */
+  triageHash(issueKey: string): Promise<string | null>;
+  setTriageHash(issueKey: string, hash: string): Promise<void>;
+}
+
 export interface QueuePort {
   /** One job at a time per issue (concurrency key = issue key). */
   pushTriage(job: TriageJob): Promise<void>;
@@ -160,6 +174,7 @@ export interface Deps {
   llm: LlmPort;
   settings: SettingsPort;
   pending: PendingPort;
+  marks: MarksPort;
   queue: QueuePort;
   reports: ReportPort;
   gates: GatePort;

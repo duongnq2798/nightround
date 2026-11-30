@@ -1,4 +1,5 @@
 import { TriagePropertySchema } from '@nightround/contract';
+import { hashRecord } from '@nightround/contract/hash';
 import { triage } from '@nightround/screening';
 import { describe, expect, it } from 'vitest';
 import { contentHash, fullText, issueSegments } from '../../src/domain/content';
@@ -7,6 +8,7 @@ import {
   buildTriageProperty,
   parseTriageProperty,
   TriagePropertyWriteSchema,
+  trustedTriage,
 } from '../../src/domain/triage-property';
 import { snapshot, triageProperty, triageResult } from '../factories';
 
@@ -80,5 +82,19 @@ describe('TriagePropertyWriteSchema and parseTriageProperty', () => {
     );
     expect(parseTriageProperty({ verdict: 'unlikely' })).toBeNull();
     expect(parseTriageProperty(null)).toBeNull();
+  });
+});
+
+// Final review I2: anyone who can edit a request can write its triage property.
+describe('trustedTriage', () => {
+  it('trusts a triage property only when its hash is the one Nightround stored', () => {
+    const written = triageProperty();
+    expect(trustedTriage(written, hashRecord(written))).toEqual(written);
+    expect(trustedTriage(written, null)).toBeNull();
+    const forged = { ...written, verdict: 'unlikely', harmSignal: false, score: 0, howTo: true };
+    const tampered = { ...written, harmSignal: !written.harmSignal };
+    expect(trustedTriage(tampered, hashRecord(written))).toBeNull();
+    expect(trustedTriage(forged, hashRecord(forged))).toEqual(forged);
+    expect(trustedTriage(null, hashRecord(written))).toBeNull();
   });
 });

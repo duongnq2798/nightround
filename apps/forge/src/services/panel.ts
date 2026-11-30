@@ -19,11 +19,12 @@ import {
   toProperty,
   toView,
 } from '../domain/determination';
-import { gateActiveFor, isHistoricalSeed, isProtected, isReviewer } from '../domain/settings';
-import { parseTriageProperty } from '../domain/triage-property';
+import { gateActiveFor, isProtected, isReviewer } from '../domain/settings';
+import { trustedTriage } from '../domain/triage-property';
 import type { Deps } from '../ports';
 import { UserError, userParse } from './errors';
 import { queueTriage, verifyDetermination } from './events';
+import { isTrustedSeed } from './marks';
 
 /** Review Focus 2: at most one queued re-triage per issue in this window, however often the panel loads. */
 export const PENDING_WINDOW_MS = 120_000;
@@ -45,14 +46,18 @@ async function readIssue(ctx: PanelContext, deps: Deps): Promise<IssueSnapshot> 
   return issue;
 }
 
-/** The pending marker and the latest record of a request, with the name of the person who decided it. */
+/**
+ * The pending marker, the mark of the triage Nightround wrote and the latest record of a request,
+ * with the name of the person who decided it.
+ */
 async function readRecords(issueKey: string, deps: Deps) {
-  const [marker, latest] = await Promise.all([
+  const [marker, triageMark, latest] = await Promise.all([
     deps.pending.get(issueKey),
+    deps.marks.triageHash(issueKey),
     deps.determinations.latestFor(issueKey),
   ]);
   const decidedByName = latest ? await deps.issues.displayName(latest.decidedBy) : null;
-  return { marker, latest, decidedByName };
+  return { marker, triageMark, latest, decidedByName };
 }
 
 function formDefaults(
@@ -97,15 +102,16 @@ export async function getPanelState(ctx: PanelContext, deps: Deps): Promise<Pane
     deps.usage.callsOn(today),
     readRecords(ctx.issueKey, deps),
   ]);
-  const { marker, latest, decidedByName } =
+  const { marker, triageMark, latest, decidedByName } =
     issue.key === ctx.issueKey ? early : await readRecords(issue.key, deps);
   const protectedProject = isProtected(settings, issue.projectKey);
   const segments = issueSegments(issue);
-  const triage = parseTriageProperty(issue.properties.triage);
+  // Final review I2: a triage property Nightround did not write is not shown and is triaged again.
+  const triage = trustedTriage(issue.properties.triage, triageMark);
   const triageCurrent = isTriageCurrent(triage, contentHash(segments));
 
   let pending = marker !== null && now.getTime() - marker.at < PENDING_WINDOW_MS;
-  if (protectedProject && !triageCurrent && !pending && !isHistoricalSeed(issue.properties.seed)) {
+  if (protectedProject && !triageCurrent && !pending && !(await isTrustedSeed(issue, deps))) {
     // Spec §5.1 step 4: a stale triage queues a re-triage; the fast path stays hidden meanwhile.
     pending = await queueTriage(issue.key, 'stale', deps);
   }
@@ -176,9 +182,12 @@ export async function submitDetermination(
     : { ...(payload as object), issueKey: issue.key, path: 'reviewer' };
   const input = userParse(DeterminationInputSchema, raw);
 
-  const triage = parseTriageProperty(issue.properties.triage);
+  const [triageMark, latest] = await Promise.all([
+    deps.marks.triageHash(issue.key),
+    deps.determinations.latestFor(issue.key),
+  ]);
+  const triage = trustedTriage(issue.properties.triage, triageMark);
   const current = isTriageCurrent(triage, contentHash(issueSegments(issue)));
-  const latest = await deps.determinations.latestFor(issue.key);
   const fastPath = fastPathEligible({
     triage,
     current,

@@ -86,6 +86,17 @@ export async function saveSettings(
   for (const key of projects) {
     if (!(await deps.gates.project(key))) throw new UserError(`Project ${key} was not found.`);
   }
+  // Final review I4: Jira keeps refusing Resolve on a gated project after it stops being protected,
+  // while the panel no longer records determinations there.
+  const [current, gates] = await Promise.all([deps.settings.settings(), deps.settings.gates()]);
+  for (const key of current.protectedProjects) {
+    const state = gates[key]?.state ?? 'not-gated';
+    if (!projects.includes(key) && state !== 'not-gated') {
+      throw new UserError(
+        `Remove the gate from ${key} before you stop protecting it. If it was removed in Jira, read the gate status first.`,
+      );
+    }
+  }
   const reviewers = [...new Set(parsed.reviewers)];
   await deps.settings.saveSettings({
     protectedProjects: projects,
@@ -209,6 +220,9 @@ export async function checkGate(
   try {
     const key = await deps.gates.createTestIssue(project, issueTypeId);
     result.issueKey = key;
+    // Final review C1: the seed property alone is not trusted. The created event reaches triage
+    // seconds later, after this mark.
+    await deps.marks.markSeed(key);
     const visited = new Set<string>();
     for (let step = 0; step < MAX_WALK_STEPS && !result.leaked; step++) {
       const from = await deps.gates.statusOf(key);
@@ -245,6 +259,8 @@ export async function checkGate(
   } finally {
     if (result.issueKey) {
       result.deleted = await deps.gates.deleteIssue(result.issueKey).catch(() => false);
+      // A test request that could not be deleted stays a seed, so the safety net leaves it alone.
+      if (result.deleted) await deps.marks.clearSeed(result.issueKey).catch(() => undefined);
     }
   }
   deps.log.info('gate check', {

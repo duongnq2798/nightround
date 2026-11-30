@@ -1,4 +1,5 @@
 import { TriagePropertySchema } from '@nightround/contract';
+import { hashRecord } from '@nightround/contract/hash';
 import { describe, expect, it } from 'vitest';
 import { contentHash, issueSegments } from '../../src/domain/content';
 import type { TriageJob } from '../../src/domain/jobs';
@@ -52,6 +53,7 @@ describe('runTriageJob', () => {
         },
       }),
     );
+    await f.marks.markSeed('NRT-1');
     expect(await runTriageJob(job(), f.deps)).toEqual({
       status: 'skipped',
       reason: 'historical-seed',
@@ -64,6 +66,62 @@ describe('runTriageJob', () => {
       status: 'skipped',
       reason: 'not-found',
     });
+  });
+
+  // Final review C1: a seed property anyone can write must not switch triage off.
+  it('triages a request whose seed property Nightround never marked', async () => {
+    const f = fakeDeps();
+    f.issues.add(
+      snapshot({
+        properties: {
+          triage: null,
+          determination: null,
+          seed: { schemaVersion: 1, id: 's', historical: true },
+        },
+      }),
+    );
+    expect(await runTriageJob(job(), f.deps)).toMatchObject({ status: 'written' });
+  });
+
+  // Final review I2: the panel and the job trust a triage property only by this mark.
+  it('stores the hash of the triage property it writes', async () => {
+    const f = setup();
+    await runTriageJob(job(), f.deps);
+    const written = f.issues.triageWrites[0]?.value;
+    expect(await f.marks.triageHash('NRT-1')).toBe(hashRecord(written));
+  });
+
+  it('re-triages a current-looking triage property that Nightround did not write', async () => {
+    const f = setup();
+    await runTriageJob(job(), f.deps);
+    const issue = f.issues.issues.get('NRT-1');
+    if (!issue) throw new Error('missing issue');
+    const written = issue.properties.triage as object;
+    issue.properties.triage = { ...written, verdict: 'unlikely', rationale: 'Forged.' };
+    const outcome = await runTriageJob(job('updated'), f.deps);
+    expect(outcome).toMatchObject({ status: 'written', cached: true });
+    const restored = f.issues.issues.get('NRT-1')?.properties.triage;
+    expect(restored).toEqual(f.issues.triageWrites[0]?.value);
+    expect(await f.marks.triageHash('NRT-1')).toBe(hashRecord(restored));
+  });
+
+  // Final review I3: a failure to create the client (the model list) must still leave a triage.
+  it('writes a rules-only triage and asks for a retry when the LLM client cannot be created', async () => {
+    const f = setup();
+    f.llm.failCreate = true;
+    const outcome = await runTriageJob(job(), f.deps);
+    expect(outcome).toMatchObject({
+      status: 'written',
+      mode: 'rules-only',
+      fallbackReason: 'llm-error',
+      llmCalls: 0,
+      retry: true,
+    });
+    expect(f.issues.triageWrites).toHaveLength(1);
+    expect(await f.usage.callsOn('2026-11-30')).toBe(0);
+    expect(f.log.lines.some((l) => l.level === 'warn' && l.message === 'llm client failed')).toBe(
+      true,
+    );
   });
 
   it('does nothing when the stored triage is current (updated event, same text)', async () => {

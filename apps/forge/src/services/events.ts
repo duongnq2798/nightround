@@ -10,8 +10,9 @@ import {
   safetyNetComment,
   statusChanged,
 } from '../domain/safety-net';
-import { ISSUE_KEY_RE, isHistoricalSeed, isProtected, projectKeyOf } from '../domain/settings';
+import { ISSUE_KEY_RE, isProtected, projectKeyOf } from '../domain/settings';
 import type { Deps, DeterminationStore } from '../ports';
+import { isTrustedSeed } from './marks';
 
 /** The part of a Jira product event Nightround reads. Everything else passes through unread. */
 export const IssueEventSchema = z.looseObject({
@@ -110,7 +111,7 @@ export async function runSafetyNet(issueKey: string, deps: Deps): Promise<Safety
   const issue = await deps.issues.read(issueKey, 'app');
   if (!issue) return { action: 'skipped', reason: 'not-found' };
   if (issue.status.category !== 'done') return { action: 'skipped', reason: 'not-done' };
-  if (isHistoricalSeed(issue.properties.seed)) {
+  if (await isTrustedSeed(issue, deps)) {
     return { action: 'skipped', reason: 'historical-seed' };
   }
 

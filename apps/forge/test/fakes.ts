@@ -28,6 +28,7 @@ import type {
   IssuePort,
   LlmPort,
   Logger,
+  MarksPort,
   PendingPort,
   ProjectInfo,
   QueuePort,
@@ -182,10 +183,13 @@ export class FakeLlmPort implements LlmPort {
   flagValue: string | undefined = undefined;
   created: FakeLlm[] = [];
   replies: () => (string | Error)[] = () => [reply()];
+  /** Makes create() reject, as when the model list cannot be read. */
+  failCreate = false;
   flag() {
     return this.flagValue;
   }
   async create() {
+    if (this.failCreate) throw new Error('model list unavailable');
     const llm = new FakeLlm(this.replies());
     this.created.push(llm);
     return llm;
@@ -230,6 +234,26 @@ export class FakePending implements PendingPort {
   }
   async clear(issueKey: string) {
     this.markers.delete(issueKey);
+  }
+}
+
+export class FakeMarks implements MarksPort {
+  seeds = new Set<string>();
+  triage = new Map<string, string>();
+  async isSeed(issueKey: string) {
+    return this.seeds.has(issueKey);
+  }
+  async markSeed(issueKey: string) {
+    this.seeds.add(issueKey);
+  }
+  async clearSeed(issueKey: string) {
+    this.seeds.delete(issueKey);
+  }
+  async triageHash(issueKey: string) {
+    return this.triage.get(issueKey) ?? null;
+  }
+  async setTriageHash(issueKey: string, hash: string) {
+    this.triage.set(issueKey, hash);
   }
 }
 
@@ -349,9 +373,10 @@ export class FakeGates implements GatePort {
   async setTestDetermination(issueKey: string) {
     this.determined.add(issueKey);
   }
+  deleteResult = true;
   async deleteIssue(issueKey: string) {
     this.deleted.push(issueKey);
-    return true;
+    return this.deleteResult;
   }
 }
 
@@ -381,6 +406,7 @@ export function fakeDeps() {
     llm: new FakeLlmPort(),
     settings: new FakeSettings(),
     pending: new FakePending(),
+    marks: new FakeMarks(),
     queue: new FakeQueue(),
     reports: new FakeReports(),
     gates: new FakeGates(),
@@ -396,6 +422,7 @@ export function fakeDeps() {
     llm: fakes.llm,
     settings: fakes.settings,
     pending: fakes.pending,
+    marks: fakes.marks,
     queue: fakes.queue,
     reports: fakes.reports,
     gates: fakes.gates,

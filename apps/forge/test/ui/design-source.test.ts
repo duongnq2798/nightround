@@ -45,10 +45,10 @@ describe('panel design (Task 14 design critique on live screenshots)', () => {
     expect(summary.indexOf('view.reportabilityFlag')).toBeLessThan(summary.indexOf('recorded by'));
   });
 
-  it('says where the prefilled adverse-event answers came from', () => {
+  // Final review minor 9: a triage that arrives after the form was filled must not change the hint.
+  it('says where the prefilled adverse-event answers came from, as of when the form was filled', () => {
     expect(form).toContain('Adverse event answers are prefilled from');
-    expect(form).toContain("'the recorded determination'");
-    expect(form).toContain("'the triage suggestion'");
+    expect(form).toMatch(/useState\(\(\) => aePrefillSource\(state\)\)/);
     expect(form.indexOf('Adverse event answers are prefilled from')).toBeLessThan(
       form.indexOf('AE_FIELDS.map'),
     );

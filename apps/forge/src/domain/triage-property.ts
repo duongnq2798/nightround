@@ -5,6 +5,7 @@ import {
   TriagePropertySchema,
   type UdiRef,
 } from '@nightround/contract';
+import { hashRecord } from '@nightround/contract/hash';
 import type { TriageResult } from '@nightround/screening';
 import { z } from 'zod';
 
@@ -52,4 +53,14 @@ export function buildTriageProperty(
 export function parseTriageProperty(value: unknown): TriageProperty | null {
   const parsed = TriagePropertySchema.safeParse(value);
   return parsed.success ? parsed.data : null;
+}
+
+/**
+ * The triage property, only when it is the one Nightround last wrote: its hash matches the mark
+ * the triage job stored in the app's storage. Anyone who can edit a request can write the
+ * property, and a forged "unlikely" would otherwise open the fast path (final review I2).
+ */
+export function trustedTriage(raw: unknown, mark: string | null): TriageProperty | null {
+  if (raw == null || mark === null) return null;
+  return hashRecord(raw) === mark ? parseTriageProperty(raw) : null;
 }

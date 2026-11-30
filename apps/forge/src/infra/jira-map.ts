@@ -56,7 +56,10 @@ export function commentFrom(raw: unknown): IssueComment {
     id: text(field(raw, 'id')),
     text: documentText(field(raw, 'body')),
     created: text(field(raw, 'created')),
-    nightround: list(field(raw, 'properties')).some((p) => field(p, 'key') === NOTE_PROPERTY),
+    // Final review I2: anyone who can comment can set the property; only an app account's note counts.
+    nightround:
+      field(raw, 'author', 'accountType') === 'app' &&
+      list(field(raw, 'properties')).some((p) => field(p, 'key') === NOTE_PROPERTY),
   };
 }
 

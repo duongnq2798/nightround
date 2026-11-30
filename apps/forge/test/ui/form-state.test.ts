@@ -1,7 +1,8 @@
 import { needsReportabilityAssessment } from '@nightround/contract';
 import { describe, expect, it } from 'vitest';
-import type { DeterminationForm } from '../../src/api-types';
+import type { DeterminationForm, PanelState } from '../../src/api-types';
 import {
+  aePrefillSource,
   formErrors,
   formIssues,
   initialForm,
@@ -29,6 +30,19 @@ describe('initialForm', () => {
     expect(form.outcome).toBeNull();
     expect(form.categories).toEqual(['performance']);
     expect(form.categories).not.toBe(defaults.categories);
+  });
+});
+
+// Task 14 critique, final review minor 9: the hint names the source the form was filled from.
+describe('aePrefillSource', () => {
+  const at = (determination: unknown, triage: unknown) =>
+    ({ determination, triage }) as Pick<PanelState, 'determination' | 'triage'>;
+  const ae = { death: 'NO', seriousInjury: 'NO', malfunction: 'UNKNOWN' };
+  it('names the recorded determination, then the triage, else nothing', () => {
+    expect(aePrefillSource(at({ id: 'rec-1' }, { ae }))).toBe('the recorded determination');
+    expect(aePrefillSource(at(null, { ae }))).toBe('the triage suggestion');
+    expect(aePrefillSource(at(null, { ae: null }))).toBeNull();
+    expect(aePrefillSource(at(null, null))).toBeNull();
   });
 });
 

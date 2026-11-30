@@ -1,5 +1,5 @@
 import type { AeFacts, Category, Outcome } from '@nightround/contract';
-import type { DeterminationForm, SubmitPayload } from '../../../../src/api-types';
+import type { DeterminationForm, PanelState, SubmitPayload } from '../../../../src/api-types';
 
 /** The day-0 source shown when a reviewer types the date. */
 export const MANUAL_SOURCE = 'Entered by the reviewer';
@@ -24,6 +24,18 @@ export function initialForm(defaults: DeterminationForm): FormState {
     dayZeroSource: defaults.dayZeroSource,
     rationale: defaults.rationale,
   };
+}
+
+/**
+ * Where the form's adverse-event answers came from (Task 14 critique), read once when the form is
+ * filled: a triage that arrives later does not change the answers, so it must not change the hint
+ * either (final review minor 9).
+ */
+export function aePrefillSource(
+  state: Pick<PanelState, 'determination' | 'triage'>,
+): 'the recorded determination' | 'the triage suggestion' | null {
+  if (state.determination) return 'the recorded determination';
+  return state.triage?.ae ? 'the triage suggestion' : null;
 }
 
 export function toggle<T>(items: T[], item: T): T[] {

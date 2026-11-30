@@ -1,3 +1,4 @@
+import { hashRecord } from '@nightround/contract/hash';
 import { describe, expect, it } from 'vitest';
 import { contentHash, issueSegments } from '../../src/domain/content';
 import { REVIEWER_REQUIRED } from '../../src/domain/copy';
@@ -15,19 +16,20 @@ const agent = { issueKey: 'NRT-1', accountId: 'acc-agent' };
 const reviewer = { issueKey: 'NRT-1', accountId: 'acc-reviewer' };
 const current = () => contentHash(issueSegments(snapshot()));
 
+/** Marks NRT-1's triage property as the one Nightround wrote (its hash in the app's storage). */
+function markTriage(f: ReturnType<typeof fakeDeps>) {
+  f.marks.triage.set('NRT-1', hashRecord(f.issues.issues.get('NRT-1')?.properties.triage));
+}
+
 function withTriage(overrides = {}) {
   const f = fakeDeps();
-  f.issues.add(
-    snapshot({
-      properties: {
-        triage: triageProperty({ contentHash: current(), ...overrides }),
-        determination: null,
-        seed: null,
-      },
-    }),
-  );
+  const triage = triageProperty({ contentHash: current(), ...overrides });
+  f.issues.add(snapshot({ properties: { triage, determination: null, seed: null } }));
+  markTriage(f);
   return f;
 }
+
+const seed = { schemaVersion: 1, id: 's', historical: true };
 
 const complaint = {
   path: 'reviewer',
@@ -194,6 +196,7 @@ describe('getPanelState', () => {
         },
       }),
     );
+    markTriage(f);
     const state = await getPanelState(agent, f.deps);
     expect(state).toMatchObject({ mirror: 'no-record', determination: null });
     expect(state.fastPath).toEqual({
@@ -222,6 +225,7 @@ describe('getPanelState', () => {
         },
       }),
     );
+    markTriage(f);
     const { form } = await getPanelState(reviewer, f.deps);
     expect(form).toMatchObject({
       allegationQuote: 'the alarm went off three times',
@@ -231,6 +235,29 @@ describe('getPanelState', () => {
       dayZeroSource: 'Ticket created',
       suggestedDayZero: { date: '2026-11-14', source: 'Mentioned in the description' },
     });
+  });
+
+  // Final review I2: anyone who can edit a request can write its triage property.
+  it('does not trust a triage property Nightround did not write, and queues a new triage', async () => {
+    const f = withTriage();
+    f.marks.triage.clear();
+    const state = await getPanelState(agent, f.deps);
+    expect(state).toMatchObject({ triage: null, triageCurrent: false, pending: true });
+    expect(state.fastPath).toEqual({ eligible: false, reason: 'Waiting for triage.' });
+    expect(f.queue.triage.map((j) => j.reason)).toEqual(['stale']);
+  });
+
+  // Final review C1: a seed property counts only when Nightround marked the request itself.
+  it('queues a triage on a request whose seed property Nightround never marked', async () => {
+    const forged = fakeDeps();
+    forged.issues.add(snapshot({ properties: { triage: null, determination: null, seed } }));
+    await getPanelState(agent, forged.deps);
+    expect(forged.queue.triage).toHaveLength(1);
+    const marked = fakeDeps();
+    marked.issues.add(snapshot({ properties: { triage: null, determination: null, seed } }));
+    await marked.marks.markSeed('NRT-1');
+    await getPanelState(agent, marked.deps);
+    expect(marked.queue.triage).toHaveLength(0);
   });
 
   it('queues nothing outside protected projects and reports the gate state', async () => {
@@ -274,6 +301,15 @@ describe('submitDetermination', () => {
     await expect(submitDetermination(agent, { path: 'fast' }, f.deps)).rejects.toThrow(
       /A determination exists/,
     );
+  });
+
+  it('refuses the fast path on a triage property Nightround did not write', async () => {
+    const f = withTriage();
+    f.marks.triage.clear();
+    await expect(submitDetermination(agent, { path: 'fast' }, f.deps)).rejects.toThrow(
+      /Waiting for triage/,
+    );
+    expect(f.determinations.rows).toHaveLength(0);
   });
 
   it('lets only reviewers submit the full form', async () => {

@@ -8,7 +8,7 @@ import {
   type Settings,
   type Setup,
 } from '../domain/settings';
-import type { PendingPort, ReportPort, SettingsPort } from '../ports';
+import type { MarksPort, PendingPort, ReportPort, SettingsPort } from '../ports';
 
 /** Spec §4.4 KVS keys. */
 export const KVS_KEYS = {
@@ -17,6 +17,8 @@ export const KVS_KEYS = {
   gate: 'gate',
   reportIndex: 'eval-index',
   pending: (issueKey: string) => `pending:${issueKey}`,
+  seed: (issueKey: string) => `seed:${issueKey}`,
+  triageHash: (issueKey: string) => `triage-hash:${issueKey}`,
   report: (runId: string) => `eval:${runId}`,
 } as const;
 
@@ -53,6 +55,25 @@ export class KvsPending implements PendingPort {
   }
   async clear(issueKey: string): Promise<void> {
     await kvs.delete(KVS_KEYS.pending(issueKey));
+  }
+}
+
+export class KvsMarks implements MarksPort {
+  async isSeed(issueKey: string): Promise<boolean> {
+    return (await kvs.get<unknown>(KVS_KEYS.seed(issueKey))) === true;
+  }
+  async markSeed(issueKey: string): Promise<void> {
+    await kvs.set(KVS_KEYS.seed(issueKey), true);
+  }
+  async clearSeed(issueKey: string): Promise<void> {
+    await kvs.delete(KVS_KEYS.seed(issueKey));
+  }
+  async triageHash(issueKey: string): Promise<string | null> {
+    const value = await kvs.get<unknown>(KVS_KEYS.triageHash(issueKey));
+    return typeof value === 'string' ? value : null;
+  }
+  async setTriageHash(issueKey: string, hash: string): Promise<void> {
+    await kvs.set(KVS_KEYS.triageHash(issueKey), hash);
   }
 }
 

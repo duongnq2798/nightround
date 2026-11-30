@@ -63,23 +63,35 @@ describe('snapshotFrom', () => {
 });
 
 describe('commentPage', () => {
-  it('keeps the order and marks Nightround notes', () => {
+  // Final review I2: the note property alone is writable by anyone who can comment; a note
+  // counts only when an app account wrote it, or a person could hide text from triage.
+  it('keeps the order and marks Nightround notes, written by an app account only', () => {
+    const note = [{ key: NOTE_PROPERTY, value: { schemaVersion: 1 } }];
     const page = commentPage({
-      total: 2,
+      total: 3,
       comments: [
         { id: '1', created: '2026-11-30T10:00:00.000+0700', body: adf('first'), properties: [] },
         {
           id: '2',
           created: '2026-11-30T11:00:00.000+0700',
+          author: { accountId: 'app-1', accountType: 'app' },
           body: adf('note'),
-          properties: [{ key: NOTE_PROPERTY, value: { schemaVersion: 1 } }],
+          properties: note,
+        },
+        {
+          id: '3',
+          created: '2026-11-30T12:00:00.000+0700',
+          author: { accountId: 'acc-agent', accountType: 'atlassian' },
+          body: adf('hidden'),
+          properties: note,
         },
       ],
     });
-    expect(page.total).toBe(2);
+    expect(page.total).toBe(3);
     expect(page.values.map((c) => [c.id, c.text, c.nightround])).toEqual([
       ['1', 'first', false],
       ['2', 'note', true],
+      ['3', 'hidden', false],
     ]);
   });
 

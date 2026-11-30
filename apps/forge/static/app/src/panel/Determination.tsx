@@ -22,6 +22,7 @@ import {
 } from '../shared/labels';
 import { Notice } from '../shared/Notice';
 import {
+  aePrefillSource,
   type FormField,
   type FormState,
   formIssues,
@@ -113,6 +114,8 @@ export function DeterminationForm({
   onSubmit: (payload: SubmitPayload) => void;
 }) {
   const [form, setForm] = useState<FormState>(() => initialForm(state.form));
+  // Task 14 design critique: a preselected "No" must read as a suggestion, not as a decision.
+  const [aeSource] = useState(() => aePrefillSource(state));
   const [open, setOpen] = useState(!state.determination);
   const [showErrors, setShowErrors] = useState(false);
 
@@ -134,12 +137,6 @@ export function DeterminationForm({
     showErrors ? issues.find((i) => i.field === field)?.text : undefined;
   const describedBy = (field: FormField, id: string) => (issue(field) ? errorIdFor(id) : undefined);
   const suggestion = state.form.suggestedDayZero;
-  // Task 14 design critique: a preselected "No" must read as a suggestion, not as a decision.
-  const aeSource = state.determination
-    ? 'the recorded determination'
-    : state.triage?.ae
-      ? 'the triage suggestion'
-      : null;
   const submit = () => {
     setShowErrors(true);
     const payload = toPayload(form, state.today);

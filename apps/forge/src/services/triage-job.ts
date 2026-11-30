@@ -1,3 +1,4 @@
+import { hashRecord } from '@nightround/contract/hash';
 import { RULES_VERSION, type TriageResult, triage } from '@nightround/screening';
 import { llmAllowed, utcDay } from '../domain/budget';
 import { cachePoliciesFor, isCacheable } from '../domain/cache';
@@ -5,9 +6,10 @@ import { contentHash, fullText, issueSegments, yearOf } from '../domain/content'
 import { isTriageCurrent } from '../domain/determination';
 import { contractIdentifiers } from '../domain/identifiers';
 import type { TriageJob } from '../domain/jobs';
-import { isHistoricalSeed, isProtected } from '../domain/settings';
-import { buildTriageProperty, parseTriageProperty } from '../domain/triage-property';
+import { isProtected } from '../domain/settings';
+import { buildTriageProperty, trustedTriage } from '../domain/triage-property';
 import type { CountingLlm, Deps } from '../ports';
+import { isTrustedSeed } from './marks';
 
 /** Spec §9: an LLM error is retried up to three times. */
 export const MAX_LLM_RETRIES = 3;
@@ -25,6 +27,36 @@ export type TriageOutcome =
       llmCalls: number;
       retry: boolean;
     };
+
+/**
+ * Final review I3: when the client cannot be made (the model list read fails), triage still runs
+ * on the rules with an 'llm-error' fallback, so a triage is written and the job is retried.
+ */
+async function createLlm(deps: Deps, issueKey: string): Promise<CountingLlm> {
+  try {
+    return await deps.llm.create();
+  } catch (error) {
+    deps.log.warn('llm client failed', {
+      issueKey,
+      error: error instanceof Error ? error.name : 'unknown',
+    });
+    return unavailableLlm();
+  }
+}
+
+/** A client whose every call fails: triage records 'llm-error' and counts no call. */
+function unavailableLlm(): CountingLlm {
+  return {
+    model: 'unavailable',
+    calls: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    callMs: [],
+    complete: async () => {
+      throw new Error('The LLM client could not be created.');
+    },
+  };
+}
 
 /** Clears the pending marker unless a newer request set it after this job started. */
 async function clearPending(deps: Deps, issueKey: string, started: Date) {
@@ -48,7 +80,7 @@ export async function runTriageJob(
   const settings = await deps.settings.settings();
   if (!isProtected(settings, issue.projectKey))
     return { status: 'skipped', reason: 'not-protected' };
-  if (isHistoricalSeed(issue.properties.seed)) {
+  if (await isTrustedSeed(issue, deps)) {
     return { status: 'skipped', reason: 'historical-seed' };
   }
   if (job.reason !== 'rerun' && (await deps.settings.setup()).seedingInProgress) {
@@ -58,7 +90,11 @@ export async function runTriageJob(
   const force = job.reason === 'rerun' || retryCount > 0;
   const segments = issueSegments(issue);
   const hash = contentHash(segments);
-  if (!force && isTriageCurrent(parseTriageProperty(issue.properties.triage), hash)) {
+  // Final review I2: a current-looking property Nightround did not write is triaged again.
+  const stored = force
+    ? null
+    : trustedTriage(issue.properties.triage, await deps.marks.triageHash(issue.key));
+  if (!force && isTriageCurrent(stored, hash)) {
     await clearPending(deps, issue.key, started);
     return { status: 'current' };
   }
@@ -75,7 +111,7 @@ export async function runTriageJob(
       usedToday: await deps.usage.callsOn(day),
       cap: settings.dailyLlmCap,
     });
-    llm = allowed.allowed ? await deps.llm.create() : null;
+    llm = allowed.allowed ? await createLlm(deps, issue.key) : null;
     result = await triage(segments, { llm, llmPolicy: 'always', maxLlmChars: MAX_LLM_CHARS });
     if (llm && llm.calls > 0) {
       await deps.usage.add(day, {
@@ -93,6 +129,7 @@ export async function runTriageJob(
   );
   const property = buildTriageProperty(result, ids, hash, deps.clock().toISOString());
   await deps.issues.setTriage(issue.key, property);
+  await deps.marks.setTriageHash(issue.key, hashRecord(property));
   const retry = result.fallbackReason === 'llm-error' && retryCount < MAX_LLM_RETRIES;
   if (!retry) await clearPending(deps, issue.key, started);
   const llmCalls = llm?.calls ?? 0;
