@@ -20,6 +20,12 @@ modules:
         function: panel-resolver-fn
       title: Complaint determination
       icon: resource:panel;icon.svg
+  jira:adminPage:
+    - key: nightround-setup
+      resource: admin
+      resolver:
+        function: admin-resolver-fn
+      title: Nightround setup
   jira:workflowValidator:
     - key: nightround-gate
       name: Nightround complaint gate
@@ -99,6 +105,10 @@ modules:
       timeoutSeconds: 900
     - key: panel-resolver-fn
       handler: index.panelResolver
+    - key: admin-resolver-fn
+      handler: index.adminResolver
 resources:
   - key: panel
     path: static/app/dist/panel
+  - key: admin
+    path: static/app/dist/admin

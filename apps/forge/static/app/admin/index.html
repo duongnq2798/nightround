@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nightround setup</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: var(--ds-font-family-body, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+        color: var(--ds-text, #172b4d);
+        background: var(--ds-surface, #ffffff);
+      }
+      /* src/shared/Field.tsx: a fieldset that names a radio or checkbox group, without its frame. */
+      .nr-group { border: 0; margin: 0; padding: 0; min-width: 0; }
+      .nr-group > legend { padding: 0; margin-block-end: var(--ds-space-050, 4px); }
+      /* src/panel/App.tsx: the status region is read out, not shown. */
+      .nr-sr-only {
+        position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+      }
+      /* src/panel/Determination.tsx: the record takes focus after a submit; keep it visible. */
+      .nr-record:focus { outline: none; }
+      .nr-record:focus-visible {
+        outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: 2px;
+        border-radius: var(--ds-radius-small, 4px);
+      }
+      /* src/shared/Notice.tsx: the section message corner (ADS radius.large). */
+      .nr-notice { border-radius: var(--ds-radius-large, 8px); overflow: hidden; }
+      /* A triage result that arrives while the panel is open settles in (src/panel/motion.ts).
+         Opacity and transform only, 4px so dense text never jumps, a strong ease-out so most of
+         the travel is done in the first frames, and nothing at all with reduced motion. */
+      @keyframes nr-arrive {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: none; }
+      }
+      .nr-arrive { animation: nr-arrive 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+      @media (prefers-reduced-motion: reduce) {
+        .nr-arrive { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>
