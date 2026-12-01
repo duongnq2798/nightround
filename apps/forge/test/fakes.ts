@@ -39,9 +39,13 @@ import type {
   PendingPort,
   ProjectInfo,
   QueuePort,
+  RealtimePort,
   ReportPort,
+  ScanIssue,
+  ScanProgress,
   ScanRow,
   ScanStore,
+  SearchPort,
   SettingsPort,
   TriageCachePort,
   UsagePort,
@@ -380,6 +384,45 @@ export class FakeDevices implements DeviceRegistry {
   }
 }
 
+export class FakeSearch implements SearchPort {
+  issues: ScanIssue[] = [];
+  jqls: string[] = [];
+  closerAccount: string | null = 'acc-closer';
+  async closedIds(jql: string, limit: number) {
+    this.jqls.push(jql);
+    return this.issues.slice(0, limit).map((i) => i.key);
+  }
+  async readBatch(ids: string[]) {
+    const wanted = new Set(ids);
+    return structuredClone(this.issues.filter((i) => wanted.has(i.key)));
+  }
+  async closer() {
+    return this.closerAccount;
+  }
+  async visible(keys: string[]) {
+    const seen = new Map<string, { summary: string; resolved: string | null; status: string }>();
+    for (const issue of this.issues) {
+      if (keys.includes(issue.key)) {
+        seen.set(issue.key, {
+          summary: issue.summary,
+          resolved: issue.resolved,
+          status: issue.status.name,
+        });
+      }
+    }
+    return seen;
+  }
+}
+
+export class FakeRealtime implements RealtimePort {
+  published: ScanProgress[] = [];
+  fail = false;
+  async publish(progress: ScanProgress) {
+    if (this.fail) throw new Error('realtime down');
+    this.published.push(structuredClone(progress));
+  }
+}
+
 export class FakeReports implements ReportPort {
   reports: EvalReport[] = [];
   async save(report: EvalReport) {
@@ -526,6 +569,8 @@ export function fakeDeps() {
     findings: new FakeFindings(),
     lotIndex: new FakeLotIndex(),
     devices: new FakeDevices(),
+    search: new FakeSearch(),
+    realtime: new FakeRealtime(),
     log: new MemoryLog(),
     time: new FakeClock(),
   };
@@ -546,6 +591,8 @@ export function fakeDeps() {
     findings: fakes.findings,
     lotIndex: fakes.lotIndex,
     devices: fakes.devices,
+    search: fakes.search,
+    realtime: fakes.realtime,
     log: fakes.log,
     app: {
       info: () => ({ appId: 'app-1', environmentId: 'env-1', environmentType: 'DEVELOPMENT' }),

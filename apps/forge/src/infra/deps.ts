@@ -23,6 +23,15 @@ export const consoleLog: Logger = {
   warn: (message, data) => console.warn(JSON.stringify({ level: 'warn', message, ...data })),
 };
 
+/** A port whose adapter does not exist yet: every call fails loudly (Task 7 wires the real ones). */
+function unwired<T extends object>(name: string): T {
+  return new Proxy({} as T, {
+    get: () => () => {
+      throw new Error(`${name} adapter is not wired yet`);
+    },
+  });
+}
+
 export function forgeDeps(): Deps {
   return {
     issues: new ForgeIssues(),
@@ -40,6 +49,8 @@ export function forgeDeps(): Deps {
     findings: new SqlFindings(forgeSql, ensureSchema),
     lotIndex: new SqlLotIndex(forgeSql, ensureSchema),
     devices: new SqlDeviceRegistry(forgeSql, ensureSchema),
+    search: unwired('search'),
+    realtime: unwired('realtime'),
     app: {
       info: () => {
         const context = getAppContext();

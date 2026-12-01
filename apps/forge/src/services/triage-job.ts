@@ -32,7 +32,7 @@ export type TriageOutcome =
  * Final review I3: when the client cannot be made (the model list read fails), triage still runs
  * on the rules with an 'llm-error' fallback, so a triage is written and the job is retried.
  */
-async function createLlm(deps: Deps, issueKey: string): Promise<CountingLlm> {
+export async function createLlm(deps: Deps, issueKey: string): Promise<CountingLlm> {
   try {
     return await deps.llm.create();
   } catch (error) {

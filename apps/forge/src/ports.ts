@@ -267,6 +267,40 @@ export interface Logger {
   warn(message: string, data?: Record<string, unknown>): void;
 }
 
+/** An issue as a scan reads it: the triage inputs plus the resolution date. */
+export interface ScanIssue extends IssueSnapshot {
+  resolved: string | null;
+}
+
+/** Jira searches for the Night round (spec §6.2). */
+export interface SearchPort {
+  /** As the app: ids of the JQL's issues in its order, at most `limit` (R1). */
+  closedIds(jql: string, limit: number): Promise<string[]>;
+  /** As the app: the issues with summary, description, all comments, created, resolution date, status, properties. */
+  readBatch(ids: string[]): Promise<ScanIssue[]>;
+  /** As the app: who last moved the issue into a Done-category status, from its changelog. */
+  closer(issueKey: string): Promise<string | null>;
+  /** As the user: which of `keys` the caller can view, with summary, resolution date and status. */
+  visible(
+    keys: string[],
+  ): Promise<Map<string, { summary: string; resolved: string | null; status: string }>>;
+}
+
+/** What a scan publishes on the Realtime channel: counts and the scan ID only (spec §4.5). */
+export interface ScanProgress {
+  scanId: string;
+  seq: number;
+  status: ScanStatus;
+  total: number | null;
+  reviewed: number;
+  evaluated: number;
+  candidates: number;
+}
+
+export interface RealtimePort {
+  publish(progress: ScanProgress): Promise<void>;
+}
+
 export interface Deps {
   issues: IssuePort;
   determinations: DeterminationStore;
@@ -283,6 +317,8 @@ export interface Deps {
   findings: FindingStore;
   lotIndex: LotIndexPort;
   devices: DeviceRegistry;
+  search: SearchPort;
+  realtime: RealtimePort;
   app: AppPort;
   ids: () => string;
   clock: () => Date;
