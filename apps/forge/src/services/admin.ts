@@ -28,7 +28,7 @@ export const MAX_WALK_STEPS = 8;
 const message = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).slice(0, 300);
 
-async function requireAdmin(deps: Deps) {
+export async function requireAdmin(deps: Deps) {
   if (!(await deps.gates.callerIsAdmin())) {
     throw new UserError('Only Jira admins can change the Nightround setup.');
   }

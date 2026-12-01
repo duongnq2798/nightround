@@ -1,12 +1,14 @@
 import type {
   DeterminationProperty,
   DeterminationRecord,
+  SeedProperty,
   TriageProperty,
 } from '@nightround/contract';
 import type { LlmPolicy, LlmRequest, TriageResult } from '@nightround/screening';
 import type { EvalReport, UserOption } from '../src/api-types';
 import type { IssueSnapshot } from '../src/domain/content';
 import { GATE_ERROR_MESSAGE } from '../src/domain/copy';
+import type { DemoDevices } from '../src/domain/demo/dataset';
 import type { WorkflowBundle, WorkflowUsage } from '../src/domain/gate';
 import type { EvalJob, ScanJob, TriageJob } from '../src/domain/jobs';
 import type { Json } from '../src/domain/json';
@@ -21,6 +23,7 @@ import {
 import type {
   ApplyResult,
   CountingLlm,
+  DemoPort,
   Deps,
   DeterminationStore,
   DeviceInfo,
@@ -165,6 +168,11 @@ export class FakeDeterminations implements DeterminationStore {
     }
     return latest;
   }
+  async deleteProject(projectKey: string) {
+    const before = this.rows.length;
+    this.rows = this.rows.filter((r) => !r.record.issueKey.startsWith(`${projectKey}-`));
+    return before - this.rows.length;
+  }
 }
 
 export class FakeCache implements TriageCachePort {
@@ -268,6 +276,9 @@ export class FakeSettings implements SettingsPort {
   async saveSettings(settings: Settings) {
     this.value = structuredClone(settings);
   }
+  async saveSetup(setup: Setup) {
+    this.setupValue = structuredClone(setup);
+  }
   async setup() {
     return structuredClone(this.setupValue);
   }
@@ -311,6 +322,31 @@ export class FakeMarks implements MarksPort {
   async setTriageHash(issueKey: string, hash: string) {
     this.triage.set(issueKey, hash);
   }
+  /** seedId to issue key. */
+  demoSeeds = new Map<string, string>();
+  async demoSeed(seedId: string) {
+    return this.demoSeeds.get(seedId) ?? null;
+  }
+  async setDemoSeeds(entries: [string, string][]) {
+    for (const [seedId, key] of entries) this.demoSeeds.set(seedId, key);
+  }
+  async markSeeds(keys: string[]) {
+    for (const key of keys) this.seeds.add(key);
+  }
+  async clearProject(projectKey: string) {
+    const prefix = `${projectKey}-`;
+    let count = 0;
+    for (const key of [...this.seeds]) {
+      if (key.startsWith(prefix)) count += Number(this.seeds.delete(key));
+    }
+    for (const key of [...this.triage.keys()]) {
+      if (key.startsWith(prefix)) count += Number(this.triage.delete(key));
+    }
+    for (const [seedId, key] of [...this.demoSeeds]) {
+      if (key.startsWith(prefix)) count += Number(this.demoSeeds.delete(seedId));
+    }
+    return count;
+  }
 }
 
 export class FakeQueue implements QueuePort {
@@ -352,6 +388,11 @@ export class FakeScans implements ScanStore {
     const row = this.rows.get(id);
     if (row) this.rows.set(id, { ...row, ...structuredClone(patch) });
   }
+  async deleteProject(projectKey: string) {
+    const doomed = [...this.rows.values()].filter((r) => r.projectKey === projectKey);
+    for (const row of doomed) this.rows.delete(row.id);
+    return doomed.length;
+  }
 }
 
 export class FakeFindings implements FindingStore {
@@ -380,6 +421,11 @@ export class FakeFindings implements FindingStore {
     row.updatedAt = change.at;
     return true;
   }
+  async deleteProject(projectKey: string) {
+    const before = this.rows.length;
+    this.rows = this.rows.filter((r) => !r.issueKey.startsWith(`${projectKey}-`));
+    return before - this.rows.length;
+  }
 }
 
 export class FakeLotIndex implements LotIndexPort {
@@ -396,6 +442,11 @@ export class FakeLotIndex implements LotIndexPort {
       ),
     );
   }
+  async deleteProject(projectKey: string) {
+    const before = this.rows.length;
+    this.rows = this.rows.filter((r) => !r.issueKey.startsWith(`${projectKey}-`));
+    return before - this.rows.length;
+  }
 }
 
 export class FakeDevices implements DeviceRegistry {
@@ -409,6 +460,27 @@ export class FakeDevices implements DeviceRegistry {
       products: this.info.products.filter((p) => wanted.has(p.udiDi)),
       lots,
     });
+  }
+  installed: DemoDevices[] = [];
+  cleared: DemoDevices[] = [];
+  /** Makes install() reject, as when Forge SQL is down. */
+  failInstall = false;
+  async install(devices: DemoDevices) {
+    if (this.failInstall) throw new Error('sql down');
+    this.installed.push(structuredClone(devices));
+    this.info = {
+      products: devices.products.map((p) => ({ udiDi: p.udiDi, name: p.name, model: p.model })),
+      lots: devices.lots.map((l) => ({
+        lot: l.lot,
+        udiDi: l.udiDi,
+        productName: devices.products.find((p) => p.udiDi === l.udiDi)?.name ?? null,
+        expiry: l.expiry,
+      })),
+    };
+  }
+  async clear(devices: DemoDevices) {
+    this.cleared.push(structuredClone(devices));
+    this.info = { products: [], lots: [] };
   }
 }
 
@@ -488,8 +560,8 @@ export class FakeGates implements GatePort {
         id: '10000',
         key: 'NRT',
         issueTypes: [
-          { id: '10001', name: 'Get IT help' },
-          { id: '10005', name: 'Task' },
+          { id: '10001', name: 'Get IT help', subtask: false },
+          { id: '10005', name: 'Task', subtask: false },
         ],
       },
     ],
@@ -563,6 +635,132 @@ export class FakeGates implements GatePort {
   }
 }
 
+/** The issue types a created demo project has: the rule picks the first non-subtask one that is not the escalation type. */
+const DEMO_ISSUE_TYPES = [
+  { id: '10020', name: 'Sub-task', subtask: true },
+  { id: '10021', name: 'Developer escalation', subtask: false },
+  { id: '10022', name: 'Report a problem', subtask: false },
+  { id: '10023', name: 'Get IT help', subtask: false },
+];
+
+const resolve = (id: string): TransitionOption => ({
+  id,
+  name: 'Resolve this issue',
+  toName: 'Resolved',
+  toCategory: 'done',
+});
+
+/**
+ * A demo load against a JSM-like project. A new request starts in 'Waiting for support' and, by
+ * default, can be resolved from there; `machine` replaces the transitions of a status.
+ */
+export class FakeDemo implements DemoPort {
+  projects = new Map<string, ProjectInfo>();
+  createdProjects: { key: string; name: string; template: string; leadAccountId: string }[] = [];
+  deletedProjects: string[] = [];
+  bulkCalls: { issueTypeId: string; summaries: string[]; seeds: SeedProperty[] }[] = [];
+  issues = new Map<string, { summary: string; status: string; seed: SeedProperty }>();
+  comments: { key: string; text: string; internal: boolean }[] = [];
+  moves: { key: string; id: string }[] = [];
+  determinations: { key: string; value: DeterminationProperty }[] = [];
+  assetCalls: DemoDevices[] = [];
+  assetsResult = { schemaId: '7', productTypeId: '71', lotTypeId: '72' };
+  /** Rejects installAssets while set. */
+  assetsError: Error | null = null;
+  /** Throws from bulkCreate while set (a RateLimitError, as Jira's 429). */
+  bulkError: Error | null = null;
+  /** Throws from comment() while set. */
+  commentError: Error | null = null;
+  issueTypes = structuredClone(DEMO_ISSUE_TYPES);
+  machine: Record<string, TransitionOption[]> = {
+    'Waiting for support': [
+      { id: '11', name: 'Start work', toName: 'In progress', toCategory: 'indeterminate' },
+      resolve('21'),
+      cancel,
+    ],
+    'In progress': [resolve('21'), cancel],
+  };
+  private next = 0;
+
+  async project(key: string) {
+    const project = this.projects.get(key);
+    return project ? structuredClone(project) : null;
+  }
+  async createProject(input: {
+    key: string;
+    name: string;
+    template: string;
+    leadAccountId: string;
+  }) {
+    this.createdProjects.push(structuredClone(input));
+    const project: ProjectInfo = {
+      id: String(10100 + this.projects.size),
+      key: input.key,
+      issueTypes: structuredClone(this.issueTypes),
+    };
+    this.projects.set(input.key, project);
+    return structuredClone(project);
+  }
+  async deleteProject(key: string) {
+    this.deletedProjects.push(key);
+    this.projects.delete(key);
+    for (const issue of [...this.issues.keys()]) {
+      if (issue.startsWith(`${key}-`)) this.issues.delete(issue);
+    }
+  }
+  async bulkCreate(
+    project: ProjectInfo,
+    issueTypeId: string,
+    items: { summary: string; description: string; seed: SeedProperty }[],
+  ) {
+    if (this.bulkError) throw this.bulkError;
+    this.bulkCalls.push({
+      issueTypeId,
+      summaries: items.map((i) => i.summary),
+      seeds: items.map((i) => structuredClone(i.seed)),
+    });
+    return items.map((item) => {
+      const key = `${project.key}-${++this.next}`;
+      this.issues.set(key, {
+        summary: item.summary,
+        status: 'Waiting for support',
+        seed: structuredClone(item.seed),
+      });
+      return key;
+    });
+  }
+  async comment(key: string, text: string, internal: boolean) {
+    if (this.commentError) throw this.commentError;
+    this.comments.push({ key, text, internal });
+  }
+  async transitions(key: string) {
+    return structuredClone(this.machine[this.issues.get(key)?.status ?? ''] ?? []);
+  }
+  async transition(key: string, id: string) {
+    const target = (await this.transitions(key)).find((t) => t.id === id);
+    const issue = this.issues.get(key);
+    if (!target || !issue) throw new Error('No such transition');
+    this.moves.push({ key, id });
+    issue.status = target.toName;
+  }
+  async setDetermination(key: string, value: DeterminationProperty) {
+    this.determinations.push({ key, value: structuredClone(value) });
+  }
+  async installAssets(devices: DemoDevices) {
+    this.assetCalls.push(structuredClone(devices));
+    if (this.assetsError) throw this.assetsError;
+    return { ...this.assetsResult };
+  }
+  /** Requests whose status is a done one in the machine of this fake. */
+  countDone() {
+    return [...this.issues.values()].filter((i) =>
+      Object.values(this.machine)
+        .flat()
+        .some((t) => t.toName === i.status && t.toCategory === 'done'),
+    ).length;
+  }
+}
+
 export class MemoryLog implements Logger {
   lines: { level: 'info' | 'warn'; message: string; data?: Record<string, unknown> }[] = [];
   info(message: string, data?: Record<string, unknown>) {
@@ -599,6 +797,7 @@ export function fakeDeps() {
     devices: new FakeDevices(),
     search: new FakeSearch(),
     realtime: new FakeRealtime(),
+    demo: new FakeDemo(),
     log: new MemoryLog(),
     time: new FakeClock(),
   };
@@ -621,6 +820,7 @@ export function fakeDeps() {
     devices: fakes.devices,
     search: fakes.search,
     realtime: fakes.realtime,
+    demo: fakes.demo,
     log: fakes.log,
     app: {
       info: () => ({ appId: 'app-1', environmentId: 'env-1', environmentType: 'DEVELOPMENT' }),

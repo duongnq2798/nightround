@@ -4,11 +4,13 @@ import type {
   DeterminationRecord,
   Evidence,
   Outcome,
+  SeedProperty,
   TriageProperty,
 } from '@nightround/contract';
 import type { LlmClient, LlmPolicy, TriageResult } from '@nightround/screening';
 import type { EvalReport, UserOption } from './api-types';
 import type { IssueSnapshot } from './domain/content';
+import type { DemoDevices } from './domain/demo/dataset';
 import type { WorkflowBundle, WorkflowUsage } from './domain/gate';
 import type { EvalJob, ScanJob, TriageJob } from './domain/jobs';
 import type { Json } from './domain/json';
@@ -55,6 +57,8 @@ export interface DeterminationStore {
   latestFor(issueKey: string): Promise<DeterminationRecord | null>;
   /** The newest record per key, by decidedAt then id; keys with no record are absent. */
   latestForKeys(keys: string[]): Promise<Map<string, DeterminationRecord>>;
+  /** Remove demo data only: deletes the records of every issue of the project; returns the rows removed. */
+  deleteProject(projectKey: string): Promise<number>;
 }
 
 /** Forge SQL `triage_cache` (spec §5.1 step 2). */
@@ -113,6 +117,8 @@ export interface ScanStore {
   get(id: string): Promise<ScanRow | null>;
   latest(projectKey: string): Promise<ScanRow | null>;
   update(id: string, patch: Partial<Omit<ScanRow, 'id' | 'seq'>>): Promise<void>;
+  /** Remove demo data: deletes the project's scans; returns the rows removed. */
+  deleteProject(projectKey: string): Promise<number>;
 }
 
 export type FindingStatus = 'open' | 'reopened' | 'dismissed';
@@ -148,6 +154,8 @@ export interface FindingStore {
     issueKey: string,
     change: { status: FindingStatus; actor: string; reason: string | null; at: string },
   ): Promise<boolean>;
+  /** Remove demo data: deletes the findings of every issue of the project; returns the rows removed. */
+  deleteProject(projectKey: string): Promise<number>;
 }
 
 /** Forge SQL `complaint_index`: which lots each request mentions (the Lots tab). */
@@ -165,6 +173,8 @@ export interface LotIndexPort {
   replace(issueKey: string, rows: LotIndexRow[]): Promise<void>;
   /** COMPLAINT rows with receivedAt >= sinceDay (YYYY-MM-DD); `lots` filters when given. */
   complaintsSince(sinceDay: string, lots?: string[]): Promise<LotIndexRow[]>;
+  /** Remove demo data: deletes the rows of every issue of the project; returns the rows removed. */
+  deleteProject(projectKey: string): Promise<number>;
 }
 
 export interface DeviceInfo {
@@ -174,6 +184,10 @@ export interface DeviceInfo {
 
 export interface DeviceRegistry {
   lookup(query: { lots: string[]; udiDis: string[] }): Promise<DeviceInfo>;
+  /** Writes the demo products and lots to the SQL registry, as the app; safe to repeat. */
+  install(devices: DemoDevices): Promise<void>;
+  /** Remove demo data: deletes exactly the products and lots `install` wrote. */
+  clear(devices: DemoDevices): Promise<void>;
 }
 
 export interface CountingLlm extends LlmClient {
@@ -197,6 +211,11 @@ export interface SettingsPort {
   settings(): Promise<Settings>;
   saveSettings(settings: Settings): Promise<void>;
   setup(): Promise<Setup>;
+  /**
+   * Replaces the whole `setup` value. Every wizard step reads it, changes its part and saves it; the
+   * UI runs the steps and batches one after another, so no locking is needed.
+   */
+  saveSetup(setup: Setup): Promise<void>;
   gates(): Promise<Record<string, GateRecord>>;
   saveGate(projectKey: string, record: GateRecord): Promise<void>;
 }
@@ -220,6 +239,13 @@ export interface MarksPort {
   /** The hash of the triage property the app last wrote on the request, or null. */
   triageHash(issueKey: string): Promise<string | null>;
   setTriageHash(issueKey: string, hash: string): Promise<void>;
+  /** KVS `demo-seed:<seedId>`: the issue key the demo load made for a seed, or null. */
+  demoSeed(seedId: string): Promise<string | null>;
+  setDemoSeeds(entries: [seedId: string, issueKey: string][]): Promise<void>;
+  /** kvs.batchSet of `seed:<key>`, at most 25 keys a call. */
+  markSeeds(keys: string[]): Promise<void>;
+  /** Remove demo data: deletes the `seed:`, `triage-hash:` and `demo-seed:` entries of the project; returns the count. */
+  clearProject(projectKey: string): Promise<number>;
 }
 
 export interface QueuePort {
@@ -239,7 +265,7 @@ export interface ReportPort {
 export interface ProjectInfo {
   id: string;
   key: string;
-  issueTypes: { id: string; name: string }[];
+  issueTypes: { id: string; name: string; subtask: boolean }[];
 }
 
 export interface ApplyResult {
@@ -270,6 +296,38 @@ export interface GatePort {
   setTestDetermination(issueKey: string): Promise<void>;
   /** true when the issue was deleted. */
   deleteIssue(issueKey: string): Promise<boolean>;
+}
+
+/**
+ * The setup wizard's Jira and Assets calls, every one as the user (spec §3.2). The adapter is
+ * Task 7's; the wizard services run against a fake.
+ */
+export interface DemoPort {
+  /** Keeps subtask issue types in `issueTypes` (flagged), unlike the gate's reading. */
+  project(key: string): Promise<ProjectInfo | null>;
+  createProject(input: {
+    key: string;
+    name: string;
+    template: string;
+    leadAccountId: string;
+  }): Promise<ProjectInfo>;
+  /** DELETE /rest/api/3/project/{key}?enableUndo=true */
+  deleteProject(key: string): Promise<void>;
+  /** POST /rest/api/3/issue/bulk (at most 50); keys in input order; throws listing Jira's per-item errors. */
+  bulkCreate(
+    project: ProjectInfo,
+    issueTypeId: string,
+    items: { summary: string; description: string; seed: SeedProperty }[],
+  ): Promise<string[]>;
+  comment(issueKey: string, text: string, internal: boolean): Promise<void>;
+  transitions(issueKey: string): Promise<TransitionOption[]>;
+  /** Sends resolution "Done" when Jira asks for one (the Plan 3 tryTransition pattern). */
+  transition(issueKey: string, transitionId: string): Promise<void>;
+  setDetermination(issueKey: string, value: DeterminationProperty): Promise<void>;
+  /** Assets as the user (R15); throws with the step that failed. */
+  installAssets(
+    devices: DemoDevices,
+  ): Promise<{ schemaId: string; productTypeId: string; lotTypeId: string }>;
 }
 
 export interface AppPort {
@@ -335,6 +393,7 @@ export interface Deps {
   devices: DeviceRegistry;
   search: SearchPort;
   realtime: RealtimePort;
+  demo: DemoPort;
   app: AppPort;
   ids: () => string;
   clock: () => Date;

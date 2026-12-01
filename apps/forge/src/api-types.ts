@@ -216,3 +216,13 @@ export interface ReopenResult {
 }
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
+
+/** The setup wizard's data-loading steps (Plan 4 Task 6). */
+export interface WizardState {
+  demoProject: { key: 'CORV'; exists: boolean; protected: boolean };
+  demo: { loaded: number; total: number; finishedAt: string | null; seeding: boolean };
+  devices: { registry: 'assets' | 'sql' | null; reason: string | null };
+  gate: GateState | null;
+  /** A line to show after a step, e.g. what Remove demo data left in Assets. */
+  note?: string;
+}

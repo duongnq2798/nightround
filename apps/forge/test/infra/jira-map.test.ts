@@ -171,8 +171,23 @@ describe('projectFrom', () => {
     expect(projectFrom(body)).toEqual({
       id: '10000',
       key: 'NRT',
-      issueTypes: [{ id: '10001', name: 'Get IT help' }],
+      issueTypes: [{ id: '10001', name: 'Get IT help', subtask: false }],
     });
+  });
+
+  it('keeps them, flagged, when asked (the demo project reading)', () => {
+    const body = {
+      id: '10100',
+      key: 'CORV',
+      issueTypes: [
+        { id: '10001', name: 'Report a problem', subtask: false },
+        { id: '10002', name: 'Sub-task', subtask: true },
+      ],
+    };
+    expect(projectFrom(body, true).issueTypes).toEqual([
+      { id: '10001', name: 'Report a problem', subtask: false },
+      { id: '10002', name: 'Sub-task', subtask: true },
+    ]);
   });
 });
 

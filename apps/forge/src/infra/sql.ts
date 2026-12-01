@@ -1,6 +1,8 @@
 import type { Category, DeterminationRecord, Evidence, Outcome } from '@nightround/contract';
 import type { LlmPolicy, TriageResult } from '@nightround/screening';
+import type { DemoDevices } from '../domain/demo/dataset';
 import { DETERMINATION_COLUMNS, fromRow, toRow } from '../domain/determination-row';
+import { PROJECT_KEY_RE } from '../domain/settings';
 import type {
   DeterminationStore,
   DeviceInfo,
@@ -216,9 +218,25 @@ export class SqlDeterminations implements DeterminationStore {
     }
     return latest;
   }
+
+  async deleteProject(projectKey: string): Promise<number> {
+    const like = projectLike(projectKey);
+    await this.ready();
+    return this.db.run('DELETE FROM determination WHERE issue_key LIKE ?', [like]);
+  }
 }
 
 const marks = (values: unknown[]) => values.map(() => '?').join(', ');
+
+/**
+ * The bound value of `issue_key LIKE ?` for one project (Remove demo data). The key is checked
+ * against PROJECT_KEY_RE first and is only ever bound, never put in the statement; an underscore
+ * is a LIKE wildcard, so it is escaped.
+ */
+export function projectLike(projectKey: string): string {
+  if (!PROJECT_KEY_RE.test(projectKey)) throw new Error('Invalid project key.');
+  return `${projectKey.replaceAll('_', '\\_')}-%`;
+}
 
 const isNewer = (a: DeterminationRecord, b: DeterminationRecord) =>
   a.decidedAt === b.decidedAt ? a.id > b.id : a.decidedAt > b.decidedAt;
@@ -439,6 +457,12 @@ export class SqlScans implements ScanStore {
       [...fields.map((f) => scanValue(f, patch)), id],
     );
   }
+
+  async deleteProject(projectKey: string): Promise<number> {
+    if (!PROJECT_KEY_RE.test(projectKey)) throw new Error('Invalid project key.');
+    await this.ready();
+    return this.db.run('DELETE FROM scan WHERE project_key = ?', [projectKey]);
+  }
 }
 
 function findingFromRow(row: Record<string, unknown>): FindingRow {
@@ -524,6 +548,12 @@ export class SqlFindings implements FindingStore {
     );
     return changed > 0;
   }
+
+  async deleteProject(projectKey: string): Promise<number> {
+    const like = projectLike(projectKey);
+    await this.ready();
+    return this.db.run('DELETE FROM finding WHERE issue_key LIKE ?', [like]);
+  }
 }
 
 /** Forge SQL `complaint_index`: the Lots tab reads it. */
@@ -567,9 +597,15 @@ export class SqlLotIndex implements LotIndexPort {
       outcome: String(row.outcome) as Outcome,
     }));
   }
+
+  async deleteProject(projectKey: string): Promise<number> {
+    const like = projectLike(projectKey);
+    await this.ready();
+    return this.db.run('DELETE FROM complaint_index WHERE issue_key LIKE ?', [like]);
+  }
 }
 
-/** The SQL device registry (the wizard's fallback when Assets is not available): read side. */
+/** The SQL device registry: the wizard's fallback when Assets is not available. */
 export class SqlDeviceRegistry implements DeviceRegistry {
   constructor(
     private readonly db: SqlRunner,
@@ -610,5 +646,33 @@ export class SqlDeviceRegistry implements DeviceRegistry {
       })),
       lots,
     };
+  }
+
+  async install(devices: DemoDevices): Promise<void> {
+    await this.ready();
+    for (const p of devices.products) {
+      await this.db.run(
+        'INSERT INTO device_product (udi_di, name, model, fda_code, markets) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), model = VALUES(model), fda_code = VALUES(fda_code), markets = VALUES(markets)',
+        [p.udiDi, p.name, p.model, p.fdaCode, p.markets],
+      );
+    }
+    for (const l of devices.lots) {
+      await this.db.run(
+        'INSERT INTO device_lot (lot, udi_di, manufactured, expiry, quantity) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE udi_di = VALUES(udi_di), manufactured = VALUES(manufactured), expiry = VALUES(expiry), quantity = VALUES(quantity)',
+        [l.lot, l.udiDi, l.manufactured, l.expiry, l.quantity],
+      );
+    }
+  }
+
+  async clear(devices: DemoDevices): Promise<void> {
+    await this.ready();
+    const lots = devices.lots.map((l) => l.lot);
+    const udiDis = devices.products.map((p) => p.udiDi);
+    if (lots.length > 0) {
+      await this.db.run(`DELETE FROM device_lot WHERE lot IN (${marks(lots)})`, lots);
+    }
+    if (udiDis.length > 0) {
+      await this.db.run(`DELETE FROM device_product WHERE udi_di IN (${marks(udiDis)})`, udiDis);
+    }
   }
 }

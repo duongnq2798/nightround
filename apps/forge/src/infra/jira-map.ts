@@ -84,13 +84,18 @@ export function transitionOptions(body: unknown): TransitionOption[] {
   }));
 }
 
-export function projectFrom(body: unknown): ProjectInfo {
+/** The gate's reads leave subtask types out; the demo project's reading keeps them, flagged. */
+export function projectFrom(body: unknown, includeSubtasks = false): ProjectInfo {
   return {
     id: text(field(body, 'id')),
     key: text(field(body, 'key')),
     issueTypes: list(field(body, 'issueTypes'))
-      .filter((t) => field(t, 'subtask') !== true)
-      .map((t) => ({ id: text(field(t, 'id')), name: text(field(t, 'name')) })),
+      .map((t) => ({
+        id: text(field(t, 'id')),
+        name: text(field(t, 'name')),
+        subtask: field(t, 'subtask') === true,
+      }))
+      .filter((t) => includeSubtasks || !t.subtask),
   };
 }
 

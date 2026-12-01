@@ -1,7 +1,8 @@
-import { kvs } from '@forge/kvs';
+import { kvs, WhereConditions } from '@forge/kvs';
 import type { EvalReport } from '../api-types';
 import {
   type GateRecord,
+  PROJECT_KEY_RE,
   parseGateRecords,
   parseSettings,
   parseSetup,
@@ -19,6 +20,7 @@ export const KVS_KEYS = {
   pending: (issueKey: string) => `pending:${issueKey}`,
   seed: (issueKey: string) => `seed:${issueKey}`,
   triageHash: (issueKey: string) => `triage-hash:${issueKey}`,
+  demoSeed: (seedId: string) => `demo-seed:${seedId}`,
   report: (runId: string) => `eval:${runId}`,
 } as const;
 
@@ -35,6 +37,9 @@ export class KvsSettings implements SettingsPort {
   async setup(): Promise<Setup> {
     return parseSetup(await kvs.get(KVS_KEYS.setup));
   }
+  async saveSetup(setup: Setup): Promise<void> {
+    await kvs.set(KVS_KEYS.setup, setup);
+  }
   async gates(): Promise<Record<string, GateRecord>> {
     return parseGateRecords(await kvs.get(KVS_KEYS.gate));
   }
@@ -42,6 +47,41 @@ export class KvsSettings implements SettingsPort {
     const all = await this.gates();
     all[projectKey] = record;
     await kvs.set(KVS_KEYS.gate, all);
+  }
+}
+
+/** kvs.batchSet and batchDelete take at most 25 items a call. */
+const KVS_BATCH = 25;
+
+function chunks<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
+
+function assertBatch(result: { failedKeys: { key: string }[] }, what: string) {
+  if (result.failedKeys.length > 0) {
+    throw new Error(`${what} failed for ${result.failedKeys.length} keys`);
+  }
+}
+
+/** Every key with the prefix, with its value (a cursor walk of kvs.query). */
+async function entriesWithPrefix(prefix: string): Promise<{ key: string; value: unknown }[]> {
+  const found: { key: string; value: unknown }[] = [];
+  let cursor: string | undefined;
+  do {
+    let query = kvs.query().where('key', WhereConditions.beginsWith(prefix)).limit(100);
+    if (cursor) query = query.cursor(cursor);
+    const page = await query.getMany<unknown>();
+    found.push(...page.results.map((r) => ({ key: r.key, value: r.value })));
+    cursor = page.nextCursor;
+  } while (cursor);
+  return found;
+}
+
+async function deleteKeys(keys: string[]): Promise<void> {
+  for (const group of chunks(keys, KVS_BATCH)) {
+    assertBatch(await kvs.batchDelete(group.map((key) => ({ key }))), 'kvs batchDelete');
   }
 }
 
@@ -74,6 +114,42 @@ export class KvsMarks implements MarksPort {
   }
   async setTriageHash(issueKey: string, hash: string): Promise<void> {
     await kvs.set(KVS_KEYS.triageHash(issueKey), hash);
+  }
+  async demoSeed(seedId: string): Promise<string | null> {
+    const value = await kvs.get<unknown>(KVS_KEYS.demoSeed(seedId));
+    return typeof value === 'string' ? value : null;
+  }
+  async setDemoSeeds(entries: [seedId: string, issueKey: string][]): Promise<void> {
+    for (const group of chunks(entries, KVS_BATCH)) {
+      assertBatch(
+        await kvs.batchSet(
+          group.map(([seedId, issueKey]) => ({ key: KVS_KEYS.demoSeed(seedId), value: issueKey })),
+        ),
+        'kvs batchSet demo-seed',
+      );
+    }
+  }
+  async markSeeds(keys: string[]): Promise<void> {
+    for (const group of chunks(keys, KVS_BATCH)) {
+      assertBatch(
+        await kvs.batchSet(group.map((key) => ({ key: KVS_KEYS.seed(key), value: true }))),
+        'kvs batchSet seed',
+      );
+    }
+  }
+  async clearProject(projectKey: string): Promise<number> {
+    if (!PROJECT_KEY_RE.test(projectKey)) throw new Error('Invalid project key.');
+    const prefix = `${projectKey}-`;
+    const doomed = [
+      ...(await entriesWithPrefix(KVS_KEYS.seed(prefix))),
+      ...(await entriesWithPrefix(KVS_KEYS.triageHash(prefix))),
+      // demo-seed keys are named by seed ID; their value is the issue key.
+      ...(await entriesWithPrefix(KVS_KEYS.demoSeed(''))).filter(
+        (e) => typeof e.value === 'string' && e.value.startsWith(prefix),
+      ),
+    ].map((e) => e.key);
+    await deleteKeys(doomed);
+    return doomed.length;
   }
 }
 

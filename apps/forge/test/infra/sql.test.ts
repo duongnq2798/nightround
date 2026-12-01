@@ -565,3 +565,87 @@ describe('SqlDeviceRegistry', () => {
     expect(db.statements[1]?.params).toEqual(['0085-2', '0085-1']);
   });
 });
+
+describe('Remove demo data: deleteProject', () => {
+  it('binds the project key as a LIKE parameter, never in the statement', async () => {
+    const { db, ready } = setup();
+    db.changed = 7;
+    expect(await new SqlDeterminations(db, ready).deleteProject('CORV')).toBe(7);
+    await new SqlFindings(db, ready).deleteProject('CORV');
+    await new SqlLotIndex(db, ready).deleteProject('CORV');
+    await new SqlScans(db, ready).deleteProject('CORV');
+    expect(db.statements.map((s) => s.statement)).toEqual([
+      'DELETE FROM determination WHERE issue_key LIKE ?',
+      'DELETE FROM finding WHERE issue_key LIKE ?',
+      'DELETE FROM complaint_index WHERE issue_key LIKE ?',
+      'DELETE FROM scan WHERE project_key = ?',
+    ]);
+    expect(db.statements.map((s) => s.params)).toEqual([
+      ['CORV-%'],
+      ['CORV-%'],
+      ['CORV-%'],
+      ['CORV'],
+    ]);
+  });
+
+  it('escapes the underscore wildcard of a key', async () => {
+    const { db, ready } = setup();
+    await new SqlLotIndex(db, ready).deleteProject('NR_T');
+    expect(db.statements[0]?.params).toEqual(['NR\\_T-%']);
+  });
+
+  it('refuses a key that is not a project key, before any statement', async () => {
+    const { db, ready } = setup();
+    const bad = "CORV' OR '1'='1";
+    await expect(new SqlDeterminations(db, ready).deleteProject(bad)).rejects.toThrow(
+      'Invalid project key',
+    );
+    await expect(new SqlFindings(db, ready).deleteProject('corv')).rejects.toThrow();
+    await expect(new SqlLotIndex(db, ready).deleteProject('%')).rejects.toThrow();
+    await expect(new SqlScans(db, ready).deleteProject(bad)).rejects.toThrow();
+    expect(db.statements).toHaveLength(0);
+  });
+});
+
+describe('SqlDeviceRegistry install and clear', () => {
+  const devices = {
+    products: [
+      { udiDi: '00850000000012', name: 'Pump', model: 'P1', fdaCode: 'QFG', markets: 'US' },
+    ],
+    lots: [
+      {
+        lot: '2406A',
+        udiDi: '00850000000012',
+        manufactured: '2026-06-01',
+        expiry: '2028-06-01',
+        quantity: 500,
+      },
+    ],
+  };
+
+  it('upserts every product and lot, so a second run changes nothing', async () => {
+    const { db, ready } = setup();
+    await new SqlDeviceRegistry(db, ready).install(devices);
+    expect(db.statements).toHaveLength(2);
+    expect(db.statements[0]?.statement).toMatch(
+      /^INSERT INTO device_product .* ON DUPLICATE KEY UPDATE/,
+    );
+    expect(db.statements[0]?.params).toEqual(['00850000000012', 'Pump', 'P1', 'QFG', 'US']);
+    expect(db.statements[1]?.params).toEqual([
+      '2406A',
+      '00850000000012',
+      '2026-06-01',
+      '2028-06-01',
+      500,
+    ]);
+  });
+
+  it('clear deletes exactly the demo lots and products', async () => {
+    const { db, ready } = setup();
+    await new SqlDeviceRegistry(db, ready).clear(devices);
+    expect(db.statements.map((s) => [s.statement, s.params])).toEqual([
+      ['DELETE FROM device_lot WHERE lot IN (?)', ['2406A']],
+      ['DELETE FROM device_product WHERE udi_di IN (?)', ['00850000000012']],
+    ]);
+  });
+});

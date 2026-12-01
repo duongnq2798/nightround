@@ -51,6 +51,7 @@ export function forgeDeps(): Deps {
     devices: new SqlDeviceRegistry(forgeSql, ensureSchema),
     search: unwired('search'),
     realtime: unwired('realtime'),
+    demo: unwired('demo'),
     app: {
       info: () => {
         const context = getAppContext();
