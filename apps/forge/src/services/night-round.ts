@@ -159,8 +159,18 @@ export async function runScanJob(
   };
 
   // One client per job, made when the first request needs the LLM.
-  const held: { client: CountingLlm | null } = { client: null };
-  const getClient = async () => (held.client ??= await createLlm(deps, scanId));
+  // The promise is kept, so requests that run side by side share one client and one count.
+  const held: { client: CountingLlm | null; pending: Promise<CountingLlm> | null } = {
+    client: null,
+    pending: null,
+  };
+  const getClient = () => {
+    held.pending ??= createLlm(deps, scanId).then((made) => {
+      held.client = made;
+      return made;
+    });
+    return held.pending;
+  };
 
   await publish('running');
   let first = true;
@@ -190,85 +200,94 @@ export async function runScanJob(
       }).allowed;
     const llmOpen = budgetLeft();
 
-    await mapLimit(keys, SCAN_CONCURRENCY, async (key, index) => {
-      const issue = issues.get(key);
-      if (issue) {
-        const policy = candidatePolicy(latest.get(key));
-        if (policy === 'evaluated') {
-          batchEvaluated += 1;
-        } else {
-          const segments = issueSegments(issue);
-          const hash = contentHash(segments);
-          let result: TriageResult | null = await deps.triageCache.get(
-            hash,
-            cachePoliciesFor(policy),
-            RULES_VERSION,
-          );
-          if (!result) {
-            const llm = llmOpen ? await getClient() : null;
-            result = await triage(segments, {
-              llm: llm && {
-                model: llm.model,
-                complete: async (request) => {
-                  if (!budgetLeft()) throw new Error('The daily LLM cap is used up.');
-                  started += 1;
-                  return llm.complete(request);
+    const spend = async () => {
+      const spent = {
+        calls: (held.client?.calls ?? 0) - before.calls,
+        inputTokens: (held.client?.inputTokens ?? 0) - before.inputTokens,
+        outputTokens: (held.client?.outputTokens ?? 0) - before.outputTokens,
+      };
+      if (spent.calls > 0) {
+        // Real spend, even when the batch failed: the day's cap and the scan both count it.
+        await deps.usage.add(day, spent);
+        llmCalls += spent.calls;
+        await deps.scans.update(scanId, { llmCalls });
+      }
+    };
+    try {
+      await mapLimit(keys, SCAN_CONCURRENCY, async (key, index) => {
+        const issue = issues.get(key);
+        if (issue) {
+          const policy = candidatePolicy(latest.get(key));
+          if (policy === 'evaluated') {
+            batchEvaluated += 1;
+          } else {
+            const segments = issueSegments(issue);
+            const hash = contentHash(segments);
+            let result: TriageResult | null = await deps.triageCache.get(
+              hash,
+              cachePoliciesFor(policy),
+              RULES_VERSION,
+            );
+            if (!result) {
+              const llm = llmOpen ? await getClient() : null;
+              result = await triage(segments, {
+                llm: llm && {
+                  model: llm.model,
+                  complete: async (request) => {
+                    if (!budgetLeft()) throw new Error('The daily LLM cap is used up.');
+                    started += 1;
+                    return llm.complete(request);
+                  },
                 },
-              },
-              llmPolicy: policy,
-              maxLlmChars: MAX_LLM_CHARS,
-            });
-            if (isCacheable(result)) {
-              await deps.triageCache.put(hash, policy, result);
-              // R4: a hybrid answer to a 'when-flagged' lookup is as good as an 'always' one.
-              if (policy === 'when-flagged' && result.fallbackReason === null) {
-                await deps.triageCache.put(hash, 'always', result);
+                llmPolicy: policy,
+                maxLlmChars: MAX_LLM_CHARS,
+              });
+              if (isCacheable(result)) {
+                await deps.triageCache.put(hash, policy, result);
+                // R4: a hybrid answer to a 'when-flagged' lookup is as good as an 'always' one.
+                if (policy === 'when-flagged' && result.fallbackReason === null) {
+                  await deps.triageCache.put(hash, 'always', result);
+                }
               }
             }
-          }
-          if (result.verdict !== 'unlikely') {
-            const found = contractIdentifiers(
-              fullText(segments),
-              yearOf(issue.created, deps.clock().getUTCFullYear()),
-            );
-            const lots = [...found.lots, ...found.udis.flatMap((u) => (u.lot ? [u.lot] : []))];
-            const row = findingFrom({
-              scanId,
-              issue,
-              position: batchStart.cursor + index,
-              result,
-              lots,
-              closedBy: await deps.search.closer(key),
-              now: deps.clock().toISOString(),
-            });
-            if (row) await deps.findings.insert(row);
-            batchCandidates += 1;
+            if (result.verdict !== 'unlikely') {
+              const found = contractIdentifiers(
+                fullText(segments),
+                yearOf(issue.created, deps.clock().getUTCFullYear()),
+              );
+              const lots = [...found.lots, ...found.udis.flatMap((u) => (u.lot ? [u.lot] : []))];
+              const row = findingFrom({
+                scanId,
+                issue,
+                position: batchStart.cursor + index,
+                result,
+                lots,
+                closedBy: await deps.search.closer(key),
+                now: deps.clock().toISOString(),
+              });
+              if (row) await deps.findings.insert(row);
+              batchCandidates += 1;
+            }
           }
         }
-      }
-      done += 1;
-      if (done % PROGRESS_EVERY === 0) {
-        // Shown live only; the saved counters move with the cursor, after the batch.
-        reviewed = batchStart.cursor + done;
-        evaluated = batchStart.evaluated + batchEvaluated;
-        candidates = batchStart.candidates + batchCandidates;
-        await deps.scans.update(scanId, { updatedAt: deps.clock().toISOString() });
-        await publish('running');
-      }
-    });
-
-    const spent = {
-      calls: (held.client?.calls ?? 0) - before.calls,
-      inputTokens: (held.client?.inputTokens ?? 0) - before.inputTokens,
-      outputTokens: (held.client?.outputTokens ?? 0) - before.outputTokens,
-    };
-    if (spent.calls > 0) await deps.usage.add(day, spent);
+        done += 1;
+        if (done % PROGRESS_EVERY === 0) {
+          // Shown live only; the saved counters move with the cursor, after the batch.
+          reviewed = batchStart.cursor + done;
+          evaluated = batchStart.evaluated + batchEvaluated;
+          candidates = batchStart.candidates + batchCandidates;
+          await deps.scans.update(scanId, { updatedAt: deps.clock().toISOString() });
+          await publish('running');
+        }
+      });
+    } finally {
+      await spend();
+    }
     cursor = batchStart.cursor + keys.length;
     reviewed = cursor;
     evaluated = batchStart.evaluated + batchEvaluated;
     // Counted from the rows, so a batch that ran twice does not count its findings twice.
     candidates = (await deps.findings.list(scanId)).length;
-    llmCalls += spent.calls;
     await deps.scans.update(scanId, {
       cursor,
       reviewed,

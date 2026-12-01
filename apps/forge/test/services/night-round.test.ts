@@ -224,6 +224,58 @@ describe('runScanJob', () => {
     expect((await f.findings.list(scan.id)).map((r) => r.issueKey)).not.toContain('CORV-10');
   });
 
+  it('makes one client when the first requests all need the LLM, and counts every call', async () => {
+    const f = await project120();
+    f.search.issues = Array.from({ length: 8 }, (_, i) => issueOf(i + 1, FLAGGED));
+    const { scan } = await runAll(f);
+    expect(f.llm.created).toHaveLength(1);
+    // CORV-5 already has a reviewer decision, so 7 of the 8 reach the LLM.
+    expect(f.llm.calls).toBe(7);
+    expect(await f.usage.callsOn('2026-11-30')).toBe(7);
+    expect((await f.scans.get(scan.id))?.llmCalls).toBe(7);
+  });
+
+  it('counts the calls of a batch that throws, and a rerun matches an uninterrupted scan', async () => {
+    const whole = await project120();
+    const { scan: wholeScan } = await runAll(whole);
+    const wholeRow = await whole.scans.get(wholeScan.id);
+
+    const f = await project120();
+    const closer = f.search.closer.bind(f.search);
+    let thrown = false;
+    f.search.closer = async (key) => {
+      if (key === 'CORV-55' && !thrown) {
+        thrown = true;
+        throw new Error('Jira read failed');
+      }
+      return closer(key);
+    };
+    const scan = await startScan(ctx, { windowDays: 90 }, f.deps);
+    await expect(runScanJob({ scanId: scan.id, part: 0 }, f.deps)).rejects.toThrow(
+      'Jira read failed',
+    );
+    const mid = await f.scans.get(scan.id);
+    expect(mid).toMatchObject({ status: 'running', cursor: 50, reviewed: 50 });
+    expect(f.llm.calls).toBeGreaterThan(0);
+    expect(await f.usage.callsOn('2026-11-30')).toBe(f.llm.calls);
+    expect(mid?.llmCalls).toBe(f.llm.calls);
+
+    await runScanJob({ scanId: scan.id, part: 0 }, f.deps);
+    const row = await f.scans.get(scan.id);
+    expect(row).toMatchObject({
+      status: 'done',
+      reviewed: wholeRow?.reviewed,
+      evaluated: wholeRow?.evaluated,
+      candidates: wholeRow?.candidates,
+      llmCalls: wholeRow?.llmCalls,
+    });
+    expect(f.llm.calls).toBe(whole.llm.calls);
+    expect(await f.usage.callsOn('2026-11-30')).toBe(f.llm.calls);
+    expect((await f.findings.list(scan.id)).map((r) => r.issueKey)).toEqual(
+      (await whole.findings.list(wholeScan.id)).map((r) => r.issueKey),
+    );
+  });
+
   it('logs keys and counts, never ticket text', async () => {
     const f = await project120();
     await runAll(f);

@@ -131,6 +131,19 @@ describe('mapLimit', () => {
     expect(out).toEqual([10, 2, 8, 4, 6, 12, 14]);
     expect(peak).toBe(3);
   });
+  it('starts no new item after one fails, and rejects with the first error', async () => {
+    const started: number[] = [];
+    await expect(
+      mapLimit([1, 2, 3, 4, 5, 6, 7, 8], 2, async (n) => {
+        started.push(n);
+        await new Promise((r) => setTimeout(r, n === 1 ? 20 : 2));
+        if (n === 2) throw new Error('first');
+        if (n === 1) throw new Error('second');
+        return n;
+      }),
+    ).rejects.toThrow('first');
+    expect(started).toEqual([1, 2]);
+  });
   it('rejects when one item throws', async () => {
     await expect(
       mapLimit([1, 2, 3], 2, async (n) => {

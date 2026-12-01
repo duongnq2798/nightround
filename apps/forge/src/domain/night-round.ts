@@ -99,12 +99,20 @@ export async function mapLimit<T, R>(
 ): Promise<R[]> {
   const results = new Array<R>(items.length);
   let next = 0;
+  const state: { failed: { error: unknown } | null } = { failed: null };
   const worker = async () => {
-    while (next < items.length) {
+    while (!state.failed && next < items.length) {
       const index = next++;
-      results[index] = await fn(items[index] as T, index);
+      try {
+        results[index] = await fn(items[index] as T, index);
+      } catch (error) {
+        state.failed ??= { error };
+        throw error;
+      }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  // Once one item fails no new item starts; the first error is thrown after the running ones settle.
+  await Promise.allSettled(Array.from({ length: Math.min(limit, items.length) }, worker));
+  if (state.failed) throw state.failed.error;
   return results;
 }

@@ -424,7 +424,7 @@ export class FakeSearch implements SearchPort {
     const wanted = new Set(ids);
     return structuredClone(this.issues.filter((i) => wanted.has(i.key)));
   }
-  async closer() {
+  async closer(_issueKey: string) {
     return this.closerAccount;
   }
   async visible(keys: string[]) {
