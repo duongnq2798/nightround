@@ -1,0 +1,9 @@
+=== 2026-12-01T02:32:04Z
+# rules on the six dev2 false-alarm cases
+E08 label=not_complaint verdict=possible score=40 harm=true howTo=true matched=[h.er,h.emergency]
+E14 label=not_complaint verdict=unlikely score=0 harm=false howTo=true matched=[]
+E25 label=not_complaint verdict=possible score=40 harm=true howTo=false matched=[h.hospital,h.surgery]
+E30 label=not_complaint verdict=unlikely score=0 harm=false howTo=false matched=[]
+E31 label=not_complaint verdict=unlikely score=0 harm=false howTo=false matched=[]
+E34 label=not_complaint verdict=possible score=30 harm=false howTo=false matched=[p.leak,p.leak]
+

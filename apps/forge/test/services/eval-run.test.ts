@@ -38,6 +38,24 @@ describe('runEvalJob', () => {
     expect(await f.usage.callsOn('2026-11-30')).toBe(2);
     expect(f.reports.reports[0]?.runId).toBe('r1');
   });
+  it('attaches detail to flagged rows of a dev set only', async () => {
+    const f = fakeDeps();
+    f.llm.replies = () => [
+      reply({
+        assessment: 'likely',
+        categories: ['quality'],
+        evidence: [{ quote: 'The cartridge leaked twice', source: 'description' }],
+      }),
+      reply(),
+    ];
+    const report = await runEvalJob({ runId: 'r3', set: 'dev2', startedBy: 'acc' }, cases, f.deps);
+    expect(report.rows?.[0]?.detail).toMatchObject({
+      rulesVerdict: 'possible',
+      llmVerdict: 'likely',
+      quote: 'The cartridge leaked twice',
+    });
+    expect(report.rows?.[1]?.detail).toBeUndefined();
+  });
   it('keeps no rows for the blind set', async () => {
     const f = fakeDeps();
     f.llm.replies = () => [reply(), reply()];

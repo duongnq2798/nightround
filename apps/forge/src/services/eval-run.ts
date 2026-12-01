@@ -1,6 +1,7 @@
-import { type EvalCase, runEval } from '@nightround/screening';
+import { type EvalCase, type EvalRow, type TriageResult, triage } from '@nightround/screening';
 import type { EvalReport } from '../api-types';
 import { utcDay } from '../domain/budget';
+import { withDetail } from '../domain/eval-detail';
 import { summarizeEval } from '../domain/eval-summary';
 import type { EvalJob } from '../domain/jobs';
 import type { Deps } from '../ports';
@@ -16,7 +17,24 @@ export async function runEvalJob(
 ): Promise<EvalReport> {
   const startedAt = deps.clock();
   const llm = await deps.llm.create();
-  const { rows } = await runEval(cases, { llm, llmPolicy: 'always' });
+  // Same mapping as runEval in packages/screening, but each TriageResult is kept for the detail.
+  const results: TriageResult[] = [];
+  const baseRows: EvalRow[] = [];
+  for (const c of cases) {
+    const result = await triage(c.segments, { llm, llmPolicy: 'always' });
+    results.push(result);
+    baseRows.push({
+      id: c.id,
+      label: c.label,
+      harm: c.harm,
+      scenario: c.scenario,
+      verdict: result.verdict,
+      flagged: result.verdict !== 'unlikely',
+      mode: result.mode,
+      fallbackReason: result.fallbackReason,
+    });
+  }
+  const rows = withDetail(baseRows, results, cases, job.set);
   await deps.usage.add(utcDay(startedAt), {
     calls: llm.calls,
     inputTokens: llm.inputTokens,

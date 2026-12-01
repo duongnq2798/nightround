@@ -1,5 +1,6 @@
-import { computeMetrics, countFallbacks, type EvalRow } from '@nightround/screening';
+import { computeMetrics, countFallbacks } from '@nightround/screening';
 import type { EvalReport } from '../api-types';
+import type { DetailedRow } from './eval-detail';
 
 export function p95(values: number[]): number | null {
   if (values.length === 0) return null;
@@ -14,7 +15,7 @@ export function summarizeEval(input: {
   model: string;
   startedAt: string;
   finishedAt: string;
-  rows: EvalRow[];
+  rows: DetailedRow[];
   llmCalls: number;
   inputTokens: number;
   outputTokens: number;

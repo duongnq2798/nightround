@@ -158,6 +158,26 @@ export function deletionNote(check: BlockCheck): string {
     : `Delete the test request ${check.issueKey} by hand: Nightround could not.`;
 }
 
+/** One line per false alarm that carries detail: rules view, merged verdict, rationale, quote. */
+export function falseAlarmLines(rows: EvalReport['rows']): string[] {
+  if (!rows) return [];
+  return rows
+    .filter((r) => r.label === 'not_complaint' && r.flagged && r.detail)
+    .map((r) => {
+      const d = r.detail;
+      if (!d) return r.id;
+      const parts = [
+        `${r.id}: rules ${d.rulesVerdict}${d.rulesHarm ? ' (harm signal)' : ''}`,
+        d.llmVerdict
+          ? `merged ${d.llmVerdict}`
+          : `no LLM verdict (${r.fallbackReason ?? 'rules only'})`,
+      ];
+      if (d.rationale) parts.push(`rationale: ${d.rationale}`);
+      if (d.quote) parts.push(`quote: "${d.quote}"`);
+      return parts.join('; ');
+    });
+}
+
 export function missedIds(
   rows: EvalRow[] | undefined,
 ): { missed: string[]; falseAlarms: string[] } | null {

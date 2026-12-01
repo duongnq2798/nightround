@@ -1,5 +1,6 @@
 import type { AeFacts, Category, Outcome, TriageProperty } from '@nightround/contract';
 import type { EvalMetrics, EvalRow } from '@nightround/screening';
+import type { EvalDetail } from './domain/eval-detail';
 
 /** How the issue property compares with the SQL record (spec §4 principle, ruling R4). */
 export type MirrorState = 'none' | 'ok' | 'no-record' | 'no-property' | 'mismatch' | 'invalid';
@@ -145,7 +146,7 @@ export interface EvalReport {
   outputTokens: number;
   p95CallMs: number | null;
   /** Per-case rows; never present for the blind set. */
-  rows?: EvalRow[];
+  rows?: (EvalRow & { detail?: EvalDetail })[];
 }
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string };

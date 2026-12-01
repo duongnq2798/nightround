@@ -9,6 +9,7 @@ import {
   cssVar,
   deletionNote,
   EVAL_SET_NAMES,
+  falseAlarmLines,
   gateAppearance,
   gateReadText,
   llmLine,
@@ -271,6 +272,32 @@ describe('measurement helpers', () => {
   it('lists misses and false alarms for a dev set', () => {
     expect(missedIds(report('dev', true).rows)).toEqual({ missed: [], falseAlarms: ['D02'] });
     expect(reportLines(report('dev', true)).body.at(-1)).toBe('Missed: none. False alarms: D02.');
+  });
+  it('lists the detail of each false alarm', () => {
+    const rows = [
+      {
+        id: 'D02',
+        label: 'not_complaint' as const,
+        harm: false,
+        scenario: 's',
+        verdict: 'possible' as const,
+        flagged: true,
+        mode: 'hybrid' as const,
+        fallbackReason: null,
+        detail: {
+          rulesVerdict: 'unlikely' as const,
+          rulesHarm: false,
+          llmVerdict: 'possible' as const,
+          rationale: 'Mentions a fall.',
+          quote: 'he fell',
+        },
+      },
+    ];
+    expect(falseAlarmLines(rows)).toEqual([
+      'D02: rules unlikely; merged possible; rationale: Mentions a fall.; quote: "he fell"',
+    ]);
+    expect(falseAlarmLines(undefined)).toEqual([]);
+    expect(falseAlarmLines(report('dev', true).rows)).toEqual([]);
   });
   it('shows totals only for the blind set', () => {
     const lines = reportLines(report('blind', false));
