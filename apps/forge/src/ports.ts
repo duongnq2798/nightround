@@ -31,6 +31,17 @@ export interface IssuePort {
   /** As the app; `public` is Jira's `jsdPublic` in the reply. */
   addInternalComment(issueKey: string, text: string): Promise<{ id: string; public: boolean }>;
   deleteComment(issueKey: string, commentId: string): Promise<void>;
+  /** As the user (spec §3.2: a reopen and its note name the person who did it). */
+  transitionsAsUser(issueKey: string): Promise<TransitionOption[]>;
+  /** As the user; throws when Jira refuses. */
+  transitionAsUser(issueKey: string, transitionId: string): Promise<void>;
+  /** As the user; `public` is Jira's `jsdPublic` in the reply. */
+  addInternalCommentAsUser(
+    issueKey: string,
+    text: string,
+  ): Promise<{ id: string; public: boolean }>;
+  /** As the user. */
+  deleteCommentAsUser(issueKey: string, commentId: string): Promise<void>;
   displayName(accountId: string): Promise<string | null>;
   /** As the user. */
   findUsers(query: string): Promise<UserOption[]>;

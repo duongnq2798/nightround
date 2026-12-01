@@ -361,3 +361,103 @@ describe('requestRetriage', () => {
     await expect(requestRetriage(agent, f.deps)).rejects.toThrow(/already running/);
   });
 });
+
+describe('the lot index and the lot line', () => {
+  const udi = { issuer: 'GS1' as const, di: '00850000000012', lot: '2406A', valid: true };
+  const withLots = () => withTriage({ verdict: 'possible', lots: ['X9'], udis: [udi] });
+  const notComplaint = {
+    ...complaint,
+    outcome: 'NOT_COMPLAINT',
+    categories: [],
+    allegationQuote: undefined,
+    rationale: 'A how-to question.',
+  };
+
+  it('writes the lots of a COMPLAINT to the complaint index', async () => {
+    const f = withLots();
+    await submitDetermination(reviewer, complaint, f.deps);
+    expect(
+      f.lotIndex.rows.map((r) => [r.issueKey, r.lot, r.udiDi, r.receivedAt, r.outcome]),
+    ).toEqual([
+      ['NRT-1', '2406A', '00850000000012', '2026-11-28', 'COMPLAINT'],
+      ['NRT-1', 'X9', null, '2026-11-28', 'COMPLAINT'],
+    ]);
+  });
+
+  it('replaces the rows when a revision turns it into NOT_COMPLAINT', async () => {
+    const f = withLots();
+    await submitDetermination(reviewer, complaint, f.deps);
+    f.time.tick(1000);
+    await submitDetermination(reviewer, notComplaint, f.deps);
+    expect(f.lotIndex.rows.map((r) => r.outcome)).toEqual(['NOT_COMPLAINT', 'NOT_COMPLAINT']);
+    expect(await f.lotIndex.complaintsSince('2026-01-01')).toEqual([]);
+  });
+
+  it('writes no rows for a request whose triage names no lots', async () => {
+    const f = withTriage({ verdict: 'possible' });
+    await submitDetermination(reviewer, complaint, f.deps);
+    expect(f.lotIndex.rows).toEqual([]);
+  });
+
+  it('still returns the state, and logs it, when the index cannot be written', async () => {
+    const f = withLots();
+    f.lotIndex.replace = async () => {
+      throw new Error('SQL down');
+    };
+    const state = await submitDetermination(reviewer, complaint, f.deps);
+    expect(state.determination).toMatchObject({ outcome: 'COMPLAINT' });
+    expect(f.determinations.rows).toHaveLength(1);
+    expect(f.log.lines.some((l) => l.message === 'lot index not written')).toBe(true);
+    expect(f.issues.determinationWrites).toHaveLength(1);
+  });
+
+  it('carries the lots of the triage with their complaint counts', async () => {
+    const f = withLots();
+    await f.lotIndex.replace('NRT-7', [
+      {
+        issueKey: 'NRT-7',
+        lot: '2406A',
+        udiDi: '00850000000012',
+        categories: ['performance'],
+        receivedAt: '2026-11-20',
+        outcome: 'COMPLAINT',
+      },
+    ]);
+    const state = await getPanelState(agent, f.deps);
+    expect(state.lots).toEqual([
+      { lot: 'X9', complaints: 0, considerCapa: false },
+      { lot: '2406A', complaints: 1, considerCapa: false },
+    ]);
+  });
+
+  it('flags a lot at the CAPA threshold', async () => {
+    const f = withLots();
+    f.settings.value.lotThreshold = 1;
+    await f.lotIndex.replace('NRT-7', [
+      {
+        issueKey: 'NRT-7',
+        lot: '2406A',
+        udiDi: null,
+        categories: [],
+        receivedAt: '2026-11-20',
+        outcome: 'COMPLAINT',
+      },
+    ]);
+    expect((await getPanelState(agent, f.deps)).lots).toContainEqual({
+      lot: '2406A',
+      complaints: 1,
+      considerCapa: true,
+    });
+  });
+
+  it('reads no lots when the trusted triage names none', async () => {
+    const f = withTriage();
+    let reads = 0;
+    f.lotIndex.complaintsSince = async () => {
+      reads += 1;
+      return [];
+    };
+    expect((await getPanelState(agent, f.deps)).lots).toEqual([]);
+    expect(reads).toBe(0);
+  });
+});

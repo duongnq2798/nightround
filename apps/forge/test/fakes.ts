@@ -102,6 +102,34 @@ export class FakeIssues implements IssuePort {
   async deleteComment(key: string, id: string) {
     this.deletedComments.push({ key, id });
   }
+  /** Keys whose transition as the user throws, whatever the list says. */
+  failUserTransition = new Set<string>();
+  failUserComment = new Set<string>();
+  userMoves: { key: string; id: string }[] = [];
+  userComments: { key: string; id: string; text: string; public: boolean }[] = [];
+  userDeletedComments: { key: string; id: string }[] = [];
+  /** Keys whose comment as the user comes back public. */
+  publicUserComment = new Set<string>();
+  async transitionsAsUser(key: string) {
+    return this.options.get(key) ?? [];
+  }
+  async transitionAsUser(key: string, id: string) {
+    if (this.failUserTransition.has(key)) throw new Error('HTTP 400 Transition refused');
+    this.userMoves.push({ key, id });
+    const target = (this.options.get(key) ?? []).find((t) => t.id === id);
+    const issue = this.issues.get(key);
+    if (issue && target) issue.status = { name: target.toName, category: target.toCategory };
+  }
+  async addInternalCommentAsUser(key: string, text: string) {
+    if (this.failUserComment.has(key)) throw new Error('HTTP 403 No permission to comment');
+    const id = String(30000 + this.userComments.length);
+    const isPublic = this.publicUserComment.has(key);
+    this.userComments.push({ key, id, text, public: isPublic });
+    return { id, public: isPublic };
+  }
+  async deleteCommentAsUser(key: string, id: string) {
+    this.userDeletedComments.push({ key, id });
+  }
   async displayName(accountId: string) {
     return this.names.get(accountId) ?? null;
   }

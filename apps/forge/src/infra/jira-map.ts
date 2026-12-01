@@ -4,6 +4,7 @@ import { documentText } from '../domain/adf';
 import type { IssueComment, IssueSnapshot } from '../domain/content';
 import type { WorkflowUsage } from '../domain/gate';
 import { field, list } from '../domain/json';
+import { NOTE_TEXT_RE } from '../domain/note';
 import type { Page } from '../domain/pages';
 import type { TransitionOption } from '../domain/safety-net';
 import type { ProjectInfo } from '../ports';
@@ -52,14 +53,17 @@ export function snapshotFrom(issue: unknown, comments: IssueComment[]): IssueSna
 }
 
 export function commentFrom(raw: unknown): IssueComment {
+  const body = documentText(field(raw, 'body'));
+  const marked = list(field(raw, 'properties')).some((p) => field(p, 'key') === NOTE_PROPERTY);
   return {
     id: text(field(raw, 'id')),
-    text: documentText(field(raw, 'body')),
+    text: body,
     created: text(field(raw, 'created')),
-    // Final review I2: anyone who can comment can set the property; only an app account's note counts.
+    // Review Focus 4: anyone who can comment can set the property. It counts when an app account
+    // wrote the comment, or when the whole text is one of Nightround's own notes (a bulk reopen
+    // is written as the user); a forged property on any other text is read like any comment.
     nightround:
-      field(raw, 'author', 'accountType') === 'app' &&
-      list(field(raw, 'properties')).some((p) => field(p, 'key') === NOTE_PROPERTY),
+      marked && (field(raw, 'author', 'accountType') === 'app' || NOTE_TEXT_RE.test(body.trim())),
   };
 }
 

@@ -448,6 +448,8 @@ describe('SqlLotIndex', () => {
       'INSERT',
     ]);
     expect(db.statements[0]?.params).toEqual(['CORV-7']);
+    // A retried write, or a lot twice in one record, cannot fail on the (issue_key, lot) key.
+    expect(db.statements[1]?.statement).toMatch(/^INSERT IGNORE INTO complaint_index/);
     expect(db.statements[1]?.params).toEqual([
       'CORV-7',
       'A1',

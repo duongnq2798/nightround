@@ -19,7 +19,8 @@ import {
   toProperty,
   toView,
 } from '../domain/determination';
-import { gateActiveFor, isProtected, isReviewer } from '../domain/settings';
+import { LOT_WINDOW_DAYS, lotIndexRows, summarizeLots } from '../domain/lots';
+import { gateActiveFor, isProtected, isReviewer, type Settings } from '../domain/settings';
 import { trustedTriage } from '../domain/triage-property';
 import type { Deps } from '../ports';
 import { UserError, userParse } from './errors';
@@ -60,6 +61,33 @@ async function readRecords(issueKey: string, deps: Deps) {
   return { marker, triageMark, latest, decidedByName };
 }
 
+const DAY_MS = 86_400_000;
+
+/** The lots a trusted triage names, with their complaint counts of the last 30 days. */
+async function readLots(
+  triage: TriageProperty | null,
+  settings: Settings,
+  now: Date,
+  deps: Deps,
+): Promise<PanelState['lots']> {
+  const named = [
+    ...new Set([...(triage?.lots ?? []), ...(triage?.udis ?? []).flatMap((u) => u.lot ?? [])]),
+  ];
+  if (named.length === 0) return [];
+  const since = utcDay(new Date(now.getTime() - LOT_WINDOW_DAYS * DAY_MS));
+  const rows = await deps.lotIndex.complaintsSince(since, named);
+  const summaries = summarizeLots({
+    rows,
+    findings: [],
+    threshold: settings.lotThreshold,
+    devices: { products: [], lots: [] },
+  });
+  return named.map((lot) => {
+    const found = summaries.find((s) => s.lot === lot);
+    return { lot, complaints: found?.complaints ?? 0, considerCapa: found?.considerCapa ?? false };
+  });
+}
+
 function formDefaults(
   issue: IssueSnapshot,
   segments: TextSegment[],
@@ -95,12 +123,24 @@ export async function getPanelState(ctx: PanelContext, deps: Deps): Promise<Pane
   // The panel waits on this call before it shows anything (Task 12 Step 2b), so every read starts
   // beside the issue read; the records are read by the panel's key, and read again only if the
   // request has moved since the page loaded and the issue answers with another key.
-  const [issue, settings, gates, usedToday, early] = await Promise.all([
-    readIssue(ctx, deps),
-    deps.settings.settings(),
+  const issueRead = readIssue(ctx, deps);
+  const settingsRead = deps.settings.settings();
+  const recordsRead = readRecords(ctx.issueKey, deps);
+  // The lot line needs the trusted triage, so its read starts the moment the issue, the settings
+  // and the triage mark are in, still inside this first round of reads.
+  const lotsRead = Promise.all([issueRead, settingsRead, recordsRead]).then(
+    async ([found, config, records]) =>
+      found.key === ctx.issueKey
+        ? readLots(trustedTriage(found.properties.triage, records.triageMark), config, now, deps)
+        : null,
+  );
+  const [issue, settings, gates, usedToday, early, earlyLots] = await Promise.all([
+    issueRead,
+    settingsRead,
     deps.settings.gates(),
     deps.usage.callsOn(today),
-    readRecords(ctx.issueKey, deps),
+    recordsRead,
+    lotsRead,
   ]);
   const { marker, triageMark, latest, decidedByName } =
     issue.key === ctx.issueKey ? early : await readRecords(issue.key, deps);
@@ -109,6 +149,7 @@ export async function getPanelState(ctx: PanelContext, deps: Deps): Promise<Pane
   // Final review I2: a triage property Nightround did not write is not shown and is triaged again.
   const triage = trustedTriage(issue.properties.triage, triageMark);
   const triageCurrent = isTriageCurrent(triage, contentHash(segments));
+  const lots = earlyLots ?? (await readLots(triage, settings, now, deps));
 
   let pending = marker !== null && now.getTime() - marker.at < PENDING_WINDOW_MS;
   if (protectedProject && !triageCurrent && !pending && !(await isTrustedSeed(issue, deps))) {
@@ -144,6 +185,7 @@ export async function getPanelState(ctx: PanelContext, deps: Deps): Promise<Pane
       usedToday,
       cap: settings.dailyLlmCap,
     },
+    lots,
     today,
   };
 }
@@ -208,6 +250,16 @@ export async function submitDetermination(
     supersedesId: latest?.id ?? null,
   });
   await deps.determinations.insert(record, determinationHash(record));
+  try {
+    // The Lots tab counts this record; a failure here must not lose the determination.
+    await deps.lotIndex.replace(issue.key, lotIndexRows(record, triage));
+  } catch (error) {
+    deps.log.warn('lot index not written', {
+      issueKey: issue.key,
+      recordId: record.id,
+      error: (error instanceof Error ? error.message : String(error)).slice(0, 300),
+    });
+  }
   try {
     await deps.issues.setDetermination(issue.key, toProperty(record));
   } catch (error) {

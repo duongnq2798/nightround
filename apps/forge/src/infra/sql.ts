@@ -527,7 +527,7 @@ export class SqlLotIndex implements LotIndexPort {
     await this.db.run('DELETE FROM complaint_index WHERE issue_key = ?', [issueKey]);
     for (const row of rows) {
       await this.db.run(
-        'INSERT INTO complaint_index (issue_key, lot, udi_di, categories, received_at, outcome) VALUES (?, ?, ?, ?, ?, ?)',
+        'INSERT IGNORE INTO complaint_index (issue_key, lot, udi_di, categories, received_at, outcome) VALUES (?, ?, ?, ?, ?, ?)',
         [
           row.issueKey,
           row.lot,

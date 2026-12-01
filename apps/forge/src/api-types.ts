@@ -1,6 +1,7 @@
 import type { AeFacts, Category, Outcome, TriageProperty } from '@nightround/contract';
 import type { EvalMetrics, EvalRow } from '@nightround/screening';
 import type { EvalDetail } from './domain/eval-detail';
+import type { FindingStatus, ScanStatus } from './ports';
 
 /** How the issue property compares with the SQL record (spec §4 principle, ruling R4). */
 export type MirrorState = 'none' | 'ok' | 'no-record' | 'no-property' | 'mismatch' | 'invalid';
@@ -52,6 +53,8 @@ export interface PanelState {
   /** null when the gate status of this project was never read. */
   gateActive: boolean | null;
   llm: { enabled: boolean; usedToday: number; cap: number };
+  /** The lots the trusted triage names, with their complaint counts of the last 30 days. */
+  lots: { lot: string; complaints: number; considerCapa: boolean }[];
   /** The server's UTC date, for day counts. */
   today: string;
 }
@@ -147,6 +150,66 @@ export interface EvalReport {
   p95CallMs: number | null;
   /** Per-case rows; never present for the blind set. */
   rows?: (EvalRow & { detail?: EvalDetail })[];
+}
+
+/** One finding as the Night round page shows it; the summary is read as the user, never stored. */
+export interface FindingView {
+  issueKey: string;
+  summary: string;
+  resolvedAt: string | null;
+  closedBy: string | null;
+  closedByName: string | null;
+  verdict: 'likely' | 'possible';
+  score: number;
+  harmSignal: boolean;
+  quote: string | null;
+  quoteSource: string | null;
+  categories: Category[];
+  lots: string[];
+  mode: 'hybrid' | 'rules-only';
+  status: FindingStatus;
+  actorName: string | null;
+  reason: string | null;
+  updatedAt: string;
+  position: number;
+}
+
+export interface ScanView {
+  id: string;
+  seq: number;
+  status: ScanStatus;
+  windowDays: number;
+  startedAt: string;
+  finishedAt: string | null;
+  total: number | null;
+  capped: boolean;
+  reviewed: number;
+  evaluated: number;
+  candidates: number;
+  llmCalls: number;
+  error: string | null;
+}
+
+export interface NightRoundState {
+  projectKey: string;
+  protectedProject: boolean;
+  canDismiss: boolean;
+  windowDays: number;
+  scansToday: number;
+  maxScansPerDay: number;
+  maxIssues: number;
+  llm: { enabled: boolean; usedToday: number; cap: number };
+  scan: ScanView | null;
+  findings: FindingView[];
+  /** Findings whose request the caller cannot view, or that no longer exists. */
+  notVisible: number;
+  today: string;
+}
+
+export interface ReopenResult {
+  issueKey: string;
+  ok: boolean;
+  message: string | null;
 }
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
