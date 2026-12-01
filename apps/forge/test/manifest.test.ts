@@ -90,11 +90,23 @@ describe('manifest.yml', () => {
     const scopes = [...manifest.matchAll(/- ((?:read|write|manage|storage):[\w:-]+)/g)].map(
       (m) => m[1],
     );
+    // Plan 4: project create and delete (R13), the Assets device registry (R15) and its workspace.
     expect(scopes.sort()).toEqual([
       'manage:jira-configuration',
+      'manage:jira-project',
+      'read:cmdb-attribute:jira',
+      'read:cmdb-icon:jira',
+      'read:cmdb-object:jira',
+      'read:cmdb-schema:jira',
+      'read:cmdb-type:jira',
       'read:jira-user',
       'read:jira-work',
+      'read:servicedesk-request',
       'storage:app',
+      'write:cmdb-attribute:jira',
+      'write:cmdb-object:jira',
+      'write:cmdb-schema:jira',
+      'write:cmdb-type:jira',
       'write:jira-work',
     ]);
   });
