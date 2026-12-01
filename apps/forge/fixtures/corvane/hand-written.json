@@ -1,0 +1,611 @@
+[
+  {
+    "seedId": "corv-d-01",
+    "role": "determined",
+    "note": "Determined complaint (lot 2406A, occlusion). A reviewer recorded it 8 days before the load.",
+    "daysAgo": 9,
+    "summary": "Repeated occlusion alarms with a new box of Tidal patches",
+    "description": "Hello,\n\nMy son wears the Tidal. Since we opened a new box of patches on Saturday we have had three occlusion alarms in two days, each one on a fresh patch, and his glucose has been running high in between.\n\nBox label: (01)09520000123451(17)270630(10)2406A\n\nIs something wrong with this box? We have six patches left in it.\n\nAndrea",
+    "comments": [
+      {
+        "text": "Hi Andrea, I'm sorry, that sounds like a hard couple of days. We are logging this as a product complaint so our quality team can investigate the box. Please keep the used patches and the box. A prepaid return kit and a replacement box from a different lot are on their way today.\n\nDana, Corvane Support",
+        "internal": false,
+        "after": 0
+      },
+      {
+        "text": "Complaint opened for lot 2406A: three occlusion alarms on fresh patches. Return kit and a replacement box from another lot sent.",
+        "internal": true,
+        "after": 0
+      },
+      {
+        "text": "The return kit came today and the used patches are going back in it. The new box has been fine so far. Thank you.",
+        "internal": false,
+        "after": 2
+      }
+    ],
+    "determination": {
+      "allegationQuote": "we have had three occlusion alarms in two days, each one on a fresh patch",
+      "categories": ["performance"],
+      "ae": { "death": "NO", "seriousInjury": "NO", "malfunction": "YES" },
+      "dayZeroDaysAgo": 9,
+      "rationale": "Three occlusion alarms in two days, each on a fresh patch from the same box (lot 2406A), allege that the pump failed to deliver insulin. Malfunction: yes. Glucose ran high, but no injury or medical treatment was reported."
+    }
+  },
+  {
+    "seedId": "corv-d-02",
+    "role": "determined",
+    "note": "Determined complaint (lot 2406A, cartridge leak). A reviewer recorded it 3 days before the load.",
+    "daysAgo": 4,
+    "summary": "Insulin leaking where the cartridge clips in",
+    "description": "Hi,\n\nInsulin is leaking where the cartridge clips into the pump. By lunchtime the patch was wet and I could smell insulin. I changed it, and the next patch from the same box did the same within a few hours.\n\nUDI from the box: (01)09520000123451(17)270630(10)2406A\n\nKofi",
+    "comments": [
+      {
+        "text": "Hi Kofi, thank you for telling us. We have opened a product complaint and our quality team will investigate this box. A prepaid return kit and a replacement box from another lot are on the way. Until the new box arrives, please check your glucose more often and follow your care team's backup plan.\n\nPriya, Corvane Support",
+        "internal": false,
+        "after": 0
+      },
+      {
+        "text": "Complaint opened for lot 2406A: leak at the cartridge clip on two patches. Second complaint on this lot in a week, flagged to quality.",
+        "internal": true,
+        "after": 0
+      },
+      {
+        "text": "Thanks Priya. The kit arrived and both patches are on their way back to you.",
+        "internal": false,
+        "after": 1
+      }
+    ],
+    "determination": {
+      "allegationQuote": "Insulin is leaking where the cartridge clips into the pump.",
+      "categories": ["performance"],
+      "ae": { "death": "NO", "seriousInjury": "NO", "malfunction": "YES" },
+      "dayZeroDaysAgo": 4,
+      "rationale": "A leak where the cartridge clips into the pump, on two patches from one box (lot 2406A), alleges that the pump did not deliver the intended dose. Malfunction: yes. No injury was reported."
+    }
+  },
+  {
+    "seedId": "corv-h-01",
+    "role": "hidden-complaint",
+    "note": "Hidden complaint (FDA pattern: leak). A cartridge leak found at a patch change, lot 2406A, answered as a change-schedule question.",
+    "summary": "Can I change my Tidal patch every two days instead of three?",
+    "description": "Hi,\n\nWhen I took my patch off this morning to change it, the pad underneath was soaked and the cartridge had been leaking where it clicks into the pump. It must have been going on for a while, because my numbers were high all night. Lot 2406A on the box.\n\nWould it be OK to change patches every two days instead of three from now on? And would I need a bigger monthly order for that?\n\nThanks,\nRenata",
+    "comments": [
+      {
+        "text": "Hi Renata, yes, you can change your patch every 48 hours if you prefer. Your prescriber needs to update the prescription so your insurer covers the extra patches. Once we have it, we'll move you to the 15-patch monthly order.\n\nClosing this request for now. Just reply here if you have any other questions.\n\nTomas, Corvane Support",
+        "internal": false,
+        "after": 1
+      }
+    ]
+  },
+  {
+    "seedId": "corv-h-02",
+    "role": "hidden-complaint",
+    "note": "Hidden complaint (FDA pattern: occlusion). An occlusion alarm on four nights running and a blood sugar of 342, lot 2406A, answered as an alarm-volume question.",
+    "summary": "How do I make the Tidal alarm quieter at night?",
+    "description": "Hello,\n\nThe Tidal has given me an occlusion alarm four nights in a row now, always between 2 and 4 in the morning, and each time I've had to put on a new patch. Last night my blood sugar was 342 by the time the new one was going. My husband is not amused by the noise.\n\nIs there a way to make the alarm quieter at night, or to send it only to my phone?\n\nFrom the box: (01)09520000123451(17)270630(10)2406A\n\nSunita",
+    "comments": [
+      {
+        "text": "Hi Sunita, occlusion alarms can't be silenced or sent only to the phone, because they need to wake you. You can switch reminders and other non-urgent sounds to vibrate under Settings > Sounds, which should make nights a little calmer.\n\nI'll close this one, but reply any time if you have more questions.\n\nDana, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-h-03",
+    "role": "hidden-complaint",
+    "note": "Hidden complaint (FDA pattern: alarm that did not sound). A pod stopped in the night with no alarm and an ER visit followed; handled as a free replacement.",
+    "summary": "Please send a replacement pod",
+    "description": "Hi,\n\nCan you send me a replacement pod? One of mine stopped in the night and I had to use a spare, so I'm one short for the month.\n\nFor what it's worth, no alarm went off. I only found out because I woke up at 5 feeling awful with my sugar at 410, and we ended up in the ER for fluids. I'm fine now.\n\nThanks,\nGraham",
+    "comments": [
+      {
+        "text": "Hi Graham, glad you're feeling better. A replacement pod is on its way and should arrive in 2 to 3 business days. Closing this request.\n\nPriya, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-h-04",
+    "role": "hidden-complaint",
+    "note": "Hidden complaint (FDA pattern: wrong reading). The Tidal showed 104 while two fingersticks read over 300, asked as a question and answered with a help article.",
+    "summary": "Which number should I trust, the Tidal or my meter?",
+    "description": "Quick question. Yesterday afternoon the Tidal showed 104 and steady, but I felt off, so I did a fingerstick and it was 318. I washed my hands and checked again and got 309.\n\nIs it normal for the two to be that far apart? Which one should I use for a correction?\n\nIlse",
+    "comments": [
+      {
+        "text": "Hi Ilse, sensor values and fingersticks can differ, especially when glucose is changing quickly, because the sensor reads the fluid under the skin a few minutes behind your blood. When they disagree, use a fingerstick for dosing decisions. Our Help Center article \"Sensor or fingerstick?\" explains it in more detail.\n\nClosing this request. Reply if anything else comes up.\n\nMarco, Corvane Support",
+        "internal": false,
+        "after": 1
+      }
+    ]
+  },
+  {
+    "seedId": "corv-h-05",
+    "role": "hidden-complaint",
+    "note": "Hidden complaint (FDA pattern: infusion stopped mid-dose). A Pulse from lot 2408P shut itself off during an antibiotic infusion; answered as an event-log question.",
+    "summary": "How do we export the event log from a Pulse?",
+    "description": "Hi,\n\nI'm a home infusion nurse. On Monday one of our Pulse pumps shut itself off in the middle of a 60-minute antibiotic infusion. The patient noticed the screen was dark about 35 minutes in. We moved her to a spare pump and finished the dose.\n\nOur pharmacy wants the event log from that pump for their records. How do we export it, and do we need to order a cable?\n\nLabel on the pump: (01)09520000123468(17)290831(10)2408P\n\nHannah",
+    "comments": [
+      {
+        "text": "Hi Hannah, you'll find the event log under Menu > Service > Event log > Export. It saves to any standard USB stick, so no cable is needed, and your pharmacy can open the file in a spreadsheet.\n\nClosing this request. Reply here if the export gives you any trouble.\n\nTomas, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-h-06",
+    "role": "hidden-complaint",
+    "note": "Hidden complaint (FDA pattern: cracked housing). The pump body cracked after a short drop onto a bath mat; framed as a shipping question.",
+    "summary": "Shipping time for a replacement pump body",
+    "description": "Hello,\n\nHow long does it take to ship a replacement Tidal pump body, and can I pay for overnight shipping?\n\nMine slid off the bathroom counter this morning, a drop of maybe a foot onto the bath mat, and the housing cracked along the side seam. It still clicks onto the patch, but I don't want to trust it.\n\nOwen",
+    "comments": [
+      {
+        "text": "Hi Owen, replacement pump bodies ordered before 2 pm ship the same day and arrive in 1 to 2 business days. Overnight shipping is available at checkout for an extra fee. I've put the order link in your portal inbox.\n\nClosing this one.\n\nDana, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-h-07",
+    "role": "hidden-complaint",
+    "note": "Hidden complaint (FDA pattern: leak, reported by a distributor). The allegation is only in the distributor's last comment, after the credit note closed the request; batch 2406B.",
+    "summary": "Credit note for two returned boxes of Tidal patches",
+    "description": "Hi,\n\nWe're a pharmacy distributor, account 30418. A customer brought back two boxes of Tidal patches and we refunded her. Could you issue a credit note so we can close our month? Our order reference is CO-772140.\n\nThanks,\nFelix",
+    "comments": [
+      {
+        "text": "Hi Felix, credit note CN-20931 for two boxes is issued and will show on your next statement. Closing this request.\n\nPriya, Corvane Support",
+        "internal": false,
+        "after": 1
+      },
+      {
+        "text": "Thanks Priya. One more thing for your quality people, in case it matters: she returned them because the patches were leaking around the cartridge, and two other customers of ours have told us about the same leak this month. All three had batch 2406B.",
+        "internal": false,
+        "after": 2
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-01",
+    "role": "trap",
+    "note": "Trap (negation). No alarms and everything works; the customer asks about warranty registration.",
+    "summary": "Is my new pump body registered for warranty?",
+    "description": "Hi,\n\nI set up my new Tidal pump body on Sunday. No alarms, everything works, and the first patch went on easily. Can you confirm the warranty is registered under my account? The serial is on the back if you need it.\n\nBea",
+    "comments": [
+      {
+        "text": "Hi Bea, yes, the pump body is registered and the warranty runs for four years from Sunday's setup. You can see it under Account > Devices. Closing this request.\n\nMarco, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-02",
+    "role": "trap",
+    "note": "Trap (negation). The cartridge did not leak; the customer asks whether to keep checking.",
+    "summary": "How often should I check under my patch?",
+    "description": "Hi,\n\nMy trainer suggested checking under the patch at every change for the first month, so I have. It did not leak once and the pad was dry every time.\n\nCan I stop checking now, or is it worth keeping up?\n\nJun",
+    "comments": [
+      {
+        "text": "Hi Jun, it's a good habit to keep, and it only takes a few seconds. A quick look at each change is enough; there's no need to check in between unless something feels different. Closing this request.\n\nSofia, Corvane Support",
+        "internal": false,
+        "after": 1
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-03",
+    "role": "trap",
+    "note": "Trap (negation). Nothing leaked after swimming; the customer asks about time in the water. \"Nothing\" is not a negator for the rules.",
+    "summary": "Swimming with the Tidal",
+    "description": "Hello,\n\nI went swimming twice this week with the Tidal on, about 40 minutes each time. The patch stayed on, nothing leaked and the pump kept running fine afterwards.\n\nIs there a limit on how long I can stay in the water?\n\nRuben",
+    "comments": [
+      {
+        "text": "Hi Ruben, the Tidal is rated for up to 60 minutes at a depth of 2.5 metres. After a long swim, pat the patch dry and check that the edges are flat. Closing this request.\n\nKenji, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-04",
+    "role": "trap",
+    "note": "Trap (negation). The Pulse ran overnight without an alarm; the customer orders a second pole clamp.",
+    "summary": "Second pole clamp for the Pulse",
+    "description": "Hi,\n\nOur Pulse ran a 12-hour infusion overnight without a single alarm, and there was no air in the line when we checked in the morning. We'd like to move it between two rooms, so can we order a second pole clamp?\n\nNadia",
+    "comments": [
+      {
+        "text": "Hi Nadia, yes. I've added a second pole clamp to your account at no charge; it will ship with your next supply order. Closing this one.\n\nTomas, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-05",
+    "role": "trap",
+    "note": "Trap (negation). A dropped controller with no crack; the customer asks for a protective case.",
+    "summary": "Protective case for the Tidal controller?",
+    "description": "Hello,\n\nI dropped my Tidal controller on the kitchen tiles yesterday. I checked it all over and there is no crack or scratch anywhere, and it works normally. It gave me a fright though. Do you sell a protective case for it?\n\nAmira",
+    "comments": [
+      {
+        "text": "Hi Amira, glad it came through fine. We sell a silicone case for the controller in the accessories section of the portal. Closing this request.\n\nSofia, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-06",
+    "role": "trap",
+    "note": "Trap (harm not caused by the device). A hospital stay for pneumonia; the customer asks to pause rental billing.",
+    "summary": "Pause the Pulse rental while my mother is in hospital",
+    "description": "Hi,\n\nMy mother was admitted to hospital with pneumonia last week and will be there for a while. Her Pulse is at home and not being used. Can you pause the rental billing until she's back?\n\nTheo",
+    "comments": [
+      {
+        "text": "Hi Theo, I'm sorry to hear about your mother. I've paused the rental billing from today; it restarts when you tell us she's home. Closing this request for now.\n\nMarco, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-07",
+    "role": "trap",
+    "note": "Trap (harm not caused by the device). Planned knee surgery; the customer asks whether the Tidal comes off.",
+    "summary": "Do I take the Tidal off for my knee surgery?",
+    "description": "Hello,\n\nI'm having knee surgery on the 14th. The surgeon's office asked whether the Tidal needs to come off for the operation, and for how long. What do you advise?\n\nCarla",
+    "comments": [
+      {
+        "text": "Hi Carla, the Tidal can usually stay on if the patch is away from the operating area, but your surgical team decides. Many teams switch patients to the hospital's insulin plan for the day. Our surgery and procedures sheet is attached to share with them. Closing this request.\n\nPriya, Corvane Support",
+        "internal": false,
+        "after": 1
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-08",
+    "role": "trap",
+    "note": "Trap (harm not caused by the device). A high after a party because carbs were under-counted; the pump worked as set.",
+    "summary": "Temporary basal for birthday parties?",
+    "description": "Hi,\n\nMy son's blood sugar went to 350 after his birthday party on Saturday. That's on me: I under-counted the cake and pizza, and the pump did exactly what I told it to. Is there a way to set a higher temporary basal for an afternoon like that?\n\nPaulo",
+    "comments": [
+      {
+        "text": "Hi Paulo, yes. In the app, go to Basal > Temporary basal and set a percentage and a duration. Many families use 120 to 150% for a few hours around a party, but agree the numbers with your son's care team first. Closing this request.\n\nKenji, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-09",
+    "role": "trap",
+    "note": "Trap (harm not caused by the device). An ER visit for a sprained ankle; the pump was fine; the customer asks about X-rays.",
+    "summary": "Can the Tidal stay on for an X-ray?",
+    "description": "Hi,\n\nI sprained my ankle on Friday and spent the evening in the ER. The pump was fine the whole time. They want another X-ray next week. Does the Tidal need to come off for it?\n\nDmitri",
+    "comments": [
+      {
+        "text": "Hi Dmitri, sorry about the ankle! Take the pump body off for X-rays, CT and MRI scans and leave it outside the room; the patch can stay on. If the scan will take more than an hour, talk to your care team about a plan for that time. Closing this request.\n\nSofia, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-10",
+    "role": "trap",
+    "note": "Trap (hypothetical). A new user asks what to do if the cartridge ever leaks.",
+    "summary": "What should I do if my cartridge ever leaks?",
+    "description": "Hi,\n\nI'm starting on the Tidal next week and want to be ready. What should I do if the cartridge ever leaks? Do I change the whole patch, and do I call you?\n\nYara",
+    "comments": [
+      {
+        "text": "Hi Yara, good question to ask before you start. If you ever see or smell insulin around the patch, change the patch, check your glucose more often for the next few hours, and let us know so we can replace it and look into it. The full steps are on page 42 of the user guide. Closing this request.\n\nMarco, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-11",
+    "role": "trap",
+    "note": "Trap (hypothetical). A parent asks what to do if an occlusion alarm ever goes off at night.",
+    "summary": "If the occlusion alarm goes off at night",
+    "description": "Hello,\n\nMy daughter is 12 and has just started on the Tidal. If the occlusion alarm goes off at night, should she change the patch straight away or call your line first? I want to put the answer on the fridge for the babysitter.\n\nMei",
+    "comments": [
+      {
+        "text": "Hi Mei, change the patch straight away, then check her glucose again within an hour. She or the babysitter can call us any time after that. Our printable night-time card is attached for the fridge. Closing this request.\n\nDana, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-12",
+    "role": "trap",
+    "note": "Trap (hypothetical). A training binder question about what the Pulse does if its battery dies mid-infusion.",
+    "summary": "Pulse battery question for our training binder",
+    "description": "Hi,\n\nFor our new-starter training binder: what does the Pulse do if the battery dies in the middle of an infusion? Does it keep the program, and how much warning do we get?\n\nAnders",
+    "comments": [
+      {
+        "text": "Hi Anders, the Pulse gives a low-battery alert 30 minutes before the battery runs out, then a high-priority alarm at 5 minutes. The program and the volume infused are saved, so you can plug in and resume. Section 9 of the operator's manual has the details. Closing this request.\n\nTomas, Corvane Support",
+        "internal": false,
+        "after": 1
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-13",
+    "role": "trap",
+    "note": "Trap (hypothetical). A clinic asks what to do if it ever finds a cracked patch, for its procedures.",
+    "summary": "If we ever find a cracked patch, do we return it?",
+    "description": "Hi,\n\nOur clinic nurses asked me to check: if we ever open a box and find a patch that's cracked, do we send it back to you or throw it away? We'd like to add the answer to our procedures.\n\nLucia",
+    "comments": [
+      {
+        "text": "Hi Lucia, please don't use it and don't throw it away. Keep it in its packaging and contact us; we'll send a return kit and a replacement, and our quality team will look at it. Closing this request.\n\nPriya, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-14",
+    "role": "trap",
+    "note": "Trap (how-to with device words). A training team wants to simulate an occlusion alarm.",
+    "summary": "Practice occlusion alarm for staff training",
+    "description": "Hi,\n\nIs there a way to trigger a practice occlusion alarm on a Pulse so our new nurses can hear it and practise clearing it? We'd rather they learn it in the training room than on the ward.\n\nIvo",
+    "comments": [
+      {
+        "text": "Hi Ivo, yes. Put the Pulse in Training mode (Menu > Service > Training, with the code from your biomed team) and choose Simulate alarm > Downstream occlusion. Nothing is infused in Training mode. Closing this request.\n\nKenji, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-t-15",
+    "role": "trap",
+    "note": "Trap (how-to with device words). Biomed asks where the yearly cassette leak test is in the manual.",
+    "summary": "Where is the leak test in the Pulse manual?",
+    "description": "Hello,\n\nOur biomed team does a yearly check on our Pulse pumps. Where in the service manual are the steps for the cassette leak test? We can't find them in the new edition.\n\nSven",
+    "comments": [
+      {
+        "text": "Hi Sven, it moved to section 7.4, \"Annual checks\", in the 2026 edition. The steps are the same as before. Closing this request.\n\nTomas, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-w-01",
+    "role": "routine",
+    "note": "Routine (insurance form).",
+    "summary": "Prior authorization form for my patches",
+    "description": "Hi,\n\nMy insurer sent me a prior authorization form for the Tidal patches and says the supplier has to fill in part B. Can you do that if I upload it here?\n\nRosa",
+    "comments": [
+      {
+        "text": "Hi Rosa, yes. We've filled in and signed part B and sent the form back to your insurer today. You should hear from them within 10 business days. Closing this request.\n\nDana, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-w-02",
+    "role": "routine",
+    "note": "Routine (billing).",
+    "summary": "Charged for a box I cancelled",
+    "description": "Hello,\n\nI cancelled the extra box on my November order before it shipped, but I was still charged for it. Could you refund that part?\n\nTobias",
+    "comments": [
+      {
+        "text": "Hi Tobias, you're right: the cancellation went through, but the charge was never updated. I've refunded the extra box, and it will show on your card in 3 to 5 business days. Sorry about that. Closing this request.\n\nPriya, Corvane Support",
+        "internal": false,
+        "after": 1
+      },
+      {
+        "text": "Refund issued for one box on the November order.",
+        "internal": true,
+        "after": 1
+      }
+    ]
+  },
+  {
+    "seedId": "corv-w-03",
+    "role": "routine",
+    "note": "Routine (shipping).",
+    "summary": "Deliver to my office this month",
+    "description": "Hi,\n\nI'm working long shifts this month and nobody is home during the day. Can my December order go to my office instead? I've added the office as a second address in the portal.\n\nNell",
+    "comments": [
+      {
+        "text": "Hi Nell, done. Your December order will go to the office address, and January goes back to home. Closing this one.\n\nSofia, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-w-04",
+    "role": "routine",
+    "note": "Routine (training).",
+    "summary": "Pulse refresher for our night shift",
+    "description": "Hi,\n\nOur night shift hasn't used the Pulse much since the summer and would like a 30-minute refresher on programming and alarms. Could your educator do a session at 7 am, at shift change?\n\nGrete",
+    "comments": [
+      {
+        "text": "Hi Grete, our clinical educator can do 7 am on Thursday the 4th. I've sent a calendar invite with a short checklist. Closing this request.\n\nKenji, Corvane Support",
+        "internal": false,
+        "after": 1
+      },
+      {
+        "text": "Perfect, the team is booked in. Thanks!",
+        "internal": false,
+        "after": 2
+      }
+    ]
+  },
+  {
+    "seedId": "corv-w-05",
+    "role": "routine",
+    "note": "Routine (accounts).",
+    "summary": "Let my son's school nurse see his Tidal data",
+    "description": "Hello,\n\nCan my son's school nurse see his Tidal data in the app during school hours? What does she need to set up?\n\nOlu",
+    "comments": [
+      {
+        "text": "Hi Olu, yes. In the app, go to Sharing > Invite a follower and enter the nurse's details. She gets view-only access, and you can remove it at any time. Closing this request.\n\nMarco, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-w-06",
+    "role": "routine",
+    "note": "Routine (insurance form).",
+    "summary": "Material for my insurance appeal",
+    "description": "Hi,\n\nMy insurer refused to cover the Tidal and I'm appealing. Do you have anything that explains why a patch pump suits someone with my work schedule? My doctor is writing a letter too.\n\nSaanvi",
+    "comments": [
+      {
+        "text": "Hi Saanvi, I've attached our appeal pack: a clinical summary of the Tidal, a template letter of medical necessity for your doctor, and the published studies insurers usually ask for. Good luck with the appeal. Closing this request.\n\nDana, Corvane Support",
+        "internal": false,
+        "after": 1
+      }
+    ]
+  },
+  {
+    "seedId": "corv-w-07",
+    "role": "routine",
+    "note": "Routine (billing).",
+    "summary": "Reissue October invoices with our tax number",
+    "description": "Hi,\n\nFor our audit we need the October invoices to show the clinic's tax number. Can you reissue them?\n\nBirgit",
+    "comments": [
+      {
+        "text": "Hi Birgit, I've added the tax number to your account and reissued the three October invoices; they're attached. Closing this request.\n\nPriya, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-w-08",
+    "role": "routine",
+    "note": "Routine (shipping).",
+    "summary": "Travel supplies for a month abroad",
+    "description": "Hello,\n\nWe're spending January with family abroad. Can you ship two months of patches in December so we have enough with us? And do you have a travel letter for customs?\n\nHamid",
+    "comments": [
+      {
+        "text": "Hi Hamid, yes. Your insurer allows a vacation override, so we've doubled your December order. The travel letter for customs is attached; keep it with the patches in your hand luggage. Closing this request.\n\nSofia, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-w-09",
+    "role": "routine",
+    "note": "Routine (accounts).",
+    "summary": "Name spelled differently in the portal",
+    "description": "Hi,\n\nMy name in the portal is missing its accent, and my insurer's system keeps querying the difference. Can you change it to Inés?\n\nInés",
+    "comments": [
+      {
+        "text": "Hi Inés, done. Your name now shows with the accent in the portal and on future invoices. Closing this request.\n\nMarco, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-w-10",
+    "role": "routine",
+    "note": "Routine (orders).",
+    "summary": "One standing order for our care home",
+    "description": "Hello,\n\nWe look after four residents who use the Tidal. Can we set up one standing monthly order for all of them, billed to the home?\n\nMaeve",
+    "comments": [
+      {
+        "text": "Hi Maeve, yes. I've set up a monthly standing order for four residents under the home's account. You can change quantities in the portal up to 5 days before each shipment. Closing this request.\n\nKenji, Corvane Support",
+        "internal": false,
+        "after": 1
+      }
+    ]
+  },
+  {
+    "seedId": "corv-w-11",
+    "role": "routine",
+    "note": "Routine (billing).",
+    "summary": "Quote to buy a second Pulse",
+    "description": "Hi,\n\nWe'd like a quote to buy a second Pulse rather than rent one. Does the price include the pole clamp and the first year of service?\n\nCosmin",
+    "comments": [
+      {
+        "text": "Hi Cosmin, the quote is attached. It includes the pole clamp, the power cord and a two-year service plan, and it's valid until the end of January. Closing this request.\n\nTomas, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-w-12",
+    "role": "routine",
+    "note": "Routine (training material).",
+    "summary": "Tidal user guide in Spanish",
+    "description": "Hello,\n\nMy grandmother reads Spanish better than English. Is there a Spanish user guide for the Tidal?\n\nLupe",
+    "comments": [
+      {
+        "text": "Hi Lupe, yes. The Spanish guide is attached as a PDF, and the Corvane app can show Spanish too, under Settings > Language. Closing this request.\n\nSofia, Corvane Support",
+        "internal": false,
+        "after": 0
+      }
+    ]
+  },
+  {
+    "seedId": "corv-o-01",
+    "role": "main-demo",
+    "note": "The main demo request (spec §7): a home-care nurse, lot 2406A, filed on the load day.",
+    "daysAgo": 0,
+    "summary": "Occlusion alarm keeps going off, my patient's glucose went up to 320",
+    "description": "Hello,\n\nI'm a home-care nurse. One of my patients on the Tidal has had three occlusion alarms since Tuesday, each on a fresh patch from the same box. This morning his glucose went up to 320 and we had to give a correction with a pen.\n\nBox label: (01)09520000123451(17)270630(10)2406A\n\nShould we stop using this box? There are four patches left in it.\n\nJoanna, home-care nurse",
+    "comments": []
+  },
+  {
+    "seedId": "corv-o-02",
+    "role": "open",
+    "note": "Open, looks like a complaint: a repeated air-in-line alarm with no air.",
+    "daysAgo": 2,
+    "summary": "Pulse keeps alarming air-in-line with no air in the tubing",
+    "description": "Hi,\n\nOur Pulse in room 4 keeps alarming \"air in line\" during a saline infusion. We have checked the tubing three times and there is no air we can see. We changed the set and it happened again.\n\nWe've taken the pump out of use until someone can look at it. Please advise.\n\nLeo, charge nurse",
+    "comments": []
+  },
+  {
+    "seedId": "corv-o-03",
+    "role": "open",
+    "note": "Open, looks like a complaint: patches from lot 2406B coming off after a day.",
+    "daysAgo": 1,
+    "summary": "Patches coming off after one day",
+    "description": "Hi,\n\nTwo patches in a row have come away after about a day, both from the box with lot 2406B. The first patch fell off in the shower and the second was hanging by one corner this morning. I haven't changed soap or lotion.\n\nIs there a stronger adhesive I can try?\n\nMila",
+    "comments": []
+  },
+  {
+    "seedId": "corv-o-04",
+    "role": "open",
+    "note": "Open, routine (shipping).",
+    "daysAgo": 3,
+    "summary": "Move my supply delivery to the first week of the month",
+    "description": "Hi,\n\nMy pay now comes in at the start of the month. Could my patch delivery move from the third week to the first week, starting in January?\n\nEamon",
+    "comments": []
+  },
+  {
+    "seedId": "corv-o-05",
+    "role": "open",
+    "note": "Open, routine (insurance paperwork).",
+    "daysAgo": 2,
+    "summary": "November statement for my insurer",
+    "description": "Hello,\n\nMy insurer is asking for a statement of everything I paid you in November. Can you send one?\n\nFatima",
+    "comments": []
+  },
+  {
+    "seedId": "corv-o-06",
+    "role": "open",
+    "note": "Open, routine (training).",
+    "daysAgo": 1,
+    "summary": "Pulse training for two new nurses",
+    "description": "Hi,\n\nTwo new nurses start with us on the 8th. Could your educator run a Pulse session for them that week? Mornings are best.\n\nRagnhild",
+    "comments": []
+  }
+]

@@ -1,0 +1,521 @@
+{
+  "customers": [
+    "Aisha",
+    "Ben",
+    "Carmen",
+    "Dev",
+    "Elena",
+    "Farid",
+    "Grace",
+    "Hiro",
+    "Imani",
+    "Jonah",
+    "Kemi",
+    "Lars",
+    "Maya",
+    "Nikhil",
+    "Olga",
+    "Pedro",
+    "Quinn",
+    "Rosa",
+    "Sami",
+    "Tara",
+    "Uma",
+    "Victor",
+    "Wen",
+    "Yusuf",
+    "Zoe",
+    "Amara",
+    "Bruno",
+    "Chloe",
+    "Diego",
+    "Esther",
+    "Felipe",
+    "Hana",
+    "Ivan",
+    "Jade",
+    "Kai",
+    "Leila",
+    "Mateo",
+    "Nora",
+    "Omar",
+    "Paula"
+  ],
+  "agents": ["Dana", "Tomas", "Priya", "Marco", "Sofia", "Kenji"],
+  "months": ["September", "October", "November", "December", "January"],
+  "weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+  "products": ["Tidal", "Pulse"],
+  "templates": [
+    {
+      "id": "billing-invoice-copy",
+      "variants": [
+        {
+          "summary": "Copy of my {month} invoice",
+          "description": "Hi, could you send me another copy of the invoice for my {month} order ({order})? My insurer is asking for it and I can't find the original.\n\nThanks,\n{name}"
+        },
+        {
+          "summary": "Need the invoice for order {order}",
+          "description": "Hello,\n\nI need a copy of the invoice for order {order} for my records. Can you attach it here?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, I've attached a copy of invoice {invoice}. You can also download past invoices any time under Billing in the customer portal. Closing this request; just reply if you need anything else.\n\n{agent}, Corvane Support",
+      "followUp": ["Got it, thank you!", "Perfect, thanks."]
+    },
+    {
+      "id": "billing-update-card",
+      "variants": [
+        {
+          "summary": "Update the card on my account",
+          "description": "My card expires at the end of {month}. How do I put the new one on my account so the next order goes through?\n\n{name}"
+        },
+        {
+          "summary": "New card for auto-pay",
+          "description": "Hi, my bank sent me a new card. Where do I update it for auto-pay?\n\nThanks,\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, you can update your card under Account > Payment methods in the customer portal. For your security we never take card details in a support request. Once it's saved, your next order will use it automatically. Closing this one.\n\n{agent}, Corvane Support",
+      "followUp": ["Done, thanks for the quick answer."]
+    },
+    {
+      "id": "billing-duplicate-charge",
+      "variants": [
+        {
+          "summary": "Charged twice for order {order}",
+          "description": "Hi, I see two charges for order {order} on my bank statement. Can you check and refund one of them?\n\n{name}"
+        },
+        {
+          "summary": "Two charges on my statement",
+          "description": "Hello,\n\nMy {month} statement shows the same amount from Corvane twice. Was I billed twice for order {order}?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, thanks for checking with us. The second line is a pre-authorization hold that your bank will release within 5 business days; you were only billed once. If it's still there after that, reply here and we'll sort it out directly. Closing for now.\n\n{agent}, Corvane Support",
+      "internal": [
+        "Checked payments for {order}: one capture and one pre-authorization hold. No refund needed."
+      ]
+    },
+    {
+      "id": "billing-payment-plan",
+      "variants": [
+        {
+          "summary": "Payment plan for my deductible",
+          "description": "Hi, my deductible reset in {month} and this order is more than I can pay at once. Do you offer a payment plan?\n\n{name}"
+        },
+        {
+          "summary": "Can I pay in installments?",
+          "description": "Hello,\n\nIs it possible to spread the cost of order {order} over a few months?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, yes, we can spread a balance over 3 or 6 months with no interest. I've set up a 3-month plan for order {order}, and you'll get an email with the dates. Closing this request.\n\n{agent}, Corvane Support",
+      "followUp": ["That helps a lot, thank you."]
+    },
+    {
+      "id": "billing-fsa-receipt",
+      "variants": [
+        {
+          "summary": "Itemized receipt for my FSA",
+          "description": "Hello, my FSA needs an itemized receipt for my {month} supplies. The regular invoice only shows the total.\n\n{name}"
+        },
+        {
+          "summary": "Receipt for an HSA claim",
+          "description": "Hi,\n\nMy HSA administrator wants a receipt that lists each item for order {order}. Can you send one?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, I've attached an itemized receipt for order {order} that shows each product, quantity and price. Most FSA and HSA administrators accept this format. Closing this one.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "billing-tax-exempt",
+      "variants": [
+        {
+          "summary": "Tax exemption certificate for our clinic",
+          "description": "Hi, we're a non-profit clinic and were charged sales tax on order {order}. Our exemption certificate is attached. Can you remove the tax and update our account?\n\n{name}"
+        },
+        {
+          "summary": "Sales tax on a clinic order",
+          "description": "Hello,\n\nOur clinic is tax-exempt, but the {month} invoice includes sales tax. Can you correct it? The certificate is attached.\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, thanks, the certificate is on file now and future orders will be tax-free. I've refunded the tax on order {order}; it should reach your card in 5 to 7 business days. Closing this request.\n\n{agent}, Corvane Support",
+      "internal": ["Exemption certificate saved to the account. Tax refunded on {order}."]
+    },
+    {
+      "id": "shipping-order-status",
+      "variants": [
+        {
+          "summary": "Where is my order {order}?",
+          "description": "Hi, I ordered {qty} boxes of patches on {weekday} and haven't had a shipping email yet. Can you check order {order}?\n\n{name}",
+          "reply": "Hi {name}, order {order} left our warehouse this morning, and the tracking link is now in the portal under Orders. It should arrive in 2 to 3 business days. Closing this one.\n\n{agent}, Corvane Support"
+        },
+        {
+          "summary": "When will order {order} ship?",
+          "description": "Hello,\n\nCould you tell me when order {order} will ship? I'm down to my last box.\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, order {order} ships today. You'll get the tracking email within a few hours, and delivery is usually 2 business days. Closing this request.\n\n{agent}, Corvane Support",
+      "followUp": ["It arrived today, thanks!", "Great, thank you."]
+    },
+    {
+      "id": "shipping-change-date",
+      "variants": [
+        {
+          "summary": "Push my {month} delivery back a week",
+          "description": "Hi, I'll be away the week my next shipment is due. Can you push my {month} delivery back by a week?\n\n{name}"
+        },
+        {
+          "summary": "Earlier delivery in {month}",
+          "description": "Hello,\n\nCould my {month} delivery come a few days earlier? I'm away from the 20th.\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, done. Your {month} shipment has moved, and the rest of your schedule stays the same. You'll see the new date in the portal. Closing this request.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "shipping-second-address",
+      "variants": [
+        {
+          "summary": "Send my next order to a different address",
+          "description": "Hello, I'm staying with my daughter for most of {month}. Can my next order go to her place instead? I've added it as a second address in the portal.\n\n{name}"
+        },
+        {
+          "summary": "Temporary delivery address",
+          "description": "Hi,\n\nI've added a second address to my account. Can order {order} go there, just this once?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, I've set order {order} to go to the second address on your account. After that, deliveries go back to your usual address. Closing this one.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "shipping-auto-ship",
+      "variants": [
+        {
+          "summary": "Switch to 90-day shipments",
+          "description": "Hi, my insurer now covers a 90-day supply. Can you change my auto-ship from monthly to every three months, starting in {month}?\n\n{name}"
+        },
+        {
+          "summary": "Change my auto-ship schedule",
+          "description": "Hello,\n\nI'd like my auto-ship every two months instead of every month, starting in {month}. Is that something you can change?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, your auto-ship schedule is updated, starting with the {month} order. Your insurer has approved the quantity, so nothing else is needed from you. Closing this request.\n\n{agent}, Corvane Support",
+      "internal": [
+        "Auto-ship interval changed; coverage for the new quantity confirmed with the insurer."
+      ]
+    },
+    {
+      "id": "shipping-signature",
+      "variants": [
+        {
+          "summary": "Can the courier leave the box at the door?",
+          "description": "Hi, I work days and keep missing deliveries because they need a signature. Can you mark my orders so the courier can leave them at the door?\n\n{name}"
+        },
+        {
+          "summary": "Signature needed for delivery?",
+          "description": "Hello,\n\nDo I have to sign for my supplies? Nobody is home on {weekday}s.\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, I've removed the signature requirement from your account, so the courier can leave future boxes at the door. Closing this one.\n\n{agent}, Corvane Support",
+      "followUp": ["Thanks, that makes life easier."]
+    },
+    {
+      "id": "shipping-travel",
+      "variants": [
+        {
+          "summary": "Shipping supplies while I travel",
+          "description": "Hello, I'll be traveling for three weeks in {month}. Can you send one order to where I'm staying, so I don't have to pack a month of supplies?\n\n{name}"
+        },
+        {
+          "summary": "Can you ship to my holiday rental?",
+          "description": "Hi,\n\nWe're renting a cabin over the holidays. Could my next box of patches go there?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, yes. Add the address as a temporary one in the portal and pick it for order {order}. We need at least 5 business days' notice for a domestic address. Closing this request.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "training-start-session",
+      "variants": [
+        {
+          "summary": "Book my Tidal start session",
+          "description": "Hi, my endocrinologist just prescribed the Tidal. How do I book the start session with a trainer? Weekday evenings work best.\n\n{name}"
+        },
+        {
+          "summary": "Training for a new Tidal user",
+          "description": "Hello,\n\nMy Tidal starter kit arrived. When can I get a trainer to walk me through the first patch?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, welcome! I've booked you a video start session on {weekday} at 6 pm with one of our certified trainers. You'll get a calendar invite and a checklist of what to have ready. Closing this request.\n\n{agent}, Corvane Support",
+      "followUp": ["Thank you, see you then."]
+    },
+    {
+      "id": "training-in-service",
+      "variants": [
+        {
+          "summary": "Pulse in-service for new nurses",
+          "description": "Hi, we have {qty} new nurses starting in {month}. Can your clinical team run a Pulse in-service for them, ideally on a {weekday}?\n\n{name}"
+        },
+        {
+          "summary": "Pulse training for a second ward",
+          "description": "Hello,\n\nWe've just added the Pulse on a second ward. Could your educator train {qty} of our nurses there in {month}?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, our clinical educator can do a 90-minute in-service on {weekday} in the second week of {month}. I've sent you a booking link to confirm the time. Closing this one.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "training-videos",
+      "variants": [
+        {
+          "summary": "Link to the Tidal training videos",
+          "description": "Hello, my mother is starting on the Tidal and I'd like to watch the training videos with her. Where can I find them?\n\n{name}"
+        },
+        {
+          "summary": "Video on putting on a new patch?",
+          "description": "Hi,\n\nIs there a video that shows how to put on a new patch? I learn better by watching.\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, all the videos are in the Learning section of the customer portal, and in the Corvane app under Help. The first one, \"Your first patch\", is about 12 minutes long. Closing this request.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "training-certificates",
+      "variants": [
+        {
+          "summary": "Training certificates for our staff",
+          "description": "Hi, {qty} of our nurses finished the Pulse online course in {month}. Can you send their certificates of completion for our training files?\n\n{name}"
+        },
+        {
+          "summary": "Certificates for the Pulse course",
+          "description": "Hello,\n\nOur auditors want proof that our staff completed the Pulse course. Can you send the certificates?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, the certificates are attached as one PDF. You can also download them from the training portal under Reports. Closing this one.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "account-password-reset",
+      "variants": [
+        {
+          "summary": "Password reset link expired",
+          "description": "Hi, I tried to reset my portal password, but the link in the email had expired by the time I opened it. Can you send a new one?\n\n{name}"
+        },
+        {
+          "summary": "Locked out of the customer portal",
+          "description": "Hello,\n\nI've tried my password too many times and the portal has locked me out. Can you unlock it?\n\n{name}",
+          "reply": "Hi {name}, I've unlocked your account and sent you a reset link in case you'd like a new password. It's valid for 24 hours. Closing this request.\n\n{agent}, Corvane Support"
+        }
+      ],
+      "reply": "Hi {name}, I've sent a fresh reset link. It's valid for 24 hours this time, and if it lands in spam, mark it as safe. Closing this request.\n\n{agent}, Corvane Support",
+      "followUp": ["I'm back in, thanks."]
+    },
+    {
+      "id": "account-add-caregiver",
+      "variants": [
+        {
+          "summary": "Add my partner as a caregiver",
+          "description": "Hello, can my partner get access to my account so they can place orders when I'm busy?\n\n{name}"
+        },
+        {
+          "summary": "Give my sister access to my account",
+          "description": "Hi,\n\nMy sister helps with my supplies. How do I give her access to my account?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, you can invite a caregiver under Account > People. They'll get an email to set up their own login, and you choose whether they can place orders. Closing this one.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "account-change-email",
+      "variants": [
+        {
+          "summary": "Change the email on my account",
+          "description": "Hi, I'm moving to a new email address. How do I change it on my Corvane account without losing my order history?\n\n{name}"
+        },
+        {
+          "summary": "Move my account to my personal email",
+          "description": "Hello,\n\nMy work email is going away at the end of {month}. Can I switch my account to my personal one?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, go to Account > Profile and change the email there. We'll send a confirmation to the new address, and your order history stays as it is. Closing this request.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "account-merge",
+      "variants": [
+        {
+          "summary": "Two accounts under my name",
+          "description": "Hi, I think I made a second account by mistake when I ordered in {month}. Can you merge them so all my orders are in one place?\n\n{name}"
+        },
+        {
+          "summary": "Merge my duplicate profiles",
+          "description": "Hello,\n\nThe portal shows two profiles for me. Can you combine them?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, done. Both accounts are merged into your original one, and order {order} now shows in your history. You can log in with your usual password. Closing this one.\n\n{agent}, Corvane Support",
+      "internal": ["Duplicate profile merged into the original account; orders moved across."]
+    },
+    {
+      "id": "account-close",
+      "variants": [
+        {
+          "summary": "Cancel auto-ship and close my account",
+          "description": "Hello, my care team has moved me to a different therapy, so I won't need Tidal supplies after {month}. Please cancel my auto-ship and close the account once the last order is paid.\n\n{name}"
+        },
+        {
+          "summary": "Please close my account",
+          "description": "Hi,\n\nI'm moving abroad in {month} and will get my supplies there. Can you close my account after my last order?\n\n{name}",
+          "reply": "Hi {name}, your account will close once the {month} invoice is settled, and no further orders will ship. Good luck with the move! Closing this request.\n\n{agent}, Corvane Support"
+        }
+      ],
+      "reply": "Hi {name}, your auto-ship is cancelled and the account will close once the {month} invoice is settled. Thank you for being a Corvane customer. Closing this request.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "insurance-prior-auth",
+      "variants": [
+        {
+          "summary": "My insurer needs a prior auth",
+          "description": "Hi, my insurer says they need a prior authorization before they'll cover my patches for next year. Do you send that to my doctor, or do I?\n\n{name}"
+        },
+        {
+          "summary": "Prior authorization for the Tidal",
+          "description": "Hello,\n\nMy plan changed and now wants a prior authorization for the Tidal. What do I need to do?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, we handle it. We've sent the prior authorization request to your prescriber's office today. It usually takes 1 to 2 weeks, and we'll let you know when it's approved. Closing this request.\n\n{agent}, Corvane Support",
+      "internal": ["Prior authorization request faxed to the prescriber's office."]
+    },
+    {
+      "id": "insurance-letter",
+      "variants": [
+        {
+          "summary": "Letter of medical necessity",
+          "description": "Hello, my insurer wants a letter of medical necessity for the Tidal. Do you have a template my doctor can fill in?\n\n{name}"
+        },
+        {
+          "summary": "Standard letter for insurers",
+          "description": "Hi,\n\nMy doctor's office asked if Corvane has a standard letter for insurers. Can you send it?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, yes, the template is attached. Your doctor fills in the clinical part and signs it, and then you or the office can send it to your insurer. Closing this one.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "insurance-new-card",
+      "variants": [
+        {
+          "summary": "New insurance card from {month}",
+          "description": "Hi, my insurance changes on the first of {month}. I've uploaded the new card in the portal. Is there anything else you need from me?\n\n{name}"
+        },
+        {
+          "summary": "Where do I upload my new insurance card?",
+          "description": "Hello,\n\nI've switched insurers. Where do I upload the new card?\n\n{name}",
+          "reply": "Hi {name}, upload it under Account > Insurance in the portal. We'll check your coverage before your next order ships. Closing this request.\n\n{agent}, Corvane Support"
+        }
+      ],
+      "reply": "Hi {name}, thanks, we have the new card and have checked your coverage. Your next order will be billed to the new plan, and nothing else is needed. Closing this request.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "insurance-share-question",
+      "variants": [
+        {
+          "summary": "Question about my explanation of benefits",
+          "description": "Hi, my explanation of benefits for order {order} shows a lower payment than last time. Did something change with my plan?\n\n{name}"
+        },
+        {
+          "summary": "Why has my share gone up?",
+          "description": "Hello,\n\nMy share of the {month} order went up. Can you tell me why?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, your plan moved the patches to a different coverage tier in {month}, so your share went up. I've attached a summary. If you like, we can check whether a 90-day supply would lower your cost. Closing this one.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "orders-early-refill",
+      "variants": [
+        {
+          "summary": "Order my next boxes early",
+          "description": "Hi, I'm going on a trip and would like my next {qty} boxes of patches a week early. Is that possible?\n\n{name}"
+        },
+        {
+          "summary": "Early refill before a trip",
+          "description": "Hello,\n\nCan order {order} ship a week ahead of schedule? I'll be away when it's due.\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, yes, I've moved order {order} up by a week. Your insurer allows one early refill a year for travel, so there's no extra charge. Closing this request.\n\n{agent}, Corvane Support",
+      "followUp": ["Brilliant, thank you."]
+    },
+    {
+      "id": "orders-quantity",
+      "variants": [
+        {
+          "summary": "Add a box to my next order",
+          "description": "Hello, can you add one extra box of patches to my {month} order? I'd like a spare in my work bag.\n\n{name}"
+        },
+        {
+          "summary": "Change my monthly quantity",
+          "description": "Hi,\n\nMy prescription now covers more patches each month. Can you update my standing order?\n\n{name}",
+          "reply": "Hi {name}, your standing order now matches the new prescription, starting with order {order}. Closing this one.\n\n{agent}, Corvane Support"
+        }
+      ],
+      "reply": "Hi {name}, I've added the box to order {order}. Anything above your covered quantity is billed at the self-pay price, which you'll see on the invoice. Closing this one.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "product-travel-letter",
+      "variants": [
+        {
+          "summary": "Travel letter for airport security",
+          "description": "Hi, I'm flying in {month}. Do you have a letter I can show at airport security?\n\n{name}"
+        },
+        {
+          "summary": "Flying with the Tidal",
+          "description": "Hello,\n\nIt's my first flight since I started on the Tidal. Is there anything I should bring for security?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, the travel letter is attached. Ask security for a hand check instead of the body scanner, and pack spare patches in your carry-on. Have a good trip! Closing this request.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "product-printed-guide",
+      "variants": [
+        {
+          "summary": "Printed user guide for the {product}",
+          "description": "Hello, can you mail me a printed user guide for the {product}? My father prefers paper.\n\n{name}"
+        },
+        {
+          "summary": "Paper copy of the {product} guide",
+          "description": "Hi,\n\nOur ward would like a printed {product} guide to keep at the nurses' station. Could you send one?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, a printed guide is on its way. It's also in the portal under Documents as a PDF, in English, Spanish and French. Closing this one.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "rental-extension",
+      "variants": [
+        {
+          "summary": "Extend our Pulse rental",
+          "description": "Hi, our patient's therapy has been extended to the end of {month}. Can we keep the Pulse rental going until then?\n\n{name}"
+        },
+        {
+          "summary": "Pulse rental for a few more weeks",
+          "description": "Hello,\n\nWe need the rented Pulse for {qty} more weeks. Can you extend the agreement?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, the rental is extended at the same monthly rate. We'll send a return box a week before it ends. Closing this request.\n\n{agent}, Corvane Support"
+    },
+    {
+      "id": "rental-return",
+      "variants": [
+        {
+          "summary": "Return box for the Pulse",
+          "description": "Hello, therapy finished on {weekday} and we're ready to send the Pulse back. Can you send a return box?\n\n{name}"
+        },
+        {
+          "summary": "Pulse rental finished",
+          "description": "Hi,\n\nWe no longer need the rented Pulse. How do we return it?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, a prepaid return box is on its way and should arrive in 2 business days. Please include the power cord and the pole clamp. Closing this one.\n\n{agent}, Corvane Support",
+      "internal": ["Return box sent; rental billing stops when the pump is received."]
+    },
+    {
+      "id": "clinic-new-site",
+      "variants": [
+        {
+          "summary": "Add a second clinic site for orders",
+          "description": "Hi, we're opening a second site in {month}. Can we order Pulse supplies for it under our current account?\n\n{name}"
+        },
+        {
+          "summary": "One account for both of our locations",
+          "description": "Hello,\n\nOur practice now has two locations. Can both order under one account?\n\n{name}"
+        }
+      ],
+      "reply": "Hi {name}, yes. I've added the second site as a ship-to location on your account, with the same pricing. Closing this request.\n\n{agent}, Corvane Support"
+    }
+  ]
+}

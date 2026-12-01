@@ -1,0 +1,62 @@
+{
+  "products": [
+    {
+      "udiDi": "09520000123451",
+      "name": "Corvane Tidal",
+      "model": "CT-100",
+      "fdaCode": "LZG",
+      "markets": "US, EU"
+    },
+    {
+      "udiDi": "09520000123468",
+      "name": "Corvane Pulse",
+      "model": "CP-300",
+      "fdaCode": "FRN",
+      "markets": "US, EU, UK"
+    }
+  ],
+  "lots": [
+    {
+      "lot": "2406A",
+      "udiDi": "09520000123451",
+      "manufactured": "2024-06-11",
+      "expiry": "2027-06-30",
+      "quantity": 4800
+    },
+    {
+      "lot": "2406B",
+      "udiDi": "09520000123451",
+      "manufactured": "2024-06-25",
+      "expiry": "2027-06-30",
+      "quantity": 5200
+    },
+    {
+      "lot": "2407C",
+      "udiDi": "09520000123451",
+      "manufactured": "2024-07-16",
+      "expiry": "2027-07-31",
+      "quantity": 6000
+    },
+    {
+      "lot": "2405P",
+      "udiDi": "09520000123468",
+      "manufactured": "2024-05-20",
+      "expiry": "2029-05-31",
+      "quantity": 350
+    },
+    {
+      "lot": "2408P",
+      "udiDi": "09520000123468",
+      "manufactured": "2024-08-19",
+      "expiry": "2029-08-31",
+      "quantity": 420
+    },
+    {
+      "lot": "2409P",
+      "udiDi": "09520000123468",
+      "manufactured": "2024-09-23",
+      "expiry": "2029-09-30",
+      "quantity": 380
+    }
+  ]
+}
