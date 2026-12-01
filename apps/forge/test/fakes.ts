@@ -328,8 +328,23 @@ export class FakeMarks implements MarksPort {
     return this.demoSeeds.get(seedId) ?? null;
   }
   async setDemoSeeds(entries: [string, string][]) {
+    if (this.failSetDemoSeedsOnce && entries.length > 0) {
+      this.failSetDemoSeedsOnce = false;
+      throw new Error('kvs batchSet demo-seed failed');
+    }
     for (const [seedId, key] of entries) this.demoSeeds.set(seedId, key);
   }
+  pendingBatches = new Set<number>();
+  async batchPending(batch: number) {
+    return this.pendingBatches.has(batch);
+  }
+  async setBatchPending(batch: number, pending: boolean) {
+    if (pending) this.pendingBatches.add(batch);
+    else this.pendingBatches.delete(batch);
+  }
+  /** Makes the next markSeeds / setDemoSeeds call reject once. */
+  failMarkSeedsOnce = false;
+  failSetDemoSeedsOnce = false;
   doneSeeds = new Set<string>();
   async demoDone(seedIds: string[]) {
     return new Set(seedIds.filter((id) => this.doneSeeds.has(id)));
@@ -338,6 +353,10 @@ export class FakeMarks implements MarksPort {
     for (const id of seedIds) this.doneSeeds.add(id);
   }
   async markSeeds(keys: string[]) {
+    if (this.failMarkSeedsOnce && keys.length > 0) {
+      this.failMarkSeedsOnce = false;
+      throw new Error('kvs batchSet seed failed');
+    }
     for (const key of keys) this.seeds.add(key);
   }
   async clearProject(projectKey: string) {
@@ -355,6 +374,8 @@ export class FakeMarks implements MarksPort {
         count += Number(this.doneSeeds.delete(seedId));
       }
     }
+    count += this.pendingBatches.size;
+    this.pendingBatches.clear();
     return count;
   }
 }
@@ -773,6 +794,13 @@ export class FakeDemo implements DemoPort {
   }
   async setDetermination(key: string, value: DeterminationProperty) {
     this.determinations.push({ key, value: structuredClone(value) });
+  }
+  async seededKeys(projectKey: string) {
+    const found = new Map<string, string>();
+    for (const [key, issue] of this.issues) {
+      if (key.startsWith(`${projectKey}-`)) found.set(issue.seed.id, key);
+    }
+    return found;
   }
   async progress(key: string) {
     const status = this.issues.get(key)?.status ?? '';

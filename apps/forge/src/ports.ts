@@ -246,9 +246,12 @@ export interface MarksPort {
   demoDone(seedIds: string[]): Promise<Set<string>>;
   /** Written only after a request's fill fully succeeded; at most 25 keys a call. */
   markDemoDone(seedIds: string[]): Promise<void>;
+  /** KVS `demo-batch-pending:<batch>`: set just before a batch is bulk-created, cleared once its marks are written. */
+  batchPending(batch: number): Promise<boolean>;
+  setBatchPending(batch: number, pending: boolean): Promise<void>;
   /** kvs.batchSet of `seed:<key>`, at most 25 keys a call. */
   markSeeds(keys: string[]): Promise<void>;
-  /** Remove demo data: deletes the `seed:`, `triage-hash:` and `demo-seed:` and `demo-done:` entries of the project; returns the count. */
+  /** Remove demo data: deletes the `seed:`, `triage-hash:` and `demo-seed:`, `demo-done:` and `demo-batch-pending:` entries of the project; returns the count. */
   clearProject(projectKey: string): Promise<number>;
 }
 
@@ -328,6 +331,11 @@ export interface DemoPort {
   /** Sends resolution "Done" when Jira asks for one (the Plan 3 tryTransition pattern). */
   transition(issueKey: string, transitionId: string): Promise<void>;
   setDetermination(issueKey: string, value: DeterminationProperty): Promise<void>;
+  /**
+   * As the user: the project's requests that carry a `nightround-seed` property, as seedId to
+   * issue key (a paginated search). Finds requests a batch created before its marks were written.
+   */
+  seededKeys(projectKey: string): Promise<Map<string, string>>;
   /** As the user: how many comments the request has and whether its status category is Done. */
   progress(issueKey: string): Promise<{ comments: number; done: boolean }>;
   /** Assets as the user (R15); throws with the step that failed. */

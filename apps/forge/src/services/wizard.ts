@@ -24,7 +24,7 @@ import { mapLimit } from '../domain/night-round';
 import { SEEDING_LEASE_MS, type Setup, seedingActive } from '../domain/settings';
 import { buildTriageProperty } from '../domain/triage-property';
 import type { Deps, ProjectInfo } from '../ports';
-import { changeGate, requireAdmin } from './admin';
+import { changeGate, gateStatus, requireAdmin } from './admin';
 import { RateLimitError, UserError, userParse } from './errors';
 import { queueTriage } from './events';
 
@@ -265,7 +265,7 @@ export async function loadDemoBatch(
 
   const finished = await deps.marks.demoDone(slice.map((t) => t.seedId));
   const skipped = finished.size;
-  const fresh: DemoTicket[] = [];
+  let fresh: DemoTicket[] = [];
   const resumed: { ticket: DemoTicket; key: string }[] = [];
   for (const ticket of slice.filter((t) => !finished.has(t.seedId))) {
     const known = await deps.marks.demoSeed(ticket.seedId);
@@ -275,7 +275,22 @@ export async function loadDemoBatch(
 
   let keys: string[] = [];
   try {
+    // A earlier run died between the bulk create and its mark writes: ask Jira which requests exist.
+    const pending = await deps.marks.batchPending(batch);
+    if (pending && fresh.length > 0) {
+      const seeded = await deps.demo.seededKeys(project.key);
+      const found = fresh.filter((t) => seeded.has(t.seedId));
+      for (const ticket of found)
+        resumed.push({ ticket, key: seeded.get(ticket.seedId) as string });
+      fresh = fresh.filter((t) => !seeded.has(t.seedId));
+      await deps.marks.setDemoSeeds(
+        found.map((t): [string, string] => [t.seedId, seeded.get(t.seedId) as string]),
+      );
+    }
+    // Resumed requests get their seed marks again: the run that made them may have died before it.
+    await deps.marks.markSeeds(resumed.map((r) => r.key));
     if (fresh.length > 0) {
+      await deps.marks.setBatchPending(batch, true);
       keys = await deps.demo.bulkCreate(
         project,
         issueType.id,
@@ -288,12 +303,14 @@ export async function loadDemoBatch(
       if (keys.length !== fresh.length) {
         throw new Error(`Jira created ${keys.length} of ${fresh.length} requests`);
       }
-      // §18 item 9: the app's own marks go in before any event can reach triage.
-      await deps.marks.markSeeds(keys);
+      // §18 item 9: the app's own marks go in before any event can reach triage. The mapping goes
+      // first: it is what lets a rerun find these requests.
       await deps.marks.setDemoSeeds(
         fresh.map((t, i): [string, string] => [t.seedId, keys[i] as string]),
       );
+      await deps.marks.markSeeds(keys);
     }
+    if (pending || fresh.length > 0) await deps.marks.setBatchPending(batch, false);
     const work = [...resumed, ...fresh.map((ticket, i) => ({ ticket, key: keys[i] as string }))];
     await mapLimit(work, DEMO_CONCURRENCY, ({ ticket, key }) =>
       finishTicket(key, ticket, ctx.accountId, deps),
@@ -351,16 +368,20 @@ export async function finishDemoLoad(ctx: { accountId: string }, deps: Deps): Pr
     );
   }
   if (setup.demo.finishedAt === null) {
-    await deps.settings.saveSetup({
-      ...setup,
-      seedingInProgress: false,
-      seedingUntil: null,
-      demo: { ...setup.demo, finishedAt: deps.clock().toISOString() },
-    });
+    // Seeding goes off first, or queueTriage would refuse. finishedAt is set last, so a failure
+    // midway can be retried; a request queued twice is deduped by the pending window.
+    await deps.settings.saveSetup({ ...setup, seedingInProgress: false, seedingUntil: null });
     let queued = 0;
     for (const ticket of demoDataset().filter((t) => !t.closed)) {
       const key = await deps.marks.demoSeed(ticket.seedId);
       if (key && (await queueTriage(key, 'created', deps, ctx.accountId))) queued += 1;
+    }
+    const current = await deps.settings.setup();
+    if (current.demo) {
+      await deps.settings.saveSetup({
+        ...current,
+        demo: { ...current.demo, finishedAt: deps.clock().toISOString() },
+      });
     }
     deps.log.info('demo load finished', { queued });
   }
@@ -396,11 +417,17 @@ export async function removeDemoData(
 ): Promise<WizardState> {
   await requireAdmin(deps);
   const key = DEMO_PROJECT.key;
+  // setup.demo is set only by createDemoProject, which refuses an existing CORV: without it the
+  // project is not Nightround's to delete.
+  if (!(await deps.settings.setup()).demo) {
+    throw new UserError(
+      `Nightround did not create project ${key}, so it will not remove it. Remove it in Jira if you need to.`,
+    );
+  }
   const exists = (await deps.demo.project(key)) !== null;
   if (exists) {
-    // The stored gate status is kept current by every gate read and change (Plan 3).
-    const gate = (await deps.settings.gates())[key]?.state ?? 'not-gated';
-    if (gate !== 'not-gated') {
+    // A fresh read from Jira, not the stored record.
+    if ((await gateStatus(key, deps)).state !== 'not-gated') {
       const { errors } = await changeGate(key, 'remove', deps);
       if (errors.length > 0) {
         throw new UserError(
@@ -424,7 +451,8 @@ export async function removeDemoData(
     protectedProjects: settings.protectedProjects.filter((k) => k !== key),
   });
   const setup = await deps.settings.setup();
-  const hadAssets = setup.devices?.registry === 'assets';
+  // A failed Assets install may have left part of a schema, so any device setup counts.
+  const devicesSetUp = setup.devices !== null;
   await deps.settings.saveSetup({
     ...setup,
     seedingInProgress: false,
@@ -434,7 +462,7 @@ export async function removeDemoData(
   });
   deps.log.info('demo data removed', { projectKey: key, projectDeleted: exists, ...removed });
   const state = await readState(deps);
-  return hadAssets
+  return devicesSetUp
     ? {
         ...state,
         note: 'The Assets schema stays in Jira Assets. Delete it there if you do not want it.',

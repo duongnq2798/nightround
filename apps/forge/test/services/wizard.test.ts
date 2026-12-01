@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CORVANE_DEVICES, corvaneDataset } from '../../src/domain/demo/dataset';
+import { CORVANE_DEVICES, corvaneDataset, type DemoTicket } from '../../src/domain/demo/dataset';
+import { seededRecord } from '../../src/domain/demo-load';
 import type { Json } from '../../src/domain/json';
 import { SEEDING_LEASE_MS, seedingActive } from '../../src/domain/settings';
 import type { FindingRow, ScanRow } from '../../src/ports';
@@ -313,6 +314,59 @@ describe('loadDemoBatch', () => {
     expect(f.demo.issues.size).toBe(418);
   });
 
+  it('a failed seed mark after the bulk create does not make a rerun create the batch again', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    f.marks.failMarkSeedsOnce = true;
+    await expect(loadDemoBatch(admin, { batch: 1 }, f.deps)).rejects.toThrow('batchSet seed');
+    expect(f.marks.pendingBatches.has(1)).toBe(true);
+    expect(f.demo.issues.size).toBe(20);
+
+    const second = await loadDemoBatch(admin, { batch: 1 }, f.deps);
+    expect(second).toMatchObject({ created: 0, retryAfter: null });
+    expect(f.demo.bulkCalls).toHaveLength(1);
+    expect(f.demo.issues.size).toBe(20);
+    expect(f.marks.seeds.size).toBe(20);
+    expect(f.marks.pendingBatches.size).toBe(0);
+    await expectBatchFilled(f);
+  });
+
+  it('finds requests by their seed property when the mapping was never written', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    f.marks.failSetDemoSeedsOnce = true;
+    await expect(loadDemoBatch(admin, { batch: 1 }, f.deps)).rejects.toThrow('demo-seed');
+    expect(f.marks.demoSeeds.size).toBe(0);
+    expect(f.marks.seeds.size).toBe(0);
+
+    await loadDemoBatch(admin, { batch: 1 }, f.deps);
+    expect(f.demo.bulkCalls).toHaveLength(1);
+    expect(f.demo.issues.size).toBe(20);
+    expect(f.marks.demoSeeds.size).toBe(20);
+    expect(f.marks.seeds.size).toBe(20);
+    expect(f.marks.pendingBatches.size).toBe(0);
+    await expectBatchFilled(f);
+    expect(f.settings.setupValue.demo?.loaded).toBe(20);
+  });
+
+  it('creates only the seeds Jira does not have when a pending batch is half made', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    await loadDemoBatch(admin, { batch: 1 }, f.deps);
+    // Forget the last 3 requests' marks, as if the run had died, but keep 17 in Jira's view.
+    const last = dataset.slice(17, 20);
+    for (const t of last) {
+      const key = f.marks.demoSeeds.get(t.seedId) as string;
+      f.demo.issues.delete(key);
+      f.marks.demoSeeds.delete(t.seedId);
+      f.marks.doneSeeds.delete(t.seedId);
+    }
+    f.marks.pendingBatches.add(1);
+    const result = await loadDemoBatch(admin, { batch: 1 }, f.deps);
+    expect(result.created).toBe(3);
+    expect(f.demo.issues.size).toBe(20);
+  });
+
   it('refuses a batch out of range, out of order, or before the project exists', async () => {
     const f = setup();
     await expect(loadDemoBatch(admin, { batch: 1 }, f.deps)).rejects.toThrow(
@@ -388,6 +442,25 @@ describe('finishDemoLoad', () => {
     // Historical requests carry the mark and the property; the open ones carry the mark only.
     const seedOf = (key: string | undefined) => f.demo.issues.get(key ?? '')?.seed;
     expect(open.every((key) => seedOf(key)?.historical === false)).toBe(true);
+  });
+
+  it('can be retried when queueing fails midway: finishedAt is set last', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    await loadAll(f);
+    const push = f.queue.pushTriage.bind(f.queue);
+    let calls = 0;
+    f.queue.pushTriage = async (job) => {
+      calls += 1;
+      if (calls === 3) throw new Error('queue down');
+      return push(job);
+    };
+    await expect(finishDemoLoad(admin, f.deps)).rejects.toThrow('queue down');
+    expect(f.settings.setupValue.demo?.finishedAt).toBeNull();
+    expect(f.settings.setupValue.seedingInProgress).toBe(false);
+    const state = await finishDemoLoad(admin, f.deps);
+    expect(state.demo.finishedAt).not.toBeNull();
+    expect(new Set(f.queue.triage.map((j) => j.issueKey)).size).toBe(6);
   });
 
   it('queues nothing a second time', async () => {
@@ -516,6 +589,7 @@ const finding = (scanId: string, issueKey: string): FindingRow => ({
 describe('removeDemoData', () => {
   it('deletes the project, every row and key of it and the setup, and keeps other projects', async () => {
     const f = setup();
+    withGateProject(f);
     await createDemoProject(admin, f.deps);
     await loadAll(f);
     await finishDemoLoad(admin, f.deps);
@@ -555,12 +629,53 @@ describe('removeDemoData', () => {
     expect(state.note).toMatch(/Assets schema stays/);
   });
 
-  it('says nothing about Assets when the SQL registry was used', async () => {
+  it('mentions the Assets schema whenever devices were set up, even when Assets failed', async () => {
     const f = setup();
+    withGateProject(f);
     f.demo.assetsError = new Error('no Assets');
     await createDemoProject(admin, f.deps);
     await setupDevices(admin, f.deps);
+    expect((await removeDemoData(admin, f.deps)).note).toMatch(/Assets schema stays/);
+  });
+
+  it('says nothing about Assets when devices were never set up', async () => {
+    const f = setup();
+    withGateProject(f);
+    await createDemoProject(admin, f.deps);
     expect((await removeDemoData(admin, f.deps)).note).toBeUndefined();
+  });
+
+  it('leaves a CORV that Nightround did not create, and everything stored for it, untouched', async () => {
+    const f = setup();
+    // A project somebody else made: createDemoProject was never run, so setup.demo is null.
+    await f.demo.createProject({ key: 'CORV', name: 'Mine', template: 't', leadAccountId: 'x' });
+    await f.determinations.insert(
+      seededRecord(dataset.find((t) => t.role === 'determined') as DemoTicket, 'CORV-1', {
+        id: 'r1',
+        decidedBy: 'acc-admin',
+        now: f.time.now,
+      }),
+      'h',
+    );
+    await f.scans.create(scan('s-corv', 'CORV'));
+    await f.findings.insert(finding('s-corv', 'CORV-3'));
+    await f.marks.markSeed('CORV-1');
+    await f.marks.setDemoSeeds([['corv-r-0001', 'CORV-1']]);
+    f.settings.value.protectedProjects.push('CORV');
+
+    await expect(removeDemoData(admin, f.deps)).rejects.toThrow(
+      'Nightround did not create project CORV, so it will not remove it. Remove it in Jira if you need to.',
+    );
+
+    expect(f.demo.deletedProjects).toEqual([]);
+    expect(f.demo.projects.has('CORV')).toBe(true);
+    expect(f.determinations.rows).toHaveLength(1);
+    expect(f.scans.rows.size).toBe(1);
+    expect(f.findings.rows).toHaveLength(1);
+    expect(f.marks.seeds.has('CORV-1')).toBe(true);
+    expect(f.marks.demoSeeds.size).toBe(1);
+    expect(f.settings.value.protectedProjects).toContain('CORV');
+    expect(f.devices.cleared).toEqual([]);
   });
 
   it('takes the gate off before it deletes anything', async () => {
@@ -596,6 +711,17 @@ describe('removeDemoData', () => {
     expect(f.marks.seeds.size).toBe(418);
     expect(f.settings.value.protectedProjects).toContain('CORV');
     expect(f.settings.setupValue.demo).not.toBeNull();
+  });
+
+  it('also clears the done and pending marks', async () => {
+    const f = setup();
+    withGateProject(f);
+    await createDemoProject(admin, f.deps);
+    await loadDemoBatch(admin, { batch: 1 }, f.deps);
+    await f.marks.setBatchPending(2, true);
+    await removeDemoData(admin, f.deps);
+    expect(f.marks.doneSeeds.size).toBe(0);
+    expect(f.marks.pendingBatches.size).toBe(0);
   });
 
   it('finishes the clean-up when the project is already gone', async () => {

@@ -22,6 +22,7 @@ export const KVS_KEYS = {
   triageHash: (issueKey: string) => `triage-hash:${issueKey}`,
   demoSeed: (seedId: string) => `demo-seed:${seedId}`,
   demoDone: (seedId: string) => `demo-done:${seedId}`,
+  batchPending: (batch: number) => `demo-batch-pending:${batch}`,
   report: (runId: string) => `eval:${runId}`,
 } as const;
 
@@ -152,6 +153,13 @@ export class KvsMarks implements MarksPort {
       );
     }
   }
+  async batchPending(batch: number): Promise<boolean> {
+    return (await kvs.get<unknown>(KVS_KEYS.batchPending(batch))) === true;
+  }
+  async setBatchPending(batch: number, pending: boolean): Promise<void> {
+    if (pending) await kvs.set(KVS_KEYS.batchPending(batch), true);
+    else await kvs.delete(KVS_KEYS.batchPending(batch));
+  }
   async markSeeds(keys: string[]): Promise<void> {
     for (const group of chunks(keys, KVS_BATCH)) {
       assertBatch(
@@ -177,6 +185,10 @@ export class KvsMarks implements MarksPort {
       .filter((key) => key.startsWith(seedPrefix))
       .map((key) => KVS_KEYS.demoDone(key.slice(seedPrefix.length)));
     doomed.push(...marks);
+    // Pending markers are named by batch number, not by project; the demo project is the only user.
+    doomed.push(
+      ...(await entriesWithPrefix(KVS_KEYS.batchPending(0).replace(/0$/, ''))).map((e) => e.key),
+    );
     await deleteKeys(doomed);
     return doomed.length;
   }
