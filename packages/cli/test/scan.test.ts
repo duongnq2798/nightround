@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { csvCell } from '@nightround/contract';
 import { describe, expect, it } from 'vitest';
 import {
-  csvCell,
   parseColumnMap,
   parseJiraComment,
   parseJiraCsv,

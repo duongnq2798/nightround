@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toProperty } from '../../src/domain/determination';
 import type { TransitionOption } from '../../src/domain/safety-net';
+import { parseSetup } from '../../src/domain/settings';
 import {
   onIssueCommented,
   onIssueCreated,
@@ -48,7 +49,7 @@ describe('triggers', () => {
     expect(await onIssueCreated({ issue: { key: 'NRT-1' }, selfGenerated: true }, f.deps)).toBe(
       false,
     );
-    f.settings.setupValue = { seedingInProgress: true };
+    f.settings.setupValue = parseSetup({ seedingInProgress: true });
     expect(await onIssueCreated({ issue: { key: 'NRT-1' } }, f.deps)).toBe(false);
     expect(f.queue.triage).toHaveLength(0);
   });

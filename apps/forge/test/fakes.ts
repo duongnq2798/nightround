@@ -8,7 +8,7 @@ import type { EvalReport, UserOption } from '../src/api-types';
 import type { IssueSnapshot } from '../src/domain/content';
 import { GATE_ERROR_MESSAGE } from '../src/domain/copy';
 import type { WorkflowBundle, WorkflowUsage } from '../src/domain/gate';
-import type { EvalJob, TriageJob } from '../src/domain/jobs';
+import type { EvalJob, ScanJob, TriageJob } from '../src/domain/jobs';
 import type { Json } from '../src/domain/json';
 import type { TransitionOption } from '../src/domain/safety-net';
 import {
@@ -23,16 +23,25 @@ import type {
   CountingLlm,
   Deps,
   DeterminationStore,
+  DeviceInfo,
+  DeviceRegistry,
+  FindingRow,
+  FindingStatus,
+  FindingStore,
   GatePort,
   Identity,
   IssuePort,
   LlmPort,
   Logger,
+  LotIndexPort,
+  LotIndexRow,
   MarksPort,
   PendingPort,
   ProjectInfo,
   QueuePort,
   ReportPort,
+  ScanRow,
+  ScanStore,
   SettingsPort,
   TriageCachePort,
   UsagePort,
@@ -116,6 +125,14 @@ export class FakeDeterminations implements DeterminationStore {
     );
     return records[0] ?? null;
   }
+  async latestForKeys(keys: string[]) {
+    const latest = new Map<string, DeterminationRecord>();
+    for (const key of keys) {
+      const record = await this.latestFor(key);
+      if (record) latest.set(key, record);
+    }
+    return latest;
+  }
 }
 
 export class FakeCache implements TriageCachePort {
@@ -134,8 +151,15 @@ export class FakeCache implements TriageCachePort {
 
 export class FakeUsage implements UsagePort {
   days = new Map<string, { calls: number; inputTokens: number; outputTokens: number }>();
+  scans = new Map<string, number>();
   async callsOn(day: string) {
     return this.days.get(day)?.calls ?? 0;
+  }
+  async addScan(day: string) {
+    this.scans.set(day, (this.scans.get(day) ?? 0) + 1);
+  }
+  async scansOn(day: string) {
+    return this.scans.get(day) ?? 0;
   }
   async add(day: string, usage: { calls: number; inputTokens: number; outputTokens: number }) {
     const now = this.days.get(day) ?? { calls: 0, inputTokens: 0, outputTokens: 0 };
@@ -260,11 +284,99 @@ export class FakeMarks implements MarksPort {
 export class FakeQueue implements QueuePort {
   triage: TriageJob[] = [];
   evals: EvalJob[] = [];
+  scans: ScanJob[] = [];
   async pushTriage(job: TriageJob) {
     this.triage.push(structuredClone(job));
   }
   async pushEval(job: EvalJob) {
     this.evals.push(structuredClone(job));
+  }
+  async pushScan(job: ScanJob) {
+    this.scans.push(structuredClone(job));
+  }
+}
+
+export class FakeScans implements ScanStore {
+  rows = new Map<string, ScanRow>();
+  async create(row: Omit<ScanRow, 'seq'>) {
+    const seq = Math.max(0, ...[...this.rows.values()].map((r) => r.seq)) + 1;
+    const created: ScanRow = structuredClone({ ...row, seq });
+    this.rows.set(created.id, created);
+    return structuredClone(created);
+  }
+  async get(id: string) {
+    const row = this.rows.get(id);
+    return row ? structuredClone(row) : null;
+  }
+  async latest(projectKey: string) {
+    const rows = [...this.rows.values()]
+      .filter((r) => r.projectKey === projectKey)
+      .sort((a, b) =>
+        a.startedAt === b.startedAt ? b.seq - a.seq : b.startedAt.localeCompare(a.startedAt),
+      );
+    return rows[0] ? structuredClone(rows[0]) : null;
+  }
+  async update(id: string, patch: Partial<Omit<ScanRow, 'id' | 'seq'>>) {
+    const row = this.rows.get(id);
+    if (row) this.rows.set(id, { ...row, ...structuredClone(patch) });
+  }
+}
+
+export class FakeFindings implements FindingStore {
+  rows: FindingRow[] = [];
+  async insert(row: FindingRow) {
+    const exists = this.rows.some((r) => r.scanId === row.scanId && r.issueKey === row.issueKey);
+    if (!exists) this.rows.push(structuredClone(row));
+  }
+  async list(scanId: string) {
+    return structuredClone(
+      this.rows
+        .filter((r) => r.scanId === scanId)
+        .sort((a, b) => a.position - b.position || a.issueKey.localeCompare(b.issueKey)),
+    );
+  }
+  async setStatus(
+    scanId: string,
+    issueKey: string,
+    change: { status: FindingStatus; actor: string; reason: string | null; at: string },
+  ) {
+    const row = this.rows.find((r) => r.scanId === scanId && r.issueKey === issueKey);
+    if (row) {
+      row.status = change.status;
+      row.actor = change.actor;
+      row.reason = change.reason;
+      row.updatedAt = change.at;
+    }
+  }
+}
+
+export class FakeLotIndex implements LotIndexPort {
+  rows: LotIndexRow[] = [];
+  async replace(issueKey: string, rows: LotIndexRow[]) {
+    this.rows = this.rows.filter((r) => r.issueKey !== issueKey);
+    this.rows.push(...structuredClone(rows));
+  }
+  async complaintsSince(sinceDay: string, lots?: string[]) {
+    return structuredClone(
+      this.rows.filter(
+        (r) =>
+          r.outcome === 'COMPLAINT' && r.receivedAt >= sinceDay && (!lots || lots.includes(r.lot)),
+      ),
+    );
+  }
+}
+
+export class FakeDevices implements DeviceRegistry {
+  info: DeviceInfo = { products: [], lots: [] };
+  lookups: { lots: string[]; udiDis: string[] }[] = [];
+  async lookup(query: { lots: string[]; udiDis: string[] }) {
+    this.lookups.push(structuredClone(query));
+    const lots = this.info.lots.filter((l) => query.lots.includes(l.lot));
+    const wanted = new Set([...query.udiDis, ...lots.flatMap((l) => (l.udiDi ? [l.udiDi] : []))]);
+    return structuredClone({
+      products: this.info.products.filter((p) => wanted.has(p.udiDi)),
+      lots,
+    });
   }
 }
 
@@ -410,6 +522,10 @@ export function fakeDeps() {
     queue: new FakeQueue(),
     reports: new FakeReports(),
     gates: new FakeGates(),
+    scans: new FakeScans(),
+    findings: new FakeFindings(),
+    lotIndex: new FakeLotIndex(),
+    devices: new FakeDevices(),
     log: new MemoryLog(),
     time: new FakeClock(),
   };
@@ -426,6 +542,10 @@ export function fakeDeps() {
     queue: fakes.queue,
     reports: fakes.reports,
     gates: fakes.gates,
+    scans: fakes.scans,
+    findings: fakes.findings,
+    lotIndex: fakes.lotIndex,
+    devices: fakes.devices,
     log: fakes.log,
     app: {
       info: () => ({ appId: 'app-1', environmentId: 'env-1', environmentType: 'DEVELOPMENT' }),

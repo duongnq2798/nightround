@@ -1,13 +1,16 @@
 import type {
+  Category,
   DeterminationProperty,
   DeterminationRecord,
+  Evidence,
+  Outcome,
   TriageProperty,
 } from '@nightround/contract';
 import type { LlmClient, LlmPolicy, TriageResult } from '@nightround/screening';
 import type { EvalReport, UserOption } from './api-types';
 import type { IssueSnapshot } from './domain/content';
 import type { WorkflowBundle, WorkflowUsage } from './domain/gate';
-import type { EvalJob, TriageJob } from './domain/jobs';
+import type { EvalJob, ScanJob, TriageJob } from './domain/jobs';
 import type { Json } from './domain/json';
 import type { TransitionOption } from './domain/safety-net';
 import type { GateRecord, Settings, Setup } from './domain/settings';
@@ -39,6 +42,8 @@ export interface DeterminationStore {
   byId(id: string): Promise<DeterminationRecord | null>;
   /** The newest record of the issue by decidedAt, then id. */
   latestFor(issueKey: string): Promise<DeterminationRecord | null>;
+  /** The newest record per key, by decidedAt then id; keys with no record are absent. */
+  latestForKeys(keys: string[]): Promise<Map<string, DeterminationRecord>>;
 }
 
 /** Forge SQL `triage_cache` (spec §5.1 step 2). */
@@ -56,10 +61,104 @@ export interface TriageCachePort {
 /** Forge SQL `llm_usage` (ruling R6). */
 export interface UsagePort {
   callsOn(day: string): Promise<number>;
+  /** Counts one Night round scan on the day (spec §5.3: 3 a day). */
+  addScan(day: string): Promise<void>;
+  scansOn(day: string): Promise<number>;
   add(
     day: string,
     usage: { calls: number; inputTokens: number; outputTokens: number },
   ): Promise<void>;
+}
+
+export type ScanStatus = 'running' | 'done' | 'partial' | 'failed';
+
+/** Forge SQL `scan`: one Night round run (spec §6.2). */
+export interface ScanRow {
+  id: string;
+  seq: number;
+  projectKey: string;
+  windowDays: number;
+  startedBy: string;
+  startedAt: string;
+  finishedAt: string | null;
+  status: ScanStatus;
+  issueIds: string[] | null;
+  cursor: number;
+  total: number | null;
+  capped: boolean;
+  reviewed: number;
+  evaluated: number;
+  candidates: number;
+  llmCalls: number;
+  error: string | null;
+  updatedAt: string;
+}
+
+export interface ScanStore {
+  /** seq = the highest seq + 1 (the "#12" of spec §6.2). */
+  create(row: Omit<ScanRow, 'seq'>): Promise<ScanRow>;
+  get(id: string): Promise<ScanRow | null>;
+  latest(projectKey: string): Promise<ScanRow | null>;
+  update(id: string, patch: Partial<Omit<ScanRow, 'id' | 'seq'>>): Promise<void>;
+}
+
+export type FindingStatus = 'open' | 'reopened' | 'dismissed';
+
+/** Forge SQL `finding`: one request a scan flagged. Keys, dates, lots and short quotes only. */
+export interface FindingRow {
+  scanId: string;
+  issueKey: string;
+  position: number;
+  score: number;
+  verdict: 'likely' | 'possible';
+  harmSignal: boolean;
+  evidence: Evidence[];
+  categories: Category[];
+  lots: string[];
+  mode: 'hybrid' | 'rules-only';
+  resolvedAt: string | null;
+  closedBy: string | null;
+  status: FindingStatus;
+  actor: string | null;
+  reason: string | null;
+  updatedAt: string;
+}
+
+export interface FindingStore {
+  /** INSERT IGNORE on (scan_id, issue_key): a retried batch never doubles a finding. */
+  insert(row: FindingRow): Promise<void>;
+  list(scanId: string): Promise<FindingRow[]>;
+  setStatus(
+    scanId: string,
+    issueKey: string,
+    change: { status: FindingStatus; actor: string; reason: string | null; at: string },
+  ): Promise<void>;
+}
+
+/** Forge SQL `complaint_index`: which lots each request mentions (the Lots tab). */
+export interface LotIndexRow {
+  issueKey: string;
+  lot: string;
+  udiDi: string | null;
+  categories: Category[];
+  receivedAt: string;
+  outcome: Outcome;
+}
+
+export interface LotIndexPort {
+  /** Deletes the issue's rows, then inserts these (R11). */
+  replace(issueKey: string, rows: LotIndexRow[]): Promise<void>;
+  /** COMPLAINT rows with receivedAt >= sinceDay (YYYY-MM-DD); `lots` filters when given. */
+  complaintsSince(sinceDay: string, lots?: string[]): Promise<LotIndexRow[]>;
+}
+
+export interface DeviceInfo {
+  products: { udiDi: string; name: string; model: string }[];
+  lots: { lot: string; udiDi: string | null; productName: string | null; expiry: string | null }[];
+}
+
+export interface DeviceRegistry {
+  lookup(query: { lots: string[]; udiDis: string[] }): Promise<DeviceInfo>;
 }
 
 export interface CountingLlm extends LlmClient {
@@ -112,6 +211,8 @@ export interface QueuePort {
   /** One job at a time per issue (concurrency key = issue key). */
   pushTriage(job: TriageJob): Promise<void>;
   pushEval(job: EvalJob): Promise<void>;
+  /** One slice of a scan; no concurrency key, the scan's cursor keeps slices in order. */
+  pushScan(job: ScanJob): Promise<void>;
 }
 
 /** KVS `eval:<runId>`: measurement reports, newest first. */
@@ -178,6 +279,10 @@ export interface Deps {
   queue: QueuePort;
   reports: ReportPort;
   gates: GatePort;
+  scans: ScanStore;
+  findings: FindingStore;
+  lotIndex: LotIndexPort;
+  devices: DeviceRegistry;
   app: AppPort;
   ids: () => string;
   clock: () => Date;

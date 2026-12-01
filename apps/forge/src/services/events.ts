@@ -10,7 +10,7 @@ import {
   safetyNetComment,
   statusChanged,
 } from '../domain/safety-net';
-import { ISSUE_KEY_RE, isProtected, projectKeyOf } from '../domain/settings';
+import { ISSUE_KEY_RE, isProtected, projectKeyOf, seedingActive } from '../domain/settings';
 import type { Deps, DeterminationStore } from '../ports';
 import { isTrustedSeed } from './marks';
 
@@ -34,7 +34,7 @@ export async function queueTriage(
 ): Promise<boolean> {
   const settings = await deps.settings.settings();
   if (!isProtected(settings, projectKeyOf(issueKey))) return false;
-  if (reason !== 'rerun' && (await deps.settings.setup()).seedingInProgress) return false;
+  if (reason !== 'rerun' && seedingActive(await deps.settings.setup(), deps.clock())) return false;
   const at = deps.clock().getTime();
   await deps.pending.set(issueKey, at);
   await deps.queue.pushTriage({ issueKey, reason, requestedAt: at, requestedBy });
@@ -106,7 +106,7 @@ export async function runSafetyNet(issueKey: string, deps: Deps): Promise<Safety
   if (!isProtected(settings, projectKeyOf(issueKey))) {
     return { action: 'skipped', reason: 'not-protected' };
   }
-  if ((await deps.settings.setup()).seedingInProgress)
+  if (seedingActive(await deps.settings.setup(), deps.clock()))
     return { action: 'skipped', reason: 'seeding' };
   const issue = await deps.issues.read(issueKey, 'app');
   if (!issue) return { action: 'skipped', reason: 'not-found' };

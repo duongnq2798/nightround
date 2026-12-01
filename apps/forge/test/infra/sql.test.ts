@@ -3,15 +3,22 @@ import { DETERMINATION_COLUMNS, toRow } from '../../src/domain/determination-row
 import {
   MIGRATIONS,
   SqlDeterminations,
+  SqlDeviceRegistry,
+  SqlFindings,
+  SqlLotIndex,
   type SqlRunner,
+  SqlScans,
   SqlTriageCache,
   SqlUsage,
   type SqlValue,
 } from '../../src/infra/sql';
+import type { FindingRow, LotIndexRow, ScanRow } from '../../src/ports';
 import { record, triageResult } from '../factories';
 
 class FakeSql implements SqlRunner {
   readonly statements: { statement: string; params: SqlValue[] }[] = [];
+  /** Errors thrown by the next calls of run(), in order; undefined lets a call through. */
+  failRuns: (Error | undefined)[] = [];
   constructor(readonly answer: (statement: string) => Record<string, unknown>[] = () => []) {}
   async rows(statement: string, params: SqlValue[] = []) {
     this.statements.push({ statement, params });
@@ -19,6 +26,8 @@ class FakeSql implements SqlRunner {
   }
   async run(statement: string, params: SqlValue[] = []) {
     this.statements.push({ statement, params });
+    const failure = this.failRuns.shift();
+    if (failure) throw failure;
   }
 }
 
@@ -39,7 +48,28 @@ describe('MIGRATIONS', () => {
       'v001_create_determination',
       'v002_create_triage_cache',
       'v003_create_llm_usage',
+      'v004_create_scan',
+      'v005_create_finding',
+      'v006_create_complaint_index',
+      'v007_create_device_product',
+      'v008_create_device_lot',
+      'v009_create_scan_usage',
     ]);
+  });
+  it('add one CREATE TABLE IF NOT EXISTS statement per Plan 4 table', () => {
+    const tables = [
+      'scan',
+      'finding',
+      'complaint_index',
+      'device_product',
+      'device_lot',
+      'scan_usage',
+    ];
+    for (const [index, table] of tables.entries()) {
+      const ddl = MIGRATIONS[3 + index]?.[1] ?? '';
+      expect(ddl.startsWith(`CREATE TABLE IF NOT EXISTS ${table} (`)).toBe(true);
+      expect(ddl).not.toContain(';');
+    }
   });
   it('create every determination column the row mapper writes', () => {
     const ddl = MIGRATIONS[0]?.[1] ?? '';
@@ -132,5 +162,365 @@ describe('SqlUsage', () => {
       ),
     ).toBe(7);
     expect(await new SqlUsage(setup().db, async () => {}).callsOn('2026-11-30')).toBe(0);
+  });
+});
+
+const hex = (n: string) => n.repeat(64).slice(0, 64);
+
+describe('SqlDeterminations.latestForKeys', () => {
+  it('makes no query for no keys', async () => {
+    const { db, ready } = setup();
+    expect((await new SqlDeterminations(db, ready).latestForKeys([])).size).toBe(0);
+    expect(db.statements).toHaveLength(0);
+  });
+
+  it('keeps the newest record per key by decided_at, then id', async () => {
+    const row = (id: string, issueKey: string, decidedAt: string) => ({
+      ...toRow(record({ id, issueKey, decidedAt }), hex('c')),
+      reportability_flag: '1',
+    });
+    const { db, ready } = setup(() => [
+      row('rec-1', 'CORV-1', '2026-12-01T09:00:00.000Z'),
+      row('rec-3', 'CORV-1', '2026-12-01T10:00:00.000Z'),
+      row('rec-2', 'CORV-1', '2026-12-01T10:00:00.000Z'),
+      row('rec-4', 'CORV-2', '2026-12-01T08:00:00.000Z'),
+    ]);
+    const latest = await new SqlDeterminations(db, ready).latestForKeys([
+      'CORV-1',
+      'CORV-2',
+      'CORV-3',
+    ]);
+    expect([...latest.keys()].sort()).toEqual(['CORV-1', 'CORV-2']);
+    expect(latest.get('CORV-1')?.id).toBe('rec-3');
+    expect(latest.get('CORV-2')?.id).toBe('rec-4');
+    expect(db.statements[0]?.statement).toContain('issue_key IN (?, ?, ?)');
+    expect(db.statements[0]?.params).toEqual(['CORV-1', 'CORV-2', 'CORV-3']);
+  });
+});
+
+describe('SqlUsage scans', () => {
+  it('counts a scan in scan_usage in one statement', async () => {
+    const { db, ready } = setup();
+    await new SqlUsage(db, ready).addScan('2026-12-01');
+    expect(db.statements[0]?.statement).toContain('INSERT INTO scan_usage');
+    expect(db.statements[0]?.statement).toContain('ON DUPLICATE KEY UPDATE scans = scans + 1');
+    expect(db.statements[0]?.params).toEqual(['2026-12-01']);
+  });
+  it('reads the day’s scans, 0 when there is no row', async () => {
+    expect(
+      await new SqlUsage(setup(() => [{ scans: '2' }]).db, async () => {}).scansOn('2026-12-01'),
+    ).toBe(2);
+    expect(await new SqlUsage(setup().db, async () => {}).scansOn('2026-12-01')).toBe(0);
+  });
+});
+
+const scanRow: ScanRow = {
+  id: 'scan-1',
+  seq: 12,
+  projectKey: 'CORV',
+  windowDays: 90,
+  startedBy: 'acc-1',
+  startedAt: '2026-12-01T09:00:00.000Z',
+  finishedAt: null,
+  status: 'running',
+  issueIds: ['10001', '10002'],
+  cursor: 0,
+  total: 2,
+  capped: true,
+  reviewed: 0,
+  evaluated: 0,
+  candidates: 0,
+  llmCalls: 0,
+  error: null,
+  updatedAt: '2026-12-01T09:00:00.000Z',
+};
+
+/** What MySQL hands back for scanRow. */
+const storedScan = {
+  id: 'scan-1',
+  seq: 12,
+  project_key: 'CORV',
+  window_days: 90,
+  started_by: 'acc-1',
+  started_at: '2026-12-01T09:00:00.000Z',
+  finished_at: null,
+  status: 'running',
+  issue_ids: '["10001","10002"]',
+  cursor_pos: 0,
+  total: 2,
+  capped: 1,
+  reviewed: 0,
+  evaluated: 0,
+  candidates: 0,
+  llm_calls: 0,
+  error: null,
+  updated_at: '2026-12-01T09:00:00.000Z',
+};
+
+const withoutSeq = (row: ScanRow): Omit<ScanRow, 'seq'> => {
+  const { seq: _seq, ...rest } = row;
+  return rest;
+};
+
+describe('SqlScans', () => {
+  it('numbers a new scan one past the highest seq and stores issue ids as JSON', async () => {
+    const { db, ready } = setup((statement) =>
+      statement.includes('MAX(seq)') ? [{ next: 12 }] : [],
+    );
+    const created = await new SqlScans(db, ready).create(withoutSeq(scanRow));
+    expect(created).toEqual(scanRow);
+    expect(db.statements[0]?.statement).toContain('COALESCE(MAX(seq), 0) + 1');
+    const insert = db.statements[1];
+    expect(insert?.statement).toMatch(/^INSERT INTO scan \(/);
+    expect(insert?.params).toContain('["10001","10002"]');
+    expect(insert?.params).toContain(12);
+    expect(insert?.params).toContain(1);
+  });
+
+  it('retries once with a fresh seq when two scans start at once', async () => {
+    let next = 12;
+    const { db, ready } = setup((statement) =>
+      statement.includes('MAX(seq)') ? [{ next: next++ }] : [],
+    );
+    db.failRuns = [new Error("Duplicate entry '12' for key 'uq_scan_seq'")];
+    const created = await new SqlScans(db, ready).create(withoutSeq(scanRow));
+    expect(created.seq).toBe(13);
+    expect(db.statements.filter((s) => s.statement.startsWith('INSERT'))).toHaveLength(2);
+  });
+
+  it('gives up after the second duplicate, and does not retry another error', async () => {
+    const dup = () => new Error('Duplicate entry for key uq_scan_seq');
+    const twice = setup(() => [{ next: 1 }]);
+    twice.db.failRuns = [dup(), dup()];
+    await expect(new SqlScans(twice.db, twice.ready).create(withoutSeq(scanRow))).rejects.toThrow(
+      'Duplicate',
+    );
+    const other = setup(() => [{ next: 1 }]);
+    other.db.failRuns = [new Error('connection lost')];
+    await expect(new SqlScans(other.db, other.ready).create(withoutSeq(scanRow))).rejects.toThrow(
+      'connection',
+    );
+    expect(other.db.statements.filter((s) => s.statement.startsWith('INSERT'))).toHaveLength(1);
+  });
+
+  it('reads a row back with its JSON column and flags as values', async () => {
+    const { db, ready } = setup(() => [storedScan]);
+    const store = new SqlScans(db, ready);
+    expect(await store.get('scan-1')).toEqual(scanRow);
+    expect(await store.latest('CORV')).toEqual(scanRow);
+    expect(db.statements[1]?.statement).toContain('ORDER BY started_at DESC, seq DESC LIMIT 1');
+  });
+
+  it('reads null for a missing scan and for an unreadable issue_ids column', async () => {
+    expect(await new SqlScans(setup().db, async () => {}).get('nope')).toBeNull();
+    const broken = setup(() => [{ ...storedScan, issue_ids: '{oops', capped: '0' }]);
+    const row = await new SqlScans(broken.db, broken.ready).get('scan-1');
+    expect(row?.issueIds).toBeNull();
+    expect(row?.capped).toBe(false);
+  });
+
+  it('updates only the fields in the patch', async () => {
+    const { db, ready } = setup();
+    await new SqlScans(db, ready).update('scan-1', {
+      status: 'done',
+      cursor: 2,
+      issueIds: null,
+      capped: false,
+      finishedAt: '2026-12-01T09:01:00.000Z',
+    });
+    expect(db.statements[0]?.statement).toBe(
+      'UPDATE scan SET status = ?, cursor_pos = ?, issue_ids = ?, capped = ?, finished_at = ? WHERE id = ?',
+    );
+    expect(db.statements[0]?.params).toEqual([
+      'done',
+      2,
+      null,
+      0,
+      '2026-12-01T09:01:00.000Z',
+      'scan-1',
+    ]);
+  });
+
+  it('writes nothing for an empty patch', async () => {
+    const { db, ready } = setup();
+    await new SqlScans(db, ready).update('scan-1', {});
+    expect(db.statements).toHaveLength(0);
+  });
+});
+
+const findingRow: FindingRow = {
+  scanId: 'scan-1',
+  issueKey: 'CORV-7',
+  position: 3,
+  score: 82,
+  verdict: 'likely',
+  harmSignal: true,
+  evidence: [{ quote: 'the cartridge leaked', source: 'comment:10001', author: 'acc-9' }],
+  categories: ['reliability'],
+  lots: ['LOT-4471'],
+  mode: 'hybrid',
+  resolvedAt: '2026-11-18T09:00:00.000Z',
+  closedBy: 'acc-2',
+  status: 'open',
+  actor: null,
+  reason: null,
+  updatedAt: '2026-12-01T09:00:00.000Z',
+};
+
+describe('SqlFindings', () => {
+  it('inserts with INSERT IGNORE and the JSON columns as text', async () => {
+    const { db, ready } = setup();
+    await new SqlFindings(db, ready).insert(findingRow);
+    expect(db.statements[0]?.statement).toMatch(/^INSERT IGNORE INTO finding \(/);
+    expect(db.statements[0]?.params).toContain(JSON.stringify(findingRow.evidence));
+    expect(db.statements[0]?.params).toContain(JSON.stringify(findingRow.categories));
+    expect(db.statements[0]?.params).toContain(JSON.stringify(findingRow.lots));
+    expect(db.statements[0]?.params).toContain(1);
+  });
+
+  it('lists a scan’s findings in position order and reads the JSON back', async () => {
+    const { db, ready } = setup(() => [
+      {
+        scan_id: 'scan-1',
+        issue_key: 'CORV-7',
+        position: 3,
+        score: 82,
+        verdict: 'likely',
+        harm_signal: '1',
+        evidence: JSON.stringify(findingRow.evidence),
+        categories: '["reliability"]',
+        lots: '["LOT-4471"]',
+        mode: 'hybrid',
+        resolved_at: '2026-11-18T09:00:00.000Z',
+        closed_by: 'acc-2',
+        status: 'open',
+        actor: null,
+        reason: null,
+        updated_at: '2026-12-01T09:00:00.000Z',
+      },
+    ]);
+    expect(await new SqlFindings(db, ready).list('scan-1')).toEqual([findingRow]);
+    expect(db.statements[0]?.statement).toContain('ORDER BY position, issue_key');
+    expect(db.statements[0]?.params).toEqual(['scan-1']);
+  });
+
+  it('sets the status, actor, reason and time of one finding', async () => {
+    const { db, ready } = setup();
+    await new SqlFindings(db, ready).setStatus('scan-1', 'CORV-7', {
+      status: 'dismissed',
+      actor: 'acc-1',
+      reason: 'a how-to question',
+      at: '2026-12-01T10:00:00.000Z',
+    });
+    expect(db.statements[0]?.statement).toBe(
+      'UPDATE finding SET status = ?, actor = ?, reason = ?, updated_at = ? WHERE scan_id = ? AND issue_key = ?',
+    );
+    expect(db.statements[0]?.params).toEqual([
+      'dismissed',
+      'acc-1',
+      'a how-to question',
+      '2026-12-01T10:00:00.000Z',
+      'scan-1',
+      'CORV-7',
+    ]);
+  });
+});
+
+const lotRow = (issueKey: string, lot: string): LotIndexRow => ({
+  issueKey,
+  lot,
+  udiDi: '00850000000012',
+  categories: ['reliability'],
+  receivedAt: '2026-11-18',
+  outcome: 'COMPLAINT',
+});
+
+describe('SqlLotIndex', () => {
+  it('deletes the issue’s rows before it inserts the new ones', async () => {
+    const { db, ready } = setup();
+    await new SqlLotIndex(db, ready).replace('CORV-7', [
+      lotRow('CORV-7', 'A1'),
+      lotRow('CORV-7', 'B2'),
+    ]);
+    expect(db.statements.map((s) => s.statement.split(' ')[0])).toEqual([
+      'DELETE',
+      'INSERT',
+      'INSERT',
+    ]);
+    expect(db.statements[0]?.params).toEqual(['CORV-7']);
+    expect(db.statements[1]?.params).toEqual([
+      'CORV-7',
+      'A1',
+      '00850000000012',
+      '["reliability"]',
+      '2026-11-18',
+      'COMPLAINT',
+    ]);
+  });
+
+  it('only deletes when the issue has no lots any more', async () => {
+    const { db, ready } = setup();
+    await new SqlLotIndex(db, ready).replace('CORV-7', []);
+    expect(db.statements.map((s) => s.statement.split(' ')[0])).toEqual(['DELETE']);
+  });
+
+  it('reads complaints since a day, optionally for some lots', async () => {
+    const stored = {
+      issue_key: 'CORV-7',
+      lot: 'A1',
+      udi_di: null,
+      categories: '["reliability"]',
+      received_at: '2026-11-18',
+      outcome: 'COMPLAINT',
+    };
+    const { db, ready } = setup(() => [stored]);
+    const index = new SqlLotIndex(db, ready);
+    expect(await index.complaintsSince('2026-09-01')).toEqual([
+      { ...lotRow('CORV-7', 'A1'), udiDi: null },
+    ]);
+    expect(db.statements[0]?.statement).toContain("outcome = 'COMPLAINT' AND received_at >= ?");
+    expect(db.statements[0]?.params).toEqual(['2026-09-01']);
+    await index.complaintsSince('2026-09-01', ['A1', 'B2']);
+    expect(db.statements[1]?.statement).toContain('lot IN (?, ?)');
+    expect(db.statements[1]?.params).toEqual(['2026-09-01', 'A1', 'B2']);
+  });
+
+  it('makes no query when asked for an empty list of lots', async () => {
+    const { db, ready } = setup();
+    expect(await new SqlLotIndex(db, ready).complaintsSince('2026-09-01', [])).toEqual([]);
+    expect(db.statements).toHaveLength(0);
+  });
+});
+
+describe('SqlDeviceRegistry', () => {
+  it('returns empty lists without a query for an empty request', async () => {
+    const { db, ready } = setup();
+    expect(await new SqlDeviceRegistry(db, ready).lookup({ lots: [], udiDis: [] })).toEqual({
+      products: [],
+      lots: [],
+    });
+    expect(db.statements).toHaveLength(0);
+  });
+
+  it('joins lots to their product and lists the products of the lots and of the UDI-DIs asked', async () => {
+    const { db, ready } = setup((statement) =>
+      statement.includes('FROM device_lot')
+        ? [{ lot: 'A1', udi_di: '0085-1', product_name: 'Corvane Pen', expiry: '2027-06-30' }]
+        : [
+            { udi_di: '0085-1', name: 'Corvane Pen', model: 'CP-1' },
+            { udi_di: '0085-2', name: 'Corvane Pump', model: 'CP-2' },
+          ],
+    );
+    const info = await new SqlDeviceRegistry(db, ready).lookup({
+      lots: ['A1'],
+      udiDis: ['0085-2'],
+    });
+    expect(info.lots).toEqual([
+      { lot: 'A1', udiDi: '0085-1', productName: 'Corvane Pen', expiry: '2027-06-30' },
+    ]);
+    expect(info.products.map((p) => p.udiDi)).toEqual(['0085-1', '0085-2']);
+    expect(db.statements[0]?.statement).toContain('LEFT JOIN device_product');
+    expect(db.statements[0]?.params).toEqual(['A1']);
+    expect(db.statements[1]?.params).toEqual(['0085-2', '0085-1']);
   });
 });

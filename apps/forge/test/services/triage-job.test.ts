@@ -3,6 +3,7 @@ import { hashRecord } from '@nightround/contract/hash';
 import { describe, expect, it } from 'vitest';
 import { contentHash, issueSegments } from '../../src/domain/content';
 import type { TriageJob } from '../../src/domain/jobs';
+import { parseSetup } from '../../src/domain/settings';
 import { MAX_LLM_RETRIES, runTriageJob } from '../../src/services/triage-job';
 import { snapshot, triageResult } from '../factories';
 import { fakeDeps, reply } from '../fakes';
@@ -59,7 +60,7 @@ describe('runTriageJob', () => {
       reason: 'historical-seed',
     });
     f.issues.add(snapshot());
-    f.settings.setupValue = { seedingInProgress: true };
+    f.settings.setupValue = parseSetup({ seedingInProgress: true });
     expect(await runTriageJob(job(), f.deps)).toEqual({ status: 'skipped', reason: 'seeding' });
     expect((await runTriageJob(job('rerun'), f.deps)).status).toBe('written');
     expect(await runTriageJob({ ...job(), issueKey: 'NRT-404' }, f.deps)).toEqual({

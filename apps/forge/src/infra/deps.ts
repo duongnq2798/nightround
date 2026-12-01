@@ -6,7 +6,15 @@ import { ForgeIssues } from './issues';
 import { KvsMarks, KvsPending, KvsReports, KvsSettings } from './kvs';
 import { forgeLlm } from './llm';
 import { forgeQueue } from './queue';
-import { SqlDeterminations, SqlTriageCache, SqlUsage } from './sql';
+import {
+  SqlDeterminations,
+  SqlDeviceRegistry,
+  SqlFindings,
+  SqlLotIndex,
+  SqlScans,
+  SqlTriageCache,
+  SqlUsage,
+} from './sql';
 import { ForgeGates } from './workflows';
 
 /** One JSON line per event: keys, counts and reasons only, never ticket text (spec §4.5). */
@@ -28,6 +36,10 @@ export function forgeDeps(): Deps {
     queue: forgeQueue,
     reports: new KvsReports(),
     gates: new ForgeGates(),
+    scans: new SqlScans(forgeSql, ensureSchema),
+    findings: new SqlFindings(forgeSql, ensureSchema),
+    lotIndex: new SqlLotIndex(forgeSql, ensureSchema),
+    devices: new SqlDeviceRegistry(forgeSql, ensureSchema),
     app: {
       info: () => {
         const context = getAppContext();

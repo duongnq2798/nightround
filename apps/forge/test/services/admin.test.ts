@@ -76,6 +76,8 @@ describe('settings', () => {
       protectedProjects: ['NRT'],
       reviewers: ['acc-admin'],
       dailyLlmCap: 150,
+      scanWindowDays: 90,
+      lotThreshold: 3,
     });
     expect(state.llm.cap).toBe(150);
     await expect(

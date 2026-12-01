@@ -99,6 +99,7 @@ export async function saveSettings(
   }
   const reviewers = [...new Set(parsed.reviewers)];
   await deps.settings.saveSettings({
+    ...current,
     protectedProjects: projects,
     reviewers: reviewers.length > 0 ? reviewers : [ctx.accountId],
     dailyLlmCap: parsed.dailyLlmCap,
