@@ -238,6 +238,81 @@ describe('loadDemoBatch', () => {
     expect(f.settings.setupValue.demo?.loaded).toBe(0);
   });
 
+  /** Every request of batch 1 holds exactly its dataset comments, once, in order, and is closed or open as told. */
+  async function expectBatchFilled(f: F) {
+    for (const ticket of dataset.slice(0, 20)) {
+      const key = f.marks.demoSeeds.get(ticket.seedId) ?? '';
+      expect(key, ticket.seedId).not.toBe('');
+      expect(
+        f.demo.comments.filter((c) => c.key === key).map((c) => c.text),
+        ticket.seedId,
+      ).toEqual(ticket.comments.map((c) => c.text));
+      expect((await f.demo.progress(key)).done, ticket.seedId).toBe(ticket.closed);
+      expect(f.demo.determinations.filter((d) => d.key === key)).toHaveLength(
+        ticket.determination ? 1 : 0,
+      );
+      expect(f.determinations.rows.filter((r) => r.record.issueKey === key)).toHaveLength(
+        ticket.determination ? 1 : 0,
+      );
+    }
+    expect(f.marks.doneSeeds.size).toBe(20);
+  }
+
+  it('resumes after a 429 in the middle of the fill: nothing doubled, nothing lost, loaded moves after the rerun', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    f.demo.commentFailAt = { call: 4, error: new RateLimitError(9) };
+    const first = await loadDemoBatch(admin, { batch: 1 }, f.deps);
+    expect(first).toMatchObject({ created: 20, retryAfter: 9 });
+    expect(f.settings.setupValue.demo?.loaded).toBe(0);
+    expect(f.marks.doneSeeds.size).toBeLessThan(20);
+
+    const second = await loadDemoBatch(admin, { batch: 1 }, f.deps);
+    expect(second).toMatchObject({ created: 0, retryAfter: null });
+    expect(f.demo.bulkCalls).toHaveLength(1);
+    expect(f.demo.issues.size).toBe(20);
+    await expectBatchFilled(f);
+    expect(f.settings.setupValue.demo?.loaded).toBe(20);
+  });
+
+  it('resumes after a 429 on a transition, and after a request that failed to close', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    f.demo.transitionFailAt = { call: 2, error: new RateLimitError(2) };
+    expect(await loadDemoBatch(admin, { batch: 1 }, f.deps)).toMatchObject({ retryAfter: 2 });
+    expect(f.settings.setupValue.demo?.loaded).toBe(0);
+    await loadDemoBatch(admin, { batch: 1 }, f.deps);
+    await expectBatchFilled(f);
+    expect(f.settings.setupValue.demo?.loaded).toBe(20);
+  });
+
+  it('a plain error mid-fill throws, and a rerun completes the batch', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    f.demo.commentFailAt = { call: 7, error: new Error('HTTP 500 Jira is down') };
+    await expect(loadDemoBatch(admin, { batch: 1 }, f.deps)).rejects.toThrow('HTTP 500');
+    expect(f.settings.setupValue.demo?.loaded).toBe(0);
+    expect(await loadDemoBatch(admin, { batch: 1 }, f.deps)).toMatchObject({ retryAfter: null });
+    await expectBatchFilled(f);
+    expect(f.settings.setupValue.demo?.loaded).toBe(20);
+  });
+
+  it('resumes the determined requests without a second record', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    await loadAll(f);
+    // Pretend the last fill of the batch holding a determined request never got its done mark.
+    const ticket = dataset.find((t) => t.role === 'determined');
+    if (!ticket) throw new Error('no determined request');
+    f.marks.doneSeeds.delete(ticket.seedId);
+    const index = dataset.indexOf(ticket);
+    await loadDemoBatch(admin, { batch: Math.floor(index / 20) + 1 }, f.deps);
+    const key = f.marks.demoSeeds.get(ticket.seedId) ?? '';
+    expect(f.determinations.rows.filter((r) => r.record.issueKey === key)).toHaveLength(1);
+    expect(f.demo.comments.filter((c) => c.key === key)).toHaveLength(ticket.comments.length);
+    expect(f.demo.issues.size).toBe(418);
+  });
+
   it('refuses a batch out of range, out of order, or before the project exists', async () => {
     const f = setup();
     await expect(loadDemoBatch(admin, { batch: 1 }, f.deps)).rejects.toThrow(
@@ -461,6 +536,7 @@ describe('removeDemoData', () => {
     expect(f.findings.rows.map((r) => r.issueKey)).toEqual(['NRT-3']);
     expect([...f.marks.seeds]).toEqual(['NRT-5']);
     expect(f.marks.demoSeeds.size).toBe(0);
+    expect(f.marks.doneSeeds.size).toBe(0);
     expect(f.marks.triage.size).toBe(0);
     expect(f.devices.cleared).toEqual([CORVANE_DEVICES]);
     expect(f.settings.value.protectedProjects).toEqual(['NRT']);

@@ -204,23 +204,33 @@ async function finishTicket(
   accountId: string,
   deps: Deps,
 ): Promise<void> {
-  for (const comment of ticket.comments) {
+  // Resumable: a rerun picks up where the last one stopped. Comments go in a fixed order, so the
+  // first `progress.comments` are already there.
+  const progress = await deps.demo.progress(key);
+  for (const comment of ticket.comments.slice(progress.comments)) {
     await deps.demo.comment(key, comment.text, comment.internal);
   }
-  if (ticket.closed) await closeRequest(key, ticket, deps);
+  if (ticket.closed && !progress.done) await closeRequest(key, ticket, deps);
   if (ticket.determination) {
     const now = deps.clock();
-    const record = seededRecord(ticket, key, { id: deps.ids(), decidedBy: accountId, now });
-    await deps.determinations.insert(record, determinationHash(record));
+    let record = await deps.determinations.latestFor(key);
+    if (!record) {
+      record = seededRecord(ticket, key, { id: deps.ids(), decidedBy: accountId, now });
+      await deps.determinations.insert(record, determinationHash(record));
+    }
+    // Both of these replace what they wrote before, so a repeat is harmless.
     await deps.lotIndex.replace(key, lotIndexRows(record, await lotTriage(ticket, key, now)));
     await deps.demo.setDetermination(key, toProperty(record));
   }
+  await deps.marks.markDemoDone([ticket.seedId]);
 }
 
 /**
  * One batch of the demo load (1 to 21). It keeps the seeding flag alive for another lease first
- * (Review Focus 3), then creates the requests that have no `demo-seed` entry yet, marks them as
- * seeds before any event can reach triage, and fills them in.
+ * (Review Focus 3), then sorts the requests: a `demo-done` mark means skip; a `demo-seed` entry
+ * without it means resume that request; neither means create it, marking it as a seed before any
+ * event can reach triage. Created and resumed requests are filled in; a request gets its done
+ * mark only after its fill fully succeeded, so a 429 or an error mid-fill is repaired by a rerun.
  */
 export async function loadDemoBatch(
   ctx: { accountId: string },
@@ -253,11 +263,15 @@ export async function loadDemoBatch(
     seedingUntil: new Date(now.getTime() + SEEDING_LEASE_MS).toISOString(),
   });
 
+  const finished = await deps.marks.demoDone(slice.map((t) => t.seedId));
+  const skipped = finished.size;
   const fresh: DemoTicket[] = [];
-  for (const ticket of slice) {
-    if ((await deps.marks.demoSeed(ticket.seedId)) === null) fresh.push(ticket);
+  const resumed: { ticket: DemoTicket; key: string }[] = [];
+  for (const ticket of slice.filter((t) => !finished.has(t.seedId))) {
+    const known = await deps.marks.demoSeed(ticket.seedId);
+    if (known === null) fresh.push(ticket);
+    else resumed.push({ ticket, key: known });
   }
-  const skipped = slice.length - fresh.length;
 
   let keys: string[] = [];
   try {
@@ -280,19 +294,32 @@ export async function loadDemoBatch(
         fresh.map((t, i): [string, string] => [t.seedId, keys[i] as string]),
       );
     }
-    await mapLimit(fresh, DEMO_CONCURRENCY, (ticket, i) =>
-      finishTicket(keys[i] as string, ticket, ctx.accountId, deps),
+    const work = [...resumed, ...fresh.map((ticket, i) => ({ ticket, key: keys[i] as string }))];
+    await mapLimit(work, DEMO_CONCURRENCY, ({ ticket, key }) =>
+      finishTicket(key, ticket, ctx.accountId, deps),
     );
   } catch (error) {
     if (error instanceof RateLimitError) {
       deps.log.warn('demo batch rate limited', {
         batch,
         created: keys.length,
+        resumed: resumed.length,
         retryAfter: error.retryAfterSeconds,
       });
-      return { batch, batches, created: 0, skipped, retryAfter: error.retryAfterSeconds };
+      return {
+        batch,
+        batches,
+        created: keys.length,
+        skipped,
+        retryAfter: error.retryAfterSeconds,
+      };
     }
-    deps.log.warn('demo batch failed', { batch, created: keys.length, error: message(error) });
+    deps.log.warn('demo batch failed', {
+      batch,
+      created: keys.length,
+      resumed: resumed.length,
+      error: message(error),
+    });
     throw error;
   }
 
@@ -301,7 +328,12 @@ export async function loadDemoBatch(
     const loaded = Math.max(current.demo.loaded, (batch - 1) * DEMO_BATCH + slice.length);
     await deps.settings.saveSetup({ ...current, demo: { ...current.demo, loaded } });
   }
-  deps.log.info('demo batch loaded', { batch, created: fresh.length, skipped });
+  deps.log.info('demo batch loaded', {
+    batch,
+    created: fresh.length,
+    resumed: resumed.length,
+    skipped,
+  });
   return { batch, batches, created: fresh.length, skipped, retryAfter: null };
 }
 

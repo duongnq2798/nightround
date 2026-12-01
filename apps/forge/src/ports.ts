@@ -242,9 +242,13 @@ export interface MarksPort {
   /** KVS `demo-seed:<seedId>`: the issue key the demo load made for a seed, or null. */
   demoSeed(seedId: string): Promise<string | null>;
   setDemoSeeds(entries: [seedId: string, issueKey: string][]): Promise<void>;
+  /** Which of the seed IDs have their `demo-done:<seedId>` mark: the fill of that request finished. */
+  demoDone(seedIds: string[]): Promise<Set<string>>;
+  /** Written only after a request's fill fully succeeded; at most 25 keys a call. */
+  markDemoDone(seedIds: string[]): Promise<void>;
   /** kvs.batchSet of `seed:<key>`, at most 25 keys a call. */
   markSeeds(keys: string[]): Promise<void>;
-  /** Remove demo data: deletes the `seed:`, `triage-hash:` and `demo-seed:` entries of the project; returns the count. */
+  /** Remove demo data: deletes the `seed:`, `triage-hash:` and `demo-seed:` and `demo-done:` entries of the project; returns the count. */
   clearProject(projectKey: string): Promise<number>;
 }
 
@@ -324,6 +328,8 @@ export interface DemoPort {
   /** Sends resolution "Done" when Jira asks for one (the Plan 3 tryTransition pattern). */
   transition(issueKey: string, transitionId: string): Promise<void>;
   setDetermination(issueKey: string, value: DeterminationProperty): Promise<void>;
+  /** As the user: how many comments the request has and whether its status category is Done. */
+  progress(issueKey: string): Promise<{ comments: number; done: boolean }>;
   /** Assets as the user (R15); throws with the step that failed. */
   installAssets(
     devices: DemoDevices,

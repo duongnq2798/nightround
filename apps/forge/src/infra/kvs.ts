@@ -21,6 +21,7 @@ export const KVS_KEYS = {
   seed: (issueKey: string) => `seed:${issueKey}`,
   triageHash: (issueKey: string) => `triage-hash:${issueKey}`,
   demoSeed: (seedId: string) => `demo-seed:${seedId}`,
+  demoDone: (seedId: string) => `demo-done:${seedId}`,
   report: (runId: string) => `eval:${runId}`,
 } as const;
 
@@ -129,6 +130,28 @@ export class KvsMarks implements MarksPort {
       );
     }
   }
+  async demoDone(seedIds: string[]): Promise<Set<string>> {
+    const done = new Set<string>();
+    for (const group of chunks(seedIds, KVS_BATCH)) {
+      const result = await kvs.batchGet<unknown>(
+        group.map((seedId) => ({ key: KVS_KEYS.demoDone(seedId) })),
+      );
+      if (result.failedKeys.length > 0) throw new Error('kvs batchGet demo-done failed');
+      const found = new Set(result.successfulKeys.map((r) => r.key));
+      for (const seedId of group) if (found.has(KVS_KEYS.demoDone(seedId))) done.add(seedId);
+    }
+    return done;
+  }
+  async markDemoDone(seedIds: string[]): Promise<void> {
+    for (const group of chunks(seedIds, KVS_BATCH)) {
+      assertBatch(
+        await kvs.batchSet(
+          group.map((seedId) => ({ key: KVS_KEYS.demoDone(seedId), value: true })),
+        ),
+        'kvs batchSet demo-done',
+      );
+    }
+  }
   async markSeeds(keys: string[]): Promise<void> {
     for (const group of chunks(keys, KVS_BATCH)) {
       assertBatch(
@@ -148,6 +171,12 @@ export class KvsMarks implements MarksPort {
         (e) => typeof e.value === 'string' && e.value.startsWith(prefix),
       ),
     ].map((e) => e.key);
+    // A demo-done mark is named by the seed ID, like the demo-seed entry it belongs to.
+    const seedPrefix = KVS_KEYS.demoSeed('');
+    const marks = doomed
+      .filter((key) => key.startsWith(seedPrefix))
+      .map((key) => KVS_KEYS.demoDone(key.slice(seedPrefix.length)));
+    doomed.push(...marks);
     await deleteKeys(doomed);
     return doomed.length;
   }

@@ -330,6 +330,13 @@ export class FakeMarks implements MarksPort {
   async setDemoSeeds(entries: [string, string][]) {
     for (const [seedId, key] of entries) this.demoSeeds.set(seedId, key);
   }
+  doneSeeds = new Set<string>();
+  async demoDone(seedIds: string[]) {
+    return new Set(seedIds.filter((id) => this.doneSeeds.has(id)));
+  }
+  async markDemoDone(seedIds: string[]) {
+    for (const id of seedIds) this.doneSeeds.add(id);
+  }
   async markSeeds(keys: string[]) {
     for (const key of keys) this.seeds.add(key);
   }
@@ -343,7 +350,10 @@ export class FakeMarks implements MarksPort {
       if (key.startsWith(prefix)) count += Number(this.triage.delete(key));
     }
     for (const [seedId, key] of [...this.demoSeeds]) {
-      if (key.startsWith(prefix)) count += Number(this.demoSeeds.delete(seedId));
+      if (key.startsWith(prefix)) {
+        count += Number(this.demoSeeds.delete(seedId));
+        count += Number(this.doneSeeds.delete(seedId));
+      }
     }
     return count;
   }
@@ -671,6 +681,12 @@ export class FakeDemo implements DemoPort {
   bulkError: Error | null = null;
   /** Throws from comment() while set. */
   commentError: Error | null = null;
+  /** Throws once from the Nth comment() call (1-based, counted over the fake's life), then clears. */
+  commentFailAt: { call: number; error: Error } | null = null;
+  /** The same for transition(). */
+  transitionFailAt: { call: number; error: Error } | null = null;
+  private commentCalls = 0;
+  private transitionCalls = 0;
   issueTypes = structuredClone(DEMO_ISSUE_TYPES);
   machine: Record<string, TransitionOption[]> = {
     'Waiting for support': [
@@ -731,12 +747,24 @@ export class FakeDemo implements DemoPort {
   }
   async comment(key: string, text: string, internal: boolean) {
     if (this.commentError) throw this.commentError;
+    this.commentCalls += 1;
+    if (this.commentFailAt?.call === this.commentCalls) {
+      const { error } = this.commentFailAt;
+      this.commentFailAt = null;
+      throw error;
+    }
     this.comments.push({ key, text, internal });
   }
   async transitions(key: string) {
     return structuredClone(this.machine[this.issues.get(key)?.status ?? ''] ?? []);
   }
   async transition(key: string, id: string) {
+    this.transitionCalls += 1;
+    if (this.transitionFailAt?.call === this.transitionCalls) {
+      const { error } = this.transitionFailAt;
+      this.transitionFailAt = null;
+      throw error;
+    }
     const target = (await this.transitions(key)).find((t) => t.id === id);
     const issue = this.issues.get(key);
     if (!target || !issue) throw new Error('No such transition');
@@ -745,6 +773,15 @@ export class FakeDemo implements DemoPort {
   }
   async setDetermination(key: string, value: DeterminationProperty) {
     this.determinations.push({ key, value: structuredClone(value) });
+  }
+  async progress(key: string) {
+    const status = this.issues.get(key)?.status ?? '';
+    return {
+      comments: this.comments.filter((c) => c.key === key).length,
+      done: Object.values(this.machine)
+        .flat()
+        .some((t) => t.toName === status && t.toCategory === 'done'),
+    };
   }
   async installAssets(devices: DemoDevices) {
     this.assetCalls.push(structuredClone(devices));
