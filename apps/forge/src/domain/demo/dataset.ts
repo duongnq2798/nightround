@@ -9,6 +9,11 @@ import { type DraftComment, generateRoutine, RoutineFixturesSchema } from './rou
 /**
  * The Corvane Medical demo data (spec §7, Plan 4 R14). Corvane Medical, its devices and every
  * person in these requests are fictional.
+ *
+ * The 4 "harm not caused by the device" traps are kept on purpose: the spec §15 harm floor never lets
+ * the model alone clear a mention of harm, so the Night round shows them in a separate group for a
+ * person to confirm. A correct LLM therefore leaves 7 hidden complaints plus these 4 held harm
+ * mentions out of the 412 closed requests.
  */
 
 export type DemoRole =

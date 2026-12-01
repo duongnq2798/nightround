@@ -136,6 +136,22 @@ describe('Corvane demo data (spec §7, R14)', () => {
     expect(lots.filter((l) => l.includes('2406A')).length).toBeGreaterThanOrEqual(2);
   });
 
+  it('5c. holds exactly 4 closed traps for a person (harm signal) and leaves the other 11 clearable (spec §15 item 1)', () => {
+    const traps = dataset.filter((t) => t.role === 'trap' && t.closed);
+    expect(traps).toHaveLength(15);
+    // The harm floor keeps these at `possible` whatever the LLM says: held for a person to confirm.
+    const held = traps.filter((t) => rulesOn(t).harmSignal);
+    expect(held.map((t) => `${t.seedId}: ${hits(t)}`)).toHaveLength(4);
+    // A correct LLM can clear the rest: no harm signal, and not `likely` under the rules.
+    const stuck = traps
+      .filter((t) => !held.includes(t) && rulesOn(t).verdict === 'likely')
+      .map((t) => `${t.seedId}: ${hits(t)}`);
+    expect(stuck).toEqual([]);
+    // So a correct LLM leaves 7 hidden complaints plus 4 held harm mentions out of 412 closed requests.
+    expect(byRole('hidden-complaint')).toHaveLength(7);
+    expect(dataset.filter((t) => t.closed)).toHaveLength(412);
+  });
+
   it('6. records each determined complaint as a valid COMPLAINT determination on lot 2406A', () => {
     const loadDay = Date.parse('2026-12-01T00:00:00Z');
     const determined = byRole('determined');
