@@ -5,6 +5,7 @@ import { scanIssueFrom, statusMoves } from '../../src/infra/jira-map';
 import { ForgeSearch, READ_CHUNK, VISIBLE_CHUNK } from '../../src/infra/search';
 import type { Identity } from '../../src/ports';
 import { snapshot } from '../factories';
+import { MemoryLog } from '../fakes';
 import { fakeJira, type JiraCall, okReply } from './fake-jira';
 
 const adf = (text: string) => ({
@@ -188,6 +189,42 @@ describe('ForgeSearch.readBatch', () => {
     const jira = fakeJira(searchServer(issues, ['CORV-2']));
     const read = await new ForgeSearch(noReads, jira.as).readBatch(['CORV-1', 'CORV-2', 'CORV-3']);
     expect(read.map((i) => i.key)).toEqual(['CORV-1', 'CORV-3']);
+  });
+
+  it('logs the keys it dropped, never text', async () => {
+    const issues = { 'CORV-1': searchIssue('CORV-1') };
+    const log = new MemoryLog();
+    const jira = fakeJira(searchServer(issues, ['CORV-2', 'CORV-3']));
+    await new ForgeSearch(noReads, jira.as, log).readBatch(['CORV-1', 'CORV-2', 'CORV-3']);
+    expect(log.lines).toEqual([
+      {
+        level: 'warn',
+        message: 'search dropped keys',
+        data: { what: 'read closed requests', dropped: 2, keys: ['CORV-2', 'CORV-3'] },
+      },
+    ]);
+  });
+
+  it('reads the full requests a few at a time and keeps the order', async () => {
+    const keys = Array.from({ length: 10 }, (_, i) => `CORV-${i + 1}`);
+    const issues = Object.fromEntries(
+      keys.map((k) => [k, searchIssue(k, [comment('1', 'a')], 140)]),
+    );
+    let running = 0;
+    let peak = 0;
+    const reader = {
+      read: async (key: string) => {
+        running++;
+        peak = Math.max(peak, running);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        running--;
+        return snapshot({ key, comments: [] });
+      },
+    };
+    const read = await new ForgeSearch(reader, fakeJira(searchServer(issues)).as).readBatch(keys);
+    expect(read.map((i) => i.key)).toEqual(keys);
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(4);
   });
 
   it('throws when Jira refuses the search for another reason', async () => {

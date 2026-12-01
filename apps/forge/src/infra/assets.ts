@@ -285,6 +285,26 @@ export class AssetsRegistry implements DeviceRegistry {
   }
 }
 
+/** Schemas a page while listing the site's object schemas. */
+const SCHEMA_PAGE = 50;
+/** A guard against a reply that never says it is the last page. */
+const SCHEMA_PAGES = 200;
+
+/** Every object schema of the site: an existing NRDEV may sit on any page. */
+async function listSchemas(jira: Jira, wid: string): Promise<unknown[]> {
+  const schemas: unknown[] = [];
+  for (let page = 0; page < SCHEMA_PAGES; page++) {
+    const reply = await jira.request(
+      route`/jsm/assets/workspace/${wid}/v1/objectschema/list?startAt=${String(schemas.length)}&maxResults=${String(SCHEMA_PAGE)}`,
+    );
+    const body = assetsOk(reply, 'list the object schemas');
+    const values = list(field(body, 'values'));
+    schemas.push(...values);
+    if (values.length === 0 || field(body, 'isLast') === true) break;
+  }
+  return schemas;
+}
+
 /** A reference type ID from the reference attributes of the site's other schemas, else null. */
 async function siteReferenceType(
   jira: Jira,
@@ -315,17 +335,10 @@ async function siteReferenceType(
 export async function installAssets(
   jira: Jira,
   devices: DemoDevices,
+  log?: Logger,
 ): Promise<{ schemaId: string; productTypeId: string; lotTypeId: string }> {
   const wid = await workspaceId(jira);
-  const schemas = list(
-    field(
-      assetsOk(
-        await jira.request(route`/jsm/assets/workspace/${wid}/v1/objectschema/list`),
-        'list the object schemas',
-      ),
-      'values',
-    ),
-  );
+  const schemas = await listSchemas(jira, wid);
   const existing = schemas.find((s) => field(s, 'objectSchemaKey') === ASSETS_SCHEMA.key);
   const schemaId = existing
     ? text(field(existing, 'id'))
@@ -413,7 +426,18 @@ export async function installAssets(
           referenceAttribute(productTypeId, referenceType),
         )
       : null;
-    if (!made || !success(made)) await ensureText(lotTypeId, lotAttributes, LOT_PRODUCT_UDI);
+    if (made && success(made)) {
+      log?.info('assets lot product attribute', { path: 'reference' });
+    } else {
+      const reason = made
+        ? `Jira refused the reference attribute (HTTP ${made.status}) ${errorText(made.body)}`
+        : 'no reference type found on the site';
+      log?.info('assets lot product attribute', {
+        path: 'text',
+        reason: reason.trim().slice(0, REASON_CHARS),
+      });
+      await ensureText(lotTypeId, lotAttributes, LOT_PRODUCT_UDI);
+    }
   }
   for (const name of LOT_TEXT) await ensureText(lotTypeId, lotAttributes, name);
   const productLink = lotAttributes.get(LOT_PRODUCT) ?? lotAttributes.get(LOT_PRODUCT_UDI);

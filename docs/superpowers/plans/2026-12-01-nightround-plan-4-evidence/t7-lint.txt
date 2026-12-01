@@ -24,3 +24,5 @@ Press Ctrl+C to cancel.
 No issues found.
 
 
+
+Note: the "No issues found" run above used a temporary, gitignored placeholder in static/app/dist/queue, deleted right after, because Task 8 builds the real queue page.

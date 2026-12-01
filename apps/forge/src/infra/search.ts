@@ -1,10 +1,10 @@
 import { route } from '@forge/api';
 import { PROPERTY_KEYS } from '@nightround/contract';
 import { field, type Json } from '../domain/json';
-import { SCAN_BATCH } from '../domain/night-round';
+import { mapLimit, SCAN_BATCH, SCAN_CONCURRENCY } from '../domain/night-round';
 import { collectPages } from '../domain/pages';
 import { ISSUE_KEY_RE } from '../domain/settings';
-import type { Identity, IssuePort, ScanIssue, SearchPort } from '../ports';
+import type { Identity, IssuePort, Logger, ScanIssue, SearchPort } from '../ports';
 import { type Jira, jiraAs, ok, type Reply } from './jira';
 import {
   changelogPage,
@@ -85,6 +85,7 @@ export class ForgeSearch implements SearchPort {
   constructor(
     private readonly issues: Pick<IssuePort, 'read'>,
     private readonly as: (identity: Identity) => Jira = jiraAs,
+    private readonly log?: Logger,
   ) {}
 
   async closedIds(jql: string, limit: number): Promise<string[]> {
@@ -111,16 +112,16 @@ export class ForgeSearch implements SearchPort {
       { fields: READ_FIELDS, properties: READ_PROPERTIES },
       'read closed requests',
     );
-    const byKey = new Map<string, ScanIssue>();
-    for (const raw of found) {
+    // Requests that may hold a Nightround note, or more comments than the search embeds, are read
+    // in full, a few at a time; the map keeps the order of `ids`.
+    const read = await mapLimit(found, SCAN_CONCURRENCY, async (raw) => {
       const { issue, fullRead } = scanIssueFrom(raw);
-      if (!fullRead) {
-        byKey.set(issue.key, issue);
-        continue;
-      }
+      if (!fullRead) return issue;
       const full = await this.issues.read(issue.key, 'app');
-      if (full) byKey.set(issue.key, { ...full, resolved: issue.resolved });
-    }
+      return full ? { ...full, resolved: issue.resolved } : null;
+    });
+    const byKey = new Map<string, ScanIssue>();
+    for (const issue of read) if (issue) byKey.set(issue.key, issue);
     return ids.flatMap((id) => byKey.get(id) ?? []);
   }
 
@@ -186,6 +187,11 @@ export class ForgeSearch implements SearchPort {
               ? refusedKeys(error.reply.body, left)
               : [];
           if (refused.length === 0) throw error;
+          this.log?.warn('search dropped keys', {
+            what,
+            dropped: refused.length,
+            keys: refused,
+          });
           left = left.filter((key) => !refused.includes(key));
         }
       }
