@@ -88,6 +88,8 @@ A fresh reviewer read the whole branch (`07faf26..a0329c1`) and returned "With f
 
 Deferred, unchanged: a failed public-comment delete is logged as an ordinary error; a moved request loses its determination, since records are keyed by issue key; `MAX_COMMENTS` keeps the oldest 1,000 comments; the server does not check that day 0 is not after today; a block check cut off at 25 s can leave its test request; `isGateRule` matches by suffix only; the safety net has no loop guard. The panel's load time was not measured again on 2.16.0; the one added read runs beside the others in the first round.
 
+One CI run (on `a0329c1`) failed in Plan 1's screening throughput test: it took 5,524 ms against its own 10 s budget, but vitest's default 5 s timeout stopped it first. On the user's word the test now sets its timeout to twice the budget, so the 10 s assertion is the limit; the budget itself is unchanged. With a 100 ms global timeout the old test failed and the new one passed.
+
 ## Moved to Plan 4
 
 Night round, Realtime, Lots, `complaint_index`, `scan` and `finding`, CSV, the setup wizard (it reuses `services/admin.ts`), demo data, Assets and the device registry; and the `scans` column of `llm_usage`. The demo loader must mark every seed it creates in KVS (`seed:<issueKey>`, spec §18 item 9), or triage and the safety net will treat its tickets as live ones.
