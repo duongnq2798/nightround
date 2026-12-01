@@ -35,6 +35,7 @@ export function triageResult(overrides: Partial<TriageResult> = {}): TriageResul
     model: 'claude-haiku-5-5',
     rulesVersion: RULES_VERSION,
     fallbackReason: null,
+    llmVerdict: 'possible',
     ...overrides,
   };
 }

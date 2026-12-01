@@ -11,7 +11,7 @@ import {
 export interface EvalDetail {
   rulesVerdict: Verdict;
   rulesHarm: boolean;
-  /** The merged verdict when the row is hybrid (the triage result has no separate LLM verdict), else null. */
+  /** The model's own verdict before any floor; null when the row is rules-only. */
   llmVerdict: Verdict | null;
   rationale: string | null;
   quote: string | null;
@@ -42,7 +42,7 @@ export function withDetail(
     const detail: EvalDetail = {
       rulesVerdict: rules.verdict,
       rulesHarm: rules.harmSignal,
-      llmVerdict: result.mode === 'hybrid' ? result.verdict : null,
+      llmVerdict: result.llmVerdict,
       rationale: cut(result.rationale),
       quote: cut(result.evidence[0]?.quote ?? null),
     };

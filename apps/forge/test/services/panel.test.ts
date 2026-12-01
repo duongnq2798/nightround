@@ -450,6 +450,73 @@ describe('the lot index and the lot line', () => {
     });
   });
 
+  it('counts only the rows of the request own project', async () => {
+    const f = withLots();
+    const row = (issueKey: string) => ({
+      issueKey,
+      lot: '2406A',
+      udiDi: null,
+      categories: [],
+      receivedAt: '2026-11-20',
+      outcome: 'COMPLAINT' as const,
+    });
+    await f.lotIndex.replace('NRT-7', [row('NRT-7')]);
+    await f.lotIndex.replace('OTHER-3', [row('OTHER-3')]);
+    expect((await getPanelState(agent, f.deps)).lots).toContainEqual({
+      lot: '2406A',
+      complaints: 1,
+      considerCapa: false,
+    });
+  });
+
+  it('starts the lot read without waiting for the name of the decider', async () => {
+    const f = withLots();
+    f.issues.names.set('acc-reviewer', 'Reviewer One');
+    await submitDetermination(reviewer, complaint, f.deps);
+    let release!: () => void;
+    const gate = new Promise<void>((done) => {
+      release = done;
+    });
+    const nameRead = f.issues.displayName.bind(f.issues);
+    f.issues.displayName = async (id: string) => {
+      await gate;
+      return nameRead(id);
+    };
+    let lotRead = false;
+    const lots = f.lotIndex.complaintsSince.bind(f.lotIndex);
+    f.lotIndex.complaintsSince = async (...args: Parameters<typeof lots>) => {
+      lotRead = true;
+      return lots(...args);
+    };
+    const state = getPanelState(agent, f.deps);
+    await new Promise((done) => setTimeout(done, 0));
+    expect(lotRead).toBe(true);
+    release();
+    await state;
+  });
+
+  it('gives no lots, and logs it, when the lot index cannot be read', async () => {
+    const f = withLots();
+    f.lotIndex.complaintsSince = async () => {
+      throw new Error('SQL down');
+    };
+    const state = await getPanelState(agent, f.deps);
+    expect(state.lots).toEqual([]);
+    expect(f.log.lines.some((l) => l.message === 'lot index not read')).toBe(true);
+  });
+
+  it('shows no lots when the triage property is not the one Nightround wrote', async () => {
+    const f = withLots();
+    f.marks.triage.clear();
+    let reads = 0;
+    f.lotIndex.complaintsSince = async () => {
+      reads += 1;
+      return [];
+    };
+    expect((await getPanelState(agent, f.deps)).lots).toEqual([]);
+    expect(reads).toBe(0);
+  });
+
   it('reads no lots when the trusted triage names none', async () => {
     const f = withTriage();
     let reads = 0;

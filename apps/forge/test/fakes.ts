@@ -373,12 +373,12 @@ export class FakeFindings implements FindingStore {
     change: { status: FindingStatus; actor: string; reason: string | null; at: string },
   ) {
     const row = this.rows.find((r) => r.scanId === scanId && r.issueKey === issueKey);
-    if (row) {
-      row.status = change.status;
-      row.actor = change.actor;
-      row.reason = change.reason;
-      row.updatedAt = change.at;
-    }
+    if (row?.status !== 'open') return false;
+    row.status = change.status;
+    row.actor = change.actor;
+    row.reason = change.reason;
+    row.updatedAt = change.at;
+    return true;
   }
 }
 

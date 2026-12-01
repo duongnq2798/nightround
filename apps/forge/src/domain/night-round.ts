@@ -41,6 +41,16 @@ export function candidatePolicy(latest: DeterminationRecord | undefined): 'evalu
 
 const dedupe = (items: string[]) => [...new Set(items)];
 
+/** Harm mentioned, and the harm floor lifted the model's 'unlikely' to 'possible' (spec §15, §19 item 1). */
+export function isHeldForPerson(result: TriageResult): boolean {
+  return (
+    result.mode === 'hybrid' &&
+    result.harmSignal &&
+    result.llmVerdict === 'unlikely' &&
+    result.verdict === 'possible'
+  );
+}
+
 /** null for 'unlikely'. Evidence is cut to three items of at most 300 characters. */
 export function findingFrom(input: {
   scanId: string;
@@ -64,6 +74,7 @@ export function findingFrom(input: {
     score: result.score,
     verdict: result.verdict,
     harmSignal: result.harmSignal,
+    held: isHeldForPerson(result),
     evidence,
     categories: result.categories,
     lots: dedupe(input.lots),
@@ -77,11 +88,14 @@ export function findingFrom(input: {
   };
 }
 
-/** Harm first, then score descending, then position. */
+/** Held findings last; within each part, harm first, then score descending, then position. */
 export function orderFindings(rows: FindingRow[]): FindingRow[] {
   return [...rows].sort(
     (a, b) =>
-      Number(b.harmSignal) - Number(a.harmSignal) || b.score - a.score || a.position - b.position,
+      Number(a.held) - Number(b.held) ||
+      Number(b.harmSignal) - Number(a.harmSignal) ||
+      b.score - a.score ||
+      a.position - b.position,
   );
 }
 

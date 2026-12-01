@@ -70,6 +70,7 @@ export async function startScan(
     reviewed: 0,
     evaluated: 0,
     candidates: 0,
+    held: 0,
     llmCalls: 0,
     error: null,
     updatedAt: stamp,
@@ -140,7 +141,7 @@ export async function runScanJob(
     });
   }
 
-  let { cursor, evaluated, candidates, llmCalls } = scan;
+  let { cursor, evaluated, candidates, held, llmCalls } = scan;
   let reviewed = cursor;
   const publish = async (status: ScanRow['status']) => {
     try {
@@ -152,6 +153,7 @@ export async function runScanJob(
         reviewed,
         evaluated,
         candidates,
+        held,
       });
     } catch (error) {
       deps.log.warn('scan progress not published', { scanId, error: errorText(error) });
@@ -160,16 +162,16 @@ export async function runScanJob(
 
   // One client per job, made when the first request needs the LLM.
   // The promise is kept, so requests that run side by side share one client and one count.
-  const held: { client: CountingLlm | null; pending: Promise<CountingLlm> | null } = {
+  const llmHolder: { client: CountingLlm | null; pending: Promise<CountingLlm> | null } = {
     client: null,
     pending: null,
   };
   const getClient = () => {
-    held.pending ??= createLlm(deps, scanId).then((made) => {
-      held.client = made;
+    llmHolder.pending ??= createLlm(deps, scanId).then((made) => {
+      llmHolder.client = made;
       return made;
     });
-    return held.pending;
+    return llmHolder.pending;
   };
 
   await publish('running');
@@ -182,15 +184,16 @@ export async function runScanJob(
     const day = utcDay(deps.clock());
     const usedAtStart = await deps.usage.callsOn(day);
     const before = {
-      calls: held.client?.calls ?? 0,
-      inputTokens: held.client?.inputTokens ?? 0,
-      outputTokens: held.client?.outputTokens ?? 0,
+      calls: llmHolder.client?.calls ?? 0,
+      inputTokens: llmHolder.client?.inputTokens ?? 0,
+      outputTokens: llmHolder.client?.outputTokens ?? 0,
     };
-    const batchStart = { cursor, evaluated, candidates };
+    const batchStart = { cursor, evaluated, candidates, held };
     // Counted when a call starts, so requests running side by side share one cap.
     let started = 0;
     let batchEvaluated = 0;
     let batchCandidates = 0;
+    let batchHeld = 0;
     let done = 0;
     const budgetLeft = () =>
       llmAllowed({
@@ -202,9 +205,9 @@ export async function runScanJob(
 
     const spend = async () => {
       const spent = {
-        calls: (held.client?.calls ?? 0) - before.calls,
-        inputTokens: (held.client?.inputTokens ?? 0) - before.inputTokens,
-        outputTokens: (held.client?.outputTokens ?? 0) - before.outputTokens,
+        calls: (llmHolder.client?.calls ?? 0) - before.calls,
+        inputTokens: (llmHolder.client?.inputTokens ?? 0) - before.inputTokens,
+        outputTokens: (llmHolder.client?.outputTokens ?? 0) - before.outputTokens,
       };
       if (spent.calls > 0) {
         // Real spend, even when the batch failed: the day's cap and the scan both count it.
@@ -267,6 +270,7 @@ export async function runScanJob(
               });
               if (row) await deps.findings.insert(row);
               batchCandidates += 1;
+              if (row?.held) batchHeld += 1;
             }
           }
         }
@@ -276,6 +280,7 @@ export async function runScanJob(
           reviewed = batchStart.cursor + done;
           evaluated = batchStart.evaluated + batchEvaluated;
           candidates = batchStart.candidates + batchCandidates;
+          held = batchStart.held + batchHeld;
           await deps.scans.update(scanId, { updatedAt: deps.clock().toISOString() });
           await publish('running');
         }
@@ -287,12 +292,15 @@ export async function runScanJob(
     reviewed = cursor;
     evaluated = batchStart.evaluated + batchEvaluated;
     // Counted from the rows, so a batch that ran twice does not count its findings twice.
-    candidates = (await deps.findings.list(scanId)).length;
+    const filed = await deps.findings.list(scanId);
+    candidates = filed.length;
+    held = filed.filter((finding) => finding.held).length;
     await deps.scans.update(scanId, {
       cursor,
       reviewed,
       evaluated,
       candidates,
+      held,
       llmCalls,
       updatedAt: deps.clock().toISOString(),
     });
@@ -302,7 +310,15 @@ export async function runScanJob(
     const finishedAt = deps.clock().toISOString();
     await deps.scans.update(scanId, { status: 'done', finishedAt, updatedAt: finishedAt });
     await publish('done');
-    deps.log.info('scan finished', { scanId, total, reviewed, evaluated, candidates, llmCalls });
+    deps.log.info('scan finished', {
+      scanId,
+      total,
+      reviewed,
+      evaluated,
+      candidates,
+      held,
+      llmCalls,
+    });
     return { status: 'done', reviewed, llmCalls };
   }
   await deps.queue.pushScan({ scanId, part: job.part + 1 });

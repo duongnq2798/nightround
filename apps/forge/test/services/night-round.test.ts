@@ -194,13 +194,31 @@ describe('runScanJob', () => {
     expect(await f.scans.get(second.scan.id)).toMatchObject({ llmCalls: 0, candidates: 4 });
   });
 
+  it('holds a harm-only request the model called unlikely, apart from the complaint', async () => {
+    const f = fakeDeps();
+    f.settings.value.protectedProjects = ['CORV'];
+    answerByContent(f);
+    f.search.issues = [
+      issueOf(1, 'He went to the emergency room after the fall.'),
+      issueOf(2, FLAGGED),
+    ];
+    const { scan } = await runAll(f);
+    expect(await f.scans.get(scan.id)).toMatchObject({ candidates: 2, held: 1, status: 'done' });
+    const filed = await f.findings.list(scan.id);
+    expect(filed.map((r) => [r.issueKey, r.held])).toEqual([
+      ['CORV-1', true],
+      ['CORV-2', false],
+    ]);
+    expect(f.realtime.published.at(-1)).toMatchObject({ status: 'done', held: 1 });
+  });
+
   it('publishes counts and the scan id only, at least every ten requests', async () => {
     const f = await project120();
     const { scan } = await runAll(f);
     expect(f.realtime.published.length).toBeGreaterThanOrEqual(Math.ceil(120 / 10));
     for (const payload of f.realtime.published) {
       expect(Object.keys(payload).sort()).toEqual(
-        ['candidates', 'evaluated', 'reviewed', 'scanId', 'seq', 'status', 'total'].sort(),
+        ['candidates', 'evaluated', 'held', 'reviewed', 'scanId', 'seq', 'status', 'total'].sort(),
       );
       expect(payload.scanId).toBe(scan.id);
     }

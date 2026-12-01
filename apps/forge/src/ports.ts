@@ -100,6 +100,8 @@ export interface ScanRow {
   reviewed: number;
   evaluated: number;
   candidates: number;
+  /** Of the candidates, the ones held for a person (harm mentioned, model said unlikely). */
+  held: number;
   llmCalls: number;
   error: string | null;
   updatedAt: string;
@@ -123,6 +125,8 @@ export interface FindingRow {
   score: number;
   verdict: 'likely' | 'possible';
   harmSignal: boolean;
+  /** Harm mentioned, and the harm floor lifted the model's 'unlikely' (spec §15, §19 item 1). */
+  held: boolean;
   evidence: Evidence[];
   categories: Category[];
   lots: string[];
@@ -143,7 +147,7 @@ export interface FindingStore {
     scanId: string,
     issueKey: string,
     change: { status: FindingStatus; actor: string; reason: string | null; at: string },
-  ): Promise<void>;
+  ): Promise<boolean>;
 }
 
 /** Forge SQL `complaint_index`: which lots each request mentions (the Lots tab). */
@@ -306,6 +310,7 @@ export interface ScanProgress {
   reviewed: number;
   evaluated: number;
   candidates: number;
+  held: number;
 }
 
 export interface RealtimePort {

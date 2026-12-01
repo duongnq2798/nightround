@@ -3,6 +3,7 @@ import {
   candidatePolicy,
   effectiveStatus,
   findingFrom,
+  isHeldForPerson,
   mapLimit,
   orderFindings,
   STALE_SCAN_MS,
@@ -23,6 +24,7 @@ const finding = (overrides: Partial<FindingRow>): FindingRow => ({
   score: 50,
   verdict: 'possible',
   harmSignal: false,
+  held: false,
   evidence: [],
   categories: [],
   lots: [],
@@ -93,7 +95,41 @@ describe('findingFrom', () => {
   });
 });
 
+describe('isHeldForPerson', () => {
+  const lifted = {
+    mode: 'hybrid',
+    harmSignal: true,
+    llmVerdict: 'unlikely',
+    verdict: 'possible',
+  } as const;
+  it('is true for harm the floor lifted from the model unlikely', () => {
+    expect(isHeldForPerson(triageResult(lifted))).toBe(true);
+  });
+  it('is false for a lift by the rules, a rules-only result or a model possible', () => {
+    expect(isHeldForPerson(triageResult({ ...lifted, harmSignal: false }))).toBe(false);
+    expect(isHeldForPerson(triageResult({ ...lifted, mode: 'rules-only', llmVerdict: null }))).toBe(
+      false,
+    );
+    expect(isHeldForPerson(triageResult({ ...lifted, llmVerdict: 'possible' }))).toBe(false);
+    expect(isHeldForPerson(triageResult({ ...lifted, verdict: 'likely' }))).toBe(false);
+  });
+  it('marks the finding', () => {
+    const base = { scanId: 's1', issue, position: 0, lots: [], closedBy: null, now: 'n' };
+    expect(findingFrom({ ...base, result: triageResult(lifted) })?.held).toBe(true);
+    expect(findingFrom({ ...base, result: triageResult() })?.held).toBe(false);
+  });
+});
+
 describe('orderFindings', () => {
+  it('puts held findings after every other one, each part in the old order', () => {
+    const rows = [
+      finding({ issueKey: 'H1', score: 90, harmSignal: true, held: true }),
+      finding({ issueKey: 'N1', score: 25 }),
+      finding({ issueKey: 'H2', score: 95, harmSignal: true, held: true }),
+      finding({ issueKey: 'N2', score: 40, harmSignal: true }),
+    ];
+    expect(orderFindings(rows).map((r) => r.issueKey)).toEqual(['N2', 'N1', 'H2', 'H1']);
+  });
   it('puts harm first, then score, then position', () => {
     const rows = [
       finding({ issueKey: 'A', score: 90 }),

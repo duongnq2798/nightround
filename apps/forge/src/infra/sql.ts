@@ -22,7 +22,8 @@ export type SqlValue = string | number | null;
 /** The two calls Nightround makes on Forge SQL; forge-sql.ts binds them to @forge/sql. */
 export interface SqlRunner {
   rows(statement: string, params?: SqlValue[]): Promise<Record<string, unknown>[]>;
-  run(statement: string, params?: SqlValue[]): Promise<void>;
+  /** Runs a write; resolves to the number of rows it changed. */
+  run(statement: string, params?: SqlValue[]): Promise<number>;
 }
 
 type Ready = () => Promise<void>;
@@ -95,6 +96,7 @@ export const MIGRATIONS: readonly (readonly [string, string])[] = [
       reviewed INT NOT NULL DEFAULT 0,
       evaluated INT NOT NULL DEFAULT 0,
       candidates INT NOT NULL DEFAULT 0,
+      held INT NOT NULL DEFAULT 0,
       llm_calls INT NOT NULL DEFAULT 0,
       error VARCHAR(300) NULL,
       updated_at VARCHAR(32) NOT NULL,
@@ -111,6 +113,7 @@ export const MIGRATIONS: readonly (readonly [string, string])[] = [
       score INT NOT NULL,
       verdict VARCHAR(16) NOT NULL,
       harm_signal TINYINT(1) NOT NULL,
+      held BOOLEAN NOT NULL DEFAULT FALSE,
       evidence TEXT NOT NULL,
       categories TEXT NOT NULL,
       lots TEXT NOT NULL,
@@ -223,7 +226,10 @@ const isNewer = (a: DeterminationRecord, b: DeterminationRecord) =>
 function parseResult(value: unknown): TriageResult | null {
   try {
     const parsed = JSON.parse(String(value)) as TriageResult | null;
-    return parsed && typeof parsed.verdict === 'string' ? parsed : null;
+    if (!parsed || typeof parsed.verdict !== 'string') return null;
+    if (parsed.llmVerdict !== undefined) return parsed;
+    // Written before llmVerdict existed: a hybrid result cannot say what the model judged, so it is a miss.
+    return parsed.mode === 'hybrid' ? null : { ...parsed, llmVerdict: null };
   } catch {
     return null;
   }
@@ -343,6 +349,7 @@ const SCAN_COLUMNS = {
   reviewed: 'reviewed',
   evaluated: 'evaluated',
   candidates: 'candidates',
+  held: 'held',
   llmCalls: 'llm_calls',
   error: 'error',
   updatedAt: 'updated_at',
@@ -373,6 +380,7 @@ function scanFromRow(row: Record<string, unknown>): ScanRow {
     reviewed: Number(row.reviewed),
     evaluated: Number(row.evaluated),
     candidates: Number(row.candidates),
+    held: Number(row.held),
     llmCalls: Number(row.llm_calls),
     error: textOrNull(row.error),
     updatedAt: String(row.updated_at),
@@ -441,6 +449,7 @@ function findingFromRow(row: Record<string, unknown>): FindingRow {
     score: Number(row.score),
     verdict: String(row.verdict) as FindingRow['verdict'],
     harmSignal: flag(row.harm_signal),
+    held: flag(row.held),
     evidence: jsonList<Evidence>(row.evidence) ?? [],
     categories: jsonList<Category>(row.categories) ?? [],
     lots: jsonList<string>(row.lots) ?? [],
@@ -464,7 +473,7 @@ export class SqlFindings implements FindingStore {
   async insert(row: FindingRow): Promise<void> {
     await this.ready();
     await this.db.run(
-      'INSERT IGNORE INTO finding (scan_id, issue_key, position, score, verdict, harm_signal, evidence, categories, lots, mode, resolved_at, closed_by, status, actor, reason, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT IGNORE INTO finding (scan_id, issue_key, position, score, verdict, harm_signal, held, evidence, categories, lots, mode, resolved_at, closed_by, status, actor, reason, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
         row.scanId,
         row.issueKey,
@@ -472,6 +481,7 @@ export class SqlFindings implements FindingStore {
         row.score,
         row.verdict,
         row.harmSignal ? 1 : 0,
+        row.held ? 1 : 0,
         JSON.stringify(row.evidence),
         JSON.stringify(row.categories),
         JSON.stringify(row.lots),
@@ -499,10 +509,10 @@ export class SqlFindings implements FindingStore {
     scanId: string,
     issueKey: string,
     change: { status: FindingStatus; actor: string; reason: string | null; at: string },
-  ): Promise<void> {
+  ): Promise<boolean> {
     await this.ready();
-    await this.db.run(
-      'UPDATE finding SET status = ?, actor = ?, reason = ?, updated_at = ? WHERE scan_id = ? AND issue_key = ?',
+    const changed = await this.db.run(
+      "UPDATE finding SET status = ?, actor = ?, reason = ?, updated_at = ? WHERE scan_id = ? AND issue_key = ? AND status = 'open'",
       [
         change.status,
         change.actor,
@@ -512,6 +522,7 @@ export class SqlFindings implements FindingStore {
         issueKey,
       ],
     );
+    return changed > 0;
   }
 }
 

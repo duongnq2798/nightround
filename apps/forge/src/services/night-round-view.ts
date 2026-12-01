@@ -69,6 +69,7 @@ function scanView(scan: ScanRow, now: Date): ScanView {
     reviewed: scan.reviewed,
     evaluated: scan.evaluated,
     candidates: scan.candidates,
+    held: scan.held,
     llmCalls: scan.llmCalls,
     error: scan.error,
   };
@@ -116,6 +117,7 @@ async function visibleFindings(
       verdict: row.verdict,
       score: row.score,
       harmSignal: row.harmSignal,
+      held: row.held,
       quote: row.evidence[0]?.quote ?? null,
       quoteSource: row.evidence[0]?.source ?? null,
       categories: row.categories,
@@ -205,12 +207,14 @@ async function reopenOne(
     deps.log.warn('triage not queued after reopen', { issueKey: key, error: errorText(error) });
   }
   try {
-    await deps.findings.setStatus(scan.id, key, {
+    const moved = await deps.findings.setStatus(scan.id, key, {
       status: 'reopened',
       actor: ctx.accountId,
       reason: null,
       at: deps.clock().toISOString(),
     });
+    // Someone else handled the finding while this reopen ran; the request has moved all the same.
+    if (!moved) message = 'Reopened, but the finding was handled by someone else. Reload the page.';
   } catch (error) {
     deps.log.warn('finding not marked reopened', { issueKey: key, error: errorText(error) });
     message = 'Reopened, but the finding was not updated. Reload the page.';
@@ -263,12 +267,13 @@ export async function dismissFinding(
   if (!(await deps.search.visible([input.issueKey])).has(input.issueKey)) {
     throw new UserError(NOT_VISIBLE);
   }
-  await deps.findings.setStatus(scan.id, input.issueKey, {
+  const dismissed = await deps.findings.setStatus(scan.id, input.issueKey, {
     status: 'dismissed',
     actor: ctx.accountId,
     reason: input.reason,
     at: deps.clock().toISOString(),
   });
+  if (!dismissed) throw new UserError('Only open findings can be dismissed. Reload the page.');
   deps.log.info('finding dismissed', { issueKey: input.issueKey, scanId: scan.id });
   return getNightRound(ctx, deps);
 }
@@ -301,7 +306,10 @@ export async function getLots(ctx: QueueContext, deps: Deps): Promise<LotSummary
   ]);
   const rows = all.filter((row) => projectKeyOf(row.issueKey) === ctx.projectKey);
   if (rows.length === 0) return [];
-  const findings = scan ? await deps.findings.list(scan.id) : [];
+  // Only open findings on requests the caller can view count towards a lot.
+  const open = scan ? (await deps.findings.list(scan.id)).filter((f) => f.status === 'open') : [];
+  const seen = open.length > 0 ? await deps.search.visible(open.map((f) => f.issueKey)) : null;
+  const findings = open.filter((f) => seen?.has(f.issueKey));
   const devices = await deps.devices.lookup({
     lots: [...new Set(rows.map((row) => row.lot))],
     udiDis: [...new Set(rows.flatMap((row) => (row.udiDi ? [row.udiDi] : [])))],

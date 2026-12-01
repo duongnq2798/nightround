@@ -162,6 +162,8 @@ export interface FindingView {
   verdict: 'likely' | 'possible';
   score: number;
   harmSignal: boolean;
+  /** Harm mentioned and the model judged it unrelated to the device: a person decides (spec §19). */
+  held: boolean;
   quote: string | null;
   quoteSource: string | null;
   categories: Category[];
@@ -186,6 +188,7 @@ export interface ScanView {
   reviewed: number;
   evaluated: number;
   candidates: number;
+  held: number;
   llmCalls: number;
   error: string | null;
 }

@@ -19,6 +19,8 @@ class FakeSql implements SqlRunner {
   readonly statements: { statement: string; params: SqlValue[] }[] = [];
   /** Errors thrown by the next calls of run(), in order; undefined lets a call through. */
   failRuns: (Error | undefined)[] = [];
+  /** What the next write reports as the number of rows it changed. */
+  changed = 1;
   constructor(readonly answer: (statement: string) => Record<string, unknown>[] = () => []) {}
   async rows(statement: string, params: SqlValue[] = []) {
     this.statements.push({ statement, params });
@@ -28,6 +30,7 @@ class FakeSql implements SqlRunner {
     this.statements.push({ statement, params });
     const failure = this.failRuns.shift();
     if (failure) throw failure;
+    return this.changed;
   }
 }
 
@@ -65,6 +68,8 @@ describe('MIGRATIONS', () => {
       'device_lot',
       'scan_usage',
     ];
+    expect(MIGRATIONS[3]?.[1]).toContain('held INT NOT NULL DEFAULT 0');
+    expect(MIGRATIONS[4]?.[1]).toContain('held BOOLEAN NOT NULL DEFAULT FALSE');
     for (const [index, table] of tables.entries()) {
       const ddl = MIGRATIONS[3 + index]?.[1] ?? '';
       expect(ddl.startsWith(`CREATE TABLE IF NOT EXISTS ${table} (`)).toBe(true);
@@ -120,6 +125,21 @@ describe('SqlTriageCache', () => {
   it('skips a row it cannot read', async () => {
     const { db, ready } = setup(() => [{ llm_policy: 'always', result: '{not json' }]);
     expect(await new SqlTriageCache(db, ready).get(hash, ['always'], '1.1.0')).toBeNull();
+  });
+
+  it('misses a hybrid result written before llmVerdict existed', async () => {
+    const { llmVerdict: _gone, ...old } = triageResult({ mode: 'hybrid' });
+    const { db, ready } = setup(() => [{ llm_policy: 'always', result: JSON.stringify(old) }]);
+    expect(await new SqlTriageCache(db, ready).get(hash, ['always'], '1.1.0')).toBeNull();
+  });
+
+  it('reads an old rules-only result as having no model verdict', async () => {
+    const { llmVerdict: _gone, ...old } = triageResult({ mode: 'rules-only', model: null });
+    const { db, ready } = setup(() => [{ llm_policy: 'always', result: JSON.stringify(old) }]);
+    expect(await new SqlTriageCache(db, ready).get(hash, ['always'], '1.1.0')).toEqual({
+      ...old,
+      llmVerdict: null,
+    });
   });
 
   it('overwrites the row of one content hash and policy', async () => {
@@ -230,6 +250,7 @@ const scanRow: ScanRow = {
   reviewed: 0,
   evaluated: 0,
   candidates: 0,
+  held: 0,
   llmCalls: 0,
   error: null,
   updatedAt: '2026-12-01T09:00:00.000Z',
@@ -252,6 +273,7 @@ const storedScan = {
   reviewed: 0,
   evaluated: 0,
   candidates: 0,
+  held: 0,
   llm_calls: 0,
   error: null,
   updated_at: '2026-12-01T09:00:00.000Z',
@@ -355,6 +377,7 @@ const findingRow: FindingRow = {
   score: 82,
   verdict: 'likely',
   harmSignal: true,
+  held: true,
   evidence: [{ quote: 'the cartridge leaked', source: 'comment:10001', author: 'acc-9' }],
   categories: ['reliability'],
   lots: ['LOT-4471'],
@@ -387,6 +410,7 @@ describe('SqlFindings', () => {
         score: 82,
         verdict: 'likely',
         harm_signal: '1',
+        held: '1',
         evidence: JSON.stringify(findingRow.evidence),
         categories: '["reliability"]',
         lots: '["LOT-4471"]',
@@ -406,14 +430,15 @@ describe('SqlFindings', () => {
 
   it('sets the status, actor, reason and time of one finding', async () => {
     const { db, ready } = setup();
-    await new SqlFindings(db, ready).setStatus('scan-1', 'CORV-7', {
+    const moved = await new SqlFindings(db, ready).setStatus('scan-1', 'CORV-7', {
       status: 'dismissed',
       actor: 'acc-1',
       reason: 'a how-to question',
       at: '2026-12-01T10:00:00.000Z',
     });
+    expect(moved).toBe(true);
     expect(db.statements[0]?.statement).toBe(
-      'UPDATE finding SET status = ?, actor = ?, reason = ?, updated_at = ? WHERE scan_id = ? AND issue_key = ?',
+      "UPDATE finding SET status = ?, actor = ?, reason = ?, updated_at = ? WHERE scan_id = ? AND issue_key = ? AND status = 'open'",
     );
     expect(db.statements[0]?.params).toEqual([
       'dismissed',
@@ -423,6 +448,20 @@ describe('SqlFindings', () => {
       'scan-1',
       'CORV-7',
     ]);
+  });
+});
+
+describe('SqlFindings.setStatus', () => {
+  it('reports false when the finding was no longer open', async () => {
+    const { db, ready } = setup();
+    db.changed = 0;
+    const moved = await new SqlFindings(db, ready).setStatus('scan-1', 'CORV-7', {
+      status: 'reopened',
+      actor: 'acc-1',
+      reason: null,
+      at: '2026-12-01T10:00:00.000Z',
+    });
+    expect(moved).toBe(false);
   });
 });
 

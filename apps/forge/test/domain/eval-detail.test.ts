@@ -40,6 +40,7 @@ const mkResult = (
   model: null,
   rulesVersion: 'x',
   fallbackReason: null,
+  llmVerdict: mode === 'hybrid' ? verdict : null,
 });
 
 const cases = [
@@ -76,6 +77,14 @@ describe('withDetail', () => {
       rationale: null,
       quote: null,
     });
+  });
+  it('reports the model own verdict, not the merged one', () => {
+    const merged = {
+      ...mkResult('possible', 'hybrid', 'Harm only.', 'ER'),
+      llmVerdict: 'unlikely' as const,
+    };
+    const out = withDetail([mkRow('C', 'possible', 'hybrid')], [merged], cases, 'dev2');
+    expect(out[0]?.detail?.llmVerdict).toBe('unlikely');
   });
   it('leaves blind rows untouched, and summarizeEval still drops them', () => {
     const rows = [mkRow('A', 'likely', 'hybrid')];

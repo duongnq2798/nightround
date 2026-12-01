@@ -26,6 +26,7 @@ function finding(key: string, overrides: Partial<FindingRow> = {}): FindingRow {
     score: 50,
     verdict: 'possible',
     harmSignal: false,
+    held: false,
     evidence: [{ quote: 'alarm went off', source: 'description' }],
     categories: ['performance'],
     lots: ['2406A'],
@@ -64,6 +65,7 @@ async function setup(keys: string[] = ['CORV-1', 'CORV-2', 'CORV-3', 'CORV-4']) 
     reviewed: keys.length,
     evaluated: 0,
     candidates: keys.length,
+    held: 0,
     llmCalls: 0,
     error: null,
     updatedAt: '2026-11-30T03:00:00.000Z',
@@ -80,6 +82,24 @@ async function setup(keys: string[] = ['CORV-1', 'CORV-2', 'CORV-3', 'CORV-4']) 
 }
 
 describe('getNightRound', () => {
+  it('shows held findings last, marked, and counts them on the scan', async () => {
+    const f = await setup(['CORV-1', 'CORV-2']);
+    await f.findings.insert(finding('CORV-3', { harmSignal: true, held: true, score: 95 }));
+    f.search.issues.push({
+      ...snapshot({ key: 'CORV-3', projectKey: 'CORV', summary: 'Held' }),
+      resolved: null,
+    });
+    const scan = f.scans.rows.get('scan-2');
+    if (scan) scan.held = 1;
+    const state = await getNightRound(reviewer, f.deps);
+    expect(state.findings.map((v) => [v.issueKey, v.held])).toEqual([
+      ['CORV-1', false],
+      ['CORV-2', false],
+      ['CORV-3', true],
+    ]);
+    expect(state.scan).toMatchObject({ held: 1 });
+  });
+
   it('shows the findings of the latest scan, in order, with names and summaries', async () => {
     const f = await setup(['CORV-1', 'CORV-2']);
     await f.findings.insert(finding('CORV-5', { harmSignal: true }));
@@ -256,6 +276,7 @@ describe('reopenFindings', () => {
 
   it('refuses an empty list, a long list, and a scan of another project', async () => {
     const f = await setup(['CORV-1']);
+    f.settings.value.protectedProjects = ['CORV', 'NRT'];
     await expect(
       reopenFindings(agent, { scanId: 'scan-2', issueKeys: [] }, f.deps),
     ).rejects.toThrow(/at least one/);
@@ -269,7 +290,21 @@ describe('reopenFindings', () => {
         { scanId: 'scan-2', issueKeys: ['CORV-1'] },
         f.deps,
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('That night round was not found. Reload the page.');
+    expect((await f.findings.list('scan-2'))[0]?.status).toBe('open');
+  });
+
+  it('says so when someone else handled the finding while the request was reopening', async () => {
+    const f = await setup(['CORV-1']);
+    f.issues.options.set('CORV-1', [open]);
+    f.findings.setStatus = async () => false;
+    const { results } = await reopenFindings(
+      agent,
+      { scanId: 'scan-2', issueKeys: ['CORV-1'] },
+      f.deps,
+    );
+    expect(results[0]).toMatchObject({ ok: true });
+    expect(results[0]?.message).toMatch(/handled by someone else/);
   });
 
   it('logs keys and counts, never ticket text', async () => {
@@ -312,6 +347,37 @@ describe('dismissFinding', () => {
     ).rejects.toThrow('Give a reason for dismissing this finding.');
   });
 
+  it('refuses a request the user cannot view, and leaves the finding open', async () => {
+    const f = await setup(['CORV-1']);
+    f.search.issues = [];
+    await expect(
+      dismissFinding(reviewer, { scanId: 'scan-2', issueKey: 'CORV-1', reason: 'x' }, f.deps),
+    ).rejects.toThrow('You cannot view this request, so Nightround left it alone.');
+    expect((await f.findings.list('scan-2'))[0]?.status).toBe('open');
+  });
+
+  it('refuses when another action took the finding first', async () => {
+    const f = await setup(['CORV-1']);
+    f.findings.setStatus = async () => false;
+    await expect(
+      dismissFinding(reviewer, { scanId: 'scan-2', issueKey: 'CORV-1', reason: 'x' }, f.deps),
+    ).rejects.toThrow('Only open findings can be dismissed. Reload the page.');
+  });
+
+  it('refuses a scan of another project', async () => {
+    const f = await setup(['CORV-1']);
+    f.settings.value.protectedProjects = ['CORV', 'NRT'];
+    f.settings.value.reviewers = ['acc-reviewer'];
+    await expect(
+      dismissFinding(
+        { projectKey: 'NRT', accountId: 'acc-reviewer' },
+        { scanId: 'scan-2', issueKey: 'CORV-1', reason: 'x' },
+        f.deps,
+      ),
+    ).rejects.toThrow('That night round was not found. Reload the page.');
+    expect((await f.findings.list('scan-2'))[0]?.status).toBe('open');
+  });
+
   it('refuses a finding that was reopened already', async () => {
     const f = await setup(['CORV-1']);
     await f.findings.setStatus('scan-2', 'CORV-1', {
@@ -343,9 +409,10 @@ describe('exportFindings', () => {
 
   it('refuses a scan of another project', async () => {
     const f = await setup(['CORV-1']);
+    f.settings.value.protectedProjects = ['CORV', 'NRT'];
     await expect(
       exportFindings({ projectKey: 'NRT', accountId: 'x' }, { scanId: 'scan-2' }, f.deps),
-    ).rejects.toThrow();
+    ).rejects.toThrow('That night round was not found. Reload the page.');
   });
 });
 
@@ -381,6 +448,22 @@ describe('getLots', () => {
         lastReceived: '2026-11-28',
       },
     ]);
+  });
+
+  it('does not count an open finding on a request the user cannot view', async () => {
+    const f = await setup(['CORV-1', 'CORV-2']);
+    f.search.issues = f.search.issues.filter((i) => i.key !== 'CORV-2');
+    await f.lotIndex.replace('CORV-20', [
+      {
+        issueKey: 'CORV-20',
+        lot: '2406A',
+        udiDi: null,
+        categories: ['reliability'],
+        receivedAt: '2026-11-28',
+        outcome: 'COMPLAINT',
+      },
+    ]);
+    expect((await getLots(agent, f.deps))[0]).toMatchObject({ lot: '2406A', openFindings: 1 });
   });
 
   it('is empty with no complaints, or for a project that is not protected', async () => {

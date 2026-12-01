@@ -20,6 +20,7 @@ const finding = (overrides: Partial<FindingRow>): FindingRow => ({
   score: 50,
   verdict: 'possible',
   harmSignal: false,
+  held: false,
   evidence: [],
   categories: [],
   lots: ['A1'],
