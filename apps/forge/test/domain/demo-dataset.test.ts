@@ -142,6 +142,12 @@ describe('Corvane demo data (spec §7, R14)', () => {
     // The harm floor keeps these at `possible` whatever the LLM says: held for a person to confirm.
     const held = traps.filter((t) => rulesOn(t).harmSignal);
     expect(held.map((t) => `${t.seedId}: ${hits(t)}`)).toHaveLength(4);
+    expect(held.map((t) => t.seedId).sort()).toEqual([
+      'corv-t-06',
+      'corv-t-07',
+      'corv-t-08',
+      'corv-t-09',
+    ]);
     // A correct LLM can clear the rest: no harm signal, and not `likely` under the rules.
     const stuck = traps
       .filter((t) => !held.includes(t) && rulesOn(t).verdict === 'likely')

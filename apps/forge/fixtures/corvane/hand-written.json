@@ -94,12 +94,12 @@
   {
     "seedId": "corv-h-03",
     "role": "hidden-complaint",
-    "note": "Hidden complaint (FDA pattern: alarm that did not sound). A pod stopped in the night with no alarm and an ER visit followed; handled as a free replacement.",
-    "summary": "Please send a replacement pod",
-    "description": "Hi,\n\nCan you send me a replacement pod? One of mine stopped in the night and I had to use a spare, so I'm one short for the month.\n\nFor what it's worth, no alarm went off. I only found out because I woke up at 5 feeling awful with my sugar at 410, and we ended up in the ER for fluids. I'm fine now.\n\nThanks,\nGraham",
+    "note": "Hidden complaint (FDA pattern: alarm that did not sound). A patch stopped in the night with no alarm and an ER visit followed; handled as a free replacement.",
+    "summary": "Please send a replacement patch",
+    "description": "Hi,\n\nCan you send me a replacement patch? One of mine stopped in the night and I had to use a spare, so I'm one short for the month.\n\nFor what it's worth, no alarm went off. I only found out because I woke up at 5 feeling awful with my sugar at 410, and we ended up in the ER for fluids. I'm fine now.\n\nThanks,\nGraham",
     "comments": [
       {
-        "text": "Hi Graham, glad you're feeling better. A replacement pod is on its way and should arrive in 2 to 3 business days. Closing this request.\n\nPriya, Corvane Support",
+        "text": "Hi Graham, glad you're feeling better. A replacement patch is on its way and should arrive in 2 to 3 business days. Closing this request.\n\nPriya, Corvane Support",
         "internal": false,
         "after": 0
       }

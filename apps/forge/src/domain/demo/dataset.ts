@@ -184,6 +184,9 @@ function dated(draft: Draft, daysAgo: number): DemoTicket {
 function spread<T>(rng: Rng, others: readonly T[], hidden: readonly T[]): T[] {
   const total = others.length + hidden.length;
   const stretch = total / hidden.length;
+  // Each hidden request lands 10 to stretch-15 places into its own stretch, so a stretch needs room.
+  if (stretch < 26)
+    throw new Error(`spread needs at least 26 requests per hidden one, got ${stretch}`);
   const slots = new Set(
     hidden.map((_, i) => Math.floor(i * stretch) + intBetween(rng, 10, Math.floor(stretch) - 15)),
   );
