@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** On the dev site, an admin runs the setup wizard, which creates "Corvane Support" (`CORV`), loads the Corvane demo data and attaches the gate. An agent then opens "Night round" in the project's queues, starts a review, and watches it go through 412 closed requests and surface the 7 missed complaints, each with a quote. The agent can reopen them in bulk, dismiss one with a reason, see lot clusters on the Lots tab and export the results as CSV. This is the 10-second moment of spec §1, success measures 1 and 2, built as §6.2, §6.3 and §7 describe.
+**Goal:** On the dev site, an admin runs the setup wizard, which creates "Corvane Support" (`CORV`), loads the Corvane demo data and attaches the gate. An agent then opens "Night round" in the project's queues, starts a review, and watches it go through 412 closed requests and surface the 7 missed complaints, each with a quote, plus the 4 harm mentions held for a person (R19). The agent can reopen them in bulk, dismiss one with a reason, see lot clusters on the Lots tab and export the results as CSV. This is the 10-second moment of spec §1, success measures 1 and 2, built as §6.2, §6.3 and §7 describe.
 
 **Architecture:** Same layers as Plan 3. Pure logic goes in `apps/forge/src/domain` and is unit-tested. Behaviour goes in `apps/forge/src/services` and is tested against the in-memory fakes in `test/fakes.ts`. Thin adapters in `src/infra` implement the ports with Forge APIs. The scan is a queue consumer (`scan-queue`). It reads closed requests as the app with the enhanced JQL search, triages them with the Plan 1 engine (`llmPolicy: 'when-flagged'`), writes `finding` rows and publishes counts on Forge Realtime. The "Night round" page is a third Custom UI build (`queue`), mounted as `jiraServiceManagement:queuePage`. The wizard extends the Plan 3 admin page. The demo data is JSON under `apps/forge/fixtures/corvane/` plus a seeded generator for routine requests. It is loaded as the user in batches of 20.
 
@@ -154,13 +154,13 @@
   - **Closed requests:**
     - 2 complaints determined earlier on lot `2406A`;
     - 7 hidden complaints closed as how-to questions;
-    - 15 traps: negations, harm not caused by the device, hypotheticals;
+    - 15 traps: negations, harm not caused by the device, hypotheticals. The 4 harm traps stay flagged by the harm floor and show in the held group (R19);
     - 12 more hand-written routine requests;
     - 376 generated routine requests, from about 30 templates with a fixed seed.
   - **Tests pin the counts:**
     - the rules flag each hidden complaint (score ≥ 25 or a harm signal). Otherwise the `'when-flagged'` Night round would never show it to the LLM.
     - every routine request is `unlikely` with no harm under the rules. This is the Plan 1 handoff's "For Plan 4" line.
-  - **What stays live:** whether the LLM keeps the 7 and clears the traps is only known live (Task 10), and that number is reported as measured.
+  - **What stays live:** whether the LLM keeps the 7 and clears the other 11 traps is only known live (Task 10), and those numbers are reported as measured.
   - **Cost if wrong:** the live count differs from 7, and the plan says what happens then (Task 10 Step 6).
 - **R15, Assets and the SQL registry** (spec §4.3, §6.3 step 3).
   - **Decision:** the Devices step tries Assets as the user, following the Plan 2 S5 recipe:
@@ -183,6 +183,10 @@
   - **Decision:** for the non-blind sets only, the measurement report gains per-row `detail` for flagged rows: the rules' verdict and harm signal, the LLM's assessment, its rationale and its first verified quote. The blind report still has no rows, and a test pins it.
   - **Decision:** dev2 is measured once more, live (40 calls). The cause of each false alarm is written down. A fix is made only if it is general (a rule about kinds of text, not about one ticket), and only with a `RULES_VERSION` bump and a live re-measure of dev, dev2 and blind.
   - **Cost if wrong:** about 90 LLM calls.
+- **R19, harm mentions held for a person** (decided by the user on 1 Dec; spec §19 item 1).
+  - **Decision:** the 4 harm traps stay in the closed set. The harm floor (§15) keeps them `possible`, so the Night round shows them as their own group below the possible complaints: harm is mentioned, the model judged it unrelated to the device, a person confirms. The group comes from the merged result (`llmVerdict`), never from ticket IDs. Cards in it keep their quote, reopen and dismiss.
+  - **Decision:** the 10-second moment reads "7 missed complaints found, plus 4 harm mentions held for a person", restated from the live scan. Nothing is tuned to reach a number.
+  - **Cost if wrong:** one more group on the page and one CSV column.
 
 ---
 
@@ -742,6 +746,60 @@ export async function getLots(ctx: QueueContext, deps: Deps): Promise<LotSummary
 
 ---
 
+### Task 5b: Harm mentions held for a person (R19), and Task 5's review notes
+
+**Files:**
+- Modify:
+  - `packages/screening/src/merge.ts` and its test (`TriageResult.llmVerdict`);
+  - `apps/forge/src/infra/sql.ts` (migrations v004 and v005 gain a `held` column; `parseResult`; `setStatus` moves a finding only out of `open`);
+  - `apps/forge/src/ports.ts` (`FindingRow.held`, `ScanRow.held`, `ScanProgress.held`);
+  - `apps/forge/src/domain/night-round.ts` (`findingFrom`, `orderFindings`), `apps/forge/src/services/night-round.ts` (the `held` counter);
+  - `apps/forge/src/api-types.ts` (`FindingView.held`, `ScanView.held`), `apps/forge/src/services/night-round-view.ts`, `apps/forge/src/domain/csv-export.ts` (column `group`);
+  - `apps/forge/src/domain/eval-detail.ts` (the real LLM verdict), `apps/forge/src/services/panel.ts` (Task 5 review notes 1–2);
+  - `test/fakes.ts` and the matching tests.
+
+**Interfaces:**
+
+```ts
+// packages/screening/src/merge.ts
+export interface TriageResult { /* as before, plus: */
+  /** The model's own assessment before any floor; null when the model was not used (rules-only). */
+  llmVerdict: Verdict | null;
+}
+// domain/night-round.ts
+/** Harm mentioned, and the harm floor lifted the model's 'unlikely' to 'possible' (spec §15, §19 item 1). */
+export function isHeldForPerson(result: TriageResult): boolean;
+// FindingRow, FindingView: held: boolean. ScanRow, ScanView, ScanProgress: held: number (a subset of candidates).
+// CSV_COLUMNS gains 'group' after 'verdict': 'complaint' or 'harm-held'.
+```
+
+**Rules:**
+- `mergeVerdicts` sets `llmVerdict` to `llm.assessment` on every hybrid result and to `null` on every rules-only result. Verdicts, scores and evidence do not change, so `RULES_VERSION` stays (its hash covers lexicon, match, rules and llm, not merge).
+- `isHeldForPerson(r)` is `r.mode === 'hybrid' && r.harmSignal && r.llmVerdict === 'unlikely' && r.verdict === 'possible'`. A finding lifted for another reason (rules `likely`, unseen text, steering) stays in the main group.
+- `findingFrom` sets `held`. `orderFindings` puts every non-held finding first, then the held ones, each part in the old order (harm first, score descending, position).
+- The scan's `held` is counted like `candidates`: from the stored findings, so a rerun batch cannot double it. Progress payloads carry it.
+- A cached hybrid result without `llmVerdict` (written before this task) is a cache miss; a rules-only one reads as `llmVerdict: null`.
+- Migrations: no Plan 4 migration has run on any site yet, so v004 (`held INT NOT NULL DEFAULT 0`) and v005 (`held BOOLEAN NOT NULL DEFAULT FALSE`) are amended in place.
+- `eval-detail.ts` reports `llmVerdict` from the result's own field (the real model verdict, not the merged one).
+- **Task 5 review notes folded in:**
+  - `findings.setStatus` changes a row only when it is still `open` (`... WHERE status = 'open'`) and reports whether it did. Reopen and dismiss use that answer, so two racing actions cannot both win.
+  - The panel's lots read starts as soon as the issue and the triage mark are in. It does not wait for the decider's display name. A failure there is logged as `lot index not read` and gives `lots: []`. It counts only this project's rows, the same filter `getLots` uses.
+  - `getLots` counts open findings only on requests the user can view.
+  - The "scan of another project" tests protect both projects and assert the cross-project refusal by its message.
+  - Add tests for dismissing a request the user cannot view, and for a panel whose triage is untrusted (no lots).
+
+- [ ] **Step 1: Failing tests:**
+  - `merge`: a hybrid result carries the model's verdict; a rules-only one has `null`; a harm-floored ticket has `verdict: 'possible'`, `llmVerdict: 'unlikely'`.
+  - `isHeldForPerson`: true for exactly that case; false for a rules-`likely` lift without harm, for a rules-only result and for a model `possible`.
+  - `orderFindings`: a held finding with score 90 sorts after a non-held one with score 25.
+  - Scan service: a project with 1 complaint-like request and 1 harm-only request whose fake LLM answers `unlikely` ends with `candidates` 2, `held` 1, and the held finding last.
+  - CSV: the `group` column.
+  - SQL: a `parseResult` miss for an old hybrid row; `setStatus` only from `open`.
+  - The Task 5 review notes above.
+- [ ] **Step 2: Implement**, then run `npm run format && npm run check`. Commit `feat(forge): harm mentions held for a person, apart from the possible complaints`.
+
+---
+
 ### Task 6: The wizard's services: demo project, demo load, devices, Remove demo data
 
 **Files:**
@@ -958,11 +1016,12 @@ A scope change is a major version and needs `forge install --upgrade`. Record it
    - the caps line ("2 of 3 night rounds left today. LLM: 41 of 300 calls used.");
    - the decision-support sentence.
 2. **While running:**
-   - the progress line in spec words: "Reviewed 180 / 412 closed requests · 2 already evaluated · 5 possible missed complaints";
-   - the signature visual: the 412→7 sweep. Each reviewed request is one small mark in scan order. Marks at positions that became findings stay highlighted, and the rest settle into a quiet tone. Positions come from `finding.position`, counts from `ScanView`; nothing is invented;
+   - the progress line in spec words: "Reviewed 180 / 412 closed requests · 2 already evaluated · 5 possible missed complaints · 1 harm mention held";
+   - the signature visual: the 412→7 sweep. Each reviewed request is one small mark in scan order. Marks at positions that became possible complaints stay highlighted, marks of held harm mentions take a second, quieter highlight, and the rest settle into a quiet tone. Positions come from `finding.position`, counts from `ScanView`; nothing is invented;
    - a finding card appears as soon as the refetch returns it.
 3. **Results:**
    - cards in `orderFindings` order: key (a link to the request), title, close date, who closed it, the quote with its source, the harm badge, the categories and lots;
+   - the held findings (R19) in their own group below, headed along the lines of "Harm mentioned — the model judged it unrelated to the device — needs a person to confirm" (final words from `design:ux-copy`), with the same card, reopen and dismiss;
    - multi-select **Reopen for determination**, with a confirm step that names the count. Per-key results are shown in place;
    - **Dismiss**, with a required reason, for reviewers only. Others see why the button is missing;
    - **Export CSV**: a Blob and `<a download>`, the user's gesture; fallback text area;
@@ -1056,11 +1115,11 @@ All steps leave masked proof under `2026-12-01-nightround-plan-4-evidence/`. Bro
     - the duration from `started_at` to `finished_at`;
     - each finding's key, seed ID (mapped through the KVS `demo-seed` marks), verdict, harm and quote.
   - Proof: `t10-night-round` and screenshots (not committed if they show the hostname; transcribe them instead).
-  - **Expected:** reviewed 412, already evaluated 2, findings 7. Every finding is a `hidden-complaint`, with a quote, harm first. Duration ≤ 120 s, LLM calls ≤ 30.
-- [ ] **Step 5: Second run.** Start one more scan (the second of today). Expected: the same 7, 0 LLM calls (cache), and a duration recorded. The caps line says 1 of 3 left.
-- [ ] **Step 6: If the count is not 7.** Record the real number and the role of each extra or missing request, with the rules' verdict and the merged verdict. Then:
+  - **Expected:** reviewed 412, already evaluated 2, findings 11: 7 possible complaints, every one a `hidden-complaint`, with a quote, harm first; then 4 held harm mentions, every one a harm trap (R19). Duration ≤ 120 s, LLM calls ≤ 30.
+- [ ] **Step 5: Second run.** Start one more scan (the second of today). Expected: the same 7 plus 4 held, 0 LLM calls (cache), and a duration recorded. The caps line says 1 of 3 left.
+- [ ] **Step 6: If the counts are not 7 and 4.** Record the real number and the role of each extra or missing request, with the rules' verdict and the merged verdict. Then:
   - **A trap that the LLM flags because its text really alleges a deficiency** is a demo-writing error: reword that trap once, record the before and after in the proof, reload, and rerun.
-  - **Any other difference** (a hidden complaint missed by the LLM, a trap kept only by the harm floor) is reported to the user with the numbers before anything changes. The README never presents the demo count as an accuracy figure.
+  - **Any other difference** (a hidden complaint missed by the LLM, a harm trap the model calls a complaint) is reported to the user with the numbers before anything changes. The README never presents the demo count as an accuracy figure.
 - [ ] **Step 7: Handling.**
   - Reopen 2 findings in one action. Each moves to an open status with the internal note as the user, gets triaged live (from the R4 cache: 0 new calls) and shows the panel.
   - Dismiss 1 as a reviewer, with a reason.

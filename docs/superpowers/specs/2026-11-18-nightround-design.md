@@ -13,7 +13,7 @@
 
 **Success measures:**
 1. A judge installs the app on an empty site, runs the wizard, loads the demo data and walks the whole demo flow alone in under 5 minutes, without asking anyone.
-2. The 10-second moment is identical on the judges' site and in the video: review 412 closed requests and find 7 missed complaints, each with a quote.
+2. The 10-second moment is identical on the judges' site and in the video: review 412 closed requests and find the 7 missed complaints, each with a quote, plus 4 mentions of harm that the model judged unrelated to the device, held for a person to confirm. Harm is never cleared by the model alone (§15). The counts stated are the ones the live scan returns (§19).
 3. The blind test set reaches recall ≥ 90% and a false alarm rate ≤ 20%. The real numbers are published, even when they fall short of the target.
 4. Forge LLM cost from now until judging ends stays within $50–80.
 
@@ -226,9 +226,10 @@ The demo data uses GTINs with GS1 prefix 952, the range reserved for examples an
 - **Initial state:** a one-sentence explanation about Beta Bionics, a project and window picker (30, 90, 365 days), and the **Start night round** button.
 - **While running:**
   - JQL: `project = X AND statusCategory = Done AND resolved >= -Nd`. A ticket that already has a record in the `determination` table counts as "already evaluated" and does not become a candidate. The exception is a fast-path determination made on a rules-only triage (`triage_mode = rules-only`), which stays a candidate. Night round triages those candidates with `llmPolicy: 'always'`, so they get the LLM look that live triage missed. These calls count against the daily call cap. Do not rely on `IS EMPTY` on issue properties, because Atlassian does not document this operator for entity properties (§15).
-  - Live progress bar: "Reviewed 180 / 412 closed requests · 2 already evaluated · 5 possible missed complaints".
+  - Live progress bar: "Reviewed 180 / 412 closed requests · 2 already evaluated · 5 possible missed complaints · 1 harm mention held".
   - Each finding appears as a card as soon as it is found.
 - **Results:** sorted by score, with harm signals first.
+  - **Held for a person:** a finding whose verdict the harm floor (§15) lifted from the model's `unlikely` to `possible` sits in its own group below the possible complaints: harm is mentioned, the model judged it unrelated to the device, and a person confirms. The group comes from the merged triage result, never from a list of tickets. Its cards keep their quote and can be reopened or dismissed like any other.
   - Each card: key, title, close date, who closed it, quote, harm badge.
   - **Reopen for determination** (multi-select): moves the ticket back to an in-progress status with a transition found by status category, adds the internal comment *"Reopened by Night round #12: possible unevaluated complaint"*, and updates `finding.status`.
   - **Dismiss**: a reason is required.
@@ -251,7 +252,7 @@ The page also has the **reviewer list** (user picker; defaults to the person run
 - **Devices:** Corvane Tidal (patch insulin pump, GTIN `09520000123451`) and Corvane Pulse (infusion pump, GTIN `09520000123468`); 6 lots, of which lot `2406A` already has 2 complaints with determinations.
 - **412 closed requests:**
   - 7 hidden complaints, closed as how-to questions, modeled on cases in FDA warning letters (leaks, occlusions, alarms that did not sound, wrong readings).
-  - About 15 trap tickets: negations, harm not caused by the device, hypothetical questions.
+  - About 15 trap tickets: negations, harm not caused by the device, hypothetical questions. The 4 harm-not-caused-by-the-device traps stay flagged by design (§15) and appear in the held group of §6.2.
   - The rest are routine tickets (billing, shipping, training, accounts), generated from templates with a fixed seed.
 - **6 open requests**, including the main demo ticket: *"Occlusion alarm keeps going off, my patient's glucose went up to 320"*, with a UDI from lot `2406A`.
 - About 40 hand-written tickets, stored in `fixtures/` as JSON.
@@ -531,3 +532,7 @@ Fail-closed check (19 Nov): after the probe app was uninstalled, Resolve on a ga
 9. **Seeds and triage results are trusted by the app's own marks.** Anyone who can edit a request can write its properties. A request is a historical seed only when `nightround-seed` says so and Nightround marked it in KVS (`seed:<issueKey>`); a `nightround-triage` property counts only when its hash matches the one the triage job stored (`triage-hash:<issueKey>`), and any other is triaged again. Plan 4's demo loader marks each seed it creates. This extends item 5 to every property Nightround reads (final review of Plan 3).
 10. **A Nightround note is an app account's comment.** A comment is left out of triage only when it carries `nightround-note` and its author is an app account; a person's comment with that property is read like any other.
 11. **Protection and the gate go together.** The admin page refuses to stop protecting a project whose gate is still attached, since Jira would keep refusing Resolve there with no panel to record a determination.
+
+## 19. Amendments from Plan 4 (1 Dec)
+
+1. **Harm mentions are held for a person.** The demo keeps its 4 traps that mention harm the device did not cause. Under §15 the harm floor keeps them `possible` whatever the model says, so the Night round shows them in their own group, below the possible complaints, for a person to confirm. The merged triage result now carries the model's own verdict (`llmVerdict`), and a finding is held when it has a harm signal and the floor lifted the model's `unlikely`. The 10-second moment reads "7 missed complaints found, plus 4 harm mentions held for a person" (§1, success measure 2), restated from what the live scan returns. Decided by the user on 1 Dec.
