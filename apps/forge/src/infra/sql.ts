@@ -34,6 +34,7 @@ type Ready = () => Promise<void>;
  * Spec §4.2. Append only: a migration is never edited or renamed once deployed; a change is a new
  * migration. Times are ISO text, so a record and its hash survive the round trip unchanged.
  */
+// v004 and v005 were amended in place before any Plan 4 deploy, when neither had run anywhere.
 export const MIGRATIONS: readonly (readonly [string, string])[] = [
   [
     'v001_create_determination',

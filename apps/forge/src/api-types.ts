@@ -130,6 +130,10 @@ export interface AdminState {
     protectedProjects: string[];
     reviewers: { accountId: string; displayName: string | null }[];
     dailyLlmCap: number;
+    /** The Night round's default look-back window, in days (30, 90 or 365). */
+    scanWindowDays: number;
+    /** COMPLAINT rows on one lot in 30 days at which the Lots tab says "Consider CAPA". */
+    lotThreshold: number;
   };
   llm: { enabled: boolean; usedToday: number; cap: number; model: string | null };
   development: boolean;

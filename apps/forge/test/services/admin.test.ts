@@ -80,10 +80,32 @@ describe('settings', () => {
       lotThreshold: 3,
     });
     expect(state.llm.cap).toBe(150);
+    expect(state.settings).toMatchObject({ scanWindowDays: 90, lotThreshold: 3 });
     await expect(
       saveSettings(admin, { protectedProjects: ['NOPE'], reviewers: [], dailyLlmCap: 1 }, f.deps),
     ).rejects.toThrow('Project NOPE was not found.');
   });
+  it('shows and saves the Night round window and the lot threshold', async () => {
+    const f = setup();
+    const base = { protectedProjects: ['NRT'], reviewers: ['acc-reviewer'], dailyLlmCap: 300 };
+    const state = await saveSettings(
+      admin,
+      { ...base, scanWindowDays: 365, lotThreshold: 5 },
+      f.deps,
+    );
+    expect(state.settings).toMatchObject({ scanWindowDays: 365, lotThreshold: 5 });
+    expect(f.settings.value).toMatchObject({ scanWindowDays: 365, lotThreshold: 5 });
+    // A save without them (the Plan 3 form) keeps what was saved.
+    await saveSettings(admin, base, f.deps);
+    expect(f.settings.value).toMatchObject({ scanWindowDays: 365, lotThreshold: 5 });
+    await expect(saveSettings(admin, { ...base, scanWindowDays: 60 }, f.deps)).rejects.toThrow(
+      'Choose a window of 30, 90 or 365 days.',
+    );
+    await expect(saveSettings(admin, { ...base, lotThreshold: 0 }, f.deps)).rejects.toThrow(
+      'The lot threshold is a whole number from 1 to 50.',
+    );
+  });
+
   // Final review I4: an unprotected project keeps Jira's gate but loses the panel that records.
   it('refuses to stop protecting a project whose gate is still attached', async () => {
     const f = setup();

@@ -19,11 +19,51 @@ describe('manifest.yml', () => {
   });
 
   it('declares the queues the code pushes to', () => {
-    // Plan 4 Task 4 adds the scan consumer and its function; until then only the code side exists.
-    const declaredLater: string[] = [QUEUES.scan];
     for (const queue of Object.values(QUEUES)) {
-      if (declaredLater.includes(queue)) continue;
       expect(manifest).toContain(`queue: ${queue}\n`);
+    }
+  });
+
+  it('wires the Night round queue page, its resolver, the scan consumer and the resource', () => {
+    expect(manifest).toContain(
+      [
+        '  jiraServiceManagement:queuePage:',
+        '    - key: nightround-queue',
+        '      resource: queue',
+        '      resolver:',
+        '        function: queue-resolver-fn',
+        '      title: Night round',
+        '      icon: resource:queue;icon.svg',
+      ].join('\n'),
+    );
+    expect(manifest).toContain(
+      [
+        '    - key: scan-consumer',
+        `      queue: ${QUEUES.scan}`,
+        '      function: scan-consumer-fn',
+      ].join('\n'),
+    );
+    expect(manifest).toContain(
+      [
+        '    - key: scan-consumer-fn',
+        '      handler: index.scanConsumer',
+        // R2: a run works 600 s of its 900 s, then hands the rest to the next part.
+        '      timeoutSeconds: 900',
+      ].join('\n'),
+    );
+    expect(manifest).toContain(
+      '    - key: queue-resolver-fn\n      handler: index.queueResolver\n',
+    );
+    expect(manifest).toContain('  - key: queue\n    path: static/app/dist/queue\n');
+    for (const name of [
+      'getNightRound',
+      'startScan',
+      'reopen',
+      'dismiss',
+      'exportCsv',
+      'getLots',
+    ]) {
+      expect(source('handlers/queue-resolver')).toContain(`resolver.define('${name}'`);
     }
   });
 

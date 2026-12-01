@@ -18,7 +18,7 @@ import {
   type WorkflowBundle,
 } from '../domain/gate';
 import { EVAL_SETS } from '../domain/jobs';
-import { PROJECT_KEY_RE } from '../domain/settings';
+import { PROJECT_KEY_RE, SCAN_WINDOWS } from '../domain/settings';
 import type { Deps, ProjectInfo } from '../ports';
 import { UserError, userParse } from './errors';
 
@@ -48,6 +48,8 @@ export async function getAdminState(deps: Deps): Promise<AdminState> {
       protectedProjects: settings.protectedProjects,
       reviewers,
       dailyLlmCap: settings.dailyLlmCap,
+      scanWindowDays: settings.scanWindowDays,
+      lotThreshold: settings.lotThreshold,
     },
     llm: {
       enabled: llmEnabled(deps.llm.flag()),
@@ -72,6 +74,14 @@ const SettingsInputSchema = z.object({
     .max(20),
   reviewers: z.array(z.string().min(1).max(128)).max(100),
   dailyLlmCap: z.number().int().min(0).max(10000),
+  // Optional, so a save from a form without them keeps what was saved.
+  scanWindowDays: z.literal(SCAN_WINDOWS, 'Choose a window of 30, 90 or 365 days.').optional(),
+  lotThreshold: z
+    .number('The lot threshold is a whole number from 1 to 50.')
+    .int('The lot threshold is a whole number from 1 to 50.')
+    .min(1, 'The lot threshold is a whole number from 1 to 50.')
+    .max(50, 'The lot threshold is a whole number from 1 to 50.')
+    .optional(),
 });
 
 /** Spec §6.3: the reviewer list defaults to the person saving the setup. */
@@ -103,6 +113,8 @@ export async function saveSettings(
     protectedProjects: projects,
     reviewers: reviewers.length > 0 ? reviewers : [ctx.accountId],
     dailyLlmCap: parsed.dailyLlmCap,
+    scanWindowDays: parsed.scanWindowDays ?? current.scanWindowDays,
+    lotThreshold: parsed.lotThreshold ?? current.lotThreshold,
   });
   deps.log.info('settings saved', { projects: projects.length, reviewers: reviewers.length });
   return getAdminState(deps);

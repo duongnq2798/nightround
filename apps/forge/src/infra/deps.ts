@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { getAppContext } from '@forge/api';
 import type { Deps, Logger } from '../ports';
+import { AssetsRegistry } from './assets';
+import { ForgeDemo } from './demo';
 import { ensureSchema, forgeSql } from './forge-sql';
 import { ForgeIssues } from './issues';
 import { KvsMarks, KvsPending, KvsReports, KvsSettings } from './kvs';
 import { forgeLlm } from './llm';
 import { forgeQueue } from './queue';
+import { ForgeRealtime } from './realtime';
+import { ForgeSearch } from './search';
 import {
   SqlDeterminations,
   SqlDeviceRegistry,
@@ -23,23 +27,16 @@ export const consoleLog: Logger = {
   warn: (message, data) => console.warn(JSON.stringify({ level: 'warn', message, ...data })),
 };
 
-/** A port whose adapter does not exist yet: every call fails loudly (Task 7 wires the real ones). */
-function unwired<T extends object>(name: string): T {
-  return new Proxy({} as T, {
-    get: () => () => {
-      throw new Error(`${name} adapter is not wired yet`);
-    },
-  });
-}
-
 export function forgeDeps(): Deps {
+  const issues = new ForgeIssues();
+  const settings = new KvsSettings();
   return {
-    issues: new ForgeIssues(),
+    issues,
     determinations: new SqlDeterminations(forgeSql, ensureSchema),
     triageCache: new SqlTriageCache(forgeSql, ensureSchema),
     usage: new SqlUsage(forgeSql, ensureSchema),
     llm: forgeLlm,
-    settings: new KvsSettings(),
+    settings,
     pending: new KvsPending(),
     marks: new KvsMarks(),
     queue: forgeQueue,
@@ -48,10 +45,14 @@ export function forgeDeps(): Deps {
     scans: new SqlScans(forgeSql, ensureSchema),
     findings: new SqlFindings(forgeSql, ensureSchema),
     lotIndex: new SqlLotIndex(forgeSql, ensureSchema),
-    devices: new SqlDeviceRegistry(forgeSql, ensureSchema),
-    search: unwired('search'),
-    realtime: unwired('realtime'),
-    demo: unwired('demo'),
+    devices: new AssetsRegistry(
+      new SqlDeviceRegistry(forgeSql, ensureSchema),
+      settings,
+      consoleLog,
+    ),
+    search: new ForgeSearch(issues),
+    realtime: new ForgeRealtime(consoleLog),
+    demo: new ForgeDemo(issues),
     app: {
       info: () => {
         const context = getAppContext();

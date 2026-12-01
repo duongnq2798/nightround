@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ISSUE_KEY_RE, PROJECT_KEY_RE } from '../domain/settings';
 import { UserError, userParse } from '../services/errors';
+import type { QueueContext } from '../services/night-round-view';
 import type { PanelContext } from '../services/panel';
 
 const AccountSchema = z.looseObject({ accountId: z.string().min(1).max(128) });
@@ -16,6 +17,19 @@ export function panelContext(context: unknown): PanelContext {
   const parsed = PanelContextSchema.safeParse(context);
   if (!parsed.success) throw new UserError('Open this panel from a Jira request.');
   return { issueKey: parsed.data.extension.issue.key, accountId: parsed.data.accountId };
+}
+
+const QueueContextSchema = AccountSchema.extend({
+  extension: z.looseObject({
+    project: z.looseObject({ key: z.string().regex(PROJECT_KEY_RE) }),
+  }),
+});
+
+/** The Night round page's project comes from the context Forge provides, never from the payload. */
+export function queueContext(context: unknown): QueueContext {
+  const parsed = QueueContextSchema.safeParse(context);
+  if (!parsed.success) throw new UserError("Open Night round from a service project's queues.");
+  return { projectKey: parsed.data.extension.project.key, accountId: parsed.data.accountId };
 }
 
 export function adminContext(context: unknown): { accountId: string } {

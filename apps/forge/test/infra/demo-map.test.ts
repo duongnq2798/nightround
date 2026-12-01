@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'vitest';
+import { adfDocument, documentText } from '../../src/domain/adf';
+import { ForgeDemo } from '../../src/infra/demo';
+import type { ProjectInfo } from '../../src/ports';
+import { fakeJira, type JiraCall, okReply } from './fake-jira';
+
+const project: ProjectInfo = {
+  id: '10100',
+  key: 'CORV',
+  issueTypes: [{ id: '10001', name: 'Support', subtask: false }],
+};
+const seed = (id: string) => ({ schemaVersion: 1 as const, id, historical: true });
+const noIssues = {
+  transitionsAsUser: async () => [],
+  setDetermination: async () => undefined,
+};
+
+describe('adfDocument', () => {
+  it('makes one paragraph per blank-line-separated block, keeping single line breaks', () => {
+    const doc = adfDocument('First line\nsecond line\n\n\nNext block.\n');
+    expect(doc).toEqual({
+      type: 'doc',
+      version: 1,
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'First line' },
+            { type: 'hardBreak' },
+            { type: 'text', text: 'second line' },
+          ],
+        },
+        { type: 'paragraph', content: [{ type: 'text', text: 'Next block.' }] },
+      ],
+    });
+    expect(documentText(doc)).toBe('First line\nsecond line\nNext block.');
+  });
+});
+
+describe('ForgeDemo', () => {
+  it('reads the project as the user, keeping subtask types flagged', async () => {
+    const jira = fakeJira((call) =>
+      call.path === '/rest/api/3/project/CORV'
+        ? okReply({
+            id: '10100',
+            key: 'CORV',
+            issueTypes: [
+              { id: '1', name: 'Support', subtask: false },
+              { id: '2', name: 'Sub-task', subtask: true },
+            ],
+          })
+        : { status: 404, body: { errorMessages: ['No project.'] } },
+    );
+    const demo = new ForgeDemo(noIssues, jira.as);
+    expect(await demo.project('CORV')).toEqual({
+      id: '10100',
+      key: 'CORV',
+      issueTypes: [
+        { id: '1', name: 'Support', subtask: false },
+        { id: '2', name: 'Sub-task', subtask: true },
+      ],
+    });
+    expect(await demo.project('NOPE')).toBeNull();
+    expect(jira.calls.every((c) => c.as === 'user')).toBe(true);
+  });
+
+  it('creates the service project with the caller as lead, then reads it back', async () => {
+    const jira = fakeJira((call) =>
+      call.method === 'POST'
+        ? { status: 201, body: { id: '10100', key: 'CORV' } }
+        : okReply({ id: '10100', key: 'CORV', issueTypes: [] }),
+    );
+    const created = await new ForgeDemo(noIssues, jira.as).createProject({
+      key: 'CORV',
+      name: 'Corvane Support',
+      template: 'com.atlassian.servicedesk:simplified-external-service-desk',
+      leadAccountId: 'acc-admin',
+    });
+    expect(created.key).toBe('CORV');
+    expect(jira.calls[0]).toEqual({
+      as: 'user',
+      method: 'POST',
+      path: '/rest/api/3/project',
+      body: {
+        key: 'CORV',
+        name: 'Corvane Support',
+        projectTypeKey: 'service_desk',
+        projectTemplateKey: 'com.atlassian.servicedesk:simplified-external-service-desk',
+        leadAccountId: 'acc-admin',
+      },
+    });
+  });
+
+  it('deletes the project to the trash', async () => {
+    const jira = fakeJira(() => ({ status: 204, body: null }));
+    await new ForgeDemo(noIssues, jira.as).deleteProject('CORV');
+    expect(jira.calls).toEqual([
+      {
+        as: 'user',
+        method: 'DELETE',
+        path: '/rest/api/3/project/CORV?enableUndo=true',
+        body: undefined,
+      },
+    ]);
+  });
+
+  it('bulk-creates with ADF descriptions and the seed property, keys in input order', async () => {
+    const jira = fakeJira(() => ({
+      status: 201,
+      body: {
+        issues: [
+          { id: '1', key: 'CORV-1' },
+          { id: '2', key: 'CORV-2' },
+        ],
+        errors: [],
+      },
+    }));
+    const keys = await new ForgeDemo(noIssues, jira.as).bulkCreate(project, '10001', [
+      { summary: 'Pairing', description: 'How do I pair?\n\nThanks.', seed: seed('corv-r-0001') },
+      { summary: 'Login', description: 'Cannot log in.', seed: seed('corv-r-0002') },
+    ]);
+    expect(keys).toEqual(['CORV-1', 'CORV-2']);
+    const body = jira.calls[0]?.body as { issueUpdates: unknown[] };
+    expect(jira.calls[0]).toMatchObject({
+      as: 'user',
+      method: 'POST',
+      path: '/rest/api/3/issue/bulk',
+    });
+    expect(body.issueUpdates[0]).toEqual({
+      fields: {
+        project: { id: '10100' },
+        issuetype: { id: '10001' },
+        summary: 'Pairing',
+        description: adfDocument('How do I pair?\n\nThanks.'),
+      },
+      properties: [{ key: 'nightround-seed', value: seed('corv-r-0001') }],
+    });
+  });
+
+  it('throws listing Jira’s per-item errors', async () => {
+    const jira = fakeJira(() => ({
+      status: 201,
+      body: {
+        issues: [{ id: '1', key: 'CORV-1' }],
+        errors: [
+          {
+            status: 400,
+            elementErrors: { errorMessages: [], errors: { summary: 'Summary is too long.' } },
+            failedElementNumber: 1,
+          },
+        ],
+      },
+    }));
+    await expect(
+      new ForgeDemo(noIssues, jira.as).bulkCreate(project, '10001', [
+        { summary: 'a', description: 'a', seed: seed('a') },
+        { summary: 'b', description: 'b', seed: seed('b') },
+      ]),
+    ).rejects.toThrow('create the demo requests: request 2: Summary is too long.');
+  });
+
+  it('marks an internal comment for JSM and leaves a public one plain', async () => {
+    const jira = fakeJira(() => ({ status: 201, body: { id: '9' } }));
+    const demo = new ForgeDemo(noIssues, jira.as);
+    await demo.comment('CORV-1', 'Internal note.', true);
+    await demo.comment('CORV-1', 'Hello.', false);
+    expect(jira.calls.map((c) => c.body)).toEqual([
+      {
+        body: adfDocument('Internal note.'),
+        properties: [{ key: 'sd.public.comment', value: { internal: true } }],
+      },
+      { body: adfDocument('Hello.') },
+    ]);
+    expect(jira.calls.every((c) => c.path === '/rest/api/3/issue/CORV-1/comment')).toBe(true);
+  });
+
+  it('sends resolution Done when the transition asks for one', async () => {
+    const jira = fakeJira((call) =>
+      (call.body as { fields?: unknown }).fields
+        ? { status: 204, body: null }
+        : { status: 400, body: { errors: { resolution: 'Resolution is required.' } } },
+    );
+    await new ForgeDemo(noIssues, jira.as).transition('CORV-1', '21');
+    expect(jira.calls.map((c) => c.body)).toEqual([
+      { transition: { id: '21' } },
+      { transition: { id: '21' }, fields: { resolution: { name: 'Done' } } },
+    ]);
+  });
+
+  it('finds the seeded requests of a project across pages', async () => {
+    const jira = fakeJira((call: JiraCall) => {
+      const token = (call.body as { nextPageToken?: string }).nextPageToken;
+      return token
+        ? okReply({
+            issues: [{ key: 'CORV-3', properties: { 'nightround-seed': seed('corv-h-03') } }],
+            isLast: true,
+          })
+        : okReply({
+            issues: [
+              { key: 'CORV-1', properties: { 'nightround-seed': seed('corv-r-0001') } },
+              { key: 'CORV-2', properties: {} },
+            ],
+            nextPageToken: 'p2',
+          });
+    });
+    const found = await new ForgeDemo(noIssues, jira.as).seededKeys('CORV');
+    expect([...found]).toEqual([
+      ['corv-r-0001', 'CORV-1'],
+      ['corv-h-03', 'CORV-3'],
+    ]);
+    expect(jira.calls[0]).toMatchObject({
+      as: 'user',
+      path: '/rest/api/3/search/jql',
+      body: { jql: 'project = "CORV" ORDER BY created ASC', properties: ['nightround-seed'] },
+    });
+  });
+
+  it('reads a request’s comment total and whether it is Done', async () => {
+    const jira = fakeJira(() =>
+      okReply({
+        key: 'CORV-1',
+        fields: {
+          status: { statusCategory: { key: 'done' } },
+          comment: { total: 3, comments: [] },
+        },
+      }),
+    );
+    expect(await new ForgeDemo(noIssues, jira.as).progress('CORV-1')).toEqual({
+      comments: 3,
+      done: true,
+    });
+    expect(jira.calls[0]?.path).toBe('/rest/api/3/issue/CORV-1?fields=status,comment');
+  });
+});
