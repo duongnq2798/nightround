@@ -1,0 +1,24 @@
+=== 2026-11-30T17:10:56Z
+# live LLM measurement, blind set, aggregates only
+# Task 13 Step 2: the blind set through the deployed app's live LLM path, aggregates only (app version 2.10.0)
+# Admin page "Nightround setup", card "Measurement (development only)": Measure blind, then Refresh reports.
+# Report transcribed from a zoomed screenshot of the page (not committed). The blind report carries no per-case
+# line; the code drops the rows (Task 5 test). Nothing under eval/blind or src/eval/data/blind.json was opened.
+
+Started: "Measuring blind as run 2daf4854. It takes a few minutes; then select Refresh reports."
+
+blind · claude-haiku-5-5 · 2026-11-30 17:08 UTC
+30 tickets (18 complaints): recall 100%, harm recall 100%, precision 90%, false alarm rate 16.7%.
+LLM: 30 calls, 23367 input and 10397 output tokens, p95 3.8 s per call.
+Fallbacks: none 30.
+
+forge logs -e development:
+INFO 2026-11-30T17:09:58.020Z {"level":"info","message":"eval finished","runId":"2daf4854-1f15-4264-8a63-a57f0a25a986","set":"blind","total":30,"llmCalls":30}
+No "triage failed" in the same read.
+
+Target (spec): recall >= 90% and false alarm rate <= 20%. Result: recall 100%, false alarm rate 16.7%. Met.
+Rules alone on the same set (README, 19 Nov): recall 66.7% (12/18), false alarm rate 25.0% (3/12).
+One run, one model, 30 synthetic cases: with 18 complaints each case moves recall by 5.6 points and with 12
+non-complaints each false alarm moves the rate by 8.3 points.
+No rule, prompt or threshold was changed after the blind run.
+

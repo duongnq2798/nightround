@@ -23,7 +23,7 @@ A customer asks "How do I refill the cartridge?". Further down the thread, a dis
 Nightround reads the whole ticket, comments included, and flags it with the exact sentence that makes it a complaint. In a protected project, nobody can resolve a request until someone has recorded "complaint" or "not a complaint": one click for a routine ticket, a designated reviewer for a flagged one. A **night round** goes back over the requests already closed, lists the possible missed complaints with their quotes, and reopens the ones a reviewer picks.
 
 > [!IMPORTANT]
-> **What exists today, 19 Nov 2026.** The screening engine, the UDI parser, the data contract, the CLI and the evaluation harness are built and tested in this repository (754 tests). Every Forge platform feature the app depends on was proven one by one on a Forge demo site with a throwaway probe app: [11 of 11 spikes pass](#proven-on-a-live-site-the-forge-spikes). **The Forge app itself is not built yet.** It is scheduled for 25 Nov to 20 Dec (Plans 3 to 6), and this README marks each part of it as planned.
+> **What exists today, 30 Nov 2026.** The screening engine, the UDI parser, the data contract, the CLI and the evaluation harness are built and tested in this repository (1,050 tests). The Forge app's first part, the determination gate, runs on a development site: live triage with Forge LLM, the "Complaint determination" panel, the Resolve gate and the safety net ([Plan 3 handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md)). On the blind set it reached 100% recall at a 16.7% false alarm rate. The night round, the Rovo agent and the setup wizard are scheduled for 2 to 20 Dec (Plans 4 to 6), and this README marks each of them as planned.
 >
 > Nightround is **decision support**. It is not validated software, it does not replace the person responsible for complaint handling, and it files nothing with any regulator.
 
@@ -95,7 +95,7 @@ Harm signal: yes
 Phrased as a how-to question: yes
   "My glucose was 340."
   "How do I stop the occlusion alarm?"
-Rules 1.0.0. Decision support only.
+Rules 1.1.0. Decision support only.
 ```
 
 Parse a UDI. The demo GTINs use GS1 prefix 952, the range GS1 reserves for examples:
@@ -134,15 +134,18 @@ Outputs above are from runs on 19 Nov 2026 (the scan's report path is shortened 
 
 ## Tested, in numbers
 
-Every figure was produced on 19 Nov 2026 and none is rounded up. The command in the last column reproduces it.
+Every figure was produced on 19 or 30 Nov 2026 and none is rounded up. The last column gives the command that reproduces it, or the proof file of a live run.
 
 | What | Figure | Source |
 |---|---|---|
-| Tests | **754 passing, 0 failing**: `screening` 551, `cli` 117, `udi` 62, `contract` 24 | `npm test` |
+| Tests | **1,050 passing, 0 failing**: `screening` 558, `forge` 280, `cli` 117, `udi` 62, `contract` 33 | `npm test`, 30 Nov |
 | Blind set, rules only | Recall **66.7%** (12/18), false alarm **25.0%** (3/12), precision 80.0%, recall on harm cases 87.5%. **Target: recall ≥ 90% and false alarm ≤ 20%. Not met.** | `npm run eval:blind` |
 | Dev set, rules only (tuned on) | Recall 100% (10/10), false alarm 25.0% (2/8), precision 83.3% | `npm run eval:dev`; CI fails below 85% recall |
 | Second dev set, rules only (tuned on) | Recall 91.7% (22/24), false alarm 18.8% (3/16), precision 88.0% | `npm run eval:dev2`; CI fails below 85% recall |
 | Rules + Forge LLM, both dev sets plus one 6,162-character ticket | Recall 35/35, false alarm 5/24 (Claude Haiku 5.5, output budget 1,500 tokens) | [S7, run2](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md#s7-forge-llm-latency), on the demo site |
+| **Rules + Forge LLM, deployed app, blind set** | Recall **100%**, false alarm **16.7%**, precision 90%, recall on harm cases 100%; 30 tickets, `claude-haiku-5-5`, p95 3.8 s per call. **Target: recall ≥ 90% and false alarm ≤ 20%. Met.** | [t13-measure-blind](docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t13-measure-blind.txt), 30 Nov, aggregates only |
+| Rules + Forge LLM, deployed app, dev set | Recall 100%, false alarm 12.5%, precision 90.9%, recall on harm cases 100%; 18 tickets, `claude-haiku-5-5` | [t13-measure-dev](docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t13-measure-dev.txt), 30 Nov |
+| Rules + Forge LLM, deployed app, second dev set | Recall 100%, false alarm 31.3%, precision 82.8%, recall on harm cases 100%; 40 tickets, `claude-haiku-5-5` | [t13-measure-dev2](docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t13-measure-dev2.txt), 30 Nov |
 | Forge LLM latency per ticket, async consumer | p50 3.5 s, p95 **5.2 s**, max 10.6 s; 59 tickets, 66 calls, 0 errors. Target: p95 under 10 s | [S7, run2](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md#s7-forge-llm-latency) |
 | Forge LLM cost, upper bound | About $0.0028 per call. If the 300-calls-a-day cap were hit every day from 19 Nov 2026 to 3 Feb 2027: about $64. Target: $50 to $80 | [S7, cost line](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md#s7-forge-llm-latency) |
 | Forge platform spikes | **11 of 11 PASS**, plus a fail-closed check after uninstall | [Spike results](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md) |
@@ -151,7 +154,8 @@ What these numbers mean:
 
 - **The blind set is the honest number.** It was written before any rule existed, by an AI subagent that never saw the rules, from a scenario matrix modeled on FDA warning letters. It is locked with a hash ([`FROZEN.sha256`](eval/blind/FROZEN.sha256)), a test fails if it changes, and no rule is tuned on it. With 18 complaints in it, each case moves recall by 5.6 points.
 - **Rules alone miss complaints told in plain words.** The design spec recorded 61.1% blind recall on 18 Nov, before the lexicon was extended on the second dev set; it is 66.7% now. That gap is why live triage always calls the LLM, while the cheaper rules-first path is kept for bulk scans only ([spec §15 item 9](docs/superpowers/specs/2026-11-18-nightround-design.md#15-amendments-to-the-first-version-18-nov)).
-- **The LLM path has not been measured on the blind set yet.** Forge LLM runs only inside Forge, so the 35/35 above comes from the two dev sets, which the rules were tuned on. Plan 3 runs the blind set through the deployed app, and this table will carry that number whatever it is.
+- **The LLM path meets the target on the blind set.** Run through the deployed app on `<demo-site>` on 30 Nov, rules plus Forge LLM found all 18 blind complaints at a 16.7% false alarm rate (2 of 12), against a target of at least 90% recall and at most 20% false alarms. It is one run of 30 cases, so each case moves recall by 5.6 points, and no rule, prompt or threshold was changed after it.
+- **The LLM trades false alarms for recall on the second dev set.** There it found all 24 complaints where the rules alone found 22, and raised 5 false alarms where the rules raised 3 (31.3% against 18.8%). A false alarm costs a reviewer one look; a missed complaint is the failure Nightround exists to prevent.
 - **Every set is synthetic.** All 88 cases were written by AI subagents; none is a real support ticket.
 
 ## Status
@@ -164,7 +168,7 @@ What these numbers mean:
 | JSON Schemas for the three issue properties | **Shipped** | [`packages/contract/schema/`](packages/contract/schema) |
 | CI: lint, build, test, eval gates | **Shipped** | [`ci.yml`](.github/workflows/ci.yml) |
 | Forge platform spikes S1 to S11 | **Done**, 19 Nov | [Results](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md) |
-| Determination gate: validator, safety net, issue panel, live triage | Planned: Plan 3, 25 Nov to 1 Dec | Proven pieces: S2, S3, S7 |
+| Determination gate: validator, safety net, issue panel, live triage | **Shipped** on the development site, 30 Nov | [Plan 3 handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md) |
 | Night round page, Realtime progress, Lots tab, CSV export, setup wizard, demo data | Planned: Plan 4, 2 to 8 Dec | Proven pieces: S1, S4, S5, S8 |
 | Rovo agent, 8 actions and MCP tools, 3 skills, Automation actions, examples | Planned: Plan 5, 9 to 13 Dec | Proven pieces: S6, S10, S11 |
 | Health tab, user docs, CI deploy, Runs on Atlassian check, judge dry run, video | Planned: Plan 6, 9 to 20 Dec | |
@@ -256,11 +260,11 @@ Each change to the lexicon or the prompt bumps `RULES_VERSION`, so cached result
 | `jira:entityProperty` and JQL | Indexes `nightround-triage.verdict` and `nightround-determination.outcome`; matched within 0.6 s of the write | S4 |
 | Issue properties | The public data contract read by the validator, JQL, Automation and outside tools | S3, S4, S11 |
 | Triggers and Forge queue consumers | Live triage on created, commented and updated; the safety net; bulk scans | S7 (consumer) |
-| Forge LLM | Picks the newest active Haiku from `list()` at runtime (`claude-haiku-5-5` on 19 Nov) | S7 |
-| Forge SQL | Determinations (append-only), findings, scans, cache, usage | Plan 3 |
-| Forge KVS | Settings: protected projects, reviewer list, caps, validator status | Plan 3 |
+| Forge LLM | Picks the newest active Haiku from `list()` at runtime (`claude-haiku-5-5` on 19 and 30 Nov) | S7; Plan 3, live |
+| Forge SQL | Determinations (append-only), the triage cache and LLM usage; findings and scans in Plan 4 | Plan 3, live |
+| Forge KVS | Settings: protected projects, reviewer list, the daily LLM limit, gate status | Plan 3, live |
 | Forge Realtime | Night round progress and finding cards, with 5-second polling as fallback | Plan 4 |
-| `jira:issuePanel` | "Complaint determination" panel | Plan 3 |
+| `jira:issuePanel` | "Complaint determination" panel | Plan 3, live |
 | `jiraServiceManagement:queuePage` | "Night round" page beside the JSM queues | Plan 4 |
 | `jira:adminPage` | Setup wizard, reviewer list, diagnostics, **Remove gate** | S5 ran from an admin page |
 | Jira Service Management templates | The wizard creates "Corvane Support" from `simplified-external-service-desk` | S1, S8 |
@@ -270,11 +274,11 @@ Each change to the lexicon or the prompt bumps `RULES_VERSION`, so cached result
 | `rovo:mcp` | 8 read-only tools for Claude, Cursor and other MCP clients, over OAuth | S6, S10 |
 | `automation:actionProvider` | Automation actions; rules read `{{issue.properties."nightround-determination".outcome}}` | S11 |
 
-Planned rows are named by the plan that builds them. A row with a spike number was run on the demo site on 19 Nov.
+Planned rows are named by the plan that builds them. A row with a spike number was run on the demo site on 19 Nov; "Plan 3, live" runs in the deployed app since 30 Nov ([evidence](docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence)).
 
 ## Proven on a live site: the Forge spikes
 
-Before writing the app, each platform feature it relies on was tried on a Forge demo site with a throwaway app, [`apps/forge-probe`](apps/forge-probe), which Plan 3 deletes. Every spike has a dated section in the [results](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md) and masked proof in the [evidence folder](docs/superpowers/plans/2026-11-18-nightround-plan-2-evidence): the site's hostname, cloud ID, account IDs and trigger URLs are never recorded.
+Before writing the app, each platform feature it relies on was tried on a Forge demo site with a throwaway app, `apps/forge-probe`, which Plan 3 deleted; it stays in the git history. Every spike has a dated section in the [results](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md) and masked proof in the [evidence folder](docs/superpowers/plans/2026-11-18-nightround-plan-2-evidence): the site's hostname, cloud ID, account IDs and trigger URLs are never recorded.
 
 | # | Question | Answer on 19 Nov | Proof |
 |---|---|---|---|
@@ -379,7 +383,7 @@ You need Node.js 24 or later and git. No Atlassian site, no account, no key.
    npm run eval:blind
    ```
    It prints the blind set's aggregates only (recall 66.7% on 19 Nov), never its cases.
-4. **Run everything CI runs:** lint, build, 754 tests and both dev-set gates. It took 23 s on the builder's Windows machine on 19 Nov.
+4. **Run everything CI runs:** lint, build, 1,050 tests and both dev-set gates. It took 33 s on the builder's Windows machine on 30 Nov.
    ```bash
    npm run check
    ```
@@ -394,8 +398,7 @@ packages/udi/          UDI and lot parser
 packages/contract/     issue property schemas, JSON Schema, hash
 packages/screening/    the screening engine
 packages/cli/          the nightround command
-apps/forge-probe/      throwaway Forge app for the Plan 2 spikes (deleted in Plan 3)
-apps/forge/            the Forge app (Plans 3 to 6; not created yet)
+apps/forge/            the Forge app: triage, issue panel, Resolve gate, safety net, admin page (Plan 3)
 eval/                  blind, dev and dev2 sets
 examples/              a sample Jira CSV export
 docs/superpowers/      design spec, plans, spike results and evidence
@@ -406,6 +409,7 @@ docs/superpowers/      design spec, plans, spike results and evidence
 | [Design spec](docs/superpowers/specs/2026-11-18-nightround-design.md) | Goals, architecture, data model, engine, screens, demo data, error handling, schedule, settled decisions, verified Forge facts |
 | [Plan 1](docs/superpowers/plans/2026-11-18-nightround-plan-1-foundation-engine.md) and its [handoff](docs/superpowers/plans/2026-11-18-nightround-plan-1-handoff.md) | The packages, CLI and eval harness |
 | [Plan 2](docs/superpowers/plans/2026-11-18-nightround-plan-2-spikes.md) and its [results](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md) | Spikes S1 to S11 and what each decided |
+| [Plan 3](docs/superpowers/plans/2026-11-30-nightround-plan-3-core-app.md) and its [handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md) | The Forge app's determination gate, its live proof and the LLM measurement |
 
 ## Development
 
@@ -425,14 +429,14 @@ CI runs `npm ci` and `npm run check` on Ubuntu with Node 24 on every push and pu
 
 ## Limits, stated plainly
 
-- **Not an app yet.** As of 19 Nov 2026, no Forge module of Nightround exists. What exists is the engine, the CLI, the evaluation harness and eleven passing platform spikes.
-- **Below target on the blind set.** Rules alone reach 66.7% recall at a 25.0% false alarm rate, against a target of at least 90% and at most 20%. The LLM path should do better, but it has not been measured on the blind set.
+- **Not a finished app yet.** As of 30 Nov 2026 the determination gate runs on one development site: live triage, the issue panel, the Resolve gate and the safety net. The night round, the Rovo agent, the setup wizard and the demo data are Plans 4 to 6. Nothing is on the Atlassian Marketplace.
+- **Rules alone are below target on the blind set.** They reach 66.7% recall at a 25.0% false alarm rate, against a target of at least 90% and at most 20%. Live triage always calls Forge LLM, and with it the deployed app met the target (100% recall, 16.7% false alarms), in one run of 30 synthetic cases. With the LLM switched off or its daily limit reached, triage falls back to the rules alone and the panel says so.
 - **Small, synthetic test sets.** 88 cases in all, written by AI subagents and modeled on public warning letters. They are not real support tickets, and 18 blind complaints make every percentage coarse.
 - **English only.** The lexicon and the prompt read English tickets.
 - **Not validated, not a reporting tool.** A company that uses Nightround inside its quality system must validate it for that use (ISO 13485:2016 §4.1.6). Nightround shows "Reportability assessment needed" and the days since day 0; it computes no FDA or EU deadline and files nothing.
 - **Some workflows cannot be gated.** Jira does not let any app edit the system workflow `jira`, and Nightround leaves shared workflows alone. Tickets there get the safety net, which reopens a ticket after it was resolved rather than blocking it, so the customer may already have been told it was resolved.
 - **The gate outlives the app.** After an uninstall the validator fails closed and blocks Resolve until an admin removes it. **Remove gate** exists for that, but someone has to run it.
-- **Two known LLM parsing faults.** Haiku 5.5 counts reasoning tokens as output, and some replies end with a stray `,"`. S7 found both; Plan 3 raises the output budget to 1,500 tokens and makes the parser tolerate the stray characters, with tests first.
+- **Two known LLM parsing faults, handled.** Haiku 5.5 counts reasoning tokens as output, and some replies end with a stray `,"`. S7 found both; the app gives each call 1,500 output tokens and its parser repairs that one damaged tail, with tests. The 88 tickets measured on 30 Nov had no fallback.
 - **Cost figures are an upper bound.** Forge LLM bills in credits. The dollar figures use Haiku 4.5's published prices, and Haiku 5.5 lists half of Haiku 4.5's credits.
 - **Demo dates.** The Jira API cannot backdate created and resolved dates, so on a fresh site every demo ticket carries the load date. Comments carry the story's timestamps.
 - **The spikes ran on one site.** One Forge demo site, one JSM template; the Service Request Fulfilment transitions were gated by read-back, and the wizard's block check covers them on each install.

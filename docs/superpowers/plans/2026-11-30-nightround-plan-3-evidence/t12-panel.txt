@@ -1,0 +1,34 @@
+=== 2026-11-30T15:32:18Z
+# panel on the UDI ticket
+# transcribed from screenshots of the live request page (the Custom UI iframe text is not reachable from the Jira page); no screenshot is committed
+NRT-3 (Support, Service Request Fulfilment workflow, gated), status Waiting for support, light theme, desktop width.
+The panel is opened from the request's "Complaint determination" button and shows as "Complaint determination DEV".
+
+Complaint determination DEV
+[Determination required]  Nightround suggests; a reviewer decides.
+Triage suggestion                                                    Re-run triage
+[Complaint likely] [Harm signal] [Rules + LLM]
+User reports a pump cartridge change followed by glucose rising to 320 with no alarm shown. This alleges a performance and
+alarm deficiency after release. Causation is not confirmed.
+Possible categories: Reliability, Safety, Performance
+"the pump showed no alarm"
+From the description
+"my glucose went up to 320"
+From the description
+Device: GS1 DI 09520000123451 · lot 2406A · expires 2027-12-31
+Lot: 2406A
+Triage found a harm signal. A reviewer must decide.
+Record the determination
+Outcome: ( ) Complaint  ( ) Not a complaint
+Death: ( ) Yes  (•) No  ( ) Unknown
+Serious injury: ( ) Yes  ( ) No  (•) Unknown
+Malfunction: ( ) Yes  ( ) No  (•) Unknown
+Day 0 (the date the company became aware): 11/30/2026   hint "Ticket created"
+Rationale: (empty)
+[Record determination]
+Nightround is decision support. It is not validated software, it does not replace the person responsible for complaint handling, and it files nothing with any regulator.
+
+Checks against the plan: chip, the "suggests; decides" line, verdict lozenge, Harm signal, Rules + LLM, the LLM's reason,
+the device line, quoted lines with "From the description", the fast-path reason and the form are all there. No "Gate not
+active" warning. The Death / Serious injury / Malfunction answers start from the triage's ae (NO / UNKNOWN / UNKNOWN).
+

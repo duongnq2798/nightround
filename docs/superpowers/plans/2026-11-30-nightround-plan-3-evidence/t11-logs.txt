@@ -1,0 +1,16 @@
+=== 2026-11-30T13:59:39Z | exit 0
+$ forge logs -e development -n 50
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+
+=== 2026-11-30T15:22:06Z | exit 0
+$ forge logs -e development -n 50
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+INFO    2026-11-30T14:37:38.985Z de826b77-f5e1-47ba-ae99-10be94313118 {"level":"info","message":"settings saved","projects":1,"reviewers":0}
+INFO    2026-11-30T14:38:42.278Z ae8e01ef-40ed-4321-ab2e-a5bbd4f49e32 {"level":"info","message":"gate attach","projectKey":"NRT","workflows":2,"errors":0}
+INFO    2026-11-30T15:16:57.858Z 553c7b04-8a1b-43f5-9db5-1d0c5016ac31 {"level":"info","message":"gate check","projectKey":"NRT","workflowId":"af7dcf24-6cea-4295-95ad-75afcea0dc34","attempts":8,"leaked":false}
+INFO    2026-11-30T15:17:37.846Z f5deb1e1-37f8-4f51-9c73-02d30f52a9ef {"level":"info","message":"gate check","projectKey":"NRT","workflowId":"1fe4ad20-0b47-40be-8d35-73b3c79a2368","attempts":2,"leaked":false}
+

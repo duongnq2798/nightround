@@ -1,0 +1,87 @@
+=== 2026-11-30T19:34:12Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [2.15.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-11-30T19:35:20Z
+# design critique on live screenshots (design:design-critique)
+# design:design-critique, a fresh pass apart from the Task 11 and 12 reviews, on live screenshots taken in Claude in
+# Chrome on 30 Nov 2026 between 19:35 and 19:55 UTC, app version 2.14.0 (before) and 2.15.0 (after the fixes).
+# Surfaces: the panel on NRT-3 (complaint recorded, reportability notice), NRT-5 (fast path), NRT-7 (forged property,
+# record mismatch), NRT-4 (ungated jira workflow, "Gate not active"); the Nightround setup admin page (gate card,
+# usage meter). Screenshots are not committed: they show the user's name and avatar (written <name> below).
+# Light theme only: switching to Dark means changing the user's own Jira theme, which this work never does; the dark
+# token pairs were checked in Task 12 (t12-panel-review).
+
+## Overall impression
+The panel reads as part of Jira: ADS type, tokens, lozenges and notices, one heading per block, the decision-support
+line under the title on every state. Its states are honest: "Gate not active" says what is and is not blocked and
+who can fix it; the record mismatch says what was found and what to do. The biggest opportunity was order: on a
+recorded complaint the one open step (the reportability assessment, a regulatory clock) came after six lines of
+record detail.
+
+## Findings, each with its outcome
+1. Hierarchy, moderate (NRT-3). The reportability notice sat below the record ID, quote, categories, adverse-event
+   facts and day 0; a reviewer scanning the panel meets the open regulatory step last.
+   FIXED (8c45d11): the notice sits right under the Determination heading. Test: design-source "shows the
+   reportability notice before the record lines, where the reviewer looks first". Seen live on 2.15.0.
+2. Honest states, moderate (NRT-4, NRT-7). The adverse-event radios arrive preselected from the triage ("No" on
+   Death and Serious injury) with no sign that the triage chose them, while Day 0 names its source. A first-time
+   reviewer can take a preselected "No" on a death question as already decided.
+   FIXED (8c45d11): above the three questions, "Adverse event answers are prefilled from the triage suggestion. Check
+   each one." ("from the recorded determination" when revising). Test: design-source "says where the prefilled
+   adverse-event answers came from". Seen live on 2.15.0 (NRT-4).
+3. Consistency, minor (NRT-3). The triage card printed "Device: GS1 DI ... · lot 2406A · expires 2027-12-31" and then
+   "Lot: 2406A" again.
+   FIXED (8c45d11): the Lot line lists only lots no device line shows (lotsBeyondDevices, labels tests). Seen live.
+4. Copy, minor (NRT-3, NRT-5). "(reviewer path)" and "(fast path)" in the record line are the app's own terms.
+   NOT CHANGED: the panel's fast-path action uses the same term, so the record names the path the reader just saw;
+   rewording both belongs with Plan 4's copy pass.
+5. Consistency, minor (NRT-7). The mismatch notice and the fast-path line under the triage card say the same thing in
+   two wordings ("does not match a record Nightround made" / "is not one Nightround made").
+   NOT CHANGED: both are true and agree since Step 9 (83dc2f2); the second line explains why the fast path is missing.
+6. Copy, minor (NRT-3). "0 days since day 0" reads oddly on the day itself.
+   NOT CHANGED: the count is exact and pinned by tests; a friendlier "day 0 was today" form is Plan 4 copy work.
+7. Consistency, minor (NRT-4). The lozenge says "Complaint likely" while the fast-path line says "Triage suggests a
+   possible complaint".
+   NOT CHANGED: the line is shared by the "likely" and "possible" verdicts and is pinned in the domain copy; logged for
+   Plan 4's copy pass.
+8. Misread risk, minor (admin page). The gate card shows "Partly gated" and "Last read <time>" with Attach gate as
+   the primary button; the reason (the jira system workflow cannot be edited and the safety net covers it) appears
+   only after Read gate status.
+   NOT CHANGED: the breakdown is one click away and says it in words; Plan 4's setup wizard reworks this page (R2).
+9. The night-round metaphor. The panel copy carries none of it: it is plain, clinical decision support.
+   NOT CHANGED, by choice: restraint suits a regulated reviewer's panel; the metaphor belongs to Plan 4's night round
+   over closed tickets.
+
+## What works well
+- One status lozenge per state (Complaint, Not a complaint, Determination required) with the fixed sentence beside it.
+- Notices speak in what-happened then what-to-do order ("Gate not active", "Determination record mismatch").
+- The record ID is shown in full in monospace; evidence quotes name their source (description, summary, comment ID).
+- The usage meter states its numbers in words ("95 of 300 calls used today (UTC)") beside a thin bar.
+
+## Accessibility notes from this pass
+Text and lozenge contrast on the light theme look as audited in Task 12; the new hint uses color.text.subtle, the
+token already used for the Day 0 source note. Focus, keyboard and reduced motion were not changed by these fixes.
+

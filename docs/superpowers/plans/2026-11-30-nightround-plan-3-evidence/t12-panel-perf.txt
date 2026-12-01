@@ -1,0 +1,302 @@
+=== 2026-11-30T15:41:26Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [2.4.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-11-30T15:50:21Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [2.5.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-11-30T15:58:12Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [2.6.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-11-30T19:05:02Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [2.11.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-11-30T19:11:21Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [2.12.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-11-30T19:16:41Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [2.13.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-11-30T19:20:56Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [2.14.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-11-30T19:24:38Z
+# panel time to first state, 5 loads, against the premium-product-ui budget
+# budget (premium-product-ui, from Task 9 Step 0): panel ready, median of warm loads <= 1,800 ms (time from the panel iframe's start to its first state)
+# The panel logs "nightround panel ready in <N> ms" in its own iframe. That console is not reachable from Claude in Chrome
+# (read_console_messages shows the Jira page's own console lines, never the cross-origin iframe's).
+# Measured instead from the Jira page, with no change to the app: the Resource Timing entries of the panel iframe and of
+# the Forge invoke (GraphQL invokeExtension) it makes. Times are from the iframe's resource start, which is the iframe's
+# own clock origin; the first state renders right after the invoke response arrives, so "getState response" is the
+# page-side reading of "panel ready" (a few ms below it: React's commit after the response is not included).
+# NRT-3, Claude in Chrome on the user's machine, light theme, desktop width; each line is one reload of the request page.
+
+## Before (version 2.3.0)
+load  iframe HTML end  getState sent  getState response (= ready, ms)  getState round trip
+1     (not read)       682            1661                             979
+2     1431             2578           4707                             2129
+3     1025             1634           2558                             924
+4     216              904            2185                             1281
+5     527              1092           2034                             942
+median ready 2185 ms, max 4707 ms: OVER the 1,800 ms budget.
+Where the time goes (medians): iframe HTML from Atlassian's CDN 776 ms (216-1431, loads 2-5), bundle load and bridge handshake
+up to the invoke 649 ms (565-1147, loads 2-5), getState round trip 979 ms (924-2129). Other Jira gateway calls on the same page took
+about 350 ms, so roughly 600 ms or more of each getState round trip is the Forge invocation and the resolver itself.
+Bundle: 151 KB gzip, under its 200 KB budget (t9-bundle).
+
+## Cause, from a temporary timing log in the getState resolver (never committed; versions 2.4.0 and 2.5.0 on dev)
+The deploy output for each timing build is above. The resolver ran six reads one after another; times in ms, from forge logs:
+2.4.0 (before)  call 1, cold: total 1020  issues.read 541, settings 140, gates 116, pending 55, latestFor 105, usage 36
+2.4.0 (before)  call 1, cold: total  994  issues.read 681, settings 107, gates 45, pending 28, latestFor 75, usage 31
+2.4.0 (before)  warm:         total  677  issues.read 522, settings 29, gates 39, pending 26, latestFor 28, usage 31
+2.4.0 (before)  warm:         total  557  issues.read 423, settings 32, gates 36, pending 27, latestFor 20, usage 19
+issues.read is itself two Jira requests in turn (the issue, then its comment pages).
+Fix (Task 7's code, with tests that failed first): readWithComments (src/domain/pages.ts) runs the issue and comment reads
+together; getPanelState reads the issue, settings, gates and usage together, then the pending marker and the latest record
+together (test/domain/pages.test.ts; test/services/panel.test.ts "runs the reads that do not need the issue beside the
+issue read", "reads the pending marker and the latest record together").
+2.5.0 (after)   call 1, cold: total  682  round 1: gates 237, settings 276, usage 362, issues.read 555; round 2: pending 60, latestFor 61
+2.5.0 (after)   warm:         total  428  round 1: settings 340, usage 340, gates 358, issues.read 363; round 2: pending 44, latestFor 31
+Resolver time: cold 994-1020 -> 682 ms, warm 557-677 -> 428 ms.
+
+## Page-side readings after the fix are not usable
+The same page-side reading on 2.5.0 gave 3286 ms and then 9765 ms with the iframe HTML alone taking 6537 ms, while the
+Claude in Chrome tab stalled ("renderer may be frozen" on two reloads, a 20 s blank page on another). The browser
+under remote control was the bottleneck, not the app, so these two loads are recorded but not counted.
+Warm server totals on 2.5.0, read the same evening from forge logs: 391, 277 and 276 ms (t12-logs).
+
+## Second pass, 30 Nov 2026 between 17:30 and 19:25 UTC (versions 2.10.0 to 2.14.0)
+The user gave full authority instead of reading the five lines, so the measurement was redone from the Jira page.
+Method changes, each forced by the page:
+- Jira now sends the Forge invoke as a persisted GraphQL query, /gateway/api/graphql/pq/<hash> (operation
+  useInvokeExtensionRelayMutation, hash 17357ad1...); the URL no longer says invokeExtension. A fetch hook on the page
+  confirmed that this hash carries the panel's getState call.
+- The Jira page fills its Resource Timing buffer (250 entries) before the panel loads. After a reload the entries are
+  read with a buffered PerformanceObserver; a load whose invoke entry fell outside the buffer is not counted.
+- "Ready" = the invoke response's end, from the panel iframe's resource start. The panel's own number (performance.now()
+  at its first state, which is what its console line prints) was sent to the server by the timing builds below; on two
+  matched loads the page-side reading was 1475 and 2045 ms and the panel's own 1476 and 2046 ms.
+
+### 2.10.0 (with the fix from the first pass), page reloads of NRT-3
+reload  iframe HTML  invoke sent  round trip  ready (ms)
+R1      368          855          1186        2041   (the first load, not counted as warm)
+R2      179          689          800         1489
+R3      147          627          2367        2994
+R4      165          647          1635        2282
+R5      189          647          826         1473
+R6      222          739          1238        1977
+warm R2-R6: median 1977 ms, max 2994 ms: OVER the 1,800 ms budget.
+For comparison, re-opening the panel without reloading the page (Collapse, then Expand, 5 times after one warm-up):
+1080, 1053, 1052, 1584, 1110 ms, median 1080 ms.
+
+### Where the time goes: temporary timing builds 2.11.0-2.13.0 (never committed; deploy output above)
+2.11.0: the panel sent its own timings (navigation, script, module start, invoke call, response) to a temporary
+"diag" resolver 1.5 s after its first state. Warm reloads, ms from the iframe's start:
+  iframe HTML 8-19 (from cache), bundle from cache, module start 141-474, invoke called 144-478 (775 and 829 on one
+  slow load), response 1476-4490 (1820, 2306, 1823, 1854, 4477, 4490, 2580, 1476, 2046). The first load after the
+  deploy downloaded the new bundle and read 5490 ms; it is not counted.
+  The call came 3-54 ms after the module started (median 6 ms): React's first render is not the cost.
+  The panel's own work before the call is about 150-330 ms; the rest is the call.
+Matched with the page-side entries of the same loads:
+  load A: invoke called at 228, the request left the Jira page at 725, response at 1475, panel had it at 1476
+  load B: invoke called at 205, the request left the Jira page at 1186, response at 2045, panel had it at 2046
+  Long animation frames on the Jira page between the iframe's start and the request: 154 ms (A), 660 ms (B).
+  So 500-980 ms pass inside the Jira page between the panel's call and the request leaving it.
+Resource entries of one load in that window (paths only): the iframe 0-263; then Jira loads async-connect-js-api (437),
+  fetches /rest/internal/latest/connect/data/dialog (466-780), /gateway/api/impersonation (474-624) and
+  /rest/internal/2/forge/context/token (595-1011); the invoke request leaves at 1013, 2 ms after the context token
+  arrives, and its response ends at 2557. Jira fetches a Forge context token before it sends the panel's first call;
+  this is Jira's code, not the app's.
+2.12.0: getState started at module load, before the theme call and React (an experiment). The call came at 169-201 ms;
+  ready 2103, 1687, 1574, 1892 ms (a fifth load stalled the browser tab: DOM ready at 7782 ms, not counted). The request
+  still left the Jira page 450-571 ms after the call, and the theme call was answered before it. Not kept: it saves
+  only the few ms between module start and the first effect.
+2.13.0: stage times inside the getState resolver on NRT-3 (which has a determination), ms, from forge logs:
+  call  issue round  marker + record  mirror check  reviewer's name  total
+  1     555          102              38            140              835   (first call after the deploy)
+  2     521          61               18            140              740
+  3     359          31               0             112              502
+  4     250          34               0             95               379
+  The marker and record waited for the issue read, and the reviewer's name waited for both.
+
+### Fix (Task 7's code, test first): 3319dcf
+getPanelState starts the pending marker, the latest record and the reviewer's name beside the issue read, by the
+panel's key, and reads them again by the issue's own key only when the request has moved since the page loaded
+(test/services/panel.test.ts: "starts the pending marker, the latest record and the reviewer's name beside the issue
+read", "reads the marker and the record again by the issue's own key when the panel's key is old"; both failed first).
+npm run check: 62 files, 1,033 tests. Deployed as 2.14.0.
+
+### After (version 2.14.0, no timing code), page reloads of NRT-3, one warm-up first
+load  iframe HTML  invoke sent  round trip  ready (ms)
+1     184          818          999         1817
+2     137          589          860         1449
+3     222          669          1119        1788
+4     139          606          1093        1699
+5     163          629          683         1312
+median ready 1699 ms, max 1817 ms: within the 1,800 ms budget (median). A sixth reload read 1694 ms.
+The round trip fell (median 999 against 1238 on 2.10.0); the time before the request leaves the Jira page did not
+(median 629 against 647). Of the 1,699 ms, about 150-330 ms is the panel's own start, about 450-570 ms is Jira's
+context-token step before the request leaves the page, and about 1 s is the call through Atlassian's gateway, of which
+the resolver itself is about 250-520 ms. The margin under the budget is about 100 ms and depends on the Jira page;
+the budget was not moved.
+

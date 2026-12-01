@@ -1,0 +1,114 @@
+app:
+  id: ari:cloud:ecosystem::app/7d76671e-1b94-44a5-a0b5-78e5950f669b
+  runtime:
+    name: nodejs24.x
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-configuration
+    - storage:app
+  content:
+    styles:
+      - unsafe-inline
+modules:
+  jira:issuePanel:
+    - key: nightround-panel
+      resource: panel
+      resolver:
+        function: panel-resolver-fn
+      title: Complaint determination
+      icon: resource:panel;icon.svg
+  jira:adminPage:
+    - key: nightround-setup
+      resource: admin
+      resolver:
+        function: admin-resolver-fn
+      title: Nightround setup
+  jira:workflowValidator:
+    - key: nightround-gate
+      name: Nightround complaint gate
+      description: Blocks resolving a request until a complaint determination is recorded.
+      expression: "['COMPLAINT', 'NOT_COMPLAINT'].includes(issue.properties['nightround-determination']?.outcome ?? '')"
+      errorMessage: "A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)."
+      projectTypes:
+        - company-managed
+        - team-managed
+  jira:entityProperty:
+    - key: nightround-triage-index
+      entityType: issue
+      propertyKey: nightround-triage
+      values:
+        - path: verdict
+          type: string
+          searchAlias: nightroundVerdict
+    - key: nightround-determination-index
+      entityType: issue
+      propertyKey: nightround-determination
+      values:
+        - path: outcome
+          type: string
+          searchAlias: nightroundOutcome
+  trigger:
+    - key: on-issue-created
+      function: on-created-fn
+      events:
+        - avi:jira:created:issue
+      filter:
+        ignoreSelf: true
+    - key: on-issue-updated
+      function: on-updated-fn
+      events:
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+    - key: on-issue-commented
+      function: on-commented-fn
+      events:
+        - avi:jira:commented:issue
+      filter:
+        ignoreSelf: true
+    - key: on-app-lifecycle
+      function: on-lifecycle-fn
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+  consumer:
+    - key: triage-consumer
+      queue: triage-queue
+      function: triage-consumer-fn
+    - key: eval-consumer
+      queue: eval-queue
+      function: eval-consumer-fn
+  llm:
+    - key: nightround-llm
+      model:
+        - claude
+  sql:
+    - key: main
+      engine: mysql
+  function:
+    - key: on-created-fn
+      handler: index.onIssueCreatedTrigger
+    - key: on-updated-fn
+      handler: index.onIssueUpdatedTrigger
+    - key: on-commented-fn
+      handler: index.onIssueCommentedTrigger
+    - key: on-lifecycle-fn
+      handler: index.onAppLifecycle
+    - key: triage-consumer-fn
+      handler: index.triageConsumer
+      timeoutSeconds: 300
+    - key: eval-consumer-fn
+      handler: eval-entry.evalConsumer
+      timeoutSeconds: 900
+    - key: panel-resolver-fn
+      handler: index.panelResolver
+    - key: admin-resolver-fn
+      handler: index.adminResolver
+resources:
+  - key: panel
+    path: static/app/dist/panel
+  - key: admin
+    path: static/app/dist/admin

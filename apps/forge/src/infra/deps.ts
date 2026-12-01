@@ -1,0 +1,45 @@
+import { randomUUID } from 'node:crypto';
+import { getAppContext } from '@forge/api';
+import type { Deps, Logger } from '../ports';
+import { ensureSchema, forgeSql } from './forge-sql';
+import { ForgeIssues } from './issues';
+import { KvsMarks, KvsPending, KvsReports, KvsSettings } from './kvs';
+import { forgeLlm } from './llm';
+import { forgeQueue } from './queue';
+import { SqlDeterminations, SqlTriageCache, SqlUsage } from './sql';
+import { ForgeGates } from './workflows';
+
+/** One JSON line per event: keys, counts and reasons only, never ticket text (spec §4.5). */
+export const consoleLog: Logger = {
+  info: (message, data) => console.log(JSON.stringify({ level: 'info', message, ...data })),
+  warn: (message, data) => console.warn(JSON.stringify({ level: 'warn', message, ...data })),
+};
+
+export function forgeDeps(): Deps {
+  return {
+    issues: new ForgeIssues(),
+    determinations: new SqlDeterminations(forgeSql, ensureSchema),
+    triageCache: new SqlTriageCache(forgeSql, ensureSchema),
+    usage: new SqlUsage(forgeSql, ensureSchema),
+    llm: forgeLlm,
+    settings: new KvsSettings(),
+    pending: new KvsPending(),
+    marks: new KvsMarks(),
+    queue: forgeQueue,
+    reports: new KvsReports(),
+    gates: new ForgeGates(),
+    app: {
+      info: () => {
+        const context = getAppContext();
+        return {
+          appId: context.appAri.appId,
+          environmentId: context.environmentAri.environmentId,
+          environmentType: String(context.environmentType),
+        };
+      },
+    },
+    ids: () => randomUUID(),
+    clock: () => new Date(),
+    log: consoleLog,
+  };
+}

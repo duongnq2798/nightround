@@ -1,0 +1,56 @@
+=== 2026-11-30T19:52:22Z
+# Final review: findings, fixes and tests (30 Nov 2026, UTC)
+Final whole-branch review (fresh reviewer, opus, range 07faf26..a0329c1): "With fixes"; 1 Critical, 3 Important,
+8 Minor. Each finding was checked against the code before fixing; all four Critical/Important findings held.
+One fix pass, test first: each new test was run and seen failing for the missing behaviour, then made to pass.
+
+C1 (Critical). A nightround-seed property {historical: true}, writable by anyone who can edit a request, switched
+off triage, the panel's re-triage and the safety net: a request resolved with a forged seed stayed resolved.
+  Fix: a request is a seed only when the property says so AND Nightround marked it in KVS (seed:<issueKey>).
+  The block check marks its test request right after creating it and clears the mark once it is deleted.
+  Tests (RED then GREEN): safety net reopens a resolved request with an unmarked seed; triage job triages it;
+  the panel queues a triage for it and not for a marked seed; the block check's test request is marked on every
+  transition attempt (4 of 4) and unmarked after deletion, and stays marked when deletion fails.
+
+I2 (Important). A forged nightround-triage property ("unlikely", current content hash) opened the fast path for
+any agent, and the job read it as current and never rewrote it. A comment with the nightround-note property was
+left out of triage whoever wrote it.
+  Fix: the triage job stores the hash of the property it writes (triage-hash:<issueKey>); the panel, the fast
+  path and the job trust only a property whose hash matches, and triage anything else again (from the cache
+  when the text is unchanged). A comment is a Nightround note only when its author is an app account.
+  Tests: trustedTriage; the job stores the hash and rewrites a forged current property; the panel shows no
+  triage, offers no fast path ("Waiting for triage.") and queues a re-triage; the fast path is refused;
+  a note property on a person's comment is read as an ordinary comment.
+
+I3 (Important). deps.llm.create() (it reads the model list) was not caught: a failure there left no triage.
+  Fix: the failure is logged ("llm client failed", the error name only) and triage runs on the rules with an
+  llm-error fallback, so a rules-only triage is written and the job asks for a retry; no LLM call is counted.
+  Test: create() rejects -> written, rules-only, llm-error, retry true, 0 calls, warning logged.
+
+I4 (Important). Saving settings without a gated project left Jira refusing Resolve there while the panel no
+longer recorded determinations.
+  Fix: saving refuses to drop a project whose gate record is gated or partly gated: "Remove the gate from NRT
+  before you stop protecting it. If it was removed in Jira, read the gate status first."
+  Test: refused for gated and partly-gated, allowed once not gated.
+
+Minor 9 (taken into the pass, it was my own Task 14 hint). The adverse-event hint named its source from the
+live state, so a triage arriving after the form was filled could name the triage as the source of answers that
+came from defaults. Fix: aePrefillSource, read once when the form is filled. Tests: unit and source.
+
+Minors deferred to the ledger, unchanged: 5 a failed public-comment delete logged as an ordinary error; 6 a moved
+request loses its determination (records keyed by issue key); 7 MAX_COMMENTS keeps the oldest 1,000 comments;
+8 the server does not check that day 0 is not after today; 10 a block check cut off at 25 s can leave its test
+request; 11 isGateRule matches by suffix only; 12 the safety net has no loop guard.
+
+npm run check after the fixes: 62 test files, 1,050 tests passed (1,038 before; 12 new), both dev-set gates
+(dev recall 100.0%, dev2 recall 91.7%), unchanged; no rule source changed, RULES_VERSION unchanged.
+
+=== 2026-11-30T19:52:23Z
+# Final review I2: live check of Nightround's note authors on NRT (30 Nov 2026, UTC)
+Live check before relying on the note rule: the comments of NRT-4, NRT-6 and NRT-7, read with
+GET /rest/api/3/issue/{key}/comment?expand=properties from the Jira page (Claude in Chrome), author account type
+and property keys only:
+[{"key":"NRT-4","id":"84900","accountType":"app","props":["nightround-note","sd.public.comment"]},
+ {"key":"NRT-7","id":"84902","accountType":"app","props":["nightround-note","sd.public.comment"]}]
+Both notes the safety net wrote come from an app account, so they stay out of triage under the new rule.
+

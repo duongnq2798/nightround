@@ -1,0 +1,40 @@
+=== 2026-11-30T14:40:45Z
+# gate status before and after Attach gate
+# transcribed from screenshots (the Custom UI iframe text is not reachable from the Jira page)
+Jira admin settings > Apps > Nightround setup (DEV), card "Resolve gate: NRT"
+
+## Before: Read gate status, before Attach gate
+Resolve gate: NRT [Not gated]
+NRT: Service Request Fulfilment workflow for Jira Service Management [Not gated] 0 of 3 Done transitions gated
+  Issue types: Support
+jira [Cannot be edited (managed by Jira)] 0 of 3 Done transitions gated
+  Issue types: Developer escalation
+NRT: Jira Service Management default workflow [Not gated] 0 of 1 Done transitions gated
+  Issue types: New Feature, Bug
+
+## Attach gate
+Resolve gate: NRT [Partly gated]
+[success notice] Changed: NRT: Jira Service Management default workflow, NRT: Service Request Fulfilment workflow for Jira Service Management. Left alone: jira (not-editable).
+NRT: Jira Service Management default workflow [Gated] 1 of 1 Done transitions gated
+  Issue types: New Feature, Bug
+  [Run block check]
+NRT: Service Request Fulfilment workflow for Jira Service Management [Gated] 3 of 3 Done transitions gated
+  Issue types: Support
+  [Run block check]
+jira [Cannot be edited (managed by Jira)] 0 of 3 Done transitions gated
+  Issue types: Developer escalation
+
+## After: Read gate status again
+Resolve gate: NRT [Partly gated]
+NRT: Service Request Fulfilment workflow for Jira Service Management [Gated] 3 of 3 Done transitions gated
+  Issue types: Support
+  [Run block check]
+NRT: Jira Service Management default workflow [Gated] 1 of 1 Done transitions gated
+  Issue types: New Feature, Bug
+  [Run block check]
+jira [Cannot be edited (managed by Jira)] 0 of 3 Done transitions gated
+  Issue types: Developer escalation
+
+Matches S1 for this template: both project workflows went from Not gated to Gated, the system workflow jira stayed Cannot be edited, and the project reads Partly gated.
+Issue type on the ungated jira workflow, for Task 12: Developer escalation.
+

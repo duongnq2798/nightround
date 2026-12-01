@@ -1,0 +1,185 @@
+import { describe, expect, it } from 'vitest';
+import {
+  commentPage,
+  errorText,
+  NOTE_PROPERTY,
+  projectFrom,
+  retryAfterSeconds,
+  snapshotFrom,
+  transitionOptions,
+  usageFrom,
+  userOptions,
+} from '../../src/infra/jira-map';
+
+const adf = (text: string) => ({
+  type: 'doc',
+  version: 1,
+  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+});
+
+const issue = (fields: Record<string, unknown> = {}, properties: Record<string, unknown> = {}) => ({
+  key: 'NRT-7',
+  fields: {
+    summary: 'Pump alarm',
+    description: adf('It beeped all night.'),
+    created: '2026-11-30T09:15:00.000+0700',
+    status: { name: 'Resolved', statusCategory: { key: 'done' } },
+    issuetype: { id: '10001' },
+    project: { key: 'NRT' },
+    ...fields,
+  },
+  properties,
+});
+
+describe('snapshotFrom', () => {
+  it('maps the fields, the status category and the three properties', () => {
+    const snap = snapshotFrom(
+      issue(
+        {},
+        { 'nightround-triage': { verdict: 'likely' }, 'nightround-seed': { historical: true } },
+      ),
+      [],
+    );
+    expect(snap).toMatchObject({
+      key: 'NRT-7',
+      projectKey: 'NRT',
+      issueTypeId: '10001',
+      created: '2026-11-30T09:15:00.000+0700',
+      status: { name: 'Resolved', category: 'done' },
+      summary: 'Pump alarm',
+      description: 'It beeped all night.',
+      comments: [],
+    });
+    expect(snap.properties).toEqual({
+      triage: { verdict: 'likely' },
+      determination: null,
+      seed: { historical: true },
+    });
+  });
+
+  it('reads a missing description as empty text', () => {
+    expect(snapshotFrom(issue({ description: null }), []).description).toBe('');
+  });
+});
+
+describe('commentPage', () => {
+  // Final review I2: the note property alone is writable by anyone who can comment; a note
+  // counts only when an app account wrote it, or a person could hide text from triage.
+  it('keeps the order and marks Nightround notes, written by an app account only', () => {
+    const note = [{ key: NOTE_PROPERTY, value: { schemaVersion: 1 } }];
+    const page = commentPage({
+      total: 3,
+      comments: [
+        { id: '1', created: '2026-11-30T10:00:00.000+0700', body: adf('first'), properties: [] },
+        {
+          id: '2',
+          created: '2026-11-30T11:00:00.000+0700',
+          author: { accountId: 'app-1', accountType: 'app' },
+          body: adf('note'),
+          properties: note,
+        },
+        {
+          id: '3',
+          created: '2026-11-30T12:00:00.000+0700',
+          author: { accountId: 'acc-agent', accountType: 'atlassian' },
+          body: adf('hidden'),
+          properties: note,
+        },
+      ],
+    });
+    expect(page.total).toBe(3);
+    expect(page.values.map((c) => [c.id, c.text, c.nightround])).toEqual([
+      ['1', 'first', false],
+      ['2', 'note', true],
+      ['3', 'hidden', false],
+    ]);
+  });
+
+  it('reads a reply without comments as an empty last page', () => {
+    expect(commentPage({})).toEqual({ values: [], total: 0 });
+  });
+});
+
+describe('transitionOptions', () => {
+  it('keeps the target status and its category', () => {
+    const body = {
+      transitions: [
+        { id: '21', name: 'Resolve', to: { name: 'Resolved', statusCategory: { key: 'done' } } },
+      ],
+    };
+    expect(transitionOptions(body)).toEqual([
+      { id: '21', name: 'Resolve', toName: 'Resolved', toCategory: 'done' },
+    ]);
+  });
+});
+
+describe('projectFrom', () => {
+  it('leaves sub-task issue types out', () => {
+    const body = {
+      id: '10000',
+      key: 'NRT',
+      issueTypes: [
+        { id: '10001', name: 'Get IT help', subtask: false },
+        { id: '10002', name: 'Sub-task', subtask: true },
+      ],
+    };
+    expect(projectFrom(body)).toEqual({
+      id: '10000',
+      key: 'NRT',
+      issueTypes: [{ id: '10001', name: 'Get IT help' }],
+    });
+  });
+});
+
+describe('userOptions', () => {
+  it('keeps active Atlassian accounts only', () => {
+    const body = [
+      { accountId: 'a', displayName: 'Dana', accountType: 'atlassian', active: true },
+      { accountId: 'b', displayName: 'Bot', accountType: 'app', active: true },
+      { accountId: 'c', displayName: 'Gone', accountType: 'atlassian', active: false },
+      { accountId: 'd', displayName: 'Portal', accountType: 'customer', active: true },
+    ];
+    expect(userOptions(body)).toEqual([{ accountId: 'a', displayName: 'Dana' }]);
+  });
+});
+
+describe('usageFrom', () => {
+  it('counts the other projects and lists this project’s issue types', () => {
+    const projects = { projects: { values: [{ id: '100' }, { id: '200' }] } };
+    const types = { issueTypes: { values: [{ id: '10001' }] } };
+    expect(usageFrom(projects, types, '100')).toEqual({
+      otherProjects: 1,
+      issueTypeIds: ['10001'],
+    });
+  });
+
+  it('counts a further page as another project', () => {
+    const projects = { projects: { values: [{ id: '100' }], nextPageToken: 'x' } };
+    expect(usageFrom(projects, null, '100')).toEqual({ otherProjects: 1, issueTypeIds: [] });
+  });
+
+  it('says it does not know when Jira did not answer', () => {
+    expect(usageFrom(null, { issueTypes: { values: [{ id: '1' }] } }, '100')).toEqual({
+      otherProjects: null,
+      issueTypeIds: ['1'],
+    });
+  });
+});
+
+describe('errorText', () => {
+  it('joins Jira error messages and field errors', () => {
+    const body = { errorMessages: ['Nope.'], errors: { resolution: 'Resolution is required.' } };
+    expect(errorText(body)).toBe('Nope. | Resolution is required.');
+    expect(errorText('<html>')).toBe('');
+  });
+});
+
+describe('retryAfterSeconds', () => {
+  it('reads Retry-After, defaults to 30 s and caps at 15 min', () => {
+    expect(retryAfterSeconds('12')).toBe(12);
+    expect(retryAfterSeconds('2.5')).toBe(3);
+    expect(retryAfterSeconds(null)).toBe(30);
+    expect(retryAfterSeconds('soon')).toBe(30);
+    expect(retryAfterSeconds('86400')).toBe(900);
+  });
+});

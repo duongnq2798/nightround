@@ -46,7 +46,7 @@ A single Forge app on the `nodejs24.x` runtime. All UI is Custom UI (React + Atl
 | `jiraServiceManagement:queuePage` | `nightround-queue` ("Night round") | Run the retrospective review, view results, bulk reopen, Lots tab, CSV export |
 | `jira:adminPage` | `nightround-setup` ("Nightround setup") | Setup wizard, reviewer list, diagnostics panel, cost meter |
 | `jira:workflowValidator` | `nightround-gate` | Jira expression; blocks Resolve when the determination is missing |
-| `jira:entityProperty` | `nightround-index` | Indexes two issue properties for use in JQL |
+| `jira:entityProperty` | `nightround-triage-index`, `nightround-determination-index` | One module per property; search aliases `nightroundVerdict` and `nightroundOutcome` (§18) |
 | `trigger` | `on-issue-created` (`avi:jira:created:issue`) | Pushes a triage job onto the queue |
 | `trigger` | `on-issue-updated` (`avi:jira:updated:issue`) | Safety net: reopens a ticket resolved without a determination. Also pushes a live triage job when the summary or description changed (§5.1 step 4) |
 | `trigger` | `on-issue-commented` (`avi:jira:commented:issue`) | Pushes a live triage job when a new comment changes the ticket content (§5.1 step 4) |
@@ -80,7 +80,7 @@ A single Forge app on the `nodejs24.x` runtime. All UI is Custom UI (React + Atl
   - `src/domain/`: app-specific logic, such as the cost cap.
   - `src/infra/`: adapters for Jira, JSM, Assets (`DeviceRegistry`), SQL, KVS, LLM, Realtime.
   - `src/handlers/`: resolvers, triggers, consumers, actions.
-  - `static/app/`: Custom UI, one Vite build with several HTML entries.
+  - `static/app/`: Custom UI, one Vite build per resource (`panel`, `admin`) (§18).
   - `fixtures/`: demo data (JSON) and a generator for routine tickets.
   - `skills/`: SKILL.md files for `rovo:skill` and external agents. They live inside the app folder, because `rovo:skill` reads `source.dir` only inside the app folder (§17, S10).
 - `eval/`: the blind test set and the two dev sets (`dev`, `dev2`).
@@ -110,7 +110,7 @@ The official schemas for the three properties live in `packages/contract` (§14.
 | `scan` | `id`, `project_key`, `window_days`, `started_by`, `started_at`, `finished_at`, `status` (`running` / `done` / `partial` / `failed`), `cursor`, `total`, `reviewed`, `candidates`, `llm_calls` |
 | `finding` | `scan_id`, `issue_key` (unique key on the pair), `score`, `verdict`, `harm_signal`, `evidence` (JSON), `status` (`open` / `reopened` / `dismissed`), `actor`, `reason`, `updated_at` |
 | `triage_cache` | `content_hash` and `llm_policy` (composite key), `result` (JSON), `rules_version`, `model`, `created_at` |
-| `usage` | `day`, `llm_calls`, `input_tokens`, `output_tokens`, `scans` |
+| `llm_usage` | `usage_day`, `llm_calls`, `input_tokens`, `output_tokens`; `scans` moves to Plan 4 with the `scan` table (§18) |
 | `device_product`, `device_lot` | Fallback device registry when Assets is unavailable |
 
 `rationale` is required when `outcome = NOT_COMPLAINT`. `reportability_flag` is set when `outcome = COMPLAINT` and at least one adverse event fact is `YES` or `UNKNOWN`.
@@ -517,3 +517,17 @@ Details and evidence: `docs/superpowers/plans/2026-11-18-nightround-plan-2-resul
 | S11 | PASS | Keep `nightround-automation`. Each action ships a UI Kit config form that saves with `view.submit`. Sample rules read `{{issue.properties."nightround-determination".outcome}}` |
 
 Fail-closed check (19 Nov): after the probe app was uninstalled, Resolve on a gated issue with a valid determination was blocked, because Jira could not find the validator. So the validator must come off before an uninstall (§9).
+
+## 18. Amendments from Plan 3 (30 Nov)
+
+1. **Two Vite builds.** The panel and the admin page are separate Vite builds and separate Custom UI resources, so the manifest needs no multi-entry resource (Plan 3 ruling R1).
+2. **`llm_usage`.** The table §4.2 called `usage` is `llm_usage`, keyed by `usage_day`, because `USAGE` is a reserved word in MySQL (R6).
+3. **Two index modules.** Forge indexes one property per `jira:entityProperty` module, so `nightround-index` became `nightround-triage-index` and `nightround-determination-index`.
+4. **`nightround-triage` gains two optional fields.** `contentHash` makes "out of date" exact, and `rationale` shows the LLM's reason to the reviewer. Optional fields keep `schemaVersion: 1` (§14.5, R5).
+5. **What `hash` covers.** `nightround-determination.hash` is computed over the full SQL record, not the property. A property with no matching record counts as missing, and the safety net reopens the ticket (R4). The panel shows it as a mismatch and refuses the fast path, saying the stored determination is not one Nightround made.
+6. **No comment author in evidence.** Evidence keeps the source and the time, never a name (§4.5, R8).
+7. **Rules version 1.1.0.** The LLM reply parser changed and the app now persists triage results under a rules version (R10).
+8. **Live LLM measurement.** Through the deployed app on 30 Nov, rules plus Forge LLM (`claude-haiku-5-5`): dev set, recall 100%, false alarm rate 12.5%; second dev set, recall 100%, false alarm rate 31.3%; blind set, aggregates only, recall 100%, false alarm rate 16.7%, precision 90%, which meets success measure 3 of §1 (recall at least 90%, false alarms at most 20%). Evidence: `docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/t13-measure-*.txt`.
+9. **Seeds and triage results are trusted by the app's own marks.** Anyone who can edit a request can write its properties. A request is a historical seed only when `nightround-seed` says so and Nightround marked it in KVS (`seed:<issueKey>`); a `nightround-triage` property counts only when its hash matches the one the triage job stored (`triage-hash:<issueKey>`), and any other is triaged again. Plan 4's demo loader marks each seed it creates. This extends item 5 to every property Nightround reads (final review of Plan 3).
+10. **A Nightround note is an app account's comment.** A comment is left out of triage only when it carries `nightround-note` and its author is an app account; a person's comment with that property is read like any other.
+11. **Protection and the gate go together.** The admin page refuses to stop protecting a project whose gate is still attached, since Jira would keep refusing Resolve there with no panel to record a determination.

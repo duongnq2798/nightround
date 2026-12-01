@@ -41,6 +41,11 @@ export const TriagePropertySchema = z
     rulesVersion: z.string().min(1),
     model: z.string().nullable(),
     mode: z.enum(['hybrid', 'rules-only']),
+    rationale: z.string().max(400).nullable().optional(),
+    contentHash: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .optional(),
     at: z.iso.datetime(),
   })
   .meta({
@@ -115,10 +120,35 @@ export const DeterminationInputSchema = z
     }
   });
 
+/**
+ * The determination record Nightround stores in Forge SQL, append-only (spec §4.2). It is the source
+ * of truth: `nightround-determination` mirrors it, and the property's `hash` is
+ * `determinationHash(record)`.
+ */
+export const DeterminationRecordSchema = z.strictObject({
+  id: z.string().min(1).max(64),
+  issueKey: z.string().regex(/^[A-Z][A-Z0-9_]+-\d+$/),
+  outcome: z.enum(OUTCOMES),
+  allegationQuote: z.string().max(300).nullable(),
+  categories: z.array(CategorySchema).max(7),
+  ae: AeFactsSchema,
+  dayZero: z.iso.date(),
+  dayZeroSource: z.string().max(300),
+  rationale: z.string().max(2000).nullable(),
+  reportabilityFlag: z.boolean(),
+  path: z.enum(['fast', 'reviewer']),
+  triageMode: z.enum(['hybrid', 'rules-only']),
+  decidedBy: z.string().min(1).max(128),
+  decidedAt: z.iso.datetime(),
+  supersedesId: z.string().min(1).max(64).nullable(),
+});
+
 export type TriageProperty = z.infer<typeof TriagePropertySchema>;
 export type DeterminationProperty = z.infer<typeof DeterminationPropertySchema>;
 export type SeedProperty = z.infer<typeof SeedPropertySchema>;
 export type DeterminationInput = z.infer<typeof DeterminationInputSchema>;
+export type DeterminationRecord = z.infer<typeof DeterminationRecordSchema>;
+export type UdiRef = z.infer<typeof UdiRefSchema>;
 
 /** Spec §4.2: flag when a complaint has any adverse-event fact that is YES or UNKNOWN. */
 export function needsReportabilityAssessment(

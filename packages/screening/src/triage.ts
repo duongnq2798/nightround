@@ -24,6 +24,12 @@ export interface TriageOptions {
 
 const DEFAULT_MAX_LLM_CHARS = 6000;
 
+/**
+ * Output budget per LLM call. Haiku 5.5 counts reasoning tokens as output: a budget of 600 cut off
+ * 42 of 93 replies before the JSON ended, 1,500 cut off none (Plan 2, S7).
+ */
+export const LLM_MAX_OUTPUT_TOKENS = 1500;
+
 export async function triage(
   segments: TextSegment[],
   options: TriageOptions = {},
@@ -45,7 +51,7 @@ export async function triage(
   const request = {
     system: SYSTEM_PROMPT,
     user: buildUserPrompt(sent),
-    maxOutputTokens: 600,
+    maxOutputTokens: LLM_MAX_OUTPUT_TOKENS,
   };
   let parsed: LlmAssessment | null = null;
   let reason: FallbackReason = 'llm-unparseable';

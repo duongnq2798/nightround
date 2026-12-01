@@ -1,0 +1,13 @@
+=== 2026-11-30T13:29:01Z
+# bundle budget
+# budget (premium-product-ui, from Task 9 Step 0): 200 KB gzip across every file of static/app/dist/admin
+
+=== 2026-11-30T13:29:04Z | exit 0
+$ node scripts/bundle-size.mjs static/app/dist/admin
+assets/iframe-resizer-B3CkXB0f.js  28.5 KB  gzip 10.0 KB
+assets/index-D4rdbUts.css  48.9 KB  gzip 9.5 KB
+assets/index-DWCeZVz-.js  422.3 KB  gzip 124.7 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  1.3 KB  gzip 0.7 KB
+total  501.2 KB  gzip 145.1 KB
+

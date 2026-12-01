@@ -1,0 +1,29 @@
+=== 2026-11-30T15:31:06Z
+# nightround-triage on the UDI ticket
+# GET /rest/api/3/issue/NRT-3/properties/nightround-triage, read from the Jira page in the user's session; "value" object
+# NRT-3: issue type Support (Service Request Fulfilment workflow, gated), created 2026-11-30T15:30:14Z
+# summary "Glucose went up to 320 after a cartridge change", description with the UDI (01)09520000123451(17)271231(10)2406A
+# log: "issue created" NRT-3 at 15:30:17.373Z, "triage written" reason created, mode hybrid, fallbackReason null, llmCalls 1 at 15:30:23.373Z (see t12-logs)
+{
+ "schemaVersion": 1,
+ "verdict": "likely",
+ "score": 40,
+ "harmSignal": true,
+ "howTo": false,
+ "categories": ["reliability", "safety", "performance"],
+ "evidence": [
+  { "quote": "the pump showed no alarm", "source": "description", "at": "2026-11-30T10:30:13.802-0500" },
+  { "quote": "my glucose went up to 320", "source": "description", "at": "2026-11-30T10:30:13.802-0500" }
+ ],
+ "ae": { "death": "NO", "seriousInjury": "UNKNOWN", "malfunction": "UNKNOWN" },
+ "udis": [ { "issuer": "GS1", "di": "09520000123451", "lot": "2406A", "expiry": "2027-12-31", "valid": true } ],
+ "lots": ["2406A"],
+ "rulesVersion": "1.1.0",
+ "model": "claude-haiku-5-5",
+ "mode": "hybrid",
+ "rationale": "User reports a pump cartridge change followed by glucose rising to 320 with no alarm shown. This alleges a performance and alarm deficiency after release. Causation is not confirmed.",
+ "contentHash": "83e1c494871f32d612d95fa6c99fe270495fae77324714dc6b2cc4493237baf4",
+ "at": "2026-11-30T15:30:22.992Z"
+}
+# checks: contentHash is 64 characters; 2 evidence items (at most 3), none has an "author" key; udis[0] matches the plan exactly.
+

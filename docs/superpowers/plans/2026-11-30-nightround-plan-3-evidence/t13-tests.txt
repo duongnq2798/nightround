@@ -1,0 +1,25 @@
+=== 2026-11-30T17:09:57Z
+# npm test summary (Test Files, Tests and Duration lines; vitest 5 ends with an isolate note, so tail -6 missed them)
+ Test Files  62 passed (62)
+      Tests  1031 passed (1031)
+   Duration  10.11s (tests 50%, import 43%, transform 5%, worker 2%)
+
+=== 2026-11-30T17:10:17Z
+# per-package counts
+Per package (npx vitest run <path>, the Tests line of each):
+packages/screening   558 passed (558)
+packages/cli         117 passed (117)
+packages/udi          62 passed (62)
+packages/contract     33 passed (33)
+apps/forge           261 passed (261)
+Sum 1031, the same as npm test; 0 failing.
+
+=== 2026-11-30T19:26:09Z
+# npm test summary after 3319dcf
+# npm test summary after the second panel perf fix (3319dcf added two forge tests); Test Files, Tests and Duration lines
+ Test Files  62 passed (62)
+      Tests  1033 passed (1033)
+   Duration  4.98s (import 53%, tests 39%, transform 5%, worker 3%)
+Per package: apps/forge 263 passed (263) (npx vitest run apps/forge, in the Task 12 completion run); the other
+packages did not change: screening 558, cli 117, udi 62, contract 33. Sum 1033, the same as npm test; 0 failing.
+

@@ -171,9 +171,9 @@ describe('nightround screen', () => {
   });
   it('prints the rules line in text mode', async () => {
     const { out } = await runCli(['screen', '--text', 'The pump arrived with a cracked housing.']);
-    expect(out).toContain('Rules 1.0.0. Decision support only.');
+    expect(out).toContain('Rules 1.1.0. Decision support only.');
   });
-  it('prints JSON with rulesVersion 1.0.0', async () => {
+  it('prints JSON with rulesVersion 1.1.0', async () => {
     const { out, exitCode } = await runCli([
       'screen',
       '--json',
@@ -181,7 +181,7 @@ describe('nightround screen', () => {
       'The pump arrived with a cracked housing.',
     ]);
     expect(exitCode).toBe(0);
-    expect(JSON.parse(out).rulesVersion).toBe('1.0.0');
+    expect(JSON.parse(out).rulesVersion).toBe('1.1.0');
   });
   it('prints no evidence quote for a negated-only ticket', async () => {
     const { out, exitCode } = await runCli(['screen', '--text', 'The housing did not crack.']);

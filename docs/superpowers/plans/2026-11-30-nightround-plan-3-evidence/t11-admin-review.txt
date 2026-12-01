@@ -1,0 +1,75 @@
+=== 2026-11-30T15:28:36Z
+# admin page: 3 widths x 2 themes, three-lens review, live WCAG 2.1 AA audit
+# transcribed from screenshots of the live admin page (the Custom UI iframe text is not reachable from the Jira page); no screenshot is committed
+Page: Jira admin settings > Apps > Nightround setup (DEV), project NRT, gate attached (Partly gated)
+
+## Method
+- Widths: Claude in Chrome's window is maximized (1920 px), so resize_window had no effect. The three widths were set on the
+  Custom UI iframe itself: 320 px (phone, and the WCAG 1.4.10 reflow width), 688 px (tablet), 1520 px (the iframe's own width
+  on a 1920 px desktop). This covers the app's layout, not Jira's own chrome around it.
+- Themes: light first (the user's Jira theme). Dark: see the section below.
+- Lenses: premium-product-ui three-lens review (spec, hardening, design), then the design:accessibility-review live half
+  (contrast, keyboard, nothing by colour alone).
+- Contrast: ADS token pairs read from @atlaskit/tokens 20.15.0 (atlassian-light, atlassian-dark); rendered colours sampled from a
+  light-theme screenshot with the darkest pixel against the most common one.
+
+## Findings, each with its fix or "passes"
+F1 Reflow (WCAG 1.4.10, blocking): at 320 px the gate row (Read gate status, Attach gate, Remove gate) ran off the page and the
+   app scrolled sideways. Fix: every Inline row wraps (shouldWrap), gated by test/ui/a11y-source.test.ts "wraps every row of
+   controls". Live after redeploy: the buttons wrap onto a second line at 320 px, no sideways scroll.
+F2 Repeated title (design, 1.3.1): Jira's page header is an h1 "Nightround setup" and the app opened with its own h1 "Nightround
+   setup", so the title showed and was read twice. Fix: the app has no h1; its sections are h2 under Jira's h1 (test: "leaves
+   the page h1 to the Jira header"). Live: one title.
+F3 Measure (design): at 1520 px the intro ran about 150 characters a line and fields stretched about 1,190 px. Fix: the page is
+   capped at 45rem (.nr-page; test: "keeps the page at a readable measure"). Live: the intro wraps at about 95 characters, the
+   fields end with the text.
+F4 Uncovered workflow said only in red (design, state matrix "disabled: say why and what follows"): the system workflow jira
+   showed a red "Cannot be edited (managed by Jira)" with no word on what that means for Resolve. Fix: rows the gate does not
+   cover say "Resolve is not blocked here: the safety net reopens a request resolved without a determination."
+   (workflowNote, test/ui/admin-labels.test.ts). Live: the line shows under jira.
+F5 Internal key in copy (design, copy): the attach notice said "Left alone: jira (not-editable)", the state key, beside a row
+   saying "Cannot be edited (managed by Jira)". Fix: GateChange.skipped carries { name, state } and the notice names the reason
+   in words, "Left alone: jira (managed by Jira)." (test/services/admin.test.ts, test/ui/admin-labels.test.ts).
+F6 Reviewer search (keyboard 2.1.1 usability, 3.3.1): Enter in the search field did nothing, and Search sat disabled with no
+   reason until two letters were typed. Fix: the field and button are a form (Enter searches) and a one-letter search says
+   "Type at least 2 letters of a name." in the status line (searchProblem; test: "runs the reviewer search on Enter"). Live:
+   typing "a" and Enter shows the line.
+F7 Usage meter near-limit fill (dataviz, 1.4.11): the near fill (color.background.warning.bold #FBC828) sat on its track
+   (#FFF5DB) at 1.44:1 and on the page at 1.57:1 in the light theme, so the bar showed no level. Fix: color.chart.warning.bold
+   (#BD5B00 light: 4.15:1 on its track, 4.51:1 on the page; #FBC828 dark: 8.59:1, 10.50:1). test/ui/meter-contrast.test.ts
+   checks every level's fill against its track and the page in both themes (3:1). The bar stays aria-hidden; the text beside it
+   carries the figures.
+F8 Load failure (state matrix, error): right after a deploy the first call hit "ACK timeout: no ACK received for "invoke" within
+   10000ms" and the page showed only that raw line, with no way on but a browser reload. Fix: LoadFailed on both pages says
+   "Nightround did not load", what to do ("Jira can take a few seconds to start the app, most often just after an update. Try
+   again; if it keeps failing, reload the page."), keeps the raw message apart in small subtle text, and offers Try again
+   (tests: labels.test.ts LOAD_FAILED, a11y-source "offers a retry").
+F9 Test flake found on the way: test/infra/mask.test.ts timed out at 5 s under the full suite (one bash start took 7.9 s on
+   Windows). Fix: a 30 s timeout on that describe; the privacy rules it checks are unchanged.
+
+## Passes (light theme)
+- Text contrast (ADS tokens on surface): text 14.34:1, text.subtle 7.81:1, text.danger 6.53:1.
+- Lozenges, sampled: Partly gated 8.16:1, Gated 8.12:1, Cannot be edited 9.37:1; each state is a word, never colour alone.
+- Notice text on its success background 13.59:1.
+- Usage meter: ok fill on track 4.60:1, reached 4.54:1 (both themes 3:1 or more, see F7 for near).
+- Keyboard, whole page by Tab alone, focus ring visible at every stop: Protected projects > Remove <reviewer> > Find a person >
+  Daily LLM limit > Save settings > Read gate status > Attach gate > Remove gate > Run block check (first workflow) >
+  Run block check (second) > Measure dev > Measure dev2 > Measure blind > Refresh reports.
+- Block-check confirmation by keyboard: Enter on Run block check opens it with focus on the confirm button, Tab reaches Cancel,
+  Enter on Cancel closes it and focus returns to Run block check. The check itself was not run here (Step 7 needs the user's yes).
+- Tablet (688 px): one column, the search button stays beside its field, every row fits.
+- Nothing contradicts on screen after F4 and F5: the intro, the lozenges, the attach notice and the row notes say the same.
+
+## Dark theme: token pairs only, not seen live
+The user switched their Jira theme twice, but on this browser the page kept rendering light: the html data-color-mode
+stayed "light" after reloads, and the account menu's Theme submenu showed Light selected (read only; nothing was changed
+there). The theme is the user's account setting, so it was not changed from here. Dark is therefore checked on the ADS
+token pairs the app uses (@atlaskit/tokens 20.15.0, atlassian-dark), not on a rendered page:
+- Text on surface (#1F1F21): text 10.56:1, text.subtle 7.15:1, text.danger 7.90:1.
+- Usage meter, fill on its track: ok 5.20:1, near 8.59:1, reached 5.10:1; fill on the page: 6.00:1, 10.50:1, 5.92:1
+  (test/ui/meter-contrast.test.ts checks both themes).
+- The page's colours all come from ADS tokens and Atlaskit components, which carry their dark values; the only literal
+  colours in the page source are fallbacks inside var(--ds-...) in index.html (the app icon is not drawn on the page).
+Not covered: rendered lozenges and notices in dark, and focus rings in dark. Task 12's live panel check repeats the
+theme check if the Jira theme is Dark by then.
+

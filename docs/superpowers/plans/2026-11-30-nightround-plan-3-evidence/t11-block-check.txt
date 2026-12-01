@@ -1,0 +1,30 @@
+=== 2026-11-30T15:18:13Z
+# block check per gated workflow
+# transcribed from screenshots (the Custom UI iframe text is not reachable from the Jira page)
+Jira admin settings > Apps > Nightround setup (DEV), card "Resolve gate: NRT", after Read gate status, on the user's yes in chat.
+For each gated workflow: Run block check, then the confirm button "Run block check" beside
+"This creates a test request in NRT, tries every Done transition, then deletes it."
+
+## NRT: Service Request Fulfilment workflow for Jira Service Management [Gated] 3 of 3 Done transitions gated (issue type Support)
+The gate holds
+8 Done transitions tried: all were blocked by the gate. With a determination the request resolved.
+Waiting for support → Canceled via "Cancel request": HTTP 400, blocked by the gate
+Waiting for support → Resolved via "Resolve this issue": HTTP 400, blocked by the gate
+Waiting for customer → Canceled via "Cancel request": HTTP 400, blocked by the gate
+Waiting for customer → Resolved via "Resolve this issue": HTTP 400, blocked by the gate
+In Progress → Canceled via "Cancel request": HTTP 400, blocked by the gate
+In Progress → Resolved via "Resolve this issue": HTTP 400, blocked by the gate
+Pending → Canceled via "Cancel request": HTTP 400, blocked by the gate
+Pending → Resolved via "Resolve this issue": HTTP 400, blocked by the gate
+The test request NRT-1 was deleted.
+
+## NRT: Jira Service Management default workflow [Gated] 1 of 1 Done transitions gated (issue types New Feature, Bug)
+The gate holds
+2 Done transitions tried: all were blocked by the gate. With a determination the request resolved.
+Open → Done via "Mark as done": HTTP 400, blocked by the gate
+Work in progress → Done via "Mark as done": HTTP 400, blocked by the gate
+The test request NRT-2 was deleted.
+
+## jira [Cannot be edited (managed by Jira)]: no block check offered (the gate cannot be attached there)
+Resolve is not blocked here: the safety net reopens a request resolved without a determination.
+

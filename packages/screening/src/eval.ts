@@ -1,5 +1,6 @@
 import type { Verdict } from '@nightround/contract';
 import { z } from 'zod';
+import type { FallbackReason } from './merge.js';
 import { type TriageOptions, triage } from './triage.js';
 
 export const EvalCaseSchema = z.object({
@@ -29,6 +30,8 @@ export interface EvalRow {
   /** `verdict !== 'unlikely'`: a `possible` verdict counts as flagged. */
   flagged: boolean;
   mode: 'hybrid' | 'rules-only';
+  /** Why the result is rules only; null for a hybrid result. */
+  fallbackReason: FallbackReason | null;
 }
 
 export interface EvalMetrics {
@@ -88,7 +91,18 @@ export async function runEval(
       verdict: result.verdict,
       flagged: result.verdict !== 'unlikely',
       mode: result.mode,
+      fallbackReason: result.fallbackReason,
     });
   }
   return { rows, metrics: computeMetrics(rows) };
+}
+
+/** Rows per fallback reason. A hybrid row (fallbackReason null) counts under 'none'. */
+export function countFallbacks(rows: EvalRow[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const row of rows) {
+    const reason = row.fallbackReason ?? 'none';
+    counts[reason] = (counts[reason] ?? 0) + 1;
+  }
+  return counts;
 }

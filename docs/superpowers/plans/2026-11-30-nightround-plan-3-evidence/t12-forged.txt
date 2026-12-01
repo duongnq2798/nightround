@@ -1,0 +1,91 @@
+=== 2026-11-30T16:59:00Z
+# forged property: panel, transition, safety net
+# Task 12 Step 9: a forged determination property (approved by the user in chat)
+# Claude in Chrome on the user's Chrome, same-origin Jira REST calls from the request page; app version 2.9.0.
+
+## Setup
+2026-11-30T16:46:59Z  POST /rest/api/3/issue (NRT, Support, summary "Forged determination check") -> 201, NRT-7
+2026-11-30T16:47:09Z  forge logs: triage written, NRT-7, reason created, mode hybrid, fallbackReason null, llmCalls 1
+                      (triage property: verdict unlikely, mode hybrid)
+PUT /rest/api/3/issue/NRT-7/properties/nightround-determination with a value Nightround never made:
+  {"schemaVersion":1,"outcome":"NOT_COMPLAINT","path":"reviewer","decidedBy":"forged-test",
+   "decidedAt":"2026-11-30T00:00:00.000Z","recordId":"forged-0001","hash":"<64 zeros>"}
+  The PUT ran in one script with a wait before it; the browser call timed out before the script returned, so the
+  PUT's own status was not captured. The read after it shows the write landed:
+2026-11-30T16:48:18Z  GET .../NRT-7/properties/nightround-determination -> 200, the value above, byte for byte
+
+## Panel (request reloaded, Complaint determination opened)
+Status chip: "Determination required"   beside it: "Nightround suggests; a reviewer decides."
+Error notice, title "Determination record mismatch":
+  "The determination stored on this request does not match a record Nightround made. A reviewer must record the
+   determination again."
+Triage card: Complaint unlikely, Rules + LLM, the LLM rationale, evidence quote from the summary.
+Under the card: "A determination exists. A reviewer can revise it."  <- finding, see below
+Record the determination form: Outcome unselected; Death / Serious injury / Malfunction at their No defaults.
+
+## Done transition (the gate expression reads only the property, so Jira lets it through)
+2026-11-30T16:55:08.519Z  POST /rest/api/3/issue/NRT-7/transitions {transition 761 "Resolve this issue",
+                          resolution Done} -> 204
+2026-11-30T16:55:10.431Z  GET NRT-7 -> status Resolved, resolution Done
+
+## Safety net (6 s later)
+2026-11-30T16:55:14.123Z  forge logs: {"message":"safety net","issueKey":"NRT-7","state":"no-record","reopened":true}
+2026-11-30T16:55:14.124Z  forge logs: issue updated, NRT-7, result {"safetyNet":{"action":"reopened",
+                          "state":"no-record","transition":"Back to in progress","deletedPublicComment":false},
+                          "queued":false}
+2026-11-30T16:55:46.766Z  GET NRT-7 -> status In Progress, resolution null
+                          GET .../NRT-7/comment?expand=properties -> 1 comment, created 2026-11-30T16:55:13.958Z,
+                          sd.public.comment {"internal":true}, text:
+  "Nightround reopened this request because it was resolved without a valid complaint determination. Record the
+   determination in the Complaint determination panel, then resolve it again (ISO 13485 §8.2.2). The determination
+   stored on this request does not match a record Nightround made."
+                          GET .../properties/nightround-determination -> 200 (the forged value stays; the panel
+                          keeps showing the mismatch until a reviewer records a determination)
+Result: matches the brief. The forged property neither passed the panel nor survived Resolve.
+
+## Finding from the panel (copy lens: nothing on one screen may contradict anything else on it)
+The fast-path line under the triage card read "A determination exists. A reviewer can revise it." directly below a
+notice that says the stored determination is not one Nightround made. That line is only ever shown when a property
+exists without a record (with a record the fast-path block is hidden), so it was only ever shown in the mismatch
+states, where it is false.
+
+=== 2026-11-30T17:00:05Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [2.10.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-11-30T17:01:16Z
+# after the fix, 2.10.0
+## The finding fixed (commit 83dc2f2, deployed above as 2.10.0)
+fastPathEligible takes hasRecord and hasProperty apart; a property that no record backs refuses the fast path with
+its own reason. Tests that failed first (3) and pass: test/domain/determination.test.ts "does not call a property with
+no record behind it a determination (ruling R4)" and the updated refusal case; test/services/panel.test.ts "shows a
+forged property as a mismatch, with a fast-path line that agrees" (the NRT-7 property, byte for byte, through
+getPanelState and a fast-path submit). npm run check: 62 files, 1031/1031 tests.
+NRT-7 reloaded on 2.10.0 (status In Progress, the forged property still on it):
+Status chip: "Determination required"   beside it: "Nightround suggests; a reviewer decides."
+Error notice "Determination record mismatch", text as before.
+Under the triage card: "The stored determination is not one Nightround made. A reviewer must decide."
+The screen now says one thing.
+

@@ -1,0 +1,13 @@
+=== 2026-11-30T15:58:49Z
+# Resolve without a determination
+# transcribed from a screenshot of Jira's own transition dialog (no screenshot is committed), then a REST read
+NRT-3 (Support, Service Request Fulfilment workflow, gated), no determination recorded, status Waiting for support.
+Status menu > "Resolve this issue" (to Resolved) > dialog "Resolve this issue": Resolution = Done, no comment > Update.
+
+Jira refused the transition; the dialog stayed open with this error at its top:
+  A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2).
+
+Cancel, reload the request, then GET /rest/api/3/issue/NRT-3?fields=status,resolution at 2026-11-30T15:58:40Z:
+  {"status":"Waiting for support","resolution":null}
+The status is unchanged.
+

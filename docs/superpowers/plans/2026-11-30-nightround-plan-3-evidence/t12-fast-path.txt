@@ -1,0 +1,34 @@
+=== 2026-11-30T16:17:29Z
+# fast path on a how-to request
+# NRT-5; panel text transcribed from screenshots (no screenshot is committed); properties read with GET .../properties/<key>
+# in the user's session; decidedBy masked.
+POST /rest/api/3/issue (project NRT, issue type Support 10011, gated) at 2026-11-30T16:16:12Z: HTTP 201, NRT-5
+  summary     "How do I change the time format on the pump display?"
+  description "I would like to see 24-hour time on the home screen. Where is that setting?"
+
+## Triage (property nightround-triage, read 16:16:22Z)
+verdict unlikely, score 0, howTo true, harmSignal false, categories [], evidence [], ae {death NO, seriousInjury NO,
+malfunction NO}, mode hybrid, rulesVersion 1.1.0, at 2026-11-30T16:16:22.236Z
+rationale: "The ticket asks how to change the pump's time format and where the setting is. It alleges no device
+deficiency, so it is not a complaint."
+log 16:16:22.587Z triage written {"issueKey":"NRT-5","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+
+## Panel before the press
+Complaint determination DEV
+[Determination required]  Nightround suggests; a reviewer decides.
+Triage suggestion                                                    Re-run triage
+[Complaint unlikely] [Phrased as a question] [Rules + LLM]
+The ticket asks how to change the pump's time format and where the setting is. It alleges no device deficiency, so it is not a complaint.
+Rationale
+[Routine request: no allegation of a device deficiency and no harm signal. Screened by Nightround triage and confirmed by the agent.]
+[Not a complaint: routine request]
+Record the determination ...
+
+## After pressing "Not a complaint: routine request" (16:16:46Z)
+Complaint determination DEV
+[Not a complaint]  Nightround suggests; a reviewer decides.
+Determination
+Not a complaint, recorded by <name> (fast path) on 2026-11-30 16:16 UTC.
+Record ID 7c5d73b1-d42d-4ff9-96f3-d8c3852dcbfa
+Adverse event facts: Death no, Serious injury no, Malfunction no.
+Day 0: 2026-11-30 (Ticket create

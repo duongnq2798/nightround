@@ -1,0 +1,33 @@
+=== 2026-11-30T13:04:21Z
+# WCAG 2.1 AA code audit of the panel (design:accessibility-review)
+Standard: WCAG 2.1 AA, code half (design:accessibility-review). Files: static/app/src/panel/{App,Suggestion,Determination}.tsx, static/app/src/shared/{Field,Notice}.tsx, static/app/panel/index.html.
+The live half (contrast in both Jira themes, keyboard use in the real page, a screen reader pass) runs in Task 12 Step 2b.
+
+Checklist (result, then the evidence or the fix)
+
+1. Every input has a label tied to it (1.3.1, 3.3.2) - FIXED.
+   Found: the radio groups (Outcome; Death, Serious injury, Malfunction) and the category checkboxes showed a caption that was not tied to the group, so a screen reader heard "Yes, radio button" three times without the question.
+   Fix: Field takes `group`, which renders a fieldset with the caption as its legend. Text inputs keep `htmlFor` (quote, day 0, rationale, fast-path rationale). Each radio and checkbox has its own label.
+   Gate: test/ui/a11y-source.test.ts fails if a Field has neither htmlFor nor group.
+2. Tab order follows the reading order (2.4.3) - PASS. DOM order is chip, notices, record, suggestion and its Run triage button, fast path, form fields top to bottom, Record and Cancel, decision-support line. No positive tabIndex.
+3. Focus is not lost after an action (2.4.3) - FIXED.
+   Found: Record determination and the fast-path button unmount with the form, so focus fell to the page body.
+   Fix: after a successful submit, focus moves to the recorded determination (a section labelled by its "Determination" heading, tabIndex -1, outline from --ds-border-focused on keyboard focus).
+4. State said in words, never by colour alone (1.4.1) - PASS. The verdict lozenge reads "Complaint likely / possible / unlikely"; "Harm signal", "Out of date", "Rules only" and "Rules + LLM" are lozenge text; a record mismatch is a notice titled "Determination record mismatch" or "Determination not on the request"; the status chip reads "Determination required", "Complaint" or "Not a complaint". Notices carr=== 2026-11-30T13:35:03Z
+# Follow-up: three panel items fixed after Task 10 (design:accessibility-review)
+Follow-up to the checklist above, after re-reading the Task 9 UI note in Task 10. Three items fell short of the note; each is fixed test-first.
+
+8. The spinner has a label (1.1.1, 4.1.2) - FIXED (was PASS above).
+   Found: the small spinner beside "Triage is running. The result appears here." had no label; the note asks for "Triage running".
+   Fix: Spinner label "Triage running".
+   Gate: test/ui/a11y-source.test.ts fails if any Spinner has no label.
+6. Errors name the field and the fix (3.3.1, 3.3.3) - FIXED further.
+   Found: the error list under "Check the form" named each field in words, but no error was tied to its control; the note asks for aria-describedby.
+   Fix: form-state.ts formIssues tags each error with its field (outcome, quote, categories, day 0, rationale) in form order. After a submit attempt each field shows its own error in danger text under it; text inputs get isInvalid and aria-describedby pointing at that text, and the Outcome and Categories fieldsets name it in their own aria-describedby. The "Check the form" list stays as the summary (role=alert).
+   Gate: test/ui/form-state.test.ts (formIssues), test/ui/a11y-source.test.ts (every field passes its error; every Determination text input carries isInvalid and aria-describedby).
+12. Done carries proof (premium-product-ui, section 6.1) - FIXED.
+   Found: the recorded determination did not show its record ID.
+   Fix: "Record ID <id>" under the outcome line, the ID in full (a UUID, so it keeps its own hyphen groups) in the code font token, tabular figures, wrapping anywhere, and one click selects all of it.
+   Gate: test/ui/a11y-source.test.ts (record ID rendered whole in nr-mono, no recordId.slice anywhere, nr-mono uses --ds-font-family-code).
+Also: the colour gate in test/ui/a11y-source.test.ts now reads static/app/admin/index.html as well as the panel page.
+
