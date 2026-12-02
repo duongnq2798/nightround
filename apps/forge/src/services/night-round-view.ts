@@ -24,13 +24,18 @@ export interface QueueContext {
 
 /** Bulk reopen and name lookups work through this many requests at once. */
 const CONCURRENCY = 4;
-const MAX_REOPEN_KEYS = 50;
+/**
+ * One reopen call takes at most this many keys: each costs about 9 sequential calls, so 10 fit the
+ * 25 s resolver limit. The page sends its selection (up to 50) in chunks of this size.
+ */
+export const MAX_REOPEN_KEYS = 10;
 const MAX_REASON = 300;
 const ERROR_CHARS = 120;
 const DAY_MS = 86_400_000;
 
 const NOT_ACTIVE = 'Nightround is not active for this project.';
 const NO_SCAN = 'That night round was not found. Reload the page.';
+const ALREADY_OPEN = 'Already open in Jira; marked reopened.';
 const NOT_VISIBLE = 'You cannot view this request, so Nightround left it alone.';
 
 const ReopenSchema = z.object({
@@ -175,32 +180,41 @@ async function reopenOne(
   if (row.status !== 'open') return fail('This finding was already handled. Reload the page.');
   if (!visible) return fail(NOT_VISIBLE);
 
+  // A retry after a cut-off call finds the request already moved: never move or comment twice.
+  let alreadyOpen = false;
   try {
-    const target = pickReopenTransition(await deps.issues.transitionsAsUser(key));
-    if (!target) return fail('No transition back to an open status.');
-    await deps.issues.transitionAsUser(key, target.id);
+    const current = await deps.issues.read(key, 'user');
+    if (current && current.status.category !== 'done') {
+      alreadyOpen = true;
+    } else {
+      const target = pickReopenTransition(await deps.issues.transitionsAsUser(key));
+      if (!target) return fail('No transition back to an open status.');
+      await deps.issues.transitionAsUser(key, target.id);
+    }
   } catch (error) {
     deps.log.warn('reopen failed', { issueKey: key, error: errorText(error) });
     return fail(errorText(error));
   }
 
   // The request has moved: from here on nothing may leave the finding open.
-  let message: string | null = null;
-  try {
-    const note = await deps.issues.addInternalCommentAsUser(key, reopenNote(scan.seq));
-    if (note.public) {
-      deps.log.warn('reopen note came back public', { issueKey: key });
-      try {
-        await deps.issues.deleteCommentAsUser(key, note.id);
-        message = 'Reopened. The note came back public, so Nightround deleted it.';
-      } catch {
-        message =
-          'Reopened, but the note is visible to the customer and could not be deleted. Delete it from the request.';
+  let message: string | null = alreadyOpen ? ALREADY_OPEN : null;
+  if (!alreadyOpen) {
+    try {
+      const note = await deps.issues.addInternalCommentAsUser(key, reopenNote(scan.seq));
+      if (note.public) {
+        deps.log.warn('reopen note came back public', { issueKey: key });
+        try {
+          await deps.issues.deleteCommentAsUser(key, note.id);
+          message = 'Reopened. The note came back public, so Nightround deleted it.';
+        } catch {
+          message =
+            'Reopened, but the note is visible to the customer and could not be deleted. Delete it from the request.';
+        }
       }
+    } catch (error) {
+      deps.log.warn('reopen note not written', { issueKey: key, error: errorText(error) });
+      message = 'Reopened, but the note could not be added. You may lack permission to comment.';
     }
-  } catch (error) {
-    deps.log.warn('reopen note not written', { issueKey: key, error: errorText(error) });
-    message = 'Reopened, but the note could not be added. You may lack permission to comment.';
   }
   try {
     await deps.marks.clearSeed(key);

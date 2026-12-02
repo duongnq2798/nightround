@@ -287,16 +287,60 @@ describe('reopenFindings', () => {
     expect(f.issues.userMoves).toEqual([]);
   });
 
+  it('does not move or comment on a request that is no longer in Done, and still marks it reopened', async () => {
+    const f = await setup(['CORV-1']);
+    f.issues.options.set('CORV-1', [open]);
+    f.issues.add(
+      snapshot({
+        key: 'CORV-1',
+        projectKey: 'CORV',
+        status: { name: 'In progress', category: 'indeterminate' },
+      }),
+    );
+    await f.marks.markSeed('CORV-1');
+    const { results, state } = await reopenFindings(
+      agent,
+      { scanId: 'scan-2', issueKeys: ['CORV-1'] },
+      f.deps,
+    );
+    expect(results[0]).toEqual({
+      issueKey: 'CORV-1',
+      ok: true,
+      message: 'Already open in Jira; marked reopened.',
+    });
+    expect(f.issues.reads.some((r) => r.key === 'CORV-1' && r.as === 'user')).toBe(true);
+    expect(f.issues.userMoves).toEqual([]);
+    expect(f.issues.userComments).toEqual([]);
+    expect(state.findings[0]?.status).toBe('reopened');
+    expect(f.queue.triage.map((j) => [j.issueKey, j.reason])).toEqual([['CORV-1', 'reopened']]);
+  });
+
+  it('moves and comments as before on a request still in Done', async () => {
+    const f = await setup(['CORV-1']);
+    f.issues.options.set('CORV-1', [open]);
+    f.issues.add(
+      snapshot({ key: 'CORV-1', projectKey: 'CORV', status: { name: 'Closed', category: 'done' } }),
+    );
+    const { results } = await reopenFindings(
+      agent,
+      { scanId: 'scan-2', issueKeys: ['CORV-1'] },
+      f.deps,
+    );
+    expect(results[0]).toMatchObject({ ok: true, message: null });
+    expect(f.issues.userMoves).toEqual([{ key: 'CORV-1', id: '11' }]);
+    expect(f.issues.userComments).toHaveLength(1);
+  });
+
   it('refuses an empty list, a long list, and a scan of another project', async () => {
     const f = await setup(['CORV-1']);
     f.settings.value.protectedProjects = ['CORV', 'NRT'];
     await expect(
       reopenFindings(agent, { scanId: 'scan-2', issueKeys: [] }, f.deps),
     ).rejects.toThrow(/at least one/);
-    const many = Array.from({ length: 51 }, (_, i) => `CORV-${i + 1}`);
+    const many = Array.from({ length: 11 }, (_, i) => `CORV-${i + 1}`);
     await expect(
       reopenFindings(agent, { scanId: 'scan-2', issueKeys: many }, f.deps),
-    ).rejects.toThrow(/at most 50/);
+    ).rejects.toThrow(/at most 10/);
     await expect(
       reopenFindings(
         { projectKey: 'NRT', accountId: 'acc-agent' },

@@ -22,6 +22,7 @@ import {
   progressAnnouncement,
   START,
 } from './queue-labels';
+import { reopenInChunks } from './reopen-chunks';
 import { StartRound } from './Start';
 import { currentCounts } from './sweep';
 
@@ -178,11 +179,13 @@ export function App() {
   });
 
   const reopen = async (issueKeys: string[]): Promise<ReopenResult[]> => {
-    const out = await call<{ results: ReopenResult[]; state: NightRoundState }>(
-      'reopen',
-      withScan({ issueKeys }),
+    const out = await reopenInChunks(issueKeys, (chunk) =>
+      call<{ results: ReopenResult[]; state: NightRoundState }>(
+        'reopen',
+        withScan({ issueKeys: chunk }),
+      ),
     );
-    setState(out.state);
+    if (out.state) setState(out.state);
     return out.results;
   };
   const dismiss = async (issueKey: string, reason: string) => {
