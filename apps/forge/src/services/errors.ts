@@ -12,6 +12,16 @@ export class RateLimitError extends Error {
   }
 }
 
+/** Jira refused a new project because its key or its name is in use (R19). */
+export class ProjectTaken extends Error {
+  constructor(
+    readonly field: 'key' | 'name',
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 export function userParse<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value);
   if (parsed.success) return parsed.data;

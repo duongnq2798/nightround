@@ -8,7 +8,7 @@ import type {
 } from '../../../../src/api-types';
 import { reopenNote } from '../../../../src/domain/note';
 import type { ScanStatus } from '../../../../src/ports';
-import { DECISION_SUPPORT, shortTime } from '../shared/labels';
+import { DECISION_SUPPORT, LOAD_FAILED, shortTime } from '../shared/labels';
 
 export { DECISION_SUPPORT };
 
@@ -322,6 +322,7 @@ export const REOPEN = {
   none: 'Select the requests to reopen.',
   tooMany: `Reopen at most ${MAX_REOPEN} requests at a time.`,
   cancel: 'Cancel',
+  chunkFailed: (message: string): string => `${message} Reload the page and try again.`,
 } as const;
 
 export function reopenConfirm(
@@ -381,24 +382,27 @@ export const EXPORT = {
   textLabel: 'CSV text',
 } as const;
 
+/** R18: copy only. The app cannot tell this cause from the others, so it is a likely cause. */
+export const QUEUE_LOAD_HINT = `${LOAD_FAILED.hint} A likely cause: Night round opens only for agents of this service project. If you are not one, ask a project admin to add you.`;
+
 export const LOTS = {
-  intro:
-    'Complaints recorded on each lot in this project in the last 30 days, with the open findings of the latest night round that name the lot.',
+  intro: (days: number): string =>
+    `Complaints recorded on each lot in this project in the last ${days} days, with the open findings of the latest night round that name the lot.`,
   threshold: (n: number, days: number): string =>
     `“Consider CAPA” appears when a lot has ${n} or more ${n === 1 ? 'complaint' : 'complaints'} in ${days} days.`,
-  caption: 'Lots with complaints in the last 30 days',
+  caption: (days: number): string => `Lots with complaints in the last ${days} days`,
   columns: {
     lot: 'Lot',
     product: 'Product',
-    complaints: 'Complaints, 30 days',
+    complaints: (days: number): string => `Complaints, ${days} days`,
     openFindings: 'Open findings',
     flag: 'Flag',
   },
   flag: 'Consider CAPA',
   noFlag: 'None',
   unknownProduct: 'Not in the device registry',
-  empty:
-    'No complaints on any lot in the last 30 days. A lot appears here once a reviewer records a complaint that names it.',
+  empty: (days: number): string =>
+    `No complaints on any lot in the last ${days} days. A lot appears here once a reviewer records a complaint that names it.`,
   loading: 'Loading lots',
   failed: 'Lots did not load',
   retry: 'Try again',

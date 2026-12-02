@@ -16,6 +16,8 @@ import {
   partialNotice,
   progressAnnouncement,
   progressLine,
+  QUEUE_LOAD_HINT,
+  REOPEN,
   reopenConfirm,
   reopenResultLine,
   reopenSummary,
@@ -25,6 +27,7 @@ import {
   sweepLabel,
   WINDOWS,
 } from '../../static/app/src/queue/queue-labels';
+import { LOAD_FAILED } from '../../static/app/src/shared/labels';
 
 const counts = (over: Partial<Parameters<typeof progressLine>[0]> = {}) => ({
   total: 412,
@@ -506,5 +509,34 @@ describe('carried dismissals (R15)', () => {
         }),
       ),
     ).toBe('Dismissed by Rae Reviewer on 2026-11-30: Duplicate');
+  });
+});
+
+describe('the queue page’s load-failure hint (R18)', () => {
+  it('adds the agent role as a likely cause, after the generic hint', () => {
+    expect(QUEUE_LOAD_HINT).toBe(
+      `${LOAD_FAILED.hint} A likely cause: Night round opens only for agents of this service project. If you are not one, ask a project admin to add you.`,
+    );
+  });
+});
+
+describe('the Lots tab reads its window (R20)', () => {
+  it('says the configured number of days in every line that names the window', () => {
+    expect(LOTS.intro(30)).toBe(
+      'Complaints recorded on each lot in this project in the last 30 days, with the open findings of the latest night round that name the lot.',
+    );
+    expect(LOTS.caption(45)).toBe('Lots with complaints in the last 45 days');
+    expect(LOTS.columns.complaints(45)).toBe('Complaints, 45 days');
+    expect(LOTS.empty(45)).toBe(
+      'No complaints on any lot in the last 45 days. A lot appears here once a reviewer records a complaint that names it.',
+    );
+  });
+});
+
+describe('a failed reopen chunk (R21)', () => {
+  it('tells the user to reload', () => {
+    expect(REOPEN.chunkFailed('The request timed out.')).toBe(
+      'The request timed out. Reload the page and try again.',
+    );
   });
 });

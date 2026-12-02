@@ -1,10 +1,12 @@
 import type { NightRoundState, ReopenResult } from '../../../../src/api-types';
-import { REOPEN_CHUNK } from './queue-labels';
+import { REOPEN, REOPEN_CHUNK } from './queue-labels';
 
 export interface ReopenOutcome {
   results: ReopenResult[];
   /** The state the last successful chunk returned; null when every chunk threw. */
   state: NightRoundState | null;
+  /** Chunks that threw: the page refetches its state after any (R21). */
+  failedChunks: number;
 }
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -19,6 +21,7 @@ export async function reopenInChunks(
 ): Promise<ReopenOutcome> {
   const results: ReopenResult[] = [];
   let state: NightRoundState | null = null;
+  let failedChunks = 0;
   for (let at = 0; at < keys.length; at += REOPEN_CHUNK) {
     const chunk = keys.slice(at, at + REOPEN_CHUNK);
     try {
@@ -26,9 +29,10 @@ export async function reopenInChunks(
       results.push(...out.results);
       state = out.state;
     } catch (error) {
-      const message = errorText(error);
+      failedChunks += 1;
+      const message = REOPEN.chunkFailed(errorText(error));
       results.push(...chunk.map((issueKey) => ({ issueKey, ok: false, message })));
     }
   }
-  return { results, state };
+  return { results, state, failedChunks };
 }

@@ -5,12 +5,13 @@ import type { Json } from '../../src/domain/json';
 import { SEEDING_LEASE_MS, seedingActive } from '../../src/domain/settings';
 import type { FindingRow, ScanRow } from '../../src/ports';
 import { changeGate } from '../../src/services/admin';
-import { RateLimitError } from '../../src/services/errors';
+import { ProjectTaken, RateLimitError, UserError } from '../../src/services/errors';
 import { queueTriage } from '../../src/services/events';
 import {
   createDemoProject,
   demoIssueType,
   finishDemoLoad,
+  KEY_IN_TRASH,
   loadDemoBatch,
   removeDemoData,
   setupDevices,
@@ -51,6 +52,32 @@ describe('admin only', () => {
 });
 
 describe('createDemoProject', () => {
+  it('says the key is most likely held by the trash, and how to free it (R19)', async () => {
+    const f = setup();
+    f.demo.createError = new ProjectTaken(
+      'key',
+      "Project 'Corvane Support' uses this project key.",
+    );
+    await expect(createDemoProject(admin, f.deps)).rejects.toThrow(new UserError(KEY_IN_TRASH));
+    expect(KEY_IN_TRASH).toBe(
+      'Jira says the key CORV is still in use, most likely by a project in the Jira trash (Remove demo data puts the demo project there). A Jira admin can free it: in Jira, open Settings, then Spaces, then Trash, find Corvane Support and choose Delete now. That deletes it for good. Then create the project again.',
+    );
+    expect(f.settings.value.protectedProjects).not.toContain('CORV');
+    expect(f.log.lines).toContainEqual({
+      level: 'warn',
+      message: 'demo project refused',
+      data: { field: 'key' },
+    });
+  });
+
+  it('says a project of that name exists when only the name is taken', async () => {
+    const f = setup();
+    f.demo.createError = new ProjectTaken('name', 'A project with that name already exists.');
+    await expect(createDemoProject(admin, f.deps)).rejects.toThrow(
+      'A project named Corvane Support already exists. Rename or remove it in Jira, then create the project again.',
+    );
+  });
+
   it('creates CORV as the user, protects it and records the plan', async () => {
     const f = setup();
     const state = await createDemoProject(admin, f.deps);

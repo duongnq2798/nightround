@@ -48,7 +48,7 @@ export function Lots({
   return (
     <Stack space="space.200">
       <Stack space="space.050">
-        <Text>{LOTS.intro}</Text>
+        <Text>{LOTS.intro(days)}</Text>
         <Text size="small" color="color.text.subtle">
           {LOTS.threshold(threshold, days)}
         </Text>
@@ -65,19 +65,19 @@ export function Lots({
       ) : lots === null ? (
         <Spinner label={LOTS.loading} />
       ) : lots.length === 0 ? (
-        <Text>{LOTS.empty}</Text>
+        <Text>{LOTS.empty(days)}</Text>
       ) : (
         // A narrow page scrolls the table itself, so the region takes focus for keyboard users.
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must be reachable by keyboard.
-        <section className="nr-scroll" aria-label={LOTS.caption} tabIndex={0}>
+        <section className="nr-scroll" aria-label={LOTS.caption(days)} tabIndex={0}>
           <table className="nr-table">
-            <caption>{LOTS.caption}</caption>
+            <caption>{LOTS.caption(days)}</caption>
             <thead>
               <tr>
                 <th scope="col">{LOTS.columns.lot}</th>
                 <th scope="col">{LOTS.columns.product}</th>
                 <th scope="col" className="nr-count">
-                  {LOTS.columns.complaints}
+                  {LOTS.columns.complaints(days)}
                 </th>
                 <th scope="col" className="nr-count">
                   {LOTS.columns.openFindings}

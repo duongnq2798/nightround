@@ -12,9 +12,11 @@ import { Notice } from './Notice';
 export function LoadFailed({
   message,
   onRetry,
+  hint = LOAD_FAILED.hint,
 }: {
   message: string;
   onRetry: () => Promise<void>;
+  hint?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const retry = async () => {
@@ -27,7 +29,7 @@ export function LoadFailed({
   };
   return (
     <Notice tone="error" title={LOAD_FAILED.title}>
-      <Text>{LOAD_FAILED.hint}</Text>
+      <Text>{hint}</Text>
       <Text size="small" color="color.text.subtle">
         {message}
       </Text>

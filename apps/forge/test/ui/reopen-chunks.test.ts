@@ -31,6 +31,7 @@ describe('the page sends the selection in chunks the resolver accepts', () => {
     expect(overlap).toBe(false);
     expect(out.results.map((r) => r.issueKey)).toEqual(keys(25));
     expect(out.state).toEqual(stateOf('after-3'));
+    expect(out.failedChunks).toBe(0);
   });
 
   it('fails only the chunk that threw and still runs the rest', async () => {
@@ -44,7 +45,10 @@ describe('the page sends the selection in chunks the resolver accepts', () => {
     expect(out.results).toHaveLength(25);
     const failed = out.results.filter((r) => !r.ok);
     expect(failed.map((r) => r.issueKey)).toEqual(keys(20).slice(10));
-    expect(failed.every((r) => r.message === 'The request timed out.')).toBe(true);
+    expect(
+      failed.every((r) => r.message === 'The request timed out. Reload the page and try again.'),
+    ).toBe(true);
+    expect(out.failedChunks).toBe(1);
     expect(out.state).toEqual(stateOf('s3'));
   });
 
@@ -53,6 +57,7 @@ describe('the page sends the selection in chunks the resolver accepts', () => {
       throw new Error('down');
     });
     expect(out.state).toBeNull();
+    expect(out.failedChunks).toBe(1);
     expect(out.results.every((r) => !r.ok)).toBe(true);
   });
 });

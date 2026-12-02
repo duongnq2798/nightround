@@ -752,6 +752,8 @@ export class FakeDemo implements DemoPort {
   commentFailAt: { call: number; error: Error } | null = null;
   /** The same for transition(). */
   transitionFailAt: { call: number; error: Error } | null = null;
+  /** Rejects createProject while set (a ProjectTaken, as Jira's 400). */
+  createError: Error | null = null;
   private commentCalls = 0;
   private transitionCalls = 0;
   issueTypes = structuredClone(DEMO_ISSUE_TYPES);
@@ -775,6 +777,7 @@ export class FakeDemo implements DemoPort {
     template: string;
     leadAccountId: string;
   }) {
+    if (this.createError) throw this.createError;
     this.createdProjects.push(structuredClone(input));
     const project: ProjectInfo = {
       id: String(10100 + this.projects.size),

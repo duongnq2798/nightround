@@ -21,6 +21,7 @@ import {
   NOT_ACTIVE,
   PAGE,
   progressAnnouncement,
+  QUEUE_LOAD_HINT,
   START,
 } from './queue-labels';
 import { reopenInChunks } from './reopen-chunks';
@@ -201,6 +202,7 @@ export function App() {
       ),
     );
     if (out.state) setState(out.state);
+    if (out.failedChunks > 0) await refresh().catch(() => undefined);
     return out.results;
   };
   const dismiss = async (issueKey: string, reason: string) => {
@@ -212,7 +214,7 @@ export function App() {
     return (
       <Box padding="space.300">
         {loadError ? (
-          <LoadFailed message={loadError} onRetry={load} />
+          <LoadFailed message={loadError} onRetry={load} hint={QUEUE_LOAD_HINT} />
         ) : (
           <Spinner label={PAGE.loading} />
         )}
