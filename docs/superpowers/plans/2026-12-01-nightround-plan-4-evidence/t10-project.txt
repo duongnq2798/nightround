@@ -1,0 +1,16 @@
+=== 2026-12-02T02:27:14Z
+# Wizard step 1: Create Corvane Support (CORV), then GET /rest/api/3/project/CORV as the user
+Clicked "Create Corvane Support (CORV)" on Apps -> Nightround setup (app 3.0.0, development) at about 02:25 UTC.
+The step showed "In progress" ("Creating Corvane Support (CORV)...") and turned "Done" ("Corvane Support (CORV) is ready, and Nightround protects it.") within about 15 s.
+
+GET /rest/api/3/project/CORV, read in the page as the signed-in user (fields picked):
+{
+ "key": "CORV",
+ "name": "Corvane Support",
+ "projectTypeKey": "service_desk",
+ "style": "classic",
+ "simplified": false,
+ "issueTypes": ["New Feature", "Support", "Developer escalation", "Bug"]
+}
+The project is company-managed (style classic, simplified false). The REST read does not return the template key.
+

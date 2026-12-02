@@ -1,0 +1,9 @@
+=== 2026-12-02T02:41:09Z
+# The 6 open demo requests triaged live after the load (forge logs, masked)
+INFO    2026-12-02T02:38:23.545Z 54eb89d8-f1f9-4577-9c0f-6eb0140f1bca {"level":"info","message":"triage written","issueKey":"CORV-415","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-12-02T02:38:23.773Z deedd983-c601-4d1c-8528-419ca169c0d8 {"level":"info","message":"triage written","issueKey":"CORV-413","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-12-02T02:38:24.672Z b011ca8e-01d1-4d6d-b5c8-f2f5bfd21e65 {"level":"info","message":"triage written","issueKey":"CORV-416","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-12-02T02:38:24.688Z 7eb02732-bc13-4b3c-9b8f-d3059f483213 {"level":"info","message":"triage written","issueKey":"CORV-417","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-12-02T02:38:25.508Z c13cf3bc-3ea2-496e-bfcd-1c3e9c5595b7 {"level":"info","message":"triage written","issueKey":"CORV-414","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-12-02T02:38:27.006Z 7b0e0fd4-0233-4173-97f6-e145adc155df {"level":"info","message":"triage written","issueKey":"CORV-418","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+
