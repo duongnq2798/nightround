@@ -129,6 +129,16 @@ describe('Night round page source (Task 8 code audit, design:accessibility-revie
     }
   });
 
+  it('leaves the page h1 to the Jira header above the app, as the admin page does (Task 11 live review)', () => {
+    // Found live in Task 11: Jira titles the queue page "Night round" right above the iframe, so an
+    // h1 of the same words inside the app showed the title twice.
+    for (const { file, body: text } of jsx) expect(text, file).not.toMatch(/as="h1"/);
+  });
+
+  it('shows the not-active state as a notice, not a faint line on an empty page (Task 11 live review)', () => {
+    expect(body('App.tsx')).toMatch(/<Notice tone="information">\s*<Text>\{NOT_ACTIVE\}<\/Text>/);
+  });
+
   it('names the request in each finding checkbox and dismiss button (1.3.1, 2.4.6, 4.1.2)', () => {
     expect(body('Findings.tsx')).toMatch(/<Checkbox[^\n]*aria-label=\{CARD\.select\(key\)\}/);
     expect(body('Findings.tsx')).toMatch(/aria-label=\{DISMISS\.buttonFor\(key\)\}/);

@@ -1,4 +1,3 @@
-import Heading from '@atlaskit/heading';
 import { Box, Stack, Text } from '@atlaskit/primitives/compiled';
 import Spinner from '@atlaskit/spinner';
 import { realtime, view } from '@forge/bridge';
@@ -206,7 +205,11 @@ export function App() {
   if (!state.protectedProject) {
     return (
       <Box padding="space.300">
-        <Text color="color.text.subtle">{NOT_ACTIVE}</Text>
+        <div className="nr-page">
+          <Notice tone="information">
+            <Text>{NOT_ACTIVE}</Text>
+          </Notice>
+        </div>
       </Box>
     );
   }
@@ -218,12 +221,9 @@ export function App() {
           <div role="status" className="nr-sr-only">
             {status}
           </div>
-          {/* The queue page has no title bar of its own above the app, so the page names itself
-              (checked live in Task 11). */}
+          {/* Jira titles the queue page "Night round" right above the app (checked live in Task 11),
+              so the page starts with its intro and leaves the h1 to Jira, as the admin page does. */}
           <Stack space="space.100">
-            <Heading size="large" as="h1">
-              {PAGE.title}
-            </Heading>
             <Text>{INTRO_WHY}</Text>
             <Text>{INTRO_WHAT}</Text>
             <Text size="small" color="color.text.subtle">
