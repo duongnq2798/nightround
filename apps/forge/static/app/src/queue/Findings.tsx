@@ -428,7 +428,7 @@ export function Findings({
 
   if (findings.length === 0) {
     if (scan.status === 'running') return <Text color="color.text.subtle">{WAITING}</Text>;
-    const empty = emptyResult(scan);
+    const empty = emptyResult(scan, state.notVisible);
     return (
       <Stack space="space.100">
         <Stack space="space.050">

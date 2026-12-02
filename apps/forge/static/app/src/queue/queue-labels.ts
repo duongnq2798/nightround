@@ -190,6 +190,7 @@ export function failedNotice(scan: Pick<ScanView, 'error'>): ScanNotice {
 /** A finished round with no finding at all. */
 export function emptyResult(
   scan: Pick<ScanView, 'status' | 'total' | 'reviewed' | 'windowDays' | 'error'>,
+  notVisible = 0,
 ): {
   title: string;
   body: string;
@@ -197,6 +198,13 @@ export function emptyResult(
   // A round that did not finish has not shown there is nothing to find.
   if (scan.status === 'failed') return failedNotice(scan);
   if (scan.status === 'partial') return partialNotice(scan);
+  // Findings exist but the user cannot view any: that is not an all-clear.
+  if (notVisible > 0) {
+    return {
+      title: 'No findings you can view',
+      body: 'This night round found findings, but none are on requests you can view.',
+    };
+  }
   return {
     title: 'No possible missed complaints',
     body:
@@ -275,7 +283,12 @@ export function statusLine(
   return finding.status === 'dismissed' && finding.reason ? `${line}: ${finding.reason}` : line;
 }
 
-/** Reopen at most this many at a time (services/night-round-view.ts MAX_REOPEN_KEYS). */
+/**
+ * The page sends this many keys per resolver call: it must equal services/night-round-view.ts
+ * MAX_REOPEN_KEYS (a test pins it), so one call fits the 25 s resolver limit.
+ */
+export const REOPEN_CHUNK = 10;
+/** The most a user can reopen in one action: whole chunks, sent one after another. */
 export const MAX_REOPEN = 50;
 
 export const REOPEN = {

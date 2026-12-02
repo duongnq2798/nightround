@@ -274,6 +274,19 @@ describe('finished, partial, failed and empty states', () => {
     );
   });
 
+  it('does not say all clear when findings exist that the user cannot view', () => {
+    const hidden = emptyResult(scan({ candidates: 2, held: 0 }), 2);
+    expect(hidden.title).toBe('No findings you can view');
+    expect(hidden.body).toBe(
+      'This night round found findings, but none are on requests you can view.',
+    );
+    expect(`${hidden.title}${hidden.body}`).not.toContain('No possible missed');
+    // A failed or partial round keeps its own notice.
+    expect(emptyResult(scan({ status: 'failed', error: 'boom' }), 2).title).toBe(
+      failedNotice(scan({ error: 'boom' })).title,
+    );
+  });
+
   it('does not say all clear after a round that did not finish', () => {
     const failed = emptyResult(scan({ status: 'failed', total: null, reviewed: 0, error: 'boom' }));
     expect(failed.title).toBe(failedNotice(scan({ error: 'boom' })).title);
