@@ -17,3 +17,8 @@ False alarm rate 18.8% (3/16)
 Precision 88.0%
 Recall on harm cases 100.0%
 
+=== 2026-12-02T05:25:45Z
+# npm run check after the final-review fixes
+After the final-review fixes (head 865ae02): npm run check exit 0. Test Files 89 passed (89); Tests 1496 passed (1496); apps/forge alone 717. eval:dev and eval:dev2 passed their recall gates. Gzip: admin 133.58 kB, queue 135.68 kB (budget 200 kB each).
+static/app/dist/panel/assets/index-DoLeiyF3.js           442.60 kB │ gzip: 131.91 kB
+

@@ -6,11 +6,11 @@ Written 2 Dec 2026 (UTC) at the end of [Plan 4](2026-12-01-nightround-plan-4-nig
 
 1. `apps/forge` gained the Night round: a scan consumer on `scan-queue`, the "Night round" queue page, progress over Forge Realtime with polling as fallback, bulk reopen, dismiss with a reason, the Lots tab and CSV export.
 2. It also gained the setup wizard on the admin page (create `CORV`, load the demo data, set up devices, attach the gate, Remove demo data), the panel's lot line, and the Corvane demo data: 418 requests, 412 of them closed.
-3. It is deployed to the development environment of `<demo-site>` as version 3.4.0. Version 3.0.0 was a major version, for the new scopes, and the install was upgraded.
+3. It is deployed to the development environment of `<demo-site>` as version 3.5.0. Version 3.0.0 was a major version, for the new scopes, and the install was upgraded.
 4. Every flow ran live on 2 Dec. Night round #1 reviewed 412 closed requests and showed 7 possible missed complaints, all 7 hidden complaints of the demo, plus 4 harm mentions held for a person, the 4 harm traps. It took 46.5 s and 19 LLM calls. These are demo results on data written for the demo, not a measure of accuracy.
 5. The panel's load time passes its budget (median 1,555 ms against 1,800 ms). The Night round page's does not: it sits at the 1,800 ms line, and it is an open item.
 6. dev2 was measured again live: recall 100%, false alarm rate 31.3%. Each false alarm has a cause on record; none led to a fix.
-7. 1,483 tests pass, `npm run check` passes, and each Custom UI build stays under its 200 KB gzip budget.
+7. 1,496 tests pass, `npm run check` passes, and each Custom UI build stays under its 200 KB gzip budget.
 8. The final whole-branch review found no Critical and 2 Important issues; both are fixed, as is one promoted Minor (see "Final review").
 
 ## Done means, item by item
@@ -18,7 +18,7 @@ Written 2 Dec 2026 (UTC) at the end of [Plan 4](2026-12-01-nightround-plan-4-nig
 | Item from the plan | Result | Evidence |
 |---|---|---|
 | The plan is committed | PASS: `378eab4` | [the plan](2026-12-01-nightround-plan-4-night-round.md) |
-| Deployed to the dev site | PASS: 3.0.0 with the new scopes (major), `install --upgrade`; now 3.4.0 | `t10-deploy`, `t10-install`, `t11-deploy` |
+| Deployed to the dev site | PASS: 3.0.0 with the new scopes (major), `install --upgrade`; now 3.5.0 | `t10-deploy`, `t10-install`, `t11-deploy` |
 | The wizard creates `CORV` and protects it | PASS: "Corvane Support (CORV) is ready, and Nightround protects it." | `t10-project` |
 | The demo data loads: 412 closed, 6 open | PASS on the second load: 418 created in 21 batches, 412 Done with a resolution, all of type Support. The first attempt and the first load found one defect each, fixed test first (see deviations) | `t10-demo-load` |
 | One demo batch < 25 s | PASS on the second load: 16.9 to 19.6 s per batch. On the first load the log interval before batch 21 was 25.9 s | `t10-demo-load` |
@@ -40,7 +40,7 @@ Written 2 Dec 2026 (UTC) at the end of [Plan 4](2026-12-01-nightround-plan-4-nig
 | The dev2 investigation (R18) | DONE: run a5611149, recall 100%, false alarm rate 31.3%; causes below; no fix | `t1-dev2-rules`, `t10-measure-dev2`, `t10-dev2-analysis` |
 | Design critique on live screenshots, both themes | DONE: two fixes (`c466b78`, deployed as 3.4.0); the dark theme seen live with no defect | `t11-design-critique` |
 | Keyboard pass and live region | PASS: start, select, reopen, dismiss, tabs and export by keyboard; the live region by source and tests | `t11-a11y` |
-| `npm run check` passes | PASS: 88 test files, 1,483 tests, both dev-set gates | `t12-tests` |
+| `npm run check` passes | PASS: 89 test files, 1,496 tests, both dev-set gates (after the final-review fixes) | `t12-tests` |
 | The PR is open | Not yet: Task 12 step 5 opens it after the final review | |
 
 ## Live Night round numbers (demo data)
