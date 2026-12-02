@@ -150,6 +150,8 @@ export async function getNightRound(ctx: QueueContext, deps: Deps): Promise<Nigh
     scansToday,
     maxScansPerDay: MAX_SCANS_PER_DAY,
     maxIssues: MAX_SCAN_ISSUES,
+    lotThreshold: settings.lotThreshold,
+    lotWindowDays: LOT_WINDOW_DAYS,
     llm: { enabled: llmEnabled(deps.llm.flag()), usedToday, cap: settings.dailyLlmCap },
     today,
   };

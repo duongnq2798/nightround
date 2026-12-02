@@ -189,10 +189,15 @@ export function failedNotice(scan: Pick<ScanView, 'error'>): ScanNotice {
 }
 
 /** A finished round with no finding at all. */
-export function emptyResult(scan: Pick<ScanView, 'total' | 'reviewed' | 'windowDays'>): {
+export function emptyResult(
+  scan: Pick<ScanView, 'status' | 'total' | 'reviewed' | 'windowDays' | 'error'>,
+): {
   title: string;
   body: string;
 } {
+  // A round that did not finish has not shown there is nothing to find.
+  if (scan.status === 'failed') return failedNotice(scan);
+  if (scan.status === 'partial') return partialNotice(scan);
   return {
     title: 'No possible missed complaints',
     body:
@@ -343,8 +348,8 @@ export const EXPORT = {
 export const LOTS = {
   intro:
     'Complaints recorded on each lot in this project in the last 30 days, with the open findings of the latest night round that name the lot.',
-  threshold:
-    '“Consider CAPA” appears when a lot reaches the complaint threshold set in Apps → Nightround setup.',
+  threshold: (n: number, days: number): string =>
+    `“Consider CAPA” appears when a lot has ${n} or more ${n === 1 ? 'complaint' : 'complaints'} in ${days} days.`,
   caption: 'Lots with complaints in the last 30 days',
   columns: {
     lot: 'Lot',

@@ -286,7 +286,11 @@ export function App() {
               tabIndex={0}
               hidden={tab !== 'lots'}
             >
-              <Lots active={tab === 'lots'} />
+              <Lots
+                active={tab === 'lots'}
+                threshold={state.lotThreshold}
+                days={state.lotWindowDays}
+              />
             </div>
           </Stack>
         </Stack>

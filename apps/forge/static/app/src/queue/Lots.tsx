@@ -9,11 +9,19 @@ import { Notice } from '../shared/Notice';
 import { LOTS } from './queue-labels';
 
 /**
- * The Lots tab (spec §6.2, R11): complaints per lot over 30 days, the open findings that name the
+ * The Lots tab (spec §6.2, R11): complaints per lot over the lot window, the open findings that name the
  * lot, and the "Consider CAPA" flag, in the order summarizeLots gives. A table, not a chart: five
  * columns of counts are read row by row (dataviz). It loads the first time the tab opens.
  */
-export function Lots({ active }: { active: boolean }) {
+export function Lots({
+  active,
+  threshold,
+  days,
+}: {
+  active: boolean;
+  threshold: number;
+  days: number;
+}) {
   const [lots, setLots] = useState<LotSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,7 +50,7 @@ export function Lots({ active }: { active: boolean }) {
       <Stack space="space.050">
         <Text>{LOTS.intro}</Text>
         <Text size="small" color="color.text.subtle">
-          {LOTS.threshold}
+          {LOTS.threshold(threshold, days)}
         </Text>
       </Stack>
       {error ? (

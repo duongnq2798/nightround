@@ -10,6 +10,7 @@ import {
   failedNotice,
   GROUPS,
   INTRO_WHY,
+  LOTS,
   NOT_ACTIVE,
   notVisibleLine,
   partialNotice,
@@ -270,6 +271,27 @@ describe('finished, partial, failed and empty states', () => {
     });
     expect(emptyResult(scan({ total: 0, reviewed: 0, candidates: 0, held: 0 })).body).toBe(
       'No requests were closed in the last 90 days, so there was nothing to review.',
+    );
+  });
+
+  it('does not say all clear after a round that did not finish', () => {
+    const failed = emptyResult(scan({ status: 'failed', total: null, reviewed: 0, error: 'boom' }));
+    expect(failed.title).toBe(failedNotice(scan({ error: 'boom' })).title);
+    expect(failed.body).toBe('Start a new night round to try again.');
+    const partial = emptyResult(scan({ status: 'partial', total: 412, reviewed: 100 }));
+    expect(partial.title).toBe('This night round stopped early');
+    expect(partial.body).toContain('It reviewed 100 of 412 closed requests before it stopped.');
+    expect(`${failed.title}${failed.body}${partial.title}${partial.body}`).not.toContain(
+      'No possible missed',
+    );
+  });
+
+  it('states the Consider CAPA threshold in words, with its number', () => {
+    expect(LOTS.threshold(3, 30)).toBe(
+      '“Consider CAPA” appears when a lot has 3 or more complaints in 30 days.',
+    );
+    expect(LOTS.threshold(1, 30)).toBe(
+      '“Consider CAPA” appears when a lot has 1 or more complaint in 30 days.',
     );
   });
 
