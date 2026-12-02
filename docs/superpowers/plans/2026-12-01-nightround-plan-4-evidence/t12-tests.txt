@@ -1,0 +1,19 @@
+=== 2026-12-02T05:04:22Z
+# npm run check summary at the end of Plan 4 (Task 12)
+npm run check exit 0 on 4eed9c2 plus the Task 12 docs. Test lines:
+ Test Files  88 passed (88)
+      Tests  1483 passed (1483)
+Per package (npx vitest run <path>): apps/forge 704, packages/screening 559, packages/cli 117, packages/udi 62, packages/contract 41.
+eval:dev:
+Cases 18 (10 complaints, 8 not complaints)
+Recall 100.0% (10/10)
+False alarm rate 25.0% (2/8)
+Precision 83.3%
+Recall on harm cases 100.0%
+eval:dev2:
+Cases 40 (24 complaints, 16 not complaints)
+Recall 91.7% (22/24)
+False alarm rate 18.8% (3/16)
+Precision 88.0%
+Recall on harm cases 100.0%
+
