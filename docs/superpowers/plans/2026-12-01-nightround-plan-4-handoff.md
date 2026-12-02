@@ -11,7 +11,7 @@ Written 2 Dec 2026 (UTC) at the end of [Plan 4](2026-12-01-nightround-plan-4-nig
 5. The panel's load time passes its budget (median 1,555 ms against 1,800 ms). The Night round page's does not: it sits at the 1,800 ms line, and it is an open item.
 6. dev2 was measured again live: recall 100%, false alarm rate 31.3%. Each false alarm has a cause on record; none led to a fix.
 7. 1,483 tests pass, `npm run check` passes, and each Custom UI build stays under its 200 KB gzip budget.
-8. The final whole-branch review has not run yet (see "Final review").
+8. The final whole-branch review found no Critical and 2 Important issues; both are fixed, as is one promoted Minor (see "Final review").
 
 ## Done means, item by item
 
@@ -112,9 +112,32 @@ Each was recorded as a ruling in the plan's ledger when it was made.
 
 ## Final review
 
-To be filled after the whole-branch review (Task 12 step 4). A fresh reviewer reads the whole branch against the plan and the spec; Critical and Important findings are fixed test first, redeployed and checked again, and the rest are recorded here.
+A fresh reviewer (most capable model) read the whole branch (`67dca85..fa55ee7`, 43 commits) against the plan and the spec. Verdict: ready with fixes. No Critical, 2 Important, 12 Minor.
 
-Parked for this review from the ledger: the setup record is one KVS value read and written whole, so a second admin tab could overwrite the device record (the wizard's UI already keeps the two writers apart).
+Fixed test first, in one fix round, then re-reviewed (all addressed) and redeployed as 3.5.0 and checked live with one reopen (`t12-deploy`):
+
+- **I1, bulk reopen against the 25 s resolver limit.** Each request costs about nine calls in a row, so 50 at once could pass the limit, and a retry after a cut-off could move a request twice and post a second note. The page now sends the selection in chunks of 10, one after another, and merges the results; a failed chunk fails only its own requests. A request already out of Done is marked reopened with no transition and no note. Commit `04e8c75`.
+- **I2, the demo load paused every protected project.** The seeding flag switched off live triage and the safety net in all protected projects for the length of a load. It now pauses only the demo project, through one helper used at all three places. Commit `d576549`.
+- **M2, promoted: no false all-clear.** When a round's findings are all on requests the user cannot view, the title said "No possible missed complaints". It now says "No findings you can view". Commit `3a54c11`.
+
+Recorded, not fixed (all Minor):
+
+- M1: the setup record parked for this review stays Minor. Each writer re-reads it right before writing, and both possible overwrites heal on a rerun.
+- M3: a request the batch read drops still counts as reviewed. The fix needs a new scan column, so it moves to Plan 5. The search logs the keys it drops.
+- M4: a failed lot-index write is only logged, so the Lots tab can under-count until the next determination.
+- M5: dismissed findings return in the next round, and the earlier dismissal is not shown there (see open items).
+- M6: a Night round can spend the whole shared daily LLM cap.
+- M7: a stale round lets a second one start while the first may resume.
+- M8: seeded determinations name the loading admin and are backdated. This is demo data only.
+- M9: a late batch can re-arm the seeding lease after the load finished. Since I2, this touches only the demo project.
+- M10: Remove demo data does all its work in one resolver call.
+- M11: the batch-order error message can show a fraction.
+- M12: earlier parked minors were judged again; all are still Minor.
+- Two from the re-review:
+  - when the last reopen chunk fails, the cards of that chunk can show a stale status until a reload;
+  - a failed chunk shows the raw error text.
+
+The full review is kept with the plan's working notes, which are not committed.
 
 ## Moved to Plan 5
 

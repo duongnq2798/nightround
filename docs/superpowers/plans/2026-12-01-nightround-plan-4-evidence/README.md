@@ -37,6 +37,7 @@ Raw output of every live step in Plan 4, kept as proof for the handoff file (`..
 - `t11-deploy.txt`: the deploy of the review's fixes as 3.4.0.
 - `t11-a11y.txt`: the keyboard pass, the live region by source, and Night round #3 over 365 days, the third round of the day.
 - `t12-copy-check.txt`: the page's sentence about the FDA's January 2026 warning letter, checked against the letter.
+- `t12-deploy.txt`: the deploy of 3.5.0 with the final-review fixes, and a live reopen through the chunked path.
 - `t12-tests.txt`: the test count and the dev-set gates at the end of the plan.
 
 Each run starts with a `===` line giving its UTC time (and, for commands, the exit code), then the command or a `#` line saying what the text is. Output passes through `apps/forge/scripts/mask.sh` before it is written: site hostnames, account IDs, cloud IDs, email addresses and web trigger URLs are replaced with placeholders such as `<demo-site>`. Text read from a page was transcribed from zoom captures of the Forge iframe; screenshots are not committed, because they show the demo user's name.
