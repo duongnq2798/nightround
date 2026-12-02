@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   candidatePolicy,
+  carriedDismissal,
   effectiveStatus,
   findingFrom,
   isHeldForPerson,
@@ -67,7 +68,14 @@ describe('candidatePolicy', () => {
 });
 
 describe('findingFrom', () => {
-  const base = { scanId: 's1', issue, position: 4, lots: ['A1', 'A1', 'B2'], closedBy: 'acc-1' };
+  const base = {
+    scanId: 's1',
+    issue,
+    position: 4,
+    lots: ['A1', 'A1', 'B2'],
+    closedBy: 'acc-1',
+    contentHash: 'c'.repeat(64),
+  };
   it('makes no finding for unlikely', () => {
     const result = triageResult({ verdict: 'unlikely' });
     expect(findingFrom({ ...base, result, now: 'n' })).toBeNull();
@@ -97,6 +105,71 @@ describe('findingFrom', () => {
   });
 });
 
+describe('findingFrom and the content hash (R15)', () => {
+  it('keeps the hash the scan read, and starts uncarried', () => {
+    const row = findingFrom({
+      scanId: 's1',
+      issue,
+      position: 4,
+      lots: [],
+      closedBy: null,
+      contentHash: 'c'.repeat(64),
+      result: triageResult(),
+      now: '2026-12-01T00:00:00.000Z',
+    });
+    expect(row).toMatchObject({ contentHash: 'c'.repeat(64), carriedFrom: null, status: 'open' });
+  });
+});
+
+describe('carriedDismissal (Review Focus 5)', () => {
+  const HASH = 'c'.repeat(64);
+  const dismissed = (seq: number, over: Partial<FindingRow> = {}) => ({
+    seq,
+    row: finding({
+      scanId: `s${seq}`,
+      issueKey: 'CORV-7',
+      status: 'dismissed',
+      actor: 'acc-reviewer',
+      reason: 'Duplicate of CORV-6',
+      updatedAt: '2026-11-30T09:00:00.000Z',
+      contentHash: HASH,
+      carriedFrom: null,
+      ...over,
+    }),
+  });
+
+  it('carries the newest earlier dismissal when the text is unchanged', () => {
+    expect(carriedDismissal([dismissed(3)], 4, HASH)).toEqual({
+      status: 'dismissed',
+      actor: 'acc-reviewer',
+      reason: 'Duplicate of CORV-6',
+      updatedAt: '2026-11-30T09:00:00.000Z',
+      carriedFrom: 3,
+    });
+  });
+
+  it('keeps the first round’s number when a dismissal is carried twice', () => {
+    expect(carriedDismissal([dismissed(4, { carriedFrom: 3 })], 5, HASH)?.carriedFrom).toBe(3);
+  });
+
+  it('leaves the finding open when the text changed', () => {
+    expect(carriedDismissal([dismissed(3)], 4, 'd'.repeat(64))).toBeNull();
+  });
+
+  it('never carries a Plan 4 row, which has no stored hash', () => {
+    expect(carriedDismissal([dismissed(3, { contentHash: null })], 4, HASH)).toBeNull();
+  });
+
+  it('reads only the newest earlier round: a reopen there means open now', () => {
+    const history = [dismissed(2), dismissed(3, { status: 'reopened', reason: null })];
+    expect(carriedDismissal(history, 4, HASH)).toBeNull();
+  });
+
+  it('ignores the current round and later ones (a batch that runs twice)', () => {
+    expect(carriedDismissal([dismissed(4), dismissed(5)], 4, HASH)).toBeNull();
+  });
+});
+
 describe('isHeldForPerson', () => {
   const lifted = {
     mode: 'hybrid',
@@ -116,7 +189,15 @@ describe('isHeldForPerson', () => {
     expect(isHeldForPerson(triageResult({ ...lifted, verdict: 'likely' }))).toBe(false);
   });
   it('marks the finding', () => {
-    const base = { scanId: 's1', issue, position: 0, lots: [], closedBy: null, now: 'n' };
+    const base = {
+      scanId: 's1',
+      issue,
+      position: 0,
+      lots: [],
+      closedBy: null,
+      contentHash: 'c'.repeat(64),
+      now: 'n',
+    };
     expect(findingFrom({ ...base, result: triageResult(lifted) })?.held).toBe(true);
     expect(findingFrom({ ...base, result: triageResult() })?.held).toBe(false);
   });

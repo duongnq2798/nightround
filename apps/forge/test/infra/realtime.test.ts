@@ -24,6 +24,7 @@ const progress: ScanProgress = {
   evaluated: 2,
   candidates: 5,
   held: 1,
+  skipped: 2,
 };
 
 beforeEach(() => {

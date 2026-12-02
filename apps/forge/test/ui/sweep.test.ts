@@ -42,6 +42,7 @@ const event = (over: Partial<ScanProgress> = {}): ScanProgress => ({
   evaluated: 1,
   candidates: 3,
   held: 1,
+  skipped: 0,
   ...over,
 });
 

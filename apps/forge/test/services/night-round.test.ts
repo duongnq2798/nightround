@@ -218,7 +218,17 @@ describe('runScanJob', () => {
     expect(f.realtime.published.length).toBeGreaterThanOrEqual(Math.ceil(120 / 10));
     for (const payload of f.realtime.published) {
       expect(Object.keys(payload).sort()).toEqual(
-        ['candidates', 'evaluated', 'held', 'reviewed', 'scanId', 'seq', 'status', 'total'].sort(),
+        [
+          'candidates',
+          'evaluated',
+          'held',
+          'reviewed',
+          'scanId',
+          'seq',
+          'skipped',
+          'status',
+          'total',
+        ].sort(),
       );
       expect(payload.scanId).toBe(scan.id);
     }
@@ -231,15 +241,6 @@ describe('runScanJob', () => {
     const { outcome } = await runAll(f);
     expect(outcome.status).toBe('done');
     expect(f.log.lines.some((l) => l.message === 'scan progress not published')).toBe(true);
-  });
-
-  it('counts a deleted request as reviewed with no finding', async () => {
-    const f = await project120();
-    const read = f.search.readBatch.bind(f.search);
-    f.search.readBatch = async (ids) => (await read(ids)).filter((i) => i.key !== 'CORV-10');
-    const { scan } = await runAll(f);
-    expect(await f.scans.get(scan.id)).toMatchObject({ status: 'done', reviewed: 120 });
-    expect((await f.findings.list(scan.id)).map((r) => r.issueKey)).not.toContain('CORV-10');
   });
 
   it('makes one client when the first requests all need the LLM, and counts every call', async () => {
@@ -294,10 +295,124 @@ describe('runScanJob', () => {
     );
   });
 
+  it('counts a request the batch could not read as skipped, never as reviewed (R16)', async () => {
+    const f = await project120();
+    const read = f.search.readBatch.bind(f.search);
+    f.search.readBatch = async (ids) => (await read(ids)).filter((i) => i.key !== 'CORV-10');
+    const { scan, outcome } = await runAll(f);
+    expect(outcome).toMatchObject({ status: 'done', reviewed: 119 });
+    expect(await f.scans.get(scan.id)).toMatchObject({
+      status: 'done',
+      cursor: 120,
+      reviewed: 119,
+      skipped: 1,
+    });
+    expect((await f.findings.list(scan.id)).map((r) => r.issueKey)).not.toContain('CORV-10');
+    expect(f.realtime.published.at(-1)).toMatchObject({
+      status: 'done',
+      reviewed: 119,
+      skipped: 1,
+    });
+    expect(f.log.lines.filter((l) => l.message === 'request not read')).toEqual([
+      {
+        level: 'warn',
+        message: 'request not read',
+        data: { scanId: scan.id, issueKey: 'CORV-10' },
+      },
+    ]);
+  });
+
+  it('counts a skipped request once when its batch runs twice', async () => {
+    const f = await project120();
+    const read = f.search.readBatch.bind(f.search);
+    f.search.readBatch = async (ids) => (await read(ids)).filter((i) => i.key !== 'CORV-60');
+    const closer = f.search.closer.bind(f.search);
+    let thrown = false;
+    f.search.closer = async (key) => {
+      if (key === 'CORV-55' && !thrown) {
+        thrown = true;
+        throw new Error('Jira read failed');
+      }
+      return closer(key);
+    };
+    const scan = await startScan(ctx, { windowDays: 90 }, f.deps);
+    await expect(runScanJob({ scanId: scan.id, part: 0 }, f.deps)).rejects.toThrow(
+      'Jira read failed',
+    );
+    expect(await f.scans.get(scan.id)).toMatchObject({ cursor: 50, reviewed: 50, skipped: 0 });
+    await runScanJob({ scanId: scan.id, part: 0 }, f.deps);
+    expect(await f.scans.get(scan.id)).toMatchObject({
+      status: 'done',
+      cursor: 120,
+      reviewed: 119,
+      skipped: 1,
+    });
+  });
+
+  it('stores the content hash the round read with each finding (R15)', async () => {
+    const f = await project120();
+    const { scan } = await runAll(f);
+    const flagged = f.search.issues.find((i) => i.key === 'CORV-10') as ScanIssue;
+    const row = (await f.findings.list(scan.id)).find((r) => r.issueKey === 'CORV-10');
+    expect(row).toMatchObject({
+      contentHash: contentHash(issueSegments(flagged)),
+      carriedFrom: null,
+    });
+  });
+
   it('logs keys and counts, never ticket text', async () => {
     const f = await project120();
     await runAll(f);
     expect(JSON.stringify(f.log.lines)).not.toContain('falls off');
+  });
+});
+
+describe('runScanJob carries dismissals of unchanged requests (R15, Review Focus 5)', () => {
+  const handled = (status: 'dismissed' | 'reopened') => ({
+    status,
+    actor: 'acc-reviewer',
+    reason: status === 'dismissed' ? 'Asked about a spare patch, no defect' : null,
+    at: '2026-11-30T09:00:00.000Z',
+  });
+
+  it('carries an unchanged dismissal, and reopens changed, Plan 4 and reopened ones', async () => {
+    const f = await project120();
+    const first = (await runAll(f)).scan;
+    await f.findings.setStatus(first.id, 'CORV-10', handled('dismissed'));
+    await f.findings.setStatus(first.id, 'CORV-55', handled('dismissed'));
+    await f.findings.setStatus(first.id, 'CORV-100', handled('dismissed'));
+    await f.findings.setStatus(first.id, 'CORV-30', handled('reopened'));
+    // CORV-55's text changes after the dismissal; it is still flagged.
+    const changed = f.search.issues.find((i) => i.key === 'CORV-55') as ScanIssue;
+    changed.summary = `${FLAGGED} It fell off again this morning.`;
+    // CORV-100 stands for a Plan 4 row: dismissed, but no hash was stored.
+    const plan4 = f.findings.rows.find((r) => r.scanId === first.id && r.issueKey === 'CORV-100');
+    if (plan4) plan4.contentHash = null;
+
+    const second = (await runAll(f)).scan;
+    const rows = new Map((await f.findings.list(second.id)).map((r) => [r.issueKey, r]));
+    expect(rows.get('CORV-10')).toMatchObject({
+      status: 'dismissed',
+      actor: 'acc-reviewer',
+      reason: 'Asked about a spare patch, no defect',
+      updatedAt: '2026-11-30T09:00:00.000Z',
+      carriedFrom: first.seq,
+    });
+    for (const key of ['CORV-55', 'CORV-100', 'CORV-30']) {
+      expect(rows.get(key), key).toMatchObject({ status: 'open', actor: null, carriedFrom: null });
+    }
+    expect(f.log.lines.filter((l) => l.message === 'dismissal carried')).toEqual([
+      {
+        level: 'info',
+        message: 'dismissal carried',
+        data: { scanId: second.id, issueKey: 'CORV-10', carriedFrom: first.seq },
+      },
+    ]);
+
+    // A third round carries it again, still naming the first round.
+    const third = (await runAll(f)).scan;
+    const again = (await f.findings.list(third.id)).find((r) => r.issueKey === 'CORV-10');
+    expect(again).toMatchObject({ status: 'dismissed', carriedFrom: first.seq });
   });
 });
 

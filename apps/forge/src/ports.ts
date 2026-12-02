@@ -406,6 +406,8 @@ export interface ScanProgress {
   evaluated: number;
   candidates: number;
   held: number;
+  /** R16: requests listed but not read; an event from before Plan 5 has none, read as 0. */
+  skipped: number;
 }
 
 export interface RealtimePort {

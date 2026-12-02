@@ -59,6 +59,8 @@ export function findingFrom(input: {
   result: TriageResult;
   lots: string[];
   closedBy: string | null;
+  /** The triage content hash of the request as this scan read it (R15). */
+  contentHash: string;
   now: string;
 }): FindingRow | null {
   const { result, issue } = input;
@@ -85,8 +87,42 @@ export function findingFrom(input: {
     actor: null,
     reason: null,
     updatedAt: input.now,
-    contentHash: null,
+    contentHash: input.contentHash,
     carriedFrom: null,
+  };
+}
+
+/** A finding of the request in some round, as FindingStore.forIssue returns it. */
+export interface PriorFinding {
+  row: FindingRow;
+  seq: number;
+}
+
+export type CarriedDismissal = Pick<
+  FindingRow,
+  'status' | 'actor' | 'reason' | 'updatedAt' | 'carriedFrom'
+>;
+
+/**
+ * R15: the newest finding of the request from an earlier round decides. It carries only when it
+ * was dismissed, it stored a hash, and that hash equals the one this round read. Anything else
+ * (changed text, a Plan 4 row, a reopen) leaves the new finding open. The round number is the
+ * first round's, however often the dismissal was carried.
+ */
+export function carriedDismissal(
+  history: PriorFinding[],
+  currentSeq: number,
+  hash: string,
+): CarriedDismissal | null {
+  const prior = history.filter((h) => h.seq < currentSeq).sort((a, b) => b.seq - a.seq)[0];
+  if (!prior || prior.row.status !== 'dismissed') return null;
+  if (prior.row.contentHash === null || prior.row.contentHash !== hash) return null;
+  return {
+    status: 'dismissed',
+    actor: prior.row.actor,
+    reason: prior.row.reason,
+    updatedAt: prior.row.updatedAt,
+    carriedFrom: prior.row.carriedFrom ?? prior.seq,
   };
 }
 

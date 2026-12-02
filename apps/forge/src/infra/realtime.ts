@@ -25,8 +25,8 @@ export class ForgeRealtime implements RealtimePort {
   constructor(private readonly log: Logger) {}
 
   async publish(progress: ScanProgress): Promise<void> {
-    const { scanId, seq, status, total, reviewed, evaluated, candidates, held } = progress;
-    const payload = { scanId, seq, status, total, reviewed, evaluated, candidates, held };
+    const { scanId, seq, status, total, reviewed, evaluated, candidates, held, skipped } = progress;
+    const payload = { scanId, seq, status, total, reviewed, evaluated, candidates, held, skipped };
     try {
       const result = await publishGlobal(REALTIME_CHANNEL, payload);
       if (result.errors) {
