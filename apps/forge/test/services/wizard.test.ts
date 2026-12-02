@@ -103,6 +103,23 @@ describe('demoIssueType', () => {
     expect(demoIssueType(project)).toMatchObject({ id: '3' });
     expect(demoIssueType({ ...project, issueTypes: project.issueTypes.slice(0, 2) })).toBeNull();
   });
+
+  it('prefers the Support type, but not a Support sub-task', () => {
+    const project = {
+      id: '1',
+      key: 'CORV',
+      issueTypes: [
+        type('1', 'New Feature'),
+        type('2', 'Support', true),
+        type('3', 'Support'),
+        type('4', 'Bug'),
+      ],
+    };
+    expect(demoIssueType(project)).toMatchObject({ id: '3' });
+    expect(
+      demoIssueType({ ...project, issueTypes: project.issueTypes.filter((t) => t.id !== '3') }),
+    ).toMatchObject({ id: '1' });
+  });
 });
 
 describe('loadDemoBatch', () => {

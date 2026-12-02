@@ -53,9 +53,16 @@ function demoDataset(): DemoTicket[] {
   return dataset;
 }
 
-/** The first non-subtask issue type that is not "Developer escalation"; null when there is none. */
+/**
+ * The non-subtask type named "Support" if the project has one, else the first non-subtask type that
+ * is not "Developer escalation"; null when there is none.
+ */
 export function demoIssueType(project: ProjectInfo): { id: string; name: string } | null {
-  return project.issueTypes.find((t) => !t.subtask && t.name !== ESCALATION_TYPE) ?? null;
+  return (
+    project.issueTypes.find((t) => !t.subtask && t.name === 'Support') ??
+    project.issueTypes.find((t) => !t.subtask && t.name !== ESCALATION_TYPE) ??
+    null
+  );
 }
 
 function stateOf(args: {

@@ -8,7 +8,14 @@ import { PROJECT_KEY_RE } from '../domain/settings';
 import type { DemoPort, Identity, IssuePort, Logger, ProjectInfo } from '../ports';
 import { installAssets } from './assets';
 import { type Jira, jiraAs, ok } from './jira';
-import { bulkResult, errorText, progressFrom, projectFrom, seedIdOf } from './jira-map';
+import {
+  bulkResult,
+  errorText,
+  progressFrom,
+  projectFrom,
+  seedIdOf,
+  transitionOptions,
+} from './jira-map';
 import { searchAll } from './search';
 
 /** Requests a page while looking for the project's seeded requests. */
@@ -16,6 +23,15 @@ const SEED_PAGE = 100;
 
 /** Whether a 400 names the resolution: the transition screen asks for one. */
 const wantsResolution = (body: unknown) => errorText(body).toLowerCase().includes('resolution');
+
+/** The resolution to send: "Done" if the screen allows it, else its first allowed value. */
+function pickResolution(
+  allowed: { id: unknown; name: unknown }[],
+): { id: string } | { name: string } | null {
+  const pick = allowed.find((v) => v.name === 'Done') ?? allowed[0];
+  if (!pick) return null;
+  return typeof pick.id === 'string' ? { id: pick.id } : { name: String(pick.name) };
+}
 
 /**
  * The setup wizard's Jira and Assets calls, every one as the user (spec §3.2): the audit trail of
@@ -27,6 +43,13 @@ export class ForgeDemo implements DemoPort {
     private readonly as: (identity: Identity) => Jira = jiraAs,
     private readonly log?: Logger,
   ) {}
+
+  /** What the last transitions read showed of each transition's screen. */
+  private readonly screens = new Map<
+    string,
+    { name: string; done: boolean; resolution: { id: string } | { name: string } | null }
+  >();
+  private warnedNoResolution = false;
 
   private get user(): Jira {
     return this.as('user');
@@ -156,23 +179,51 @@ export class ForgeDemo implements DemoPort {
     );
   }
 
-  transitions(issueKey: string): Promise<TransitionOption[]> {
-    return this.issues.transitionsAsUser(issueKey);
+  /**
+   * The transitions with their screens' fields (one call, as the user). For a transition into a
+   * Done-category status it remembers the resolution the screen offers, for `transition`.
+   */
+  async transitions(issueKey: string): Promise<TransitionOption[]> {
+    const reply = await this.user.request(
+      route`/rest/api/3/issue/${issueKey}/transitions?expand=transitions.fields`,
+    );
+    const body = ok(reply, `transitions of ${issueKey}`);
+    for (const t of list(field(body, 'transitions'))) {
+      const id = String(field(t, 'id') ?? '');
+      const allowed = list(field(t, 'fields', 'resolution', 'allowedValues'))
+        .map((v) => ({ id: field(v, 'id'), name: field(v, 'name') }))
+        .filter((v) => typeof v.id === 'string' || typeof v.name === 'string');
+      this.screens.set(`${issueKey}:${id}`, {
+        name: String(field(t, 'name') ?? id),
+        done: field(t, 'to', 'statusCategory', 'key') === 'done',
+        resolution: field(t, 'fields', 'resolution') !== undefined ? pickResolution(allowed) : null,
+      });
+    }
+    return transitionOptions(body);
   }
 
   /**
-   * A 400 that names the resolution means the screen wants one: retried once with "Done". Any other
-   * 400 is the first reply's error (the Plan 3 gate-marker idea, here keyed on "resolution").
+   * Into a Done-category status the resolution the screen offers goes with the move ("Done" if
+   * allowed, else the first value), so the request counts as resolved. A screen without the field
+   * is moved as before, logged once. A 400 that names the resolution is retried once with "Done"
+   * (a screen that requires it without listing it).
    */
   async transition(issueKey: string, transitionId: string): Promise<void> {
+    const screen = this.screens.get(`${issueKey}:${transitionId}`);
     const post = (fields?: Record<string, unknown>) =>
       this.user.request(route`/rest/api/3/issue/${issueKey}/transitions`, {
         method: 'POST',
         body: { transition: { id: transitionId }, ...(fields ? { fields } : {}) },
       });
-    let reply = await post();
+    if (screen?.done && !screen.resolution && !this.warnedNoResolution) {
+      this.warnedNoResolution = true;
+      this.log?.warn('The Done transition offers no resolution field; no resolution is set.', {
+        transition: screen.name,
+      });
+    }
+    let reply = await post(screen?.resolution ? { resolution: screen.resolution } : undefined);
     if (reply.status === 400 && wantsResolution(reply.body)) {
-      reply = await post({ resolution: { name: 'Done' } });
+      reply = await post({ resolution: screen?.resolution ?? { name: 'Done' } });
     }
     ok(reply, `transition ${issueKey}`);
   }

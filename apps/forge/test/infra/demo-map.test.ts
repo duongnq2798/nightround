@@ -255,6 +255,78 @@ describe('ForgeDemo', () => {
     expect(jira.calls.every((c) => c.path === '/rest/api/3/issue/CORV-1/comment')).toBe(true);
   });
 
+  describe('the resolution of a Done transition', () => {
+    const doneTransition = (resolution?: { id: string; name: string }[]) => ({
+      id: '21',
+      name: 'Mark as done',
+      to: { name: 'Done', statusCategory: { key: 'done' } },
+      ...(resolution
+        ? { fields: { resolution: { required: false, allowedValues: resolution } } }
+        : {}),
+    });
+    const answering = (resolution?: { id: string; name: string }[]) =>
+      fakeJira((call) =>
+        call.method === 'GET'
+          ? okReply({ transitions: [doneTransition(resolution)] })
+          : { status: 204, body: null },
+      );
+
+    it('reads the screens with one call and sends the allowed "Done" over the other values', async () => {
+      const jira = answering([
+        { id: '1', name: 'Fixed' },
+        { id: '2', name: 'Done' },
+      ]);
+      const demo = new ForgeDemo(noIssues, jira.as);
+      const options = await demo.transitions('CORV-1');
+      expect(options).toEqual([
+        { id: '21', name: 'Mark as done', toName: 'Done', toCategory: 'done' },
+      ]);
+      await demo.transition('CORV-1', '21');
+      expect(jira.calls.map((c) => c.path)).toEqual([
+        '/rest/api/3/issue/CORV-1/transitions?expand=transitions.fields',
+        '/rest/api/3/issue/CORV-1/transitions',
+      ]);
+      expect(jira.calls[1]?.body).toEqual({
+        transition: { id: '21' },
+        fields: { resolution: { id: '2' } },
+      });
+    });
+
+    it('sends the first allowed value when none is named Done', async () => {
+      const jira = answering([
+        { id: '7', name: 'Fixed' },
+        { id: '8', name: "Won't do" },
+      ]);
+      const demo = new ForgeDemo(noIssues, jira.as);
+      await demo.transitions('CORV-1');
+      await demo.transition('CORV-1', '21');
+      expect(jira.calls[1]?.body).toEqual({
+        transition: { id: '21' },
+        fields: { resolution: { id: '7' } },
+      });
+    });
+
+    it('sends no resolution when the screen offers none, and warns once per load', async () => {
+      const jira = answering();
+      const warnings: { message: string; data?: Record<string, unknown> }[] = [];
+      const log = {
+        info: () => undefined,
+        warn: (message: string, data?: Record<string, unknown>) => warnings.push({ message, data }),
+      };
+      const demo = new ForgeDemo(noIssues, jira.as, log);
+      for (const key of ['CORV-1', 'CORV-2']) {
+        await demo.transitions(key);
+        await demo.transition(key, '21');
+      }
+      expect(jira.calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([
+        { transition: { id: '21' } },
+        { transition: { id: '21' } },
+      ]);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]?.data).toEqual({ transition: 'Mark as done' });
+    });
+  });
+
   it('sends resolution Done when the transition asks for one', async () => {
     const jira = fakeJira((call) =>
       (call.body as { fields?: unknown }).fields
