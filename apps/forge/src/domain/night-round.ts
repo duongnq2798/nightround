@@ -85,6 +85,8 @@ export function findingFrom(input: {
     actor: null,
     reason: null,
     updatedAt: input.now,
+    contentHash: null,
+    carriedFrom: null,
   };
 }
 

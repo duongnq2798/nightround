@@ -44,7 +44,8 @@ export interface IssuePort {
   ): Promise<{ id: string; public: boolean }>;
   /** As the user. */
   deleteCommentAsUser(issueKey: string, commentId: string): Promise<void>;
-  displayName(accountId: string): Promise<string | null>;
+  /** As the app unless `as` is 'user': the actions read names as the caller (R2). */
+  displayName(accountId: string, as?: Identity): Promise<string | null>;
   /** As the user. */
   findUsers(query: string): Promise<UserOption[]>;
 }
@@ -57,6 +58,10 @@ export interface DeterminationStore {
   latestFor(issueKey: string): Promise<DeterminationRecord | null>;
   /** The newest record per key, by decidedAt then id; keys with no record are absent. */
   latestForKeys(keys: string[]): Promise<Map<string, DeterminationRecord>>;
+  /** Every record of the issue, oldest first (decidedAt, then id): its revision history. */
+  historyFor(issueKey: string): Promise<DeterminationRecord[]>;
+  /** The newest record per issue of the project; reads at most the newest 5,000 records. */
+  latestForProject(projectKey: string): Promise<Map<string, DeterminationRecord>>;
   /** Remove demo data only: deletes the records of every issue of the project; returns the rows removed. */
   deleteProject(projectKey: string): Promise<number>;
 }
@@ -106,6 +111,8 @@ export interface ScanRow {
   candidates: number;
   /** Of the candidates, the ones held for a person (harm mentioned, model said unlikely). */
   held: number;
+  /** Listed but not returned by the batch read (deleted, moved or refused since): never reviewed (R16). */
+  skipped: number;
   llmCalls: number;
   error: string | null;
   updatedAt: string;
@@ -143,12 +150,18 @@ export interface FindingRow {
   actor: string | null;
   reason: string | null;
   updatedAt: string;
+  /** The triage content hash the scan read; null on Plan 4 rows (R15). */
+  contentHash: string | null;
+  /** The round whose dismissal this finding carries; null when it was not carried (R15). */
+  carriedFrom: number | null;
 }
 
 export interface FindingStore {
   /** INSERT IGNORE on (scan_id, issue_key): a retried batch never doubles a finding. */
   insert(row: FindingRow): Promise<void>;
   list(scanId: string): Promise<FindingRow[]>;
+  /** Every finding of the issue across rounds, with the round number, newest round first. */
+  forIssue(issueKey: string): Promise<{ row: FindingRow; seq: number }[]>;
   setStatus(
     scanId: string,
     issueKey: string,
@@ -359,6 +372,14 @@ export interface ScanIssue extends IssueSnapshot {
   resolved: string | null;
 }
 
+/** A closed request as a search as the user returns it. */
+export interface ClosedRequest {
+  key: string;
+  summary: string;
+  resolved: string | null;
+  status: string;
+}
+
 /** Jira searches for the Night round (spec §6.2). */
 export interface SearchPort {
   /** As the app: ids of the JQL's issues in its order, at most `limit` (R1). */
@@ -371,6 +392,8 @@ export interface SearchPort {
   visible(
     keys: string[],
   ): Promise<Map<string, { summary: string; resolved: string | null; status: string }>>;
+  /** As the user: the JQL's requests in its order, at most `limit` (R2, R4). */
+  closedAsUser(jql: string, limit: number): Promise<ClosedRequest[]>;
 }
 
 /** What a scan publishes on the Realtime channel: counts and the scan ID only (spec §4.5). */

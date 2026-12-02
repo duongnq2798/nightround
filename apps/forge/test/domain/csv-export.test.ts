@@ -20,6 +20,7 @@ const scan: ScanRow = {
   evaluated: 0,
   candidates: 1,
   held: 0,
+  skipped: 0,
   llmCalls: 0,
   error: null,
   updatedAt: '2026-11-30T00:00:00.000Z',

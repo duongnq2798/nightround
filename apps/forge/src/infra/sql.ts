@@ -170,7 +170,14 @@ export const MIGRATIONS: readonly (readonly [string, string])[] = [
       scans INT NOT NULL DEFAULT 0
     )`,
   ],
+  // Plan 5 (R22): the first ALTER TABLE migrations, one statement each.
+  ['v010_add_finding_content_hash', 'ALTER TABLE finding ADD COLUMN content_hash CHAR(64) NULL'],
+  ['v011_add_finding_carried_from', 'ALTER TABLE finding ADD COLUMN carried_from INT NULL'],
+  ['v012_add_scan_skipped', 'ALTER TABLE scan ADD COLUMN skipped INT NULL'],
 ];
+
+/** At most this many records are read for one project (R7); the newest come first. */
+export const MAX_PROJECT_RECORDS = 5000;
 
 const INSERT_DETERMINATION = `INSERT INTO determination (${DETERMINATION_COLUMNS.join(', ')}) VALUES (${DETERMINATION_COLUMNS.map(() => '?').join(', ')})`;
 
@@ -212,6 +219,31 @@ export class SqlDeterminations implements DeterminationStore {
       `SELECT * FROM determination WHERE issue_key IN (${marks(keys)}) ORDER BY decided_at DESC, id DESC`,
       keys,
     );
+    for (const row of rows) {
+      const record = fromRow(row);
+      const best = latest.get(record.issueKey);
+      if (!best || isNewer(record, best)) latest.set(record.issueKey, record);
+    }
+    return latest;
+  }
+
+  async historyFor(issueKey: string): Promise<DeterminationRecord[]> {
+    await this.ready();
+    const rows = await this.db.rows(
+      'SELECT * FROM determination WHERE issue_key = ? ORDER BY decided_at, id',
+      [issueKey],
+    );
+    return rows.map(fromRow);
+  }
+
+  async latestForProject(projectKey: string): Promise<Map<string, DeterminationRecord>> {
+    const like = projectLike(projectKey);
+    await this.ready();
+    const rows = await this.db.rows(
+      `SELECT * FROM determination WHERE issue_key LIKE ? ORDER BY decided_at DESC, id DESC LIMIT ${MAX_PROJECT_RECORDS}`,
+      [like],
+    );
+    const latest = new Map<string, DeterminationRecord>();
     for (const row of rows) {
       const record = fromRow(row);
       const best = latest.get(record.issueKey);
@@ -369,6 +401,7 @@ const SCAN_COLUMNS = {
   evaluated: 'evaluated',
   candidates: 'candidates',
   held: 'held',
+  skipped: 'skipped',
   llmCalls: 'llm_calls',
   error: 'error',
   updatedAt: 'updated_at',
@@ -400,6 +433,7 @@ function scanFromRow(row: Record<string, unknown>): ScanRow {
     evaluated: Number(row.evaluated),
     candidates: Number(row.candidates),
     held: Number(row.held),
+    skipped: Number(row.skipped ?? 0),
     llmCalls: Number(row.llm_calls),
     error: textOrNull(row.error),
     updatedAt: String(row.updated_at),
@@ -485,6 +519,8 @@ function findingFromRow(row: Record<string, unknown>): FindingRow {
     actor: textOrNull(row.actor),
     reason: textOrNull(row.reason),
     updatedAt: String(row.updated_at),
+    contentHash: textOrNull(row.content_hash),
+    carriedFrom: numberOrNull(row.carried_from),
   };
 }
 
@@ -498,7 +534,7 @@ export class SqlFindings implements FindingStore {
   async insert(row: FindingRow): Promise<void> {
     await this.ready();
     await this.db.run(
-      'INSERT IGNORE INTO finding (scan_id, issue_key, position, score, verdict, harm_signal, held, evidence, categories, lots, mode, resolved_at, closed_by, status, actor, reason, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT IGNORE INTO finding (scan_id, issue_key, position, score, verdict, harm_signal, held, evidence, categories, lots, mode, resolved_at, closed_by, status, actor, reason, updated_at, content_hash, carried_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
         row.scanId,
         row.issueKey,
@@ -517,6 +553,8 @@ export class SqlFindings implements FindingStore {
         row.actor,
         row.reason?.slice(0, 300) ?? null,
         row.updatedAt,
+        row.contentHash,
+        row.carriedFrom,
       ],
     );
   }
@@ -528,6 +566,15 @@ export class SqlFindings implements FindingStore {
       [scanId],
     );
     return rows.map(findingFromRow);
+  }
+
+  async forIssue(issueKey: string): Promise<{ row: FindingRow; seq: number }[]> {
+    await this.ready();
+    const rows = await this.db.rows(
+      'SELECT f.*, s.seq AS scan_seq FROM finding f JOIN scan s ON s.id = f.scan_id WHERE f.issue_key = ? ORDER BY s.seq DESC',
+      [issueKey],
+    );
+    return rows.map((row) => ({ row: findingFromRow(row), seq: Number(row.scan_seq) }));
   }
 
   async setStatus(

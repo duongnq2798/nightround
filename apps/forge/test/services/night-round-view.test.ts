@@ -37,6 +37,8 @@ function finding(key: string, overrides: Partial<FindingRow> = {}): FindingRow {
     actor: null,
     reason: null,
     updatedAt: '2026-11-30T00:00:00.000Z',
+    contentHash: null,
+    carriedFrom: null,
     ...overrides,
   };
 }
@@ -66,6 +68,7 @@ async function setup(keys: string[] = ['CORV-1', 'CORV-2', 'CORV-3', 'CORV-4']) 
     evaluated: 0,
     candidates: keys.length,
     held: 0,
+    skipped: 0,
     llmCalls: 0,
     error: null,
     updatedAt: '2026-11-30T03:00:00.000Z',

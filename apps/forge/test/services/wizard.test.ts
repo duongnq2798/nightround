@@ -578,6 +578,7 @@ const scan = (id: string, projectKey: string): Omit<ScanRow, 'seq'> => ({
   evaluated: 0,
   candidates: 0,
   held: 0,
+  skipped: 0,
   llmCalls: 0,
   error: null,
   updatedAt: '2026-11-30T03:00:00.000Z',
@@ -601,6 +602,8 @@ const finding = (scanId: string, issueKey: string): FindingRow => ({
   actor: null,
   reason: null,
   updatedAt: '2026-11-30T03:00:00.000Z',
+  contentHash: null,
+  carriedFrom: null,
 });
 
 describe('removeDemoData', () => {

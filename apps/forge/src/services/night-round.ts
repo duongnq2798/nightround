@@ -70,6 +70,7 @@ export async function startScan(
     reviewed: 0,
     evaluated: 0,
     candidates: 0,
+    skipped: 0,
     held: 0,
     llmCalls: 0,
     error: null,

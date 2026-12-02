@@ -25,7 +25,15 @@ export function ensureSchema(): Promise<void> {
   if (!ready) {
     for (const [name, statement] of MIGRATIONS) migrationRunner.enqueue(name, statement);
     ready = migrationRunner.run().then(
-      () => undefined,
+      (applied) => {
+        // R22: the first ALTER TABLE migrations; the deploy check reads this line in forge logs.
+        // Written inline: infra/deps.ts imports this file.
+        if (applied.length > 0) {
+          console.log(
+            JSON.stringify({ level: 'info', message: 'migrations applied', names: applied }),
+          );
+        }
+      },
       (error: unknown) => {
         ready = null;
         throw error;

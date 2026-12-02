@@ -57,6 +57,9 @@ describe('MIGRATIONS', () => {
       'v007_create_device_product',
       'v008_create_device_lot',
       'v009_create_scan_usage',
+      'v010_add_finding_content_hash',
+      'v011_add_finding_carried_from',
+      'v012_add_scan_skipped',
     ]);
   });
   it('add one CREATE TABLE IF NOT EXISTS statement per Plan 4 table', () => {
@@ -251,13 +254,14 @@ const scanRow: ScanRow = {
   evaluated: 0,
   candidates: 0,
   held: 0,
+  skipped: 2,
   llmCalls: 0,
   error: null,
   updatedAt: '2026-12-01T09:00:00.000Z',
 };
 
 /** What MySQL hands back for scanRow. */
-const storedScan = {
+const scanRaw = {
   id: 'scan-1',
   seq: 12,
   project_key: 'CORV',
@@ -274,6 +278,7 @@ const storedScan = {
   evaluated: 0,
   candidates: 0,
   held: 0,
+  skipped: 2,
   llm_calls: 0,
   error: null,
   updated_at: '2026-12-01T09:00:00.000Z',
@@ -326,7 +331,7 @@ describe('SqlScans', () => {
   });
 
   it('reads a row back with its JSON column and flags as values', async () => {
-    const { db, ready } = setup(() => [storedScan]);
+    const { db, ready } = setup(() => [scanRaw]);
     const store = new SqlScans(db, ready);
     expect(await store.get('scan-1')).toEqual(scanRow);
     expect(await store.latest('CORV')).toEqual(scanRow);
@@ -335,7 +340,7 @@ describe('SqlScans', () => {
 
   it('reads null for a missing scan and for an unreadable issue_ids column', async () => {
     expect(await new SqlScans(setup().db, async () => {}).get('nope')).toBeNull();
-    const broken = setup(() => [{ ...storedScan, issue_ids: '{oops', capped: '0' }]);
+    const broken = setup(() => [{ ...scanRaw, issue_ids: '{oops', capped: '0' }]);
     const row = await new SqlScans(broken.db, broken.ready).get('scan-1');
     expect(row?.issueIds).toBeNull();
     expect(row?.capped).toBe(false);
@@ -388,6 +393,31 @@ const findingRow: FindingRow = {
   actor: null,
   reason: null,
   updatedAt: '2026-12-01T09:00:00.000Z',
+  contentHash: 'c'.repeat(64),
+  carriedFrom: 11,
+};
+
+/** What MySQL hands back for findingRow. */
+const findingRaw = {
+  scan_id: 'scan-1',
+  issue_key: 'CORV-7',
+  position: 3,
+  score: 82,
+  verdict: 'likely',
+  harm_signal: '1',
+  held: '1',
+  evidence: JSON.stringify(findingRow.evidence),
+  categories: '["reliability"]',
+  lots: '["LOT-4471"]',
+  mode: 'hybrid',
+  resolved_at: '2026-11-18T09:00:00.000Z',
+  closed_by: 'acc-2',
+  status: 'open',
+  actor: null,
+  reason: null,
+  updated_at: '2026-12-01T09:00:00.000Z',
+  content_hash: 'c'.repeat(64),
+  carried_from: 11,
 };
 
 describe('SqlFindings', () => {
@@ -402,27 +432,7 @@ describe('SqlFindings', () => {
   });
 
   it('lists a scan’s findings in position order and reads the JSON back', async () => {
-    const { db, ready } = setup(() => [
-      {
-        scan_id: 'scan-1',
-        issue_key: 'CORV-7',
-        position: 3,
-        score: 82,
-        verdict: 'likely',
-        harm_signal: '1',
-        held: '1',
-        evidence: JSON.stringify(findingRow.evidence),
-        categories: '["reliability"]',
-        lots: '["LOT-4471"]',
-        mode: 'hybrid',
-        resolved_at: '2026-11-18T09:00:00.000Z',
-        closed_by: 'acc-2',
-        status: 'open',
-        actor: null,
-        reason: null,
-        updated_at: '2026-12-01T09:00:00.000Z',
-      },
-    ]);
+    const { db, ready } = setup(() => [findingRaw]);
     expect(await new SqlFindings(db, ready).list('scan-1')).toEqual([findingRow]);
     expect(db.statements[0]?.statement).toContain('ORDER BY position, issue_key');
     expect(db.statements[0]?.params).toEqual(['scan-1']);
@@ -647,5 +657,107 @@ describe('SqlDeviceRegistry install and clear', () => {
       ['DELETE FROM device_lot WHERE lot IN (?)', ['2406A']],
       ['DELETE FROM device_product WHERE udi_di IN (?)', ['00850000000012']],
     ]);
+  });
+});
+
+describe('Plan 5 migrations (R22)', () => {
+  it('add each column with one nullable ALTER TABLE, after the Plan 4 tables', () => {
+    expect(MIGRATIONS.slice(9)).toEqual([
+      [
+        'v010_add_finding_content_hash',
+        'ALTER TABLE finding ADD COLUMN content_hash CHAR(64) NULL',
+      ],
+      ['v011_add_finding_carried_from', 'ALTER TABLE finding ADD COLUMN carried_from INT NULL'],
+      ['v012_add_scan_skipped', 'ALTER TABLE scan ADD COLUMN skipped INT NULL'],
+    ]);
+  });
+});
+
+describe('Plan 5 columns', () => {
+  it('writes the content hash and the carried round with a finding', async () => {
+    const { db, ready } = setup();
+    await new SqlFindings(db, ready).insert(findingRow);
+    expect(db.statements[0]?.statement).toContain('content_hash, carried_from)');
+    expect(db.statements[0]?.params.slice(-2)).toEqual(['c'.repeat(64), 11]);
+  });
+
+  it('reads a Plan 4 finding with no hash and a Plan 4 scan with no skipped count', async () => {
+    const { db, ready } = setup((statement) =>
+      statement.includes('FROM scan')
+        ? [{ ...scanRaw, skipped: null }]
+        : [{ ...findingRaw, content_hash: null, carried_from: null }],
+    );
+    expect((await new SqlScans(db, ready).get('scan-1'))?.skipped).toBe(0);
+    const [row] = await new SqlFindings(db, ready).list('scan-1');
+    expect(row).toMatchObject({ contentHash: null, carriedFrom: null });
+  });
+
+  it('saves skipped with the other counters', async () => {
+    const { db, ready } = setup();
+    await new SqlScans(db, ready).update('scan-1', { cursor: 50, reviewed: 48, skipped: 2 });
+    expect(db.statements[0]?.statement).toBe(
+      'UPDATE scan SET cursor_pos = ?, reviewed = ?, skipped = ? WHERE id = ?',
+    );
+    expect(db.statements[0]?.params).toEqual([50, 48, 2, 'scan-1']);
+  });
+});
+
+describe('SqlFindings.forIssue', () => {
+  it('reads every round’s finding of one request with its round number, newest first', async () => {
+    const { db, ready } = setup(() => [
+      { ...findingRaw, scan_id: 'scan-2', scan_seq: 2, status: 'dismissed' },
+      { ...findingRaw, scan_id: 'scan-1', scan_seq: 1, status: 'open' },
+    ]);
+    const rows = await new SqlFindings(db, ready).forIssue('CORV-7');
+    expect(rows.map((r) => [r.seq, r.row.scanId, r.row.status])).toEqual([
+      [2, 'scan-2', 'dismissed'],
+      [1, 'scan-1', 'open'],
+    ]);
+    expect(db.statements[0]?.statement).toBe(
+      'SELECT f.*, s.seq AS scan_seq FROM finding f JOIN scan s ON s.id = f.scan_id WHERE f.issue_key = ? ORDER BY s.seq DESC',
+    );
+    expect(db.statements[0]?.params).toEqual(['CORV-7']);
+  });
+});
+
+describe('SqlDeterminations history and project reads', () => {
+  const row = (id: string, issueKey: string, decidedAt: string) => ({
+    ...toRow(record({ id, issueKey, decidedAt }), hex('c')),
+    reportability_flag: '1',
+  });
+
+  it('reads an issue’s records oldest first', async () => {
+    const { db, ready } = setup(() => [
+      row('rec-1', 'CORV-1', '2026-12-01T09:00:00.000Z'),
+      row('rec-2', 'CORV-1', '2026-12-01T10:00:00.000Z'),
+    ]);
+    const history = await new SqlDeterminations(db, ready).historyFor('CORV-1');
+    expect(history.map((r) => r.id)).toEqual(['rec-1', 'rec-2']);
+    expect(db.statements[0]?.statement).toBe(
+      'SELECT * FROM determination WHERE issue_key = ? ORDER BY decided_at, id',
+    );
+  });
+
+  it('keeps the newest record per issue of one project, binding the key as a LIKE value', async () => {
+    const { db, ready } = setup(() => [
+      row('rec-3', 'MY_P-1', '2026-12-01T10:00:00.000Z'),
+      row('rec-1', 'MY_P-1', '2026-12-01T09:00:00.000Z'),
+      row('rec-2', 'MY_P-2', '2026-12-01T08:00:00.000Z'),
+    ]);
+    const latest = await new SqlDeterminations(db, ready).latestForProject('MY_P');
+    expect(latest.get('MY_P-1')?.id).toBe('rec-3');
+    expect(latest.get('MY_P-2')?.id).toBe('rec-2');
+    expect(db.statements[0]?.statement).toBe(
+      'SELECT * FROM determination WHERE issue_key LIKE ? ORDER BY decided_at DESC, id DESC LIMIT 5000',
+    );
+    expect(db.statements[0]?.params).toEqual(['MY\\_P-%']);
+  });
+
+  it('refuses a key that is not a project key, before any statement', async () => {
+    const { db, ready } = setup();
+    await expect(new SqlDeterminations(db, ready).latestForProject("X' OR 1=1")).rejects.toThrow(
+      'Invalid project key.',
+    );
+    expect(db.statements).toHaveLength(0);
   });
 });

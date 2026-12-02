@@ -31,6 +31,8 @@ const finding = (overrides: Partial<FindingRow>): FindingRow => ({
   actor: null,
   reason: null,
   updatedAt: '2026-11-30T00:00:00.000Z',
+  contentHash: null,
+  carriedFrom: null,
   ...overrides,
 });
 
