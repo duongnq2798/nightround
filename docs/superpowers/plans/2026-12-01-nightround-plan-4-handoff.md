@@ -49,7 +49,7 @@ Written 2 Dec 2026 (UTC) at the end of [Plan 4](2026-12-01-nightround-plan-4-nig
 |---|---|---|---|---|---|---|---|
 | #1 | 90 days | 412 | 2 | 7 | 4 | 46.5 s | 19 |
 | #2 | 90 days | 412 | 2 | 7 | 4 | 12.8 s | 0 |
-| #3 | 365 days | 409 | not recorded | 4 | 4 | under 10 s | 0 |
+| #3 | 365 days | 409 | 2 | 4 | 4 | under 10 s | 0 |
 
 Round #3 ran after 3 requests had been reopened, so 409 were still closed. After it, the page showed the daily cap of 3 rounds and disabled Start. These are demo results on data written to hold 7 hidden complaints and 4 harm traps; they say the path works end to end, not that Nightround is accurate.
 

@@ -24,7 +24,7 @@ CSV as text -> per card: request link, checkbox (open cards only), Dismiss. Each
    pressed with no error. PASS.
 6. START. Shift+Tab to the radios, ArrowRight chose 365 days, Tab to Start, Enter started round #3. Start went away and
    focus moved to the round card (ring on the card). The round reviewed 409 of 409 closed requests (412 less the three
-   reopened) in under 10 s, found 4 possible missed complaints and 4 held harm mentions with no LLM calls, and the cap
+   reopened; 2 already evaluated, not reviewed again) in under 10 s, found 4 possible missed complaints and 4 held harm mentions with no LLM calls, and the cap
    then read "No night rounds left today; the next can start after 00:00 UTC." with Start disabled. This also ran the
    365-day window and the third round of the day live for the first time. PASS.
 7. LIVE REGION (source and tests, the iframe text is out of the tool's reach). App.tsx keeps one role="status" region;

@@ -171,7 +171,7 @@ What these numbers mean:
 
 | Part | State | Evidence or date |
 |---|---|---|
-| `@nightround/udi`, `contract`, `screening` | **Shipped** in this repo, v0.1.0, MIT; not on npm | 637 tests |
+| `@nightround/udi`, `contract`, `screening` | **Shipped** in this repo, v0.1.0, MIT; not on npm | 779 tests (2 Dec, `npx vitest run packages`) |
 | `nightround` CLI: `udi`, `screen`, `eval`, `scan` | **Shipped** | 117 tests, [README](packages/cli/README.md) |
 | Evaluation sets and harness (blind, dev, dev2) | **Shipped** | [eval/README.md](eval/README.md) |
 | JSON Schemas for the three issue properties | **Shipped** | [`packages/contract/schema/`](packages/contract/schema) |
@@ -471,10 +471,10 @@ Designed in [spec §9](docs/superpowers/specs/2026-11-18-nightround-design.md#9-
 ## The case against Nightround
 
 - **Another click on every ticket.** Even with the one-click fast path, support agents carry a step they did not have before. A team that already screens every ticket by hand may not want it.
-- **False alarms cost reviewer time.** At the rules-only false alarm rate measured on the blind set, about one non-complaint in four reaches a reviewer. The LLM is meant to lower that; until it is measured on the blind set, that is a hope.
+- **False alarms cost reviewer time.** With the LLM, the blind set measured a 16.7% false alarm rate (30 Nov), about one non-complaint in six reaching a reviewer; on the second dev set it is 31.3%. Every false alarm costs a reviewer a read.
 - **An LLM in a regulated process.** Quote checks and a safety floor narrow what the model can do, but a quality team still has to validate the whole tool for its use, and an auditor may ask for more than a hackathon project provides.
 - **Admins can remove the gate.** A Jira admin can edit the workflow and take the validator off. Nightround makes closing a ticket without a determination hard, not impossible.
-- **One builder, five weeks.** The engine is tested; the app does not exist yet and must be built, hardened and documented by 20 Dec.
+- **One builder, five weeks.** The engine and the app are tested, but only on one dev site with demo data; nothing has run on a real complaint queue, and the app must still be hardened and documented by 20 Dec.
 
 ## Libraries, templates and AI-assisted code
 
