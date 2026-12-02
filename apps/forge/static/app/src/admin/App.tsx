@@ -88,7 +88,14 @@ export function App() {
           ) : (
             wizardError && <LoadFailed message={wizardError} onRetry={loadWizard} />
           )}
-          <SettingsCard admin={admin} onSaved={setAdmin} />
+          {/* Step 1 reads the protected list, so a save here re-reads the wizard too. */}
+          <SettingsCard
+            admin={admin}
+            onSaved={(next) => {
+              setAdmin(next);
+              void loadWizard();
+            }}
+          />
           {admin.settings.protectedProjects
             .filter((key) => !(showsDemoGate && key === wizard.demoProject.key))
             .map((key) => (

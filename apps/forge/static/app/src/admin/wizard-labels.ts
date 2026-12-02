@@ -103,6 +103,8 @@ export const DEMO_COPY = {
   resume: 'Resume',
   failedTitle: 'The load stopped',
   barLabel: 'Demo requests loaded',
+  /** A load batch writes the whole setup record, so it waits for a device setup in flight. */
+  blocked: 'The demo load can start again when the device setup finishes.',
 } as const;
 
 export function demoStep(w: WizardState, run: LoadRun): StepView {
@@ -155,7 +157,11 @@ export function demoStep(w: WizardState, run: LoadRun): StepView {
   };
 }
 
-export const DEVICES_COPY = { setUp: 'Set up devices' } as const;
+export const DEVICES_COPY = {
+  setUp: 'Set up devices',
+  /** A load batch writes the whole setup record, so a device setup during a load can be lost. */
+  blocked: 'Set up devices is available again when the demo load stops.',
+} as const;
 
 export function devicesStep(w: WizardState, run: Run): StepView {
   if (run === 'running') return { status: 'running', line: 'Setting up devices…' };

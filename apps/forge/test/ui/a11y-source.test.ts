@@ -229,6 +229,35 @@ describe('setup wizard and lot line source (Task 9 code audit, design:accessibil
     );
   });
 
+  // Review I1: the wizard's step 1 reads the protected list, so a Settings save re-reads it.
+  it('re-reads the wizard state after a Settings save', () => {
+    expect(app).toMatch(
+      /<SettingsCard\s+admin=\{admin\}\s+onSaved=\{\(next\) => \{\s*setAdmin\(next\);\s*void loadWizard\(\);\s*\}\}/,
+    );
+  });
+
+  // Review minor 1: a load batch rewrites the whole setup record, so device setup waits for it.
+  it('keeps Set up devices off while a demo load runs, and says why (3.3.2, 4.1.2)', () => {
+    expect(wizard).toMatch(
+      /isDisabled=\{loading\}\s+aria-describedby=\{loading \? devicesBlocked : undefined\}/,
+    );
+    expect(wizard).toMatch(
+      /\{loading && \(\s*<Text size="small" color="color\.text\.subtle" id=\{devicesBlocked\}>\s*\{DEVICES_COPY\.blocked\}/,
+    );
+  });
+
+  // The same race the other way: a batch that starts during a device setup can overwrite it.
+  it('keeps Load and Resume off while devices are being set up, and says why', () => {
+    const settingUp = wizard.match(
+      /isDisabled=\{settingUp\}\s+aria-describedby=\{settingUp \? loadBlocked : undefined\}/g,
+    );
+    expect(settingUp).toHaveLength(2);
+    expect(wizard).toMatch(/const settingUp = devicesRun === 'running';/);
+    expect(wizard).toMatch(
+      /\{settingUp && \(canLoad \|\| canResume\) && \(\s*<Text size="small" color="color\.text\.subtle" id=\{loadBlocked\}>\s*\{DEMO_COPY\.blocked\}/,
+    );
+  });
+
   it('sends "Use an existing project" to a field that exists (2.4.3)', () => {
     expect(wizard).toMatch(/PROJECTS_FIELD = 'nr-projects'/);
     expect(settings).toMatch(/id="nr-projects"/);

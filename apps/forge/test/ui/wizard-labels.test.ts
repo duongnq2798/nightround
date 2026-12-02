@@ -7,6 +7,7 @@ import {
   DEMO_COPY,
   DEMO_NAME,
   DEVICE_COUNTS,
+  DEVICES_COPY,
   demoStep,
   devicesStep,
   gateStep,
@@ -297,6 +298,14 @@ describe('the wizard frame', () => {
     expect(progressTenth(140, 418)).toBe(3);
     expect(progressTenth(418, 418)).toBe(10);
     expect(progressTenth(0, 0)).toBe(0);
+  });
+  it('says why Load and Resume wait while devices are being set up', () => {
+    expect(DEMO_COPY.blocked).toBe('The demo load can start again when the device setup finishes.');
+  });
+  it('says why Set up devices waits while a load runs', () => {
+    expect(DEVICES_COPY.blocked).toBe(
+      'Set up devices is available again when the demo load stops.',
+    );
   });
   it('says why Remove demo data waits while a load runs', () => {
     expect(REMOVE_COPY.blocked).toBe(

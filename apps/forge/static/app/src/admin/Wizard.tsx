@@ -165,6 +165,8 @@ export function Wizard({
   const [said, setSaid] = useState('');
   const spokenTenth = useRef(-1);
   const gateLine = useId();
+  const devicesBlocked = useId();
+  const loadBlocked = useId();
   // WCAG 2.4.3: Create, Load, Resume and Set up devices go away once they have run (or, for a
   // load, once it starts), so focus moves to that step's state line instead of the page.
   const lines = useRef<(HTMLDivElement | null)[]>([]);
@@ -180,6 +182,9 @@ export function Wizard({
   });
 
   const loading = loadRun.phase !== 'idle' && loadRun.phase !== 'failed';
+  // A load batch and a device setup both rewrite the setup record, so neither starts during the
+  // other (review minor 1).
+  const settingUp = devicesRun === 'running';
 
   useEffect(() => onLoading(loading), [loading, onLoading]);
 
@@ -292,6 +297,8 @@ export function Wizard({
   const counts = progress ?? { loaded: state.demo.loaded, total: state.demo.total };
   const showBar = loading || demo.status === 'failed' || demo.status === 'incomplete';
   const exists = state.demoProject.exists;
+  const canLoad = exists && demo.status === 'not-started';
+  const canResume = demo.status === 'failed' || demo.status === 'incomplete';
 
   return (
     <Stack space="space.200">
@@ -338,29 +345,54 @@ export function Wizard({
 
         <Step index={2} view={demo} lineRef={lineRef(2)}>
           {showBar && <LoadBar loaded={counts.loaded} total={counts.total} />}
-          {exists && demo.status === 'not-started' && (
+          {canLoad && (
             <Inline shouldWrap>
-              <Button appearance="primary" onClick={() => void load(false)}>
+              <Button
+                appearance="primary"
+                isDisabled={settingUp}
+                aria-describedby={settingUp ? loadBlocked : undefined}
+                onClick={() => void load(false)}
+              >
                 {DEMO_COPY.load}
               </Button>
             </Inline>
           )}
-          {(demo.status === 'failed' || demo.status === 'incomplete') && (
+          {canResume && (
             <Inline shouldWrap>
-              <Button appearance="primary" onClick={() => void load(true)}>
+              <Button
+                appearance="primary"
+                isDisabled={settingUp}
+                aria-describedby={settingUp ? loadBlocked : undefined}
+                onClick={() => void load(true)}
+              >
                 {DEMO_COPY.resume}
               </Button>
             </Inline>
+          )}
+          {settingUp && (canLoad || canResume) && (
+            <Text size="small" color="color.text.subtle" id={loadBlocked}>
+              {DEMO_COPY.blocked}
+            </Text>
           )}
           <Failure title={DEMO_COPY.failedTitle} message={errors.demo} />
         </Step>
 
         <Step index={3} view={devices} lineRef={lineRef(3)}>
           {exists && state.devices.registry === null && (
-            <Inline shouldWrap>
-              <Button isLoading={devicesRun === 'running'} onClick={() => void setUpDevices()}>
+            <Inline space="space.100" alignBlock="center" shouldWrap>
+              <Button
+                isLoading={devicesRun === 'running'}
+                isDisabled={loading}
+                aria-describedby={loading ? devicesBlocked : undefined}
+                onClick={() => void setUpDevices()}
+              >
                 {DEVICES_COPY.setUp}
               </Button>
+              {loading && (
+                <Text size="small" color="color.text.subtle" id={devicesBlocked}>
+                  {DEVICES_COPY.blocked}
+                </Text>
+              )}
             </Inline>
           )}
           <Failure message={errors.devices} />
