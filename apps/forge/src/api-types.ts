@@ -205,6 +205,9 @@ export interface NightRoundState {
   scansToday: number;
   maxScansPerDay: number;
   maxIssues: number;
+  /** The Lots tab's "Consider CAPA" rule: this many complaints on a lot within the window. */
+  lotThreshold: number;
+  lotWindowDays: number;
   llm: { enabled: boolean; usedToday: number; cap: number };
   scan: ScanView | null;
   findings: FindingView[];

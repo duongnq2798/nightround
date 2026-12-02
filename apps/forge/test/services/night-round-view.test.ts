@@ -82,6 +82,19 @@ async function setup(keys: string[] = ['CORV-1', 'CORV-2', 'CORV-3', 'CORV-4']) 
 }
 
 describe('getNightRound', () => {
+  it('carries the lot threshold and window for the Lots tab', async () => {
+    const f = await setup(['CORV-1']);
+    expect(await getNightRound(reviewer, f.deps)).toMatchObject({
+      lotThreshold: 3,
+      lotWindowDays: 30,
+    });
+    const other = { projectKey: 'OTHER', accountId: 'acc-agent' };
+    expect(await getNightRound(other, f.deps)).toMatchObject({
+      lotThreshold: 3,
+      lotWindowDays: 30,
+    });
+  });
+
   it('shows held findings last, marked, and counts them on the scan', async () => {
     const f = await setup(['CORV-1', 'CORV-2']);
     await f.findings.insert(finding('CORV-3', { harmSignal: true, held: true, score: 95 }));

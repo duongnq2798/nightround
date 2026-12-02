@@ -8,3 +8,13 @@ index.html  5.4 KB  gzip 1.7 KB
 total  530.6 KB  gzip 153.2 KB
 budget  200.0 KB gzip: within
 
+
+=== 2026-12-02T01:47:15Z (fix round 1)
+# Night round queue page build size after the review fixes, same command
+assets/iframe-resizer-h5DB_Tcq.js  28.5 KB  gzip 10.0 KB
+assets/index-DjU_j_CD.js  441.0 KB  gzip 130.4 KB
+assets/index-jYWTKJFr.css  55.6 KB  gzip 11.0 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  5.4 KB  gzip 1.7 KB
+total  530.8 KB  gzip 153.3 KB
+budget  200.0 KB gzip: within
