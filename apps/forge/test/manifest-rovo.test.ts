@@ -131,6 +131,16 @@ describe('the Complaint Auditor agent (R8, spec §8)', () => {
     }
   });
 
+  it('F13-2 and F13-3: quotes identifiers as given, and judges no request the actions left open', () => {
+    const prompt = agent?.prompt ?? '';
+    for (const line of [
+      '- Quote a UDI, a DI or a lot exactly as an action returns it. Never build a UDI or a label from its parts.',
+      '- When an action returns no triage and no determination for a request, say so and leave the reading to a person. Never judge a request from its summary.',
+    ]) {
+      expect(prompt).toContain(line);
+    }
+  });
+
   it('uses the same definition as the triage prompt', () => {
     expect(SYSTEM_PROMPT).toContain(DEFINITION_CORE);
   });
