@@ -1,4 +1,4 @@
-// Text for the setup wizard (spec §6.3 steps 1–4). No DOM and no run-time imports from the domain,
+// Text for the setup wizard (spec §6.3 steps 1–5). No DOM and no run-time imports from the domain,
 // so Vitest checks this file and the admin bundle stays small; test/ui/wizard-labels.test.ts keeps
 // the copied constants in step with the service.
 import type { WizardState } from '../../../../src/api-types';
@@ -14,7 +14,7 @@ export const DEVICE_COUNTS = { products: 2, lots: 6 } as const;
 /** Ruling 2: the service's recovery search is eventually consistent, so Resume waits this long. */
 export const RESUME_DELAY_MS = 3000;
 
-export type StepStatus = 'not-started' | 'running' | 'done' | 'failed' | 'incomplete';
+export type StepStatus = 'not-started' | 'running' | 'done' | 'failed' | 'incomplete' | 'optional';
 
 export const STEP_STATUS_TEXT: Record<StepStatus, string> = {
   'not-started': 'Not started',
@@ -22,6 +22,7 @@ export const STEP_STATUS_TEXT: Record<StepStatus, string> = {
   done: 'Done',
   failed: 'Failed',
   incomplete: 'Incomplete',
+  optional: 'Optional',
 };
 
 const APPEARANCE: Record<StepStatus, Appearance> = {
@@ -30,6 +31,7 @@ const APPEARANCE: Record<StepStatus, Appearance> = {
   done: 'success',
   failed: 'removed',
   incomplete: 'moved',
+  optional: 'default',
 };
 export const stepAppearance = (status: StepStatus) => APPEARANCE[status];
 
@@ -58,13 +60,19 @@ const FULL_NAME = `${DEMO_NAME} (${KEY})`;
 
 export const WIZARD_TITLE = 'Set up the Corvane demo';
 
-export const STEP_TITLES = ['Project', 'Demo data', 'Devices', 'Resolve gate'] as const;
+export const STEP_TITLES = [
+  'Project',
+  'Demo data',
+  'Devices',
+  'Resolve gate',
+  'MCP tools',
+] as const;
 
 /** Said before each step's title, so a screen reader hears where the step sits. */
 export const stepPosition = (index: number) => `Step ${index} of ${STEP_TITLES.length}: `;
 
 export const WIZARD_INTRO =
-  'Four steps set up the Corvane demo on this site. Run them in order; each shows its current state.';
+  'Five steps set up the Corvane demo on this site. Run the first four in order; the fifth is optional. Each shows its current state.';
 
 export const PROJECT_COPY = {
   create: `Create ${FULL_NAME}`,
@@ -237,3 +245,25 @@ export const REMOVE_COPY = {
 /** The load is announced at most once per tenth of the way (WCAG 4.1.3 without the chatter). */
 export const progressTenth = (loaded: number, total: number) =>
   total > 0 ? Math.floor((loaded / total) * 10) : 0;
+
+/** Spec §6.3 step 5 and §14.4: the skills pre-approve `mcp__nightround`, so the name is fixed. */
+export const MCP_SERVER_NAME = 'nightround';
+export const mcpUrl = (appId: string) => `https://mcp.atlassian.com/forge/${appId}`;
+export const mcpCommand = (appId: string) =>
+  `claude mcp add --transport http ${MCP_SERVER_NAME} ${mcpUrl(appId)}`;
+
+export const MCP_COPY = {
+  enable:
+    'A site admin turns the tools on first: in Atlassian Administration, open Connected apps, then Nightround, then Details, and under Tools select Enable tools.',
+  commandLabel: 'Command to add Nightround to Claude Code',
+  add: 'Then add the server to Claude Code with this command:',
+  signIn: `In Claude Code, run /mcp and sign in to Atlassian. Keep the name ${MCP_SERVER_NAME}: the Nightround skills pre-approve the tools of a server with that name.`,
+} as const;
+
+/** Step 5 never blocks the demo and has no state Nightround can read, so it is always optional. */
+export function mcpStep(w: WizardState): StepView {
+  return {
+    status: 'optional',
+    line: `Lets Claude Code and other MCP clients call the 8 Nightround tools as the signed-in user. Tool names end in _${w.mcp.environment}.`,
+  };
+}

@@ -100,7 +100,13 @@ describe('createDemoProject', () => {
       demoProject: { key: 'CORV', exists: true, protected: true },
       demo: { loaded: 0, total: 418, finishedAt: null, seeding: false },
       devices: { registry: null, reason: null },
+      mcp: { appId: 'app-1', environment: 'development' },
     });
+  });
+
+  it('gives step 5 the app ID and the environment the MCP command needs (spec §6.3)', async () => {
+    const f = setup();
+    expect((await wizardState(f.deps)).mcp).toEqual({ appId: 'app-1', environment: 'development' });
   });
 
   it('refuses the second time, and when the key is taken by another project', async () => {

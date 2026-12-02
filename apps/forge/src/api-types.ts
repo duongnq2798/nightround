@@ -241,6 +241,8 @@ export interface WizardState {
   demo: { loaded: number; total: number; finishedAt: string | null; seeding: boolean };
   devices: { registry: 'assets' | 'sql' | null; reason: string | null };
   gate: GateState | null;
+  /** Step 5: what the MCP command needs. `environment` is the Forge environment type, lower-cased. */
+  mcp: { appId: string; environment: string };
   /** A line to show after a step, e.g. what Remove demo data left in Assets. */
   note?: string;
 }

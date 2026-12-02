@@ -12,6 +12,11 @@ import {
   devicesStep,
   gateStep,
   loadProgress,
+  MCP_COPY,
+  MCP_SERVER_NAME,
+  mcpCommand,
+  mcpStep,
+  mcpUrl,
   PROJECT_COPY,
   progressTenth,
   projectStep,
@@ -22,6 +27,7 @@ import {
   slowDownLine,
   stepAppearance,
   stepPosition,
+  WIZARD_INTRO,
   WIZARD_TITLE,
 } from '../../static/app/src/admin/wizard-labels';
 
@@ -31,6 +37,7 @@ function wizard(overrides: Partial<WizardState> = {}): WizardState {
     demo: { loaded: 0, total: 418, finishedAt: null, seeding: false },
     devices: { registry: null, reason: null },
     gate: null,
+    mcp: { appId: 'app-1', environment: 'development' },
     ...overrides,
   };
 }
@@ -57,10 +64,12 @@ describe('wizard copy constants', () => {
       done: 'Done',
       failed: 'Failed',
       incomplete: 'Incomplete',
+      optional: 'Optional',
     });
     expect(stepAppearance('done')).toBe('success');
     expect(stepAppearance('failed')).toBe('removed');
     expect(stepAppearance('running')).toBe('inprogress');
+    expect(stepAppearance('optional')).toBe('default');
   });
 });
 
@@ -278,9 +287,12 @@ describe('the Remove demo data confirmation (R17)', () => {
 describe('the wizard frame', () => {
   it('names the section and tells a screen reader where each step sits', () => {
     expect(WIZARD_TITLE).toBe('Set up the Corvane demo');
-    expect(STEP_TITLES).toEqual(['Project', 'Demo data', 'Devices', 'Resolve gate']);
-    expect(stepPosition(1)).toBe('Step 1 of 4: ');
-    expect(stepPosition(4)).toBe('Step 4 of 4: ');
+    expect(STEP_TITLES).toEqual(['Project', 'Demo data', 'Devices', 'Resolve gate', 'MCP tools']);
+    expect(stepPosition(1)).toBe('Step 1 of 5: ');
+    expect(stepPosition(5)).toBe('Step 5 of 5: ');
+    expect(WIZARD_INTRO).toBe(
+      'Five steps set up the Corvane demo on this site. Run the first four in order; the fifth is optional. Each shows its current state.',
+    );
   });
   it('offers both ways to a project, and the way to protect an unprotected CORV', () => {
     expect(PROJECT_COPY).toEqual({
@@ -311,5 +323,37 @@ describe('the wizard frame', () => {
     expect(REMOVE_COPY.blocked).toBe(
       'Remove demo data is available again when the load stops. Removing mid-load would leave half a batch behind.',
     );
+  });
+});
+
+describe('step 5, MCP tools (spec §6.3)', () => {
+  const appId = '7d76671e-1b94-44a5-a0b5-78e5950f669b';
+
+  it('builds the Claude Code command from the app ID, with the server name the skills pre-approve', () => {
+    expect(mcpUrl(appId)).toBe(`https://mcp.atlassian.com/forge/${appId}`);
+    expect(mcpCommand(appId)).toBe(
+      `claude mcp add --transport http nightround https://mcp.atlassian.com/forge/${appId}`,
+    );
+    expect(MCP_SERVER_NAME).toBe('nightround');
+  });
+
+  it('is optional whatever the other steps say, and names the tool suffix of this environment', () => {
+    for (const w of [empty, loaded]) {
+      expect(mcpStep(w)).toEqual({
+        status: 'optional',
+        line: 'Lets Claude Code and other MCP clients call the 8 Nightround tools as the signed-in user. Tool names end in _development.',
+      });
+    }
+  });
+
+  it('says where a site admin turns the tools on, and how to sign in', () => {
+    expect(MCP_COPY).toEqual({
+      enable:
+        'A site admin turns the tools on first: in Atlassian Administration, open Connected apps, then Nightround, then Details, and under Tools select Enable tools.',
+      commandLabel: 'Command to add Nightround to Claude Code',
+      add: 'Then add the server to Claude Code with this command:',
+      signIn:
+        'In Claude Code, run /mcp and sign in to Atlassian. Keep the name nightround: the Nightround skills pre-approve the tools of a server with that name.',
+    });
   });
 });

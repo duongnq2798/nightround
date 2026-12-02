@@ -70,6 +70,7 @@ function stateOf(args: {
   protectedProjects: string[];
   exists: boolean;
   gate: WizardState['gate'];
+  mcp: WizardState['mcp'];
   now: Date;
 }): WizardState {
   const { setup } = args;
@@ -87,7 +88,14 @@ function stateOf(args: {
     },
     devices: { registry: setup.devices?.registry ?? null, reason: setup.devices?.reason ?? null },
     gate: args.exists ? args.gate : null,
+    mcp: args.mcp,
   };
+}
+
+/** Spec §6.3 step 5: the MCP server URL takes the app ID; tool names end in the environment. */
+function mcpOf(deps: Deps): WizardState['mcp'] {
+  const { appId, environmentType } = deps.app.info();
+  return { appId, environment: environmentType.toLowerCase() };
 }
 
 async function readState(deps: Deps): Promise<WizardState> {
@@ -102,6 +110,7 @@ async function readState(deps: Deps): Promise<WizardState> {
     protectedProjects: settings.protectedProjects,
     exists: project !== null,
     gate: gates[DEMO_PROJECT.key]?.state ?? null,
+    mcp: mcpOf(deps),
     now: deps.clock(),
   });
 }

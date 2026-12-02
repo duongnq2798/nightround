@@ -89,6 +89,17 @@
         border-color: var(--ds-background-danger-bold, #c9372c);
         background: var(--ds-background-danger-bold, #c9372c); color: var(--ds-text-inverse, #ffffff);
       }
+      /* Step 5 is optional: its mark keeps the waiting colours with a dashed ring. */
+      .nr-step[data-status="optional"] .nr-step-mark { border-style: dashed; }
+      /* Step 5's command: a code block that wraps on a narrow screen instead of scrolling. */
+      .nr-command {
+        margin: 0; padding: var(--ds-space-100, 8px) var(--ds-space-150, 12px);
+        border-radius: var(--ds-radius-medium, 6px);
+        background: var(--ds-background-neutral, #0515240f); color: var(--ds-text, #292a2e);
+        font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+        font-size: 0.875rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+        user-select: all;
+      }
       /* The demo load's determinate bar (the usage meter's shape): the fill grows with transform
          only, so a batch reply never moves the layout. */
       .nr-bar { height: 8px; max-width: 20rem; border-radius: var(--ds-radius-full, 999px); overflow: hidden; }
