@@ -5,7 +5,7 @@ import { JOB_BUDGET_MS, STALE_SCAN_MS } from '../../src/domain/night-round';
 import type { ScanIssue } from '../../src/ports';
 import { UserError } from '../../src/services/errors';
 import { markScanPartial, runScanJob, startScan } from '../../src/services/night-round';
-import { record, snapshot } from '../factories';
+import { record, snapshot, triageResult } from '../factories';
 import { fakeDeps, reply } from '../fakes';
 
 const ctx = { projectKey: 'CORV', accountId: 'acc-admin' };
@@ -192,6 +192,25 @@ describe('runScanJob', () => {
     const second = await runAll(f);
     expect(f.llm.calls).toBe(4);
     expect(await f.scans.get(second.scan.id)).toMatchObject({ llmCalls: 0, candidates: 4 });
+  });
+
+  it("F13-1: a finding from a cached row carries this request's quote times", async () => {
+    const f = fakeDeps();
+    f.settings.value.protectedProjects = ['CORV'];
+    answerByContent(f);
+    const issue = { ...issueOf(1, FLAGGED), created: '2026-10-20T08:00:00.000+0000' };
+    f.search.issues = [issue];
+    await f.triageCache.put(
+      contentHash(issueSegments(issue)),
+      'when-flagged',
+      triageResult({
+        evidence: [{ quote: 'falls off', source: 'summary', at: '2026-01-05T00:00:00.000+0000' }],
+      }),
+    );
+    const { scan } = await runAll(f);
+    expect(f.llm.calls).toBe(0);
+    const [finding] = await f.findings.list(scan.id);
+    expect(finding?.evidence[0]?.at).toBe('2026-10-20T08:00:00.000+0000');
   });
 
   it('holds a harm-only request the model called unlikely, apart from the complaint', async () => {

@@ -1,9 +1,15 @@
 import { hashRecord } from '@nightround/contract/hash';
 import { describe, expect, it } from 'vitest';
 import { adfParagraph, adfToText, documentText } from '../../src/domain/adf';
-import { contentHash, fullText, issueSegments, yearOf } from '../../src/domain/content';
+import {
+  contentHash,
+  fullText,
+  issueSegments,
+  withSegmentTimes,
+  yearOf,
+} from '../../src/domain/content';
 import { collectPages } from '../../src/domain/pages';
-import { snapshot } from '../factories';
+import { snapshot, triageResult } from '../factories';
 
 describe('adfToText', () => {
   it('reads paragraphs, line breaks and lists, and hides mentioned names', () => {
@@ -122,5 +128,35 @@ describe('collectPages', () => {
     expect(await collectPages(async () => ({ values: [], total: 50 }))).toEqual([]);
     const capped = await collectPages(async (s) => ({ values: [s, s + 1], total: 99 }), 3);
     expect(capped).toEqual([0, 1, 2]);
+  });
+});
+
+describe('withSegmentTimes', () => {
+  it("gives each quote this request's own time, by source, and drops a time it cannot place", () => {
+    const issue = snapshot({
+      created: '2026-12-02T10:00:00.000+0000',
+      comments: [
+        {
+          id: '7',
+          text: 'Still alarming.',
+          created: '2026-12-03T08:00:00.000+0000',
+          nightround: false,
+        },
+      ],
+    });
+    const cached = triageResult({
+      evidence: [
+        { quote: 'alarm went off', source: 'description', at: '2026-11-01T00:00:00.000+0000' },
+        { quote: 'Still alarming', source: 'comment:7', at: '2026-11-02T00:00:00.000+0000' },
+        { quote: 'gone', source: 'comment:99', at: '2026-11-03T00:00:00.000+0000' },
+      ],
+    });
+    const out = withSegmentTimes(cached, issueSegments(issue));
+    expect(out.evidence).toEqual([
+      { quote: 'alarm went off', source: 'description', at: '2026-12-02T10:00:00.000+0000' },
+      { quote: 'Still alarming', source: 'comment:7', at: '2026-12-03T08:00:00.000+0000' },
+      { quote: 'gone', source: 'comment:99' },
+    ]);
+    expect(cached.evidence[0]?.at).toBe('2026-11-01T00:00:00.000+0000');
   });
 });

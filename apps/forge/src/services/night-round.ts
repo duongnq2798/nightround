@@ -1,7 +1,7 @@
 import { RULES_VERSION, type TriageResult, triage } from '@nightround/screening';
 import { llmAllowed, utcDay } from '../domain/budget';
 import { cachePoliciesFor, isCacheable } from '../domain/cache';
-import { contentHash, fullText, issueSegments, yearOf } from '../domain/content';
+import { contentHash, fullText, issueSegments, withSegmentTimes, yearOf } from '../domain/content';
 import { contractIdentifiers } from '../domain/identifiers';
 import type { ScanJob } from '../domain/jobs';
 import {
@@ -231,11 +231,8 @@ export async function runScanJob(
           } else {
             const segments = issueSegments(issue);
             const hash = contentHash(segments);
-            let result: TriageResult | null = await deps.triageCache.get(
-              hash,
-              cachePoliciesFor(policy),
-              RULES_VERSION,
-            );
+            const hit = await deps.triageCache.get(hash, cachePoliciesFor(policy), RULES_VERSION);
+            let result: TriageResult | null = hit && withSegmentTimes(hit, segments);
             if (!result) {
               const llm = llmOpen ? await getClient() : null;
               result = await triage(segments, {

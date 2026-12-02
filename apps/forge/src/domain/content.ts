@@ -1,5 +1,5 @@
 import { hashRecord } from '@nightround/contract/hash';
-import type { TextSegment } from '@nightround/screening';
+import type { TextSegment, TriageResult } from '@nightround/screening';
 
 export interface IssueComment {
   id: string;
@@ -41,6 +41,22 @@ export function issueSegments(issue: IssueSnapshot): TextSegment[] {
 /** sha256 of what triage reads: each segment's source and text, in order (times left out). */
 export function contentHash(segments: TextSegment[]): string {
   return hashRecord(segments.map((s) => [s.source, s.text]));
+}
+
+/**
+ * F13-1: the triage cache is keyed by text alone, so a cached result can carry another request's
+ * times. Each quote takes the time of this request's segment with the same source, and loses its
+ * time when this request has no such segment.
+ */
+export function withSegmentTimes(result: TriageResult, segments: TextSegment[]): TriageResult {
+  const times = new Map(segments.map((s) => [s.source.slice(0, 64), s.at]));
+  return {
+    ...result,
+    evidence: result.evidence.map(({ at: _old, ...item }) => {
+      const at = times.get(item.source);
+      return at ? { ...item, at: at.slice(0, 40) } : item;
+    }),
+  };
 }
 
 export function fullText(segments: TextSegment[]): string {
