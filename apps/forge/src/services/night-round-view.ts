@@ -19,7 +19,7 @@ import {
 import { reopenNote } from '../domain/note';
 import { pickReopenTransition } from '../domain/safety-net';
 import { ISSUE_KEY_RE, isProtected, isReviewer, projectKeyOf } from '../domain/settings';
-import type { Deps, FindingRow, ScanRow } from '../ports';
+import type { Deps, FindingRow, Identity, ScanRow } from '../ports';
 import { UserError, userParse } from './errors';
 import { queueTriage } from './events';
 
@@ -69,7 +69,7 @@ const ExportSchema = z.object({ scanId: z.string().min(1).max(64) });
 const errorText = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).slice(0, ERROR_CHARS);
 
-function scanView(scan: ScanRow, now: Date): ScanView {
+export function scanView(scan: ScanRow, now: Date): ScanView {
   return {
     id: scan.id,
     seq: scan.seq,
@@ -99,11 +99,13 @@ async function ownScan(ctx: QueueContext, scanId: string, deps: Deps): Promise<S
 /**
  * Review Focus 2: the findings as the caller may see them. The scan read as the app, so each key
  * is checked with a search as the user; a request that was deleted, moved or hidden is dropped
- * and counted. Summaries are read here and never stored.
+ * and counted. Summaries are read here and never stored. `as` names the identity of the name
+ * reads: the page reads them as the app, the actions as the user (R2).
  */
-async function visibleFindings(
+export async function visibleFindings(
   scan: ScanRow,
   deps: Deps,
+  as: Identity = 'app',
 ): Promise<{ views: FindingView[]; notVisible: number }> {
   const rows = orderFindings(await deps.findings.list(scan.id));
   const seen = await deps.search.visible(rows.map((row) => row.issueKey));
@@ -115,7 +117,7 @@ async function visibleFindings(
   ];
   const names = new Map<string, string | null>(
     await mapLimit(accounts, CONCURRENCY, async (id) => {
-      const name = await deps.issues.displayName(id).catch(() => null);
+      const name = await deps.issues.displayName(id, as).catch(() => null);
       return [id, name] as const;
     }),
   );

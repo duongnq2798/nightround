@@ -1,4 +1,4 @@
-import type { Identity } from '../src/ports';
+import type { FindingRow, Identity, ScanRow } from '../src/ports';
 import { snapshot } from './factories';
 import { fakeDeps } from './fakes';
 
@@ -84,4 +84,57 @@ export function actionDeps(count = 6): F {
   f.issues.names.set('acc-reviewer', 'Rae Reviewer');
   f.issues.names.set('acc-closer', 'Casey Closer');
   return userOnly(f);
+}
+
+/** A finished round #4 of CORV. */
+export function doneScan(over: Partial<ScanRow> = {}): ScanRow {
+  return {
+    id: 'scan-4',
+    seq: 4,
+    projectKey: 'CORV',
+    windowDays: 90,
+    startedBy: 'acc-reviewer',
+    startedAt: '2026-11-29T01:00:00.000Z',
+    finishedAt: '2026-11-29T01:02:00.000Z',
+    status: 'done',
+    issueIds: null,
+    cursor: 6,
+    total: 6,
+    capped: false,
+    reviewed: 6,
+    skipped: 0,
+    evaluated: 0,
+    candidates: 2,
+    held: 0,
+    llmCalls: 3,
+    error: null,
+    updatedAt: '2026-11-29T01:02:00.000Z',
+    ...over,
+  };
+}
+
+/** An open finding of round #4 on the request. */
+export function findingRow(issueKey: string, over: Partial<FindingRow> = {}): FindingRow {
+  return {
+    scanId: 'scan-4',
+    issueKey,
+    position: Number(issueKey.split('-')[1]),
+    score: 50,
+    verdict: 'possible',
+    harmSignal: false,
+    held: false,
+    evidence: [{ quote: 'the alarm did not sound', source: 'description' }],
+    categories: ['performance'],
+    lots: ['2406A'],
+    mode: 'hybrid',
+    resolvedAt: '2026-11-20T10:00:00.000+0000',
+    closedBy: 'acc-closer',
+    status: 'open',
+    actor: null,
+    reason: null,
+    updatedAt: '2026-11-29T01:02:00.000Z',
+    contentHash: 'c'.repeat(64),
+    carriedFrom: null,
+    ...over,
+  };
 }

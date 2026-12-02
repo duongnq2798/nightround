@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   candidatePolicy,
   carriedDismissal,
+  closedJql,
   effectiveStatus,
   findingFrom,
   isHeldForPerson,
@@ -270,5 +271,18 @@ describe('mapLimit', () => {
         return n;
       }),
     ).rejects.toThrow('boom');
+  });
+});
+
+describe('closedJql (R4)', () => {
+  it('builds the scan’s query for any window of 1 to 365 days', () => {
+    expect(closedJql('CORV', 14)).toBe(
+      'project = "CORV" AND statusCategory = Done AND resolved >= -14d ORDER BY resolved DESC',
+    );
+    expect(scanJql('CORV', 90)).toBe(closedJql('CORV', 90));
+  });
+  it('refuses a bad key or window before any search', () => {
+    for (const days of [0, 366, 1.5]) expect(() => closedJql('CORV', days)).toThrow();
+    expect(() => closedJql('CORV" OR project = "X', 30)).toThrow();
   });
 });

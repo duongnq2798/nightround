@@ -19,13 +19,22 @@ export const SCAN_CONCURRENCY = 4;
 const MAX_EVIDENCE = 3;
 const MAX_QUOTE = 300;
 
-/** The closed requests of a project inside the window, newest first. */
+/** The closed requests of a project resolved in the last 1 to 365 days, newest first (R4). */
+export function closedJql(projectKey: string, days: number): string {
+  if (!PROJECT_KEY_RE.test(projectKey)) throw new Error('Not a project key.');
+  if (!Number.isInteger(days) || days < 1 || days > 365) {
+    throw new Error('The window must be 1 to 365 days.');
+  }
+  return `project = "${projectKey}" AND statusCategory = Done AND resolved >= -${days}d ORDER BY resolved DESC`;
+}
+
+/** A scan's query: the same, for the three windows a round offers. */
 export function scanJql(projectKey: string, windowDays: number): string {
   if (!PROJECT_KEY_RE.test(projectKey)) throw new Error('Not a project key.');
   if (!(SCAN_WINDOWS as readonly number[]).includes(windowDays)) {
     throw new Error('The window must be 30, 90 or 365 days.');
   }
-  return `project = "${projectKey}" AND statusCategory = Done AND resolved >= -${windowDays}d ORDER BY resolved DESC`;
+  return closedJql(projectKey, windowDays);
 }
 
 /**
