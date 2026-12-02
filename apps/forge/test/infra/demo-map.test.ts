@@ -306,6 +306,27 @@ describe('ForgeDemo', () => {
       });
     });
 
+    it('sends no resolution into a status that is not Done, even if the screen offers one', async () => {
+      const jira = fakeJira((call) =>
+        call.method === 'GET'
+          ? okReply({
+              transitions: [
+                {
+                  id: '31',
+                  name: 'Start',
+                  to: { name: 'In progress', statusCategory: { key: 'indeterminate' } },
+                  fields: { resolution: { allowedValues: [{ id: '2', name: 'Done' }] } },
+                },
+              ],
+            })
+          : { status: 204, body: null },
+      );
+      const demo = new ForgeDemo(noIssues, jira.as);
+      await demo.transitions('CORV-1');
+      await demo.transition('CORV-1', '31');
+      expect(jira.calls[1]?.body).toEqual({ transition: { id: '31' } });
+    });
+
     it('sends no resolution when the screen offers none, and warns once per load', async () => {
       const jira = answering();
       const warnings: { message: string; data?: Record<string, unknown> }[] = [];

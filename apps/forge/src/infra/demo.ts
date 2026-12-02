@@ -39,7 +39,7 @@ function pickResolution(
  */
 export class ForgeDemo implements DemoPort {
   constructor(
-    private readonly issues: Pick<IssuePort, 'transitionsAsUser' | 'setDetermination'>,
+    private readonly issues: Pick<IssuePort, 'setDetermination'>,
     private readonly as: (identity: Identity) => Jira = jiraAs,
     private readonly log?: Logger,
   ) {}
@@ -190,13 +190,15 @@ export class ForgeDemo implements DemoPort {
     const body = ok(reply, `transitions of ${issueKey}`);
     for (const t of list(field(body, 'transitions'))) {
       const id = String(field(t, 'id') ?? '');
+      const done = field(t, 'to', 'statusCategory', 'key') === 'done';
       const allowed = list(field(t, 'fields', 'resolution', 'allowedValues'))
         .map((v) => ({ id: field(v, 'id'), name: field(v, 'name') }))
         .filter((v) => typeof v.id === 'string' || typeof v.name === 'string');
       this.screens.set(`${issueKey}:${id}`, {
         name: String(field(t, 'name') ?? id),
-        done: field(t, 'to', 'statusCategory', 'key') === 'done',
-        resolution: field(t, 'fields', 'resolution') !== undefined ? pickResolution(allowed) : null,
+        done,
+        resolution:
+          done && field(t, 'fields', 'resolution') !== undefined ? pickResolution(allowed) : null,
       });
     }
     return transitionOptions(body);
@@ -217,12 +219,12 @@ export class ForgeDemo implements DemoPort {
       });
     if (screen?.done && !screen.resolution && !this.warnedNoResolution) {
       this.warnedNoResolution = true;
-      this.log?.warn('The Done transition offers no resolution field; no resolution is set.', {
+      this.log?.warn('The Done transition offers no allowed resolution; no resolution is set.', {
         transition: screen.name,
       });
     }
     let reply = await post(screen?.resolution ? { resolution: screen.resolution } : undefined);
-    if (reply.status === 400 && wantsResolution(reply.body)) {
+    if (reply.status === 400 && wantsResolution(reply.body) && (!screen || screen.done)) {
       reply = await post({ resolution: screen?.resolution ?? { name: 'Done' } });
     }
     ok(reply, `transition ${issueKey}`);
