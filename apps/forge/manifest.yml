@@ -249,6 +249,34 @@ modules:
         - parse-udi
         - get-determination-status
         - list-reportability-pending
+      skills:
+        - complaint-triage
+        - night-round-review
+        - lot-investigation
+  rovo:skill:
+    - key: complaint-triage
+      source:
+        dir: skills/complaint-triage
+      dependencies:
+        tools:
+          - screen-text
+          - parse-udi
+          - get-complaint-file
+    - key: night-round-review
+      source:
+        dir: skills/night-round-review
+      dependencies:
+        tools:
+          - get-night-round-results
+          - find-unevaluated-complaints
+          - get-complaint-file
+    - key: lot-investigation
+      source:
+        dir: skills/lot-investigation
+      dependencies:
+        tools:
+          - lot-complaint-summary
+          - get-complaint-file
   rovo:mcp:
     - key: nightround-mcp
       name: Nightround
