@@ -7,8 +7,17 @@ const form = readFileSync(
 );
 
 describe('the Automation config form (R11, S11)', () => {
+  it('F13-4: Next submits a UI Kit Form, as the Forge Automation action docs require', () => {
+    expect(form).toMatch(
+      /import ForgeReconciler, \{[^}]*\bForm\b[^}]*\buseForm\b[^}]*\} from '@forge\/react'/,
+    );
+    expect(form).toContain('<Form onSubmit={handleSubmit((data) => view.submit(data))}>');
+    expect(form).toContain("register('issueKey', {");
+    expect(form).toContain('<ErrorMessage>');
+  });
+
   it('keeps the field uncontrolled and saves each change through view.submit', () => {
-    expect(form).toContain('defaultValue={saved}');
+    expect(form).toMatch(/useForm\(\{\s*defaultValues: \{ issueKey: saved \},?\s*\}\)/);
     expect(form).not.toMatch(/\svalue=\{/);
     expect(form).toContain('view.submit({ issueKey: event.target.value })');
     expect(form).toContain('ForgeReconciler.render(');
@@ -17,10 +26,10 @@ describe('the Automation config form (R11, S11)', () => {
   it('saves the starting value once the context arrives, so keeping the default needs no typing', () => {
     expect(form).toContain("context?.extension?.data?.inputs?.issueKey ?? '{{issue.key}}'");
     expect(form).toMatch(
-      /useEffect\(\(\) => \{\s*if \(context\) view\.submit\(\{ issueKey: saved \}\);\s*\}, \[context, saved\]\);/,
+      /useEffect\(\(\) => \{\s*view\.submit\(\{ issueKey: saved \}\);\s*\}, \[saved\]\);/,
     );
-    // The hook runs before the loading return, so it is called on every render (rules of hooks).
-    expect(form.indexOf('useEffect(')).toBeLessThan(form.indexOf('if (!context) return'));
+    // The form renders only once the context is there, so its hooks always run (rules of hooks).
+    expect(form.indexOf('if (!context) return')).toBeLessThan(form.indexOf('<KeyForm'));
   });
 
   it('names the smart value the manifest’s output context makes', () => {
