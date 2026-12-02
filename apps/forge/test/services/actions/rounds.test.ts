@@ -133,7 +133,9 @@ describe('lotSummary (R6)', () => {
       row('NRT-9', '2406A', '2026-11-27'),
     ];
     f.search.hidden.add('CORV-6');
-    f.search.issues.push({ ...f.search.issues[0]!, key: 'NRT-9' });
+    const [template] = f.search.issues;
+    if (!template) throw new Error('the fake has no issue to copy');
+    f.search.issues.push({ ...template, key: 'NRT-9' });
     f.devices.info = {
       products: [{ udiDi: '09520000123451', name: 'Corvane Tidal', model: 'CT-1' }],
       lots: [{ lot: '2406A', udiDi: '09520000123451', productName: 'Corvane Tidal', expiry: null }],

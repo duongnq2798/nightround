@@ -1,4 +1,4 @@
-import { forgeDeps } from '../infra/deps';
+import { consoleLog, forgeDeps } from '../infra/deps';
 import type { Deps } from '../ports';
 import {
   automationDetermination,
@@ -16,6 +16,7 @@ export const ACTION_FAILED =
 export const JIRA_BUSY = 'Jira is busy. Try again in a minute.';
 
 /** The names of the inputs the caller sent, never their values (the platform adds `context`). */
+const MAX_LOGGED_INPUTS = 10;
 const inputNames = (payload: unknown) =>
   typeof payload === 'object' && payload !== null
     ? Object.keys(payload)
@@ -33,21 +34,25 @@ export async function runAction<T>(
   payload: unknown,
   service: (payload: unknown, deps: Deps) => Promise<T> | T,
 ): Promise<T> {
-  const deps = forgeDeps();
   const started = Date.now();
+  let deps: Deps | undefined;
   try {
+    deps = forgeDeps();
     const answer = await service(payload, deps);
+    const inputs = inputNames(payload);
     deps.log.info('action done', {
       action: what,
       ms: Date.now() - started,
       chars: JSON.stringify(answer).length,
-      inputs: inputNames(payload),
+      inputs: inputs.slice(0, MAX_LOGGED_INPUTS),
+      moreInputs: Math.max(0, inputs.length - MAX_LOGGED_INPUTS),
     });
     return answer;
   } catch (error) {
     if (error instanceof UserError) throw new Error(error.message);
     if (error instanceof RateLimitError) throw new Error(JIRA_BUSY);
-    deps.log.warn(`${what} failed`, {
+    // Building the deps can be what failed; the console logger needs none of them.
+    (deps?.log ?? consoleLog).warn(`${what} failed`, {
       error: (error instanceof Error ? error.message : String(error)).slice(0, ERROR_CHARS),
     });
     throw new Error(ACTION_FAILED);

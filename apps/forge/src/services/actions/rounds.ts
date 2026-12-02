@@ -123,7 +123,8 @@ export async function lotSummary(payload: unknown, deps: Deps): Promise<LotSumma
   const since = daysAgo(deps, days);
   const since30 = daysAgo(deps, LOT_WINDOW_DAYS);
   const all = await deps.lotIndex.complaintsSince(
-    since < since30 ? since : since30,
+    // Both are YYYY-MM-DD strings, which sort in date order (Math.min would give NaN).
+    [since, since30].sort()[0] as string,
     input.lot ? [input.lot] : undefined,
   );
   const inProjects = all.filter((row) => isProtected(settings, projectKeyOf(row.issueKey)));

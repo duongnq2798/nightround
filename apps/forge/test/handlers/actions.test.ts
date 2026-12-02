@@ -10,11 +10,27 @@ import { RateLimitError } from '../../src/services/errors';
 import { actionDeps } from '../action-helpers';
 import type { fakeDeps } from '../fakes';
 
-const holder = vi.hoisted(() => ({ current: null as unknown as ReturnType<typeof fakeDeps> }));
-vi.mock('../../src/infra/deps', () => ({ forgeDeps: () => holder.current.deps }));
+const holder = vi.hoisted(() => ({
+  current: null as unknown as ReturnType<typeof fakeDeps>,
+  build: null as null | (() => never),
+  warned: [] as { message: string; data?: Record<string, unknown> }[],
+}));
+vi.mock('../../src/infra/deps', () => ({
+  forgeDeps: () => {
+    if (holder.build) holder.build();
+    return holder.current.deps;
+  },
+  consoleLog: {
+    info: () => {},
+    warn: (message: string, data?: Record<string, unknown>) =>
+      holder.warned.push({ message, data }),
+  },
+}));
 
 beforeEach(() => {
   holder.current = actionDeps(6);
+  holder.build = null;
+  holder.warned = [];
 });
 
 describe('runAction (R1)', () => {
@@ -56,6 +72,24 @@ describe('runAction (R1)', () => {
     expect(ACTION_FAILED).toBe(
       'Nightround could not answer. Try again; if it keeps failing, an admin can check the app logs.',
     );
+  });
+
+  it('answers a failure to build the deps with the same message, and logs it', async () => {
+    holder.build = () => {
+      throw new Error('kvs is down');
+    };
+    await expect(determinationStatusAction({ issueKey: 'CORV-1' })).rejects.toThrow(ACTION_FAILED);
+    expect(holder.warned).toEqual([
+      { message: 'get-determination-status failed', data: { error: 'kvs is down' } },
+    ]);
+  });
+
+  it('logs at most 10 input names, sorted, and counts the rest', async () => {
+    const payload = Object.fromEntries('lkjihgfedcba'.split('').map((k) => [k, 1]));
+    await screenTextAction({ ...payload, text: 'A bag leaked.' });
+    const line = holder.current.log.lines.find((l) => l.message === 'action done');
+    expect(line?.data?.inputs).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']);
+    expect(line?.data?.moreInputs).toBe(3);
   });
 
   it('logs input names only, never their values', async () => {

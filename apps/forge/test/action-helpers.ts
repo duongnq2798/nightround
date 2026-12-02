@@ -7,7 +7,7 @@ type F = ReturnType<typeof fakeDeps>;
 const appRead = (what: string) =>
   new Error(`${what} read Jira as the app; MCP blocks asApp (Review Focus 2)`);
 
-/** Replaces each named method with one that throws: an app-identity read or a write (no action writes). */
+/** Replaces each named method with one that throws: an app-identity read or an app-identity write (`issues.setDetermination` stays open on purpose: it is a write as the user). */
 function blockAll(port: object, name: string, methods: string[]) {
   for (const method of methods) {
     (port as Record<string, unknown>)[method] = async () => {

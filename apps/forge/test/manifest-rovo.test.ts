@@ -120,6 +120,17 @@ describe('the Complaint Auditor agent (R8, spec §8)', () => {
     }
   });
 
+  it('keeps the three working rules: answer from the actions, cite and quote, change nothing', () => {
+    const prompt = agent?.prompt ?? '';
+    for (const line of [
+      '- Answer only from what the Nightround actions return.',
+      '- Always cite the request key, and quote the words a finding or a determination rests on.',
+      '- You cannot change Jira. A person reopens a request or records a determination in Jira.',
+    ]) {
+      expect(prompt).toContain(line);
+    }
+  });
+
   it('uses the same definition as the triage prompt', () => {
     expect(SYSTEM_PROMPT).toContain(DEFINITION_CORE);
   });
