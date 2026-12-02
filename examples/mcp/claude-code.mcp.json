@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "nightround": {
+      "type": "http",
+      "url": "https://mcp.atlassian.com/forge/7d76671e-1b94-44a5-a0b5-78e5950f669b"
+    }
+  }
+}
