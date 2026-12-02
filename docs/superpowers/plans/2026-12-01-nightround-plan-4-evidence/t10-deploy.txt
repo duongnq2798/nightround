@@ -1,0 +1,48 @@
+=== 2026-12-02T02:13:10Z | exit 1
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-4-night-round\apps\forge\manifest.yml
+0:0     approval This deployment triggers a major version upgrade in the default environment because: Change due to scope modification
+For more information, see: https://go.atlassian.com/forge-major-app-version-upgrades  MAJOR_VERSION_RULE
+
+⚠ 1 issue (0 errors, 0 warnings, 1 approval)
+  Issue found is not automatically fixable with forge lint.
+The deploy failed due to 1 approval requested. Run forge deploy --approve MAJOR_VERSION_RULE to acknowledge and proceed.
+
+Rerunning the command with --verbose may give more details.
+
+=== 2026-12-02T02:14:52Z | exit 0
+$ forge deploy -e development --non-interactive --approve MAJOR_VERSION_RULE
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment with 1 approval acknowledged.
+
+We've detected new scopes or egress URLs in your app.
+Run forge install --upgrade and restart your tunnel to put them into effect.
+
+ℹ The version of your app [3.0.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
