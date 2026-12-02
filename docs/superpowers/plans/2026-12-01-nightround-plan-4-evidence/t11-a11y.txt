@@ -1,0 +1,44 @@
+=== 2026-12-02T04:54:20Z
+# Task 11 Step 4, keyboard pass and live region
+Task 11 Step 4, keyboard-only pass on the CORV Night round page (3.4.0, light theme, Chrome 1920 px). The plan names the
+design:accessibility-review skill; it is not installed in this session, so the pass was run by hand with the same
+scope: start, select, reopen, dismiss and export by keyboard alone, plus the live region's text. The page is a
+cross-origin Forge iframe, so focus was read from zoom captures (focus rings), not from the DOM. One mouse click on an
+empty part of the iframe put focus inside it, as a Tab from Jira's own header would.
+
+Tab order seen live (round #2): window radios (one stop, arrows move) -> Start night round -> Findings tab -> findings
+panel -> Select all -> [Reopen for determination skipped while disabled] -> Export CSV -> CSV fallback link -> Show the
+CSV as text -> per card: request link, checkbox (open cards only), Dismiss. Each stop showed a visible focus ring.
+
+1. SELECT. Space on CORV-151's checkbox selected it: the card took the selected outline, "1 selected" appeared, Select
+   all turned mixed and Reopen became enabled. PASS.
+2. REOPEN. Enter on Reopen opened the question "Reopen 1 request for determination?" and focus moved to it (WCAG
+   2.4.3); Tab reached "Reopen 1 request"; Enter reopened CORV-151. Focus moved to the result "1 request reopened for
+   determination.", the card showed Reopened and the count read "Select all 7 open findings". PASS.
+3. DISMISS. Enter on CORV-82's Dismiss opened the reason field with focus in it. Submitting empty showed "Give a reason
+   for dismissing this finding." and focus went back to the field. With a reason typed, Tab + Enter on "Dismiss
+   finding" dismissed it; focus moved to the "Dismissed by the demo user on 2026-12-02: <reason>" line. PASS.
+4. EXPORT. Export CSV is a native button in the tab order (step order above); the click run (t10-csv) showed it
+   downloads and shows the fallback. Enter was not pressed, to avoid a second download. PASS by order and element.
+5. TABS. On the Findings tab, ArrowRight moved to Lots (focus and selection together), ArrowLeft back; Home and End
+   pressed with no error. PASS.
+6. START. Shift+Tab to the radios, ArrowRight chose 365 days, Tab to Start, Enter started round #3. Start went away and
+   focus moved to the round card (ring on the card). The round reviewed 409 of 409 closed requests (412 less the three
+   reopened) in under 10 s, found 4 possible missed complaints and 4 held harm mentions with no LLM calls, and the cap
+   then read "No night rounds left today; the next can start after 00:00 UTC." with Start disabled. This also ran the
+   365-day window and the third round of the day live for the first time. PASS.
+7. LIVE REGION (source and tests, the iframe text is out of the tool's reach). App.tsx keeps one role="status" region;
+   its text comes from progressAnnouncement() (queue-labels.ts): "Reviewed N of M closed requests." at each tenth,
+   "Found so far: ..." when counts change, "Night round finished. <summary>" at the end, "The night round stopped
+   early." / "The night round failed." otherwise, and START.started(seq) when a round starts. Covered by
+   test/ui/queue-labels.test.ts and test/ui/a11y-source.test.ts. PASS by source.
+
+Noted, not fixed:
+a. After round #3 finished, the window radios showed the default 90 days again although the round ran over 365; the
+   round card states its own window ("Requests closed in the last 365 days"), so nothing misleads. The radios stay
+   enabled while no rounds are left; Start is disabled with the reason beside it. Minor, left.
+b. Round #3 lists CORV-132 and CORV-82 as open again although round #2 dismissed them with reasons. Findings belong to
+   one round (spec section 4.2: finding keyed by scan_id and issue_key) and the spec has no carry-over rule, so this is
+   as specified, but a reviewer would dismiss the same request every night. Moved to the open items: carry a dismissal
+   forward while the request's text is unchanged (Plan 5 decision).
+
