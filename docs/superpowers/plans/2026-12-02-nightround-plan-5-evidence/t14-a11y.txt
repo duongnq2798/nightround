@@ -1,0 +1,28 @@
+=== 2026-12-02T16:01:37Z
+# Task 14: accessibility by hand, part 1
+Task 14 accessibility by hand, light theme, part 1 (WCAG 2.1 AA; premium-product-ui's accessibility section).
+The page's iframes are cross-origin, so the browser tool's accessibility tree does not reach them; names and roles
+below come from the source and its tests, keyboard and focus from the live page.
+
+1. Keyboard, step 5's command. FAIL on 3.9.0: the command was a <figure> with a <code>, outside the tab order, so a
+   keyboard user could not reach or select it (2.1.1). FIXED in 3.10.0: a read-only <textarea class="nr-command">
+   with aria-label "Command to add Nightround to Claude Code"; focus selects the whole command. Live: a click on the
+   text above it, then one Tab, focused it with a 2 px focus ring and the full command selected. CSS: field-sizing
+   content and resize none, so it still shows as a wrapped block. Test: a11y-source "wizard step 5".
+2. Screen reader text, step 5. The heading is an h3 that reads "Step 5 of 5: MCP tools" (a visually hidden
+   "Step 5 of 5: " before the title), followed by the "Optional" lozenge. Source: Wizard.tsx Step, stepPosition.
+3. Live region, findings. FAIL on 3.9.0: the light first load shows a Spinner labelled "Loading findings", then the
+   findings replace it with nothing said (4.1.3). FIXED in 3.10.0: the page's status region says "Findings loaded."
+   when getFindings answers. Test: queue-labels "the findings of the light first load arrive". Live check waits for a
+   round (Step 5).
+4. Contrast, light theme (ADS light tokens; the iframe cannot be read by script):
+   - step 5 command text (color.text #292A2E) on background.neutral (#0515240F over #FFFFFF): 12.68:1, needs 4.5:1. PASS
+   - dashed step mark ring (color.border.bold #7D818A) on the surface: 3.90:1, needs 3:1. PASS
+   - step mark number (color.text.subtle #505258): 7.81:1. PASS
+   Dark theme, computed from the ADS dark tokens until the live dark pass: command text 9.06:1, ring 4.22:1,
+   number 7.15:1. PASS on paper; the live dark pass needs the user to switch Jira to Dark.
+5. Automation form (from the Task 13 capture and the source): the field has a Label tied by getFieldId, the
+   required error is an ErrorMessage under it, and the field is a plain text field in a Form. PASS.
+Still to check once a round exists (Step 5): tabbing the Findings tab while it loads and after, the carried
+dismissal line read in order, the dismissal flow by keyboard.
+

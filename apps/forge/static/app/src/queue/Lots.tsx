@@ -17,10 +17,13 @@ export function Lots({
   active,
   threshold,
   days,
+  hasRound,
 }: {
   active: boolean;
   threshold: number;
   days: number;
+  /** False before the project's first night round: "0 open findings" would read as a clean round. */
+  hasRound: boolean;
 }) {
   const [lots, setLots] = useState<LotSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -93,7 +96,7 @@ export function Lots({
                   </th>
                   <td>{lot.productName ?? lot.udiDi ?? LOTS.unknownProduct}</td>
                   <td className="nr-count">{lot.complaints}</td>
-                  <td className="nr-count">{lot.openFindings}</td>
+                  <td className="nr-count">{hasRound ? lot.openFindings : LOTS.noRound}</td>
                   <td>
                     {lot.considerCapa ? (
                       <Lozenge appearance="moved">{LOTS.flag}</Lozenge>

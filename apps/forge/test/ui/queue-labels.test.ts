@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { FindingView, ReopenResult, ScanView } from '../../src/api-types';
 import { SCAN_WINDOWS } from '../../src/domain/settings';
@@ -13,6 +14,7 @@ import {
   LOTS,
   NOT_ACTIVE,
   notVisibleLine,
+  PAGE,
   partialNotice,
   progressAnnouncement,
   progressLine,
@@ -529,6 +531,30 @@ describe('the Lots tab reads its window (R20)', () => {
     expect(LOTS.columns.complaints(45)).toBe('Complaints, 45 days');
     expect(LOTS.empty(45)).toBe(
       'No complaints on any lot in the last 45 days. A lot appears here once a reviewer records a complaint that names it.',
+    );
+  });
+});
+
+describe('the Lots tab before any night round (Task 14)', () => {
+  const read = (file: string) =>
+    readFileSync(new URL(`../../static/app/src/queue/${file}`, import.meta.url), 'utf8');
+
+  it('says no round has run instead of counting 0 open findings', () => {
+    expect(LOTS.noRound).toBe('No round yet');
+    expect(read('Lots.tsx')).toContain('{hasRound ? lot.openFindings : LOTS.noRound}');
+    expect(read('App.tsx')).toMatch(/<Lots\b[^>]*\bhasRound=\{scan !== null\}/);
+  });
+});
+
+describe('the findings of the light first load arrive (Task 14, WCAG 4.1.3)', () => {
+  it('says so in the status region when the spinner gives way', () => {
+    expect(PAGE.findingsLoaded).toBe('Findings loaded.');
+    const app = readFileSync(
+      new URL('../../static/app/src/queue/App.tsx', import.meta.url),
+      'utf8',
+    );
+    expect(app).toMatch(
+      /setState\(\(current\) => withFindings\(current, page\)\);\s*setStatus\(PAGE\.findingsLoaded\);/,
     );
   });
 });

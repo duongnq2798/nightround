@@ -122,6 +122,7 @@ export function App() {
     try {
       const page = await call<FindingsPage>('getFindings', { scanId });
       setState((current) => withFindings(current, page));
+      setStatus(PAGE.findingsLoaded);
     } catch (e) {
       setFindingsError(messageOf(e));
     }
@@ -318,6 +319,7 @@ export function App() {
                 active={tab === 'lots'}
                 threshold={state.lotThreshold}
                 days={state.lotWindowDays}
+                hasRound={scan !== null}
               />
             </div>
           </Stack>

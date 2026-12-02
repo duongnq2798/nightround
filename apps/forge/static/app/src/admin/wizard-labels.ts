@@ -255,7 +255,7 @@ export const mcpCommand = (appId: string) =>
 
 export const MCP_COPY = {
   enable:
-    'A site admin turns the tools on first: in Atlassian Administration, open Connected apps, then Nightround, then Details, and under Tools, next to Expose tools to MCP-compatible apps, select Enable tools.',
+    'A site admin turns the tools on first: in Atlassian Administration, open Connected apps, then Nightround, then Details, and under Tools, next to “Expose tools to MCP-compatible apps”, select “Enable tools”.',
   commandLabel: 'Command to add Nightround to Claude Code',
   add: 'Then add the server to Claude Code with this command:',
   signIn: `In Claude Code, run /mcp and sign in to Atlassian. Keep the name ${MCP_SERVER_NAME}: the Nightround skills pre-approve the tools of a server with that name.`,

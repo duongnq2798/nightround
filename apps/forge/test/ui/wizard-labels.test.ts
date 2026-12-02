@@ -354,7 +354,7 @@ describe('step 5, MCP tools (spec §6.3)', () => {
   it('says where a site admin turns the tools on, and how to sign in', () => {
     expect(MCP_COPY).toEqual({
       enable:
-        'A site admin turns the tools on first: in Atlassian Administration, open Connected apps, then Nightround, then Details, and under Tools, next to Expose tools to MCP-compatible apps, select Enable tools.',
+        'A site admin turns the tools on first: in Atlassian Administration, open Connected apps, then Nightround, then Details, and under Tools, next to “Expose tools to MCP-compatible apps”, select “Enable tools”.',
       commandLabel: 'Command to add Nightround to Claude Code',
       add: 'Then add the server to Claude Code with this command:',
       signIn:

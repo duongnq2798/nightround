@@ -23,7 +23,7 @@ A customer asks "How do I refill the cartridge?". Further down the thread, a dis
 Nightround reads the whole ticket, comments included, and flags it with the exact sentence that makes it a complaint. In a protected project, nobody can resolve a request until someone has recorded "complaint" or "not a complaint": one click for a routine ticket, a designated reviewer for a flagged one. A **night round** goes back over the requests already closed, lists the possible missed complaints with their quotes, and reopens the ones a reviewer picks.
 
 > [!IMPORTANT]
-> **What exists today, 2 Dec 2026.** The screening engine, the UDI parser, the data contract, the CLI and the evaluation harness are built and tested in this repository (1,626 tests, the Forge app's included). The Forge app runs on a development site. Its determination gate has live triage with Forge LLM, the "Complaint determination" panel, the Resolve gate and the safety net ([Plan 3 handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md)). Its night round, setup wizard and Corvane demo data ran live on 2 Dec ([Plan 4 handoff](docs/superpowers/plans/2026-12-01-nightround-plan-4-handoff.md)). On the blind set the deployed app reached 100% recall at a 16.7% false alarm rate. The Rovo agent "Complaint Auditor", 8 read-only actions that are also MCP tools, 3 skills and an Automation action ran live on 2 Dec, from Rovo, from Claude Code and from an Automation rule ([Plan 5 evidence](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence)). The Health tab and the judge path are scheduled for 9 to 20 Dec (Plan 6), and this README marks them as planned.
+> **What exists today, 2 Dec 2026.** The screening engine, the UDI parser, the data contract, the CLI and the evaluation harness are built and tested in this repository (1,630 tests, the Forge app's included). The Forge app runs on a development site. Its determination gate has live triage with Forge LLM, the "Complaint determination" panel, the Resolve gate and the safety net ([Plan 3 handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md)). Its night round, setup wizard and Corvane demo data ran live on 2 Dec ([Plan 4 handoff](docs/superpowers/plans/2026-12-01-nightround-plan-4-handoff.md)). On the blind set the deployed app reached 100% recall at a 16.7% false alarm rate. The Rovo agent "Complaint Auditor", 8 read-only actions that are also MCP tools, 3 skills and an Automation action ran live on 2 Dec, from Rovo, from Claude Code and from an Automation rule ([Plan 5 evidence](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence)). The Health tab and the judge path are scheduled for 9 to 20 Dec (Plan 6), and this README marks them as planned.
 >
 > Nightround is **decision support**. It is not validated software, it does not replace the person responsible for complaint handling, and it files nothing with any regulator.
 
@@ -408,7 +408,7 @@ You need Node.js 24 or later and git. No Atlassian site, no account, no key.
    npm run eval:blind
    ```
    It prints the blind set's aggregates only (recall 66.7% on 19 Nov), never its cases.
-4. **Run everything CI runs:** lint, build, 1,626 tests and both dev-set gates. With 1,050 tests it took 33 s on the builder's Windows machine on 30 Nov.
+4. **Run everything CI runs:** lint, build, 1,630 tests and both dev-set gates. With 1,050 tests it took 33 s on the builder's Windows machine on 30 Nov.
    ```bash
    npm run check
    ```

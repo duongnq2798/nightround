@@ -36,6 +36,8 @@ export const complaintCount = (counts: Pick<Counts, 'candidates' | 'held'>) =>
 export const PAGE = {
   loading: 'Loading',
   loadingFindings: 'Loading findings',
+  /** Task 14: said in the status region when the spinner gives way to the findings. */
+  findingsLoaded: 'Findings loaded.',
   tabs: { label: 'Night round views', findings: 'Findings', lots: 'Lots' },
   answerFailed: 'Nightround did not answer just now. If this stays, reload the page.',
 } as const;
@@ -400,6 +402,8 @@ export const LOTS = {
   },
   flag: 'Consider CAPA',
   noFlag: 'None',
+  /** Task 14: before the first round there are no findings to count, so the cell says so. */
+  noRound: 'No round yet',
   unknownProduct: 'Not in the device registry',
   empty: (days: number): string =>
     `No complaints on any lot in the last ${days} days. A lot appears here once a reviewer records a complaint that names it.`,

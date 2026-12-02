@@ -417,9 +417,17 @@ export function Wizard({
         <Step index={5} view={mcp} lineRef={lineRef(5)}>
           <Text>{MCP_COPY.enable}</Text>
           <Text>{MCP_COPY.add}</Text>
-          <figure className="nr-command" aria-label={MCP_COPY.commandLabel}>
-            <code>{mcpCommand(state.mcp.appId)}</code>
-          </figure>
+          {/* Task 14: a read-only text area, so a keyboard user can reach the command, and focus
+              selects it whole for copying. */}
+          <textarea
+            className="nr-command"
+            readOnly
+            rows={2}
+            spellCheck={false}
+            aria-label={MCP_COPY.commandLabel}
+            onFocus={(event) => event.currentTarget.select()}
+            value={mcpCommand(state.mcp.appId)}
+          />
           <Text>{MCP_COPY.signIn}</Text>
         </Step>
       </ol>
