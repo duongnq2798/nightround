@@ -4,20 +4,71 @@ import Lozenge from '@atlaskit/lozenge';
 import { Box, Inline, Stack, Text } from '@atlaskit/primitives/compiled';
 import Spinner from '@atlaskit/spinner';
 import TextArea from '@atlaskit/textarea';
-import { useRef, useState } from 'react';
+import { router, view } from '@forge/bridge';
+import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import type { PanelState, SubmitPayload } from '../../../../src/api-types';
 import { FAST_PATH_RATIONALE } from '../../../../src/domain/copy';
 import { Field } from '../shared/Field';
 import {
   categoryLabel,
   evidenceSource,
+  LOT_LINK_HINT,
+  lotLine,
   lotsBeyondDevices,
+  lotsWithComplaints,
+  nightRoundPath,
   rulesOnlyNote,
   udiLine,
   verdictAppearance,
   verdictLabel,
 } from '../shared/labels';
 import { arrives } from './motion';
+
+type Route = { path: string; href: string };
+
+/**
+ * R16: one line per lot with complaints in the last 30 days, under the device line. It opens the
+ * Night round page of this project with router.navigate (a modified click opens a new tab); when
+ * the Forge context cannot name the route, the line is plain text.
+ */
+function LotLines({ lots }: { lots: PanelState['lots'] }) {
+  const [route, setRoute] = useState<Route | null>(null);
+  const counted = lots.length > 0;
+  useEffect(() => {
+    if (!counted) return;
+    let live = true;
+    view
+      .getContext()
+      .then((context) => {
+        const path = nightRoundPath(context);
+        if (live && path) setRoute({ path, href: `${context.siteUrl ?? ''}${path}` });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [counted]);
+
+  const open = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!route) return;
+    event.preventDefault();
+    const modified = event.metaKey || event.ctrlKey || event.shiftKey;
+    void (modified ? router.open(route.path) : router.navigate(route.path)).catch(() => undefined);
+  };
+
+  return lots.map((lot) => (
+    <Text key={lot.lot} size="small">
+      {route ? (
+        <a className="nr-link" href={route.href} onClick={open}>
+          {lotLine(lot)}
+          <span className="nr-sr-only">{LOT_LINK_HINT}</span>
+        </a>
+      ) : (
+        lotLine(lot)
+      )}
+    </Text>
+  ));
+}
 
 /** Spec §6.1: the triage suggestion is advice; the reviewer decides. */
 export function SuggestionCard({
@@ -31,7 +82,12 @@ export function SuggestionCard({
 }) {
   const triage = state.triage;
   const openedWith = useRef(triage?.at);
-  const lots = triage ? lotsBeyondDevices(triage.lots, triage.udis) : [];
+  const counts = lotsWithComplaints(state.lots);
+  const counted = new Set(counts.map((count) => count.lot));
+  // A lot with a count line is not listed again on the plain lot line.
+  const lots = triage
+    ? lotsBeyondDevices(triage.lots, triage.udis).filter((lot) => !counted.has(lot))
+    : [];
   return (
     <div className="nr-card">
       <Box padding="space.150" backgroundColor="elevation.surface.sunken">
@@ -99,6 +155,7 @@ export function SuggestionCard({
                   </Text>
                 ))}
                 {lots.length > 0 && <Text size="small">Lot: {lots.join(', ')}</Text>}
+                <LotLines lots={counts} />
               </Stack>
             </div>
           )}

@@ -1,17 +1,28 @@
 import Button from '@atlaskit/button/default/button';
 import Heading from '@atlaskit/heading';
 import { Inline, Stack, Text } from '@atlaskit/primitives/compiled';
+import { Radio } from '@atlaskit/radio';
 import Textfield from '@atlaskit/textfield';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AdminState, UserOption } from '../../../../src/api-types';
 import { call, messageOf } from '../shared/api';
-import { Field } from '../shared/Field';
+import { errorIdFor, Field } from '../shared/Field';
 import { Notice } from '../shared/Notice';
-import { parseProjectKeys, searchProblem, searchResultText } from './admin-labels';
+import {
+  lotThresholdProblem,
+  parseProjectKeys,
+  SCAN_WINDOW_OPTIONS,
+  SETTINGS_COPY,
+  searchProblem,
+  searchResultText,
+} from './admin-labels';
 
 type Reviewer = AdminState['settings']['reviewers'][number];
 
-/** Spec §6.3: protected projects, designated reviewers, the daily LLM cap. */
+/**
+ * Spec §6.3: protected projects, designated reviewers, the daily LLM cap, and (Plan 4 R12) the
+ * Night round's default window and the lot threshold for "Consider CAPA".
+ */
 export function SettingsCard({
   admin,
   onSaved,
@@ -22,6 +33,14 @@ export function SettingsCard({
   const [projects, setProjects] = useState(admin.settings.protectedProjects.join(', '));
   const [reviewers, setReviewers] = useState<Reviewer[]>(admin.settings.reviewers);
   const [cap, setCap] = useState(String(admin.settings.dailyLlmCap));
+  const [windowDays, setWindowDays] = useState(admin.settings.scanWindowDays);
+  const [threshold, setThreshold] = useState(String(admin.settings.lotThreshold));
+  const [thresholdError, setThresholdError] = useState<string | null>(null);
+  const thresholdField = useRef<HTMLInputElement>(null);
+  // The wizard protects CORV and Remove demo data unprotects it: the field follows a saved list
+  // that changed elsewhere on the page, so a later Save cannot quietly undo it.
+  const saved = admin.settings.protectedProjects.join(', ');
+  useEffect(() => setProjects(saved), [saved]);
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<UserOption[]>([]);
   const [searched, setSearched] = useState(false);
@@ -55,12 +74,20 @@ export function SettingsCard({
   };
 
   const save = async () => {
+    const problem = lotThresholdProblem(threshold);
+    setThresholdError(problem);
+    if (problem) {
+      thresholdField.current?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const next = await call<AdminState>('saveSettings', {
         protectedProjects: parseProjectKeys(projects),
         reviewers: reviewers.map((r) => r.accountId),
         dailyLlmCap: Number(cap),
+        scanWindowDays: windowDays,
+        lotThreshold: Number(threshold.trim()),
       });
       setReviewers(next.settings.reviewers);
       setNote({ ok: true, text: 'Settings saved.' });
@@ -149,6 +176,40 @@ export function SettingsCard({
           max={10000}
           value={cap}
           onChange={(e) => setCap(e.currentTarget.value)}
+        />
+      </Field>
+      <Field label={SETTINGS_COPY.windowLegend} group>
+        <Inline space="space.200" shouldWrap>
+          {SCAN_WINDOW_OPTIONS.map((days) => (
+            <Radio
+              key={days}
+              name="nr-scan-window"
+              value={String(days)}
+              label={SETTINGS_COPY.windowOption(days)}
+              isChecked={windowDays === days}
+              onChange={() => setWindowDays(days)}
+            />
+          ))}
+        </Inline>
+      </Field>
+      <Field
+        label={SETTINGS_COPY.thresholdLabel}
+        htmlFor="nr-lot-threshold"
+        error={thresholdError ?? undefined}
+      >
+        <Textfield
+          id="nr-lot-threshold"
+          ref={thresholdField}
+          type="number"
+          min={1}
+          max={50}
+          value={threshold}
+          isInvalid={thresholdError !== null}
+          aria-describedby={thresholdError ? errorIdFor('nr-lot-threshold') : undefined}
+          onChange={(e) => {
+            setThreshold(e.currentTarget.value);
+            setThresholdError(null);
+          }}
         />
       </Field>
       {note && (

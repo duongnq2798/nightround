@@ -1,0 +1,239 @@
+// Text for the setup wizard (spec §6.3 steps 1–4). No DOM and no run-time imports from the domain,
+// so Vitest checks this file and the admin bundle stays small; test/ui/wizard-labels.test.ts keeps
+// the copied constants in step with the service.
+import type { WizardState } from '../../../../src/api-types';
+import { type Appearance, shortTime } from '../shared/labels';
+
+/** domain/demo-load.ts DEMO_BATCH: requests per loadDemoBatch call. */
+export const DEMO_BATCH_SIZE = 20;
+/** domain/demo/dataset.ts DEMO_PROJECT.name; the key comes with the wizard state. */
+export const DEMO_NAME = 'Corvane Support';
+const KEY = 'CORV';
+/** domain/demo/dataset.ts CORVANE_DEVICES, counted. */
+export const DEVICE_COUNTS = { products: 2, lots: 6 } as const;
+/** Ruling 2: the service's recovery search is eventually consistent, so Resume waits this long. */
+export const RESUME_DELAY_MS = 3000;
+
+export type StepStatus = 'not-started' | 'running' | 'done' | 'failed' | 'incomplete';
+
+export const STEP_STATUS_TEXT: Record<StepStatus, string> = {
+  'not-started': 'Not started',
+  running: 'In progress',
+  done: 'Done',
+  failed: 'Failed',
+  incomplete: 'Incomplete',
+};
+
+const APPEARANCE: Record<StepStatus, Appearance> = {
+  'not-started': 'default',
+  running: 'inprogress',
+  done: 'success',
+  failed: 'removed',
+  incomplete: 'moved',
+};
+export const stepAppearance = (status: StepStatus) => APPEARANCE[status];
+
+export interface StepView {
+  status: StepStatus;
+  line: string;
+}
+
+/** What this page is doing for a step: nothing, a call in flight, or a call that failed. */
+export type Run = 'idle' | 'running' | 'failed';
+
+/** The demo load as this page runs it; the counts come from the service's replies. */
+export type LoadRun =
+  | { phase: 'idle' }
+  | { phase: 'loading'; loaded: number; total: number }
+  | { phase: 'slowdown'; loaded: number; total: number; seconds: number }
+  | { phase: 'resuming' }
+  | { phase: 'finishing' }
+  | { phase: 'failed'; error: string };
+
+/** The gate card's last action: in flight (which one), failed, or nothing. */
+export type GateRun = 'idle' | 'failed' | 'read' | 'attach' | 'remove';
+
+const PROJECT_FIRST = 'Create the project first.';
+const FULL_NAME = `${DEMO_NAME} (${KEY})`;
+
+export const WIZARD_TITLE = 'Set up the Corvane demo';
+
+export const STEP_TITLES = ['Project', 'Demo data', 'Devices', 'Resolve gate'] as const;
+
+/** Said before each step's title, so a screen reader hears where the step sits. */
+export const stepPosition = (index: number) => `Step ${index} of ${STEP_TITLES.length}: `;
+
+export const WIZARD_INTRO =
+  'Four steps set up the Corvane demo on this site. Run them in order; each shows its current state.';
+
+export const PROJECT_COPY = {
+  create: `Create ${FULL_NAME}`,
+  existing: 'Use an existing project',
+  existingHint: 'Or protect a project you already have: add its key under Protected projects.',
+  goTo: 'Go to Protected projects',
+} as const;
+
+export function projectStep(w: WizardState, run: Run): StepView {
+  const { exists, protected: guarded } = w.demoProject;
+  if (run === 'running') return { status: 'running', line: `Creating ${FULL_NAME}…` };
+  if (exists && guarded) {
+    return { status: 'done', line: `${FULL_NAME} is ready, and Nightround protects it.` };
+  }
+  if (exists) {
+    return {
+      status: 'incomplete',
+      line: `${KEY} exists, but Nightround does not protect it. Add ${KEY} under Protected projects.`,
+    };
+  }
+  if (run === 'failed') return { status: 'failed', line: `${FULL_NAME} was not created.` };
+  return {
+    status: 'not-started',
+    line: `Creates the service project ${DEMO_NAME}, key ${KEY}, and protects it.`,
+  };
+}
+
+export const loadProgress = (loaded: number, total: number) =>
+  `Loaded ${loaded} of ${total} requests`;
+
+export const slowDownLine = (seconds: number) =>
+  `Jira asked us to slow down, continuing in ${seconds} s`;
+
+export const DEMO_COPY = {
+  load: 'Load demo data',
+  resume: 'Resume',
+  failedTitle: 'The load stopped',
+  barLabel: 'Demo requests loaded',
+  /** A load batch writes the whole setup record, so it waits for a device setup in flight. */
+  blocked: 'The demo load can start again when the device setup finishes.',
+} as const;
+
+export function demoStep(w: WizardState, run: LoadRun): StepView {
+  const { loaded, total, finishedAt, seeding } = w.demo;
+  switch (run.phase) {
+    case 'loading':
+      return { status: 'running', line: 'Loading. Keep this page open until it finishes.' };
+    case 'slowdown':
+      return { status: 'running', line: slowDownLine(run.seconds) };
+    case 'resuming':
+      return {
+        status: 'running',
+        line: `Waiting ${RESUME_DELAY_MS / 1000} s for Jira to catch up, then resuming.`,
+      };
+    case 'finishing':
+      return {
+        status: 'running',
+        line: 'All requests are in. Queuing live triage for the open ones…',
+      };
+    case 'failed':
+      return {
+        status: 'failed',
+        line: `Stopped at ${loaded} of ${total} requests. Resume continues from the batch that stopped.`,
+      };
+  }
+  if (!w.demoProject.exists) return { status: 'not-started', line: PROJECT_FIRST };
+  if (finishedAt) {
+    return {
+      status: 'done',
+      line: `${loadProgress(loaded, total)}. Finished ${shortTime(finishedAt)}.`,
+    };
+  }
+  if (loaded >= total) {
+    return {
+      status: 'incomplete',
+      line: `All ${total} requests are loaded, but the load did not finish. Resume to finish it.`,
+    };
+  }
+  if (loaded > 0) {
+    const elsewhere = seeding ? ' A load may still be running in another tab or window.' : '';
+    return {
+      status: 'incomplete',
+      line: `Stopped at ${loaded} of ${total} requests. Resume to load the rest.${elsewhere}`,
+    };
+  }
+  const batches = Math.ceil(total / DEMO_BATCH_SIZE);
+  return {
+    status: 'not-started',
+    line: `Loads ${total} demo requests into ${KEY} in ${batches} batches. Keep this page open while it runs.`,
+  };
+}
+
+export const DEVICES_COPY = {
+  setUp: 'Set up devices',
+  /** A load batch writes the whole setup record, so a device setup during a load can be lost. */
+  blocked: 'Set up devices is available again when the demo load stops.',
+} as const;
+
+export function devicesStep(w: WizardState, run: Run): StepView {
+  if (run === 'running') return { status: 'running', line: 'Setting up devices…' };
+  if (w.devices.registry === 'assets') {
+    return { status: 'done', line: 'Jira Assets: schema Nightround Devices' };
+  }
+  if (w.devices.registry === 'sql') {
+    const reason = w.devices.reason ? `: ${w.devices.reason}` : '';
+    return { status: 'done', line: `Stored in Nightround (Assets unavailable${reason})` };
+  }
+  if (run === 'failed') return { status: 'failed', line: 'Devices were not set up.' };
+  if (!w.demoProject.exists) return { status: 'not-started', line: PROJECT_FIRST };
+  return {
+    status: 'not-started',
+    line: `Adds the ${DEVICE_COUNTS.products} Corvane products and their ${DEVICE_COUNTS.lots} lots to Jira Assets. If Assets is unavailable, Nightround stores them itself.`,
+  };
+}
+
+/** Spec §7, required order: why Attach waits for the demo data. */
+export const GATE_AFTER_DATA =
+  'Attach the gate after the demo data is loaded: the load resolves requests, and the gate would block that.';
+
+const GATE_DOING: Record<'read' | 'attach' | 'remove', string> = {
+  read: 'Reading the gate status…',
+  attach: 'Attaching the gate…',
+  remove: 'Removing the gate…',
+};
+
+export function gateStep(w: WizardState, run: GateRun): StepView {
+  if (run === 'read' || run === 'attach' || run === 'remove') {
+    return { status: 'running', line: GATE_DOING[run] };
+  }
+  if (run === 'failed') return { status: 'failed', line: 'The last gate action failed.' };
+  if (w.gate === 'gated') {
+    return { status: 'done', line: `Gated: Resolve on ${KEY} waits for a determination.` };
+  }
+  if (w.gate === 'partly-gated') {
+    return {
+      status: 'incomplete',
+      line: 'Partly gated: some Done transitions are not blocked. The safety net reopens a request resolved without a determination.',
+    };
+  }
+  if (!w.demoProject.exists) return { status: 'not-started', line: PROJECT_FIRST };
+  if (!w.demo.finishedAt) return { status: 'not-started', line: GATE_AFTER_DATA };
+  return {
+    status: 'not-started',
+    line: `Attach the gate so Resolve on ${KEY} waits for a determination.`,
+  };
+}
+
+/** R17 and ruling 5: what goes to the trash, what is deleted for good, what stays. */
+export function removeConfirm() {
+  return {
+    title: 'Remove the Corvane demo?',
+    points: [
+      `Nightround takes the gate off ${KEY}, then moves the project ${FULL_NAME} to Jira’s trash. A Jira admin can restore it from there for a while.`,
+      `Nightround deletes its own records for ${KEY} for good: determinations, Night round scans and findings, lot counts, device list and request marks. A project restored from the trash comes back without them.`,
+      'The Assets schema Nightround Devices, if there is one, stays in Jira Assets.',
+    ],
+    confirm: 'Remove demo data',
+    cancel: 'Keep demo data',
+  } as const;
+}
+
+export const REMOVE_COPY = {
+  title: 'Remove demo data',
+  intro: `Takes the Corvane demo off this site: the ${KEY} project and everything Nightround holds for it.`,
+  done: 'Demo data removed.',
+  blocked:
+    'Remove demo data is available again when the load stops. Removing mid-load would leave half a batch behind.',
+} as const;
+
+/** The load is announced at most once per tenth of the way (WCAG 4.1.3 without the chatter). */
+export const progressTenth = (loaded: number, total: number) =>
+  total > 0 ? Math.floor((loaded / total) * 10) : 0;
