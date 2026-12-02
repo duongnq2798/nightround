@@ -58,6 +58,17 @@ const compact = (view: FindingView): RoundFinding => ({
   carriedFrom: view.carriedFrom,
 });
 
+/**
+ * R4a: a round's counts go only to someone who can browse the project: a search as the user finds
+ * at least one request there.
+ */
+async function requireBrowse(projectKey: string, deps: Deps): Promise<void> {
+  const found = await deps.search.closedAsUser(`project = "${projectKey}"`, 1);
+  if (found.length === 0) {
+    throw new UserError(`You cannot view project ${projectKey}, or Nightround has no round there.`);
+  }
+}
+
 /** R4: one round's findings that the caller can view; the latest round by default. */
 export async function nightRoundResults(
   payload: unknown,
@@ -73,8 +84,10 @@ export async function nightRoundResults(
       isProtected(settings, scan.projectKey) &&
       (!input.projectKey || input.projectKey === scan.projectKey);
     if (!shown) throw new UserError(NO_ROUND);
+    await requireBrowse((scan as ScanRow).projectKey, deps);
   } else {
     const projectKey = projectFor(input.projectKey, settings);
+    await requireBrowse(projectKey, deps);
     scan = await deps.scans.latest(projectKey);
     if (!scan) {
       return {

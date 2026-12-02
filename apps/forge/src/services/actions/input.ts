@@ -96,10 +96,10 @@ export const MAX_LIST_CHARS = 55_000;
  * R1: at most 50 items, and fewer when their JSON would pass MAX_LIST_CHARS, so an answer stays
  * within the 60,000-character budget whatever the items hold; `more` counts what was left out.
  */
-export function capped<T>(items: T[]): { items: T[]; more: number } {
+export function capped<T>(items: T[], maxChars = MAX_LIST_CHARS): { items: T[]; more: number } {
   const kept = items.slice(0, MAX_ACTION_ITEMS);
   let size = JSON.stringify(kept).length;
-  while (kept.length > 0 && size > MAX_LIST_CHARS) {
+  while (kept.length > 0 && size > maxChars) {
     size -= JSON.stringify(kept.pop()).length + 1;
   }
   return { items: kept, more: items.length - kept.length };

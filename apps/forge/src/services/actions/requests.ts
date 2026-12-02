@@ -26,6 +26,10 @@ import type { ComplaintFileAnswer, FindUnevaluatedAnswer, UnevaluatedItem } from
 
 /** Other complaints on the same lots that a file lists. */
 export const MAX_SAME_LOT = 20;
+/** R1: each growing list gets its share of the 60,000 characters; the rest of the file needs about 20,000. */
+const ROUNDS_CHARS = 20_000;
+const REVISIONS_CHARS = 8_000;
+const TIMELINE_CHARS = 8_000;
 
 /** latestForKeys takes one IN list; the scan reads it 50 keys at a time, and so does this. */
 async function latestInBatches(keys: string[], deps: Deps) {
@@ -166,6 +170,37 @@ export async function complaintFile(payload: unknown, deps: Deps): Promise<Compl
         event: `Night round #${r.seq} finding ${r.row.status}`,
       })),
   ].sort((a, b) => a.at.localeCompare(b.at));
+  // The lists that grow with time keep their newest items, each within its share of the 60,000
+  // characters (R1); `*More` says how many older ones were left out.
+  const newestLast = <T>(items: T[], maxChars: number) => {
+    const page = capped([...items].reverse(), maxChars);
+    return { items: page.items.reverse(), more: page.more };
+  };
+  const revisions = newestLast(
+    history.map((r) => ({
+      outcome: r.outcome,
+      path: r.path,
+      decidedBy: nameOf(r.decidedBy),
+      decidedAt: r.decidedAt,
+      dayZero: r.dayZero,
+    })),
+    REVISIONS_CHARS,
+  );
+  const timelinePage = newestLast(timeline, TIMELINE_CHARS);
+  const nightRounds = capped(
+    rounds.map(({ row, seq }) => ({
+      round: seq,
+      verdict: row.verdict,
+      harmSignal: row.harmSignal,
+      held: row.held,
+      quote: row.evidence[0]?.quote ?? null,
+      status: row.status,
+      handledByName: nameOf(row.actor),
+      reason: row.reason,
+      carriedFrom: row.carriedFrom,
+    })),
+    ROUNDS_CHARS,
+  );
 
   return {
     issueKey,
@@ -186,13 +221,8 @@ export async function complaintFile(payload: unknown, deps: Deps): Promise<Compl
       reportabilityNeeded: current.reportabilityFlag,
       rationale: current.rationale,
     },
-    revisions: history.map((r) => ({
-      outcome: r.outcome,
-      path: r.path,
-      decidedBy: nameOf(r.decidedBy),
-      decidedAt: r.decidedAt,
-      dayZero: r.dayZero,
-    })),
+    revisions: revisions.items,
+    revisionsMore: revisions.more,
     triage: triage && {
       verdict: triage.verdict,
       score: triage.score,
@@ -222,18 +252,10 @@ export async function complaintFile(payload: unknown, deps: Deps): Promise<Compl
     },
     sameLot: sameLot.slice(0, MAX_SAME_LOT),
     sameLotMore: Math.max(0, sameLot.length - MAX_SAME_LOT),
-    nightRounds: rounds.map(({ row, seq }) => ({
-      round: seq,
-      verdict: row.verdict,
-      harmSignal: row.harmSignal,
-      held: row.held,
-      quote: row.evidence[0]?.quote ?? null,
-      status: row.status,
-      handledByName: nameOf(row.actor),
-      reason: row.reason,
-      carriedFrom: row.carriedFrom,
-    })),
-    timeline,
+    nightRounds: nightRounds.items,
+    nightRoundsMore: nightRounds.more,
+    timeline: timelinePage.items,
+    timelineMore: timelinePage.more,
     note: ACTION_NOTE,
   };
 }

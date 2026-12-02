@@ -162,6 +162,7 @@ export interface ComplaintFileAnswer {
     reportabilityNeeded: boolean;
     rationale: string | null;
   } | null;
+  /** The newest 50 at most, oldest first; `revisionsMore` older ones were left out. */
   revisions: {
     outcome: Outcome;
     path: 'fast' | 'reviewer';
@@ -169,6 +170,7 @@ export interface ComplaintFileAnswer {
     decidedAt: string;
     dayZero: string;
   }[];
+  revisionsMore: number;
   triage: {
     verdict: Verdict;
     score: number;
@@ -202,7 +204,9 @@ export interface ComplaintFileAnswer {
     reason: string | null;
     carriedFrom: number | null;
   }[];
+  nightRoundsMore: number;
   timeline: { at: string; event: string }[];
+  timelineMore: number;
   note: string;
 }
 

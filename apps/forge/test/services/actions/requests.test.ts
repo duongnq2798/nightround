@@ -245,4 +245,45 @@ describe('complaintFile (R5)', () => {
       'You cannot view CORV-77, or it does not exist.',
     );
   });
+
+  it('stays within 60,000 characters with 200 rounds and 200 revisions, and counts what it cut (R1)', async () => {
+    const f = await seeded();
+    for (let n = 1; n <= 200; n++) {
+      f.scans.rows.set(`s${n}`, doneScan({ id: `s${n}`, seq: 100 + n }));
+      await f.findings.insert(
+        findingRow('CORV-2', {
+          scanId: `s${n}`,
+          evidence: [{ quote: 'q'.repeat(300), source: 'comment:10000000' }],
+          status: 'dismissed',
+          actor: 'acc-reviewer',
+          reason: 'r'.repeat(300),
+          updatedAt: new Date(Date.UTC(2026, 0, 1) + n * 86_400_000).toISOString(),
+        }),
+      );
+      await f.determinations.insert(
+        record({
+          id: `rev${n}`,
+          issueKey: 'CORV-2',
+          dayZero: '2026-11-18',
+          decidedAt: new Date(Date.UTC(2026, 5, 1) + n * 86_400_000).toISOString(),
+        }),
+        `hash${n}`,
+      );
+    }
+    const file = await complaintFile({ issueKey: 'CORV-2' }, f.deps);
+    expect(JSON.stringify(file).length).toBeLessThanOrEqual(60_000);
+    expect(file.nightRounds.length).toBeLessThanOrEqual(50);
+    expect(file.nightRounds.length + file.nightRoundsMore).toBe(201);
+    expect(file.nightRoundsMore).toBeGreaterThan(0);
+    expect(file.nightRounds[0]?.round).toBe(300);
+    expect(file.revisions.length).toBeLessThanOrEqual(50);
+    expect(file.revisions.length + file.revisionsMore).toBe(202);
+    expect(file.revisionsMore).toBeGreaterThan(0);
+    // The newest are kept, oldest first.
+    expect(file.revisions.at(-1)?.decidedAt).toBe(
+      new Date(Date.UTC(2026, 5, 1) + 200 * 86_400_000).toISOString(),
+    );
+    expect(file.timeline.length).toBeLessThanOrEqual(50);
+    expect(file.timelineMore).toBeGreaterThan(0);
+  });
 });

@@ -52,6 +52,26 @@ describe('nightRoundResults (R4)', () => {
     await expect(nightRoundResults({ scanId: 'scan-9' }, f.deps)).rejects.toThrow(refusal);
   });
 
+  it('refuses a scanId of another protected project', async () => {
+    const f = await seeded();
+    f.settings.value.protectedProjects = ['CORV', 'NRT'];
+    f.scans.rows.set('scan-9', doneScan({ id: 'scan-9', seq: 9, projectKey: 'NRT' }));
+    await expect(
+      nightRoundResults({ scanId: 'scan-4', projectKey: 'NRT' }, f.deps),
+    ).rejects.toThrow('That night round was not found.');
+  });
+
+  it('answers only a caller who can browse the project (R4a)', async () => {
+    const f = await seeded();
+    const refusal = 'You cannot view project CORV, or Nightround has no round there.';
+    f.search.hidden = new Set(f.search.issues.map((i) => i.key));
+    await expect(nightRoundResults({}, f.deps)).rejects.toThrow(refusal);
+    await expect(nightRoundResults({ scanId: 'scan-4' }, f.deps)).rejects.toThrow(refusal);
+    f.search.hidden = new Set(['CORV-3']);
+    expect((await nightRoundResults({}, f.deps)).round?.round).toBe(4);
+    expect(f.search.userJqls.at(-1)).toBe('project = "CORV"');
+  });
+
   it('says so before the first round', async () => {
     const f = actionDeps(2);
     const answer = await nightRoundResults({}, f.deps);
@@ -85,6 +105,8 @@ describe('nightRoundResults (R4)', () => {
     }
     const answer = await nightRoundResults({}, f.deps);
     expect(JSON.stringify(answer).length).toBeLessThanOrEqual(60_000);
+    expect(answer.findings.length).toBeLessThanOrEqual(50);
+    expect(answer.more).toBeGreaterThan(0);
     expect(answer.findings.length + answer.more).toBe(60);
   });
 });
@@ -111,12 +133,14 @@ describe('lotSummary (R6)', () => {
       row('NRT-9', '2406A', '2026-11-27'),
     ];
     f.search.hidden.add('CORV-6');
+    f.search.issues.push({ ...f.search.issues[0]!, key: 'NRT-9' });
     f.devices.info = {
       products: [{ udiDi: '09520000123451', name: 'Corvane Tidal', model: 'CT-1' }],
       lots: [{ lot: '2406A', udiDi: '09520000123451', productName: 'Corvane Tidal', expiry: null }],
     };
     f.scans.rows.set('scan-4', doneScan());
     await f.findings.insert(findingRow('CORV-1', { lots: ['2406A'] }));
+    await f.findings.insert(findingRow('CORV-6', { lots: ['2406A'] }));
     return f;
   }
 
