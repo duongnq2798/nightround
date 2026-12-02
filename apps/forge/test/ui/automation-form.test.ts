@@ -14,6 +14,15 @@ describe('the Automation config form (R11, S11)', () => {
     expect(form).toContain('ForgeReconciler.render(');
   });
 
+  it('saves the starting value once the context arrives, so keeping the default needs no typing', () => {
+    expect(form).toContain("context?.extension?.data?.inputs?.issueKey ?? '{{issue.key}}'");
+    expect(form).toMatch(
+      /useEffect\(\(\) => \{\s*if \(context\) view\.submit\(\{ issueKey: saved \}\);\s*\}, \[context, saved\]\);/,
+    );
+    // The hook runs before the loading return, so it is called on every render (rules of hooks).
+    expect(form.indexOf('useEffect(')).toBeLessThan(form.indexOf('if (!context) return'));
+  });
+
   it('names the smart value the manifest’s output context makes', () => {
     expect(form).toContain('fetchedNightroundComplaint.outcome');
   });

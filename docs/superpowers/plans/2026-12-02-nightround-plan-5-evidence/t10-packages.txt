@@ -139,7 +139,10 @@ nightround@ E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-5-rovo-
   | | +-- @atlaskit/layering@6.1.0
   | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
   | | +-- @atlaskit/popper@9.4.11
-  | | | +-- @atlas=== 2026-12-02T09:26:23Z
+  | | | +-- @atlas
+# (cut here: this save was piped through head, which stopped it mid-tree. The full tree is the last section of this file.)
+
+=== 2026-12-02T09:26:23Z
 # one @types/react after the lockfile fix
 # The first install kept @types/react 19.3.0 at the root (its old hoisted place; @types/react-reconciler takes "*")
 # and nested 18.3.32 under apps/forge, so tsc of static/app saw two ReactNode types (TS2786 on every Atlaskit component).
@@ -166,6 +169,431 @@ nightround@ E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-5-rovo-
 
 $ npm ci --dry-run (Node 24.22.2 npm)
 exit 0
+$ npm ls react --all | count by version
+    203  react@18.3.1
+
+=== 2026-12-02T09:36:21Z
+# the full react tree (the first save above was cut)
+$ npm ls react --all (full tree, same lockfile as commit 0e6a9d7)
+nightround@ E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-5-rovo-mcp
+`-- @nightround/forge@0.1.0 -> .\apps\forge
+  +-- @atlaskit/button@25.8.1
+  | +-- @atlaskit/analytics-next@12.6.0
+  | | +-- @atlaskit/analytics-next-stable-react-context@1.0.1
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- react@18.3.1 deduped
+  | | `-- use-memo-one@1.1.3
+  | |   `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | +-- @atlaskit/css@1.1.10
+  | | `-- react@18.3.1 deduped
+  | +-- @atlaskit/ds-lib@8.0.1
+  | | `-- react@18.3.1 deduped
+  | +-- @atlaskit/focus-ring@6.0.0
+  | | `-- react@18.3.1 deduped
+  | +-- @atlaskit/icon@38.3.0
+  | | +-- @atlaskit/tile@5.0.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @compiled/react@2.0.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | `-- react@18.3.1 deduped
+  | +-- @atlaskit/interaction-context@4.3.0
+  | | `-- react@18.3.1 deduped
+  | +-- @atlaskit/platform-feature-flags@2.2.2
+  | | `-- @atlaskit/feature-gate-js-client@8.0.2
+  | |   `-- @atlaskit/atlassian-context@2.0.0
+  | |     `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | +-- @atlaskit/theme@28.2.6
+  | | +-- @atlaskit/ds-lib@9.0.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | `-- react@18.3.1 deduped
+  | +-- @atlaskit/tokens@20.15.0
+  | | +-- @atlaskit/ds-lib@9.0.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | `-- react@18.3.1 deduped
+  | +-- @atlaskit/tooltip@24.4.8
+  | | +-- @atlaskit/ds-lib@9.0.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/layering@6.1.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/popper@9.4.11
+  | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- react-popper@2.3.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/portal@7.1.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/top-layer@8.2.4
+  | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | `-- react@18.3.1 deduped
+  | +-- @atlaskit/visually-hidden@4.4.0
+  | | `-- react@18.3.1 deduped
+  | +-- @compiled/react@1.0.2
+  | | `-- react@18.3.1 deduped
+  | +-- @emotion/react@11.14.0
+  | | +-- @emotion/use-insertion-effect-with-fallbacks@1.2.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | `-- react@18.3.1 deduped
+  | `-- react@18.3.1 deduped
+  +-- @atlaskit/checkbox@19.3.2
+  | `-- react@18.3.1 deduped
+  +-- @atlaskit/heading@8.0.0
+  | `-- react@18.3.1 deduped
+  +-- @atlaskit/lozenge@17.0.8
+  | +-- @atlaskit/badge@22.0.0
+  | | `-- react@18.3.1 deduped
+  | +-- @atlaskit/motion@10.0.3
+  | | +-- @atlaskit/browser-apis@1.2.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/ds-lib@9.0.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @compiled/react@2.0.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | `-- react@18.3.1 deduped
+  | +-- @atlaskit/popup@10.2.9
+  | | +-- @atlaskit/ds-lib@9.0.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/primitives@22.9.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @compiled/react@2.0.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | `-- react@18.3.1 deduped
+  | `-- react@18.3.1 deduped
+  +-- @atlaskit/primitives@22.7.1
+  | +-- @atlaskit/app-provider@8.3.0
+  | | `-- react@18.3.1 deduped
+  | `-- react@18.3.1 deduped
+  +-- @atlaskit/radio@10.2.6
+  | `-- react@18.3.1 deduped
+  +-- @atlaskit/section-message@10.3.0
+  | +-- @atlaskit/link@5.1.7
+  | | `-- react@18.3.1 deduped
+  | `-- react@18.3.1 deduped
+  +-- @atlaskit/spinner@20.4.4
+  | `-- react@18.3.1 deduped
+  +-- @atlaskit/textarea@10.3.1
+  | `-- react@18.3.1 deduped
+  +-- @atlaskit/textfield@10.3.1
+  | `-- react@18.3.1 deduped
+  +-- @forge/bridge@7.3.0
+  | +-- @atlaskit/adf-schema@56.7.3
+  | | `-- @atlaskit/tmp-editor-statsig@147.1.0
+  | |   +-- @atlaskit/feature-gate-js-client@6.0.2
+  | |   | `-- @atlaskit/atlassian-context@1.2.0
+  | |   |   `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | |   +-- @atlaskit/react-ufo@7.13.0
+  | |   | +-- @atlaskit/atlassian-context@1.2.0
+  | |   | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | |   | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | |   `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | `-- @atlaskit/tokens@1.61.0
+  |   +-- @atlaskit/ds-lib@2.7.0
+  |   | +-- react-uid@2.4.0
+  |   | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  |   | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  |   `-- react@18.3.1 deduped
+  +-- @forge/react@12.5.0
+  | +-- @atlaskit/adf-utils@20.9.85
+  | | +-- @atlaskit/adf-schema@57.7.73
+  | | | `-- @atlaskit/tmp-editor-statsig@291.0.0
+  | | |   +-- @atlaskit/react-ufo@8.7.0
+  | | |   | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | |   `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | `-- @atlaskit/platform-feature-experiments@0.3.2
+  | |   +-- @atlaskit/react-ufo@8.7.0
+  | |   | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | |   `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | +-- @atlaskit/forge-react-types@2.17.1
+  | | +-- @atlaskit/adf-schema@57.7.73
+  | | | `-- @atlaskit/tmp-editor-statsig@291.0.0
+  | | |   +-- @atlaskit/react-ufo@8.7.0
+  | | |   | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | |   `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/banner@15.3.5
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/blanket@16.4.6
+  | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/breadcrumbs@17.8.9
+  | | | +-- @atlaskit/dropdown-menu@22.2.10
+  | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @atlaskit/menu@11.2.0
+  | | | | | +-- @atlaskit/primitives@23.0.0
+  | | | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | | +-- @compiled/react@2.0.0
+  | | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @atlaskit/popup@11.1.1
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @atlaskit/primitives@23.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @compiled/react@2.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/comment@14.2.7
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/datetime-picker@19.5.6
+  | | | +-- @atlaskit/calendar@19.6.2
+  | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @atlaskit/primitives@23.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @compiled/react@2.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @atlaskit/locale@5.5.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @atlaskit/react-select@4.13.4
+  | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @atlaskit/primitives@23.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @compiled/react@2.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | | `-- use-isomorphic-layout-effect@1.2.1
+  | | | |   `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/dynamic-table@19.3.10
+  | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @atlaskit/pragmatic-drag-and-drop-react-beautiful-dnd-migration@3.5.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/editor-json-transformer@10.0.0
+  | | | `-- @atlaskit/adf-schema@57.7.73
+  | | |   `-- @atlaskit/tmp-editor-statsig@291.0.0
+  | | |     +-- @atlaskit/react-ufo@8.7.0
+  | | |     | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | |     `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | +-- @atlaskit/form@18.3.5
+  | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/inline-edit@16.6.1
+  | | | +-- @atlaskit/inline-dialog@20.3.12
+  | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @compiled/react@2.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @atlaskit/popup@11.1.1
+  | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @atlaskit/textfield@11.0.1
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/modal-dialog@17.4.1
+  | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- react-focus-lock@2.13.7
+  | | | | +-- react-clientside-effect@1.2.8
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | | +-- use-callback-ref@1.3.3
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- use-sidecar@1.1.3
+  | | | |   `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- react-intl@7.1.14
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | | +-- react-scrolllock@5.0.1
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/navigation-system@12.2.1
+  | | | +-- @atlaskit/avatar@31.0.5
+  | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @atlaskit/popup@11.1.1
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @atlaskit/primitives@23.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @compiled/react@2.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @atlaskit/logo@23.3.3
+  | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @atlaskit/popup@11.1.1
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @atlaskit/side-nav-items@2.8.5
+  | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @atlaskit/platform-feature-flags-react@1.2.0
+  | | | | | +-- react-magnetic-di@3.2.5
+  | | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @atlaskit/popup@11.1.1
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @atlaskit/pragmatic-drag-and-drop-react-drop-indicator@4.3.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @atlaskit/primitives@23.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @compiled/react@2.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/object@2.3.6
+  | | | +-- @atlaskit/icon-lab@7.14.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/pagination@17.3.6
+  | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | +-- @compiled/react@2.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/popup@11.1.1
+  | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/primitives@23.0.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/progress-bar@5.3.7
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/progress-tracker@11.4.5
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/select@23.3.5
+  | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/skeleton@4.4.4
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/tabs@21.3.2
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/tag-group@13.4.3
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/tag@17.1.5
+  | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @atlaskit/teams-avatar@4.2.2
+  | | | | +-- @atlaskit/primitives@23.0.0
+  | | | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | +-- @compiled/react@2.0.0
+  | | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/textarea@11.0.1
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/textfield@11.0.1
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | +-- @atlaskit/toggle@17.3.7
+  | | | +-- @atlaskit/ds-lib@9.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @atlaskit/primitives@23.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | +-- @compiled/react@2.0.0
+  | | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context, "^16.3.0" from node_modules/@atlaskit/modal-dialog/node_modules/react-scrolllock
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | `-- react@18.3.1 deduped
+  | +-- react-hook-form@7.65.0
+  | | `-- react@18.3.1 deduped
+  | +-- react-reconciler@0.29.2
+  | | `-- react@18.3.1 deduped
+  | +-- react-test-renderer@18.3.1
+  | | +-- react-shallow-renderer@16.15.0
+  | | | `-- react@18.3.1 deduped invalid: "^16.8.0" from node_modules/@atlaskit/analytics-next-stable-react-context
+  | | `-- react@18.3.1 deduped
+  | `-- react@18.3.1 deduped
+  +-- react-dom@18.3.1
+  | `-- react@18.3.1 deduped
+  `-- react@18.3.1
+
+npm error code ELSPROBLEMS
+npm error invalid: react@18.3.1 E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\plan-5-rovo-mcp\node_modules\react
+npm error A complete log of this run can be found in: <npm-cache>/_logs/2026-12-02T09_36_21_734Z-debug-0.log
 $ npm ls react --all | count by version
     203  react@18.3.1
 
