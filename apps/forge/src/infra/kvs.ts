@@ -67,6 +67,13 @@ function assertBatch(result: { failedKeys: { key: string }[] }, what: string) {
   }
 }
 
+/** A batchGet lists a key that does not exist in failedKeys; that is absent, not a failure. */
+const NOT_FOUND_CODES = new Set(['NOT_FOUND', 'KEY_NOT_FOUND']);
+
+function isNotFound(failed: { error?: { code?: string } }): boolean {
+  return NOT_FOUND_CODES.has(failed.error?.code ?? '');
+}
+
 /** Every key with the prefix, with its value (a cursor walk of kvs.query). */
 async function entriesWithPrefix(prefix: string): Promise<{ key: string; value: unknown }[]> {
   const found: { key: string; value: unknown }[] = [];
@@ -137,7 +144,11 @@ export class KvsMarks implements MarksPort {
       const result = await kvs.batchGet<unknown>(
         group.map((seedId) => ({ key: KVS_KEYS.demoDone(seedId) })),
       );
-      if (result.failedKeys.length > 0) throw new Error('kvs batchGet demo-done failed');
+      const broken = result.failedKeys.filter((f) => !isNotFound(f));
+      if (broken.length > 0) {
+        const codes = [...new Set(broken.map((f) => f.error?.code ?? 'unknown'))].join(', ');
+        throw new Error(`kvs batchGet demo-done failed: ${codes}`);
+      }
       const found = new Set(result.successfulKeys.map((r) => r.key));
       for (const seedId of group) if (found.has(KVS_KEYS.demoDone(seedId))) done.add(seedId);
     }
