@@ -115,7 +115,7 @@ export function carriedDismissal(
   hash: string,
 ): CarriedDismissal | null {
   const prior = history.filter((h) => h.seq < currentSeq).sort((a, b) => b.seq - a.seq)[0];
-  if (!prior || prior.row.status !== 'dismissed') return null;
+  if (prior?.row.status !== 'dismissed') return null;
   if (prior.row.contentHash === null || prior.row.contentHash !== hash) return null;
   return {
     status: 'dismissed',
