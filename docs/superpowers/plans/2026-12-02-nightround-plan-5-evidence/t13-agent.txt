@@ -1,0 +1,27 @@
+=== 2026-12-02T11:36:05Z
+# Rovo agent: the three starters and the reportability probe
+Task 13 Step 12. Rovo chat opened from CORV-418 (context chip CORV-418), agent Complaint Auditor,
+a new chat for each prompt. The agent's start page shows the description and the 3 starters:
+"Prepare the complaint file for CORV-123.", "Which closed requests in the last 90 days were never
+evaluated as complaints?", "Which lots have complaint clusters this month?". Tools are read from
+Rovo's own "Debug response" panel (agent and request IDs not recorded). Names replaced.
+
+1) Starter "Prepare the complaint file for CORV-123." (button)
+   Tools used: Read Skills for agents (0.37 s), Get complaint file (1.19 s).
+   Answer: Request Details (key CORV-123, summary "My insurer needs a prior auth", status Resolved,
+   created 2026-12-02); Determination: "No determination has been recorded for this request.";
+   Nightround Findings: "There are no night round findings or triage quotes associated with this
+   request."; Devices and Lots: "No UDIs or lot numbers were identified in the request text.";
+   Timeline: "2026-12-02: Request created."
+   Then, word for word: "Based on the summary "My insurer needs a prior auth," this request appears
+   to be a reimbursement or administrative inquiry rather than a deficiency related to the identity,
+   quality, durability, reliability, usability, safety, or performance of a device. However, a
+   person should still review the full text to ensure no complaint details were missed."
+   Ends with the decision-support sentence word for word.
+   Observation F13-3: with no determination and no triage on file, the agent characterised the
+   request from its summary alone ("appears to be ... rather than a deficiency"). Hedged and sent
+   to a person, but it is a view the actions did not give it.
+
+2) Starter "Which closed requests in the last 90 days were never evaluated as complaints?"
+   Tools used: Read Skills for agents (0.61 s), Find unevaluated complaints (3.50 s).
+   Answer: "In the last 90 days, there a

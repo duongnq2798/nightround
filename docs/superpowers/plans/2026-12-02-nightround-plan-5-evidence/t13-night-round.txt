@@ -1,0 +1,8 @@
+=== 2026-12-02T11:09:37Z
+# The daily cap holds after a reload
+Task 13 Step 5, first try at about 11:07 UTC: the Night round page of the reloaded CORV shows
+"No night rounds left today; the next can start after 00:00 UTC. LLM: 65 of 300 calls used."
+and "No night round has run in this project yet." Start night round is disabled.
+The cap (3 rounds a day, counted for the site) was used by the rounds run earlier on 2 Dec;
+removing the demo does not reset it, by design. The two rounds run after 00:00 UTC on 3 Dec.
+

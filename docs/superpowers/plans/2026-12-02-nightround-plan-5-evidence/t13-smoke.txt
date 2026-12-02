@@ -1,0 +1,28 @@
+=== 2026-12-02T10:18:20Z
+# the three pages on React 18.3.1
+Task 13 Step 3: the three Custom UI pages on version 3.7.0 (React 18.3.1), development site.
+
+Admin page (Nightround setup): renders. The wizard shows 5 steps; step 5 "MCP tools" is Optional,
+names "Expose tools to MCP-compatible apps" and shows the claude mcp add command with the app ID.
+No console errors.
+
+Queue page (Night round): renders, showing the latest Night round. No console errors.
+
+Issue panel (CORV-418): renders the determination record, the reportability notice, the triage
+suggestion with its quotes, the device line, the lot line "Lot 2406A: 3 complaints in 30 days -
+Consider CAPA", Revise the determination and the decision-support sentence. Scrolled to the end
+and screenshot-captured at 4 s, 14 s, 27 s and 40 s after load. No console messages.
+
+Investigated on the way: in an earlier browser session the issue view stopped answering screenshot
+captures about 10 s after load. Checked whether React 18 caused it:
+- The deployed panel bundle (React 18.3.1), run locally with a stub bridge and a panel state from
+  the test fakes: it renders the full panel and then sits idle (no long tasks, no DOM mutations
+  over 5 s, one getState call, one event listener). The React 19.3.1 bundle of commit 8a491dc was
+  built for comparison but not measured, since the React 18 one showed nothing to compare.
+- The panel source did not change between the two builds; only the React version did.
+- forge logs for the last 3 hours: no errors.
+- A fresh load of the same issue in a new browser session: no freeze (above).
+Finding: not reproducible and not tied to React 18; the earlier stalls came from the browser
+session (several Jira tabs open; one stall was also seen on React 19 in Plan 4). R11's fallback
+(a separate React 19 UI workspace) is not needed.
+

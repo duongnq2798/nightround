@@ -1,0 +1,82 @@
+=== 2026-12-02T10:20:15Z
+# Remove demo data and the R19 refusal
+Task 13 Step 4 (R19), part 1: Remove demo data, then Create at once.
+
+Remove demo data (approved by the user for this run), from the admin page. The confirmation read:
+  Remove the Corvane demo?
+  - Nightround takes the gate off CORV, then moves the project Corvane Support (CORV) to Jira's
+    trash. A Jira admin can restore it from there for a while.
+  - Nightround deletes its own records for CORV for good: determinations, Night round scans and
+    findings, lot counts, device list and request marks. A project restored from the trash comes
+    back without them.
+  - The Assets schema Nightround Devices, if there is one, stays in Jira Assets.
+Answer after about 15 s:
+  Demo data removed.
+  The Assets schema stays in Jira Assets. Delete it there if you do not want it.
+The wizard then showed steps 1-4 as Not started ("Create the project first.").
+
+Create Corvane Support (CORV), pressed at once. The wizard refused (step 1: Failed):
+  Corvane Support (CORV) was not created.
+  Jira says the key CORV is still in use, most likely by a project in the Jira trash (Remove demo
+  data puts the demo project there). A Jira admin can free it: in Jira, open Settings, then
+  Spaces, then Trash, find Corvane Support and choose Delete now. That deletes it for good. Then
+  create the project again.
+Live proof of R19: the trash holds the key, and the message names the path.
+
+=== 2026-12-02T10:47:45Z
+# The trash path, checked on the page
+Task 13 Step 4 (R19), part 2: the trash path as Jira shows it.
+
+The user reported the project deleted from the trash. Create was pressed again and refused with the
+same R19 message. A read as the user (GET /rest/api/3/project/search?status=deleted) still listed
+CORV (Corvane Support, deleted: true) after about 4 minutes.
+
+The Trash page, opened read-only: Jira admin settings, Switch settings: Spaces, then Trash. Columns:
+Name, Key, Type, Lead, Marked for deletion, Deletion schedule. Row: Corvane Support, CORV, Company-
+managed service space, marked for deletion Dec 02, 2026 by the demo user, deletion schedule
+"In 60 days". The row's ... menu offers "Delete now" and "Restore".
+
+R19's wording (Settings, then Spaces, then Trash, Delete now) matches the page.
+
+=== 2026-12-02T11:03:24Z
+# Trash delete, reload, devices and gate
+Task 13 Step 4 (R19), part 3: the trash delete, the reload, the devices and the gate.
+
+Delete now: the user first reported the project deleted, but the Trash page still listed it. With
+the user's go-ahead ("follow the plan"), Delete now was chosen once from the row's ... menu. Jira's
+dialog: 'Delete "Corvane Support"' ("Deleting a space removes every last trace ... This can't be
+undone."), then Delete. Toast: "Space deleted". The row showed "0% done - Deleting now", and about
+3 minutes later the Trash page was empty.
+
+Create Corvane Support (CORV): created at 10:52:15 UTC (log "demo project created").
+Load demo data pressed at about 10:52:35 UTC. forge logs (masked), one line per batch:
+batch 1 10:52:52.6 created 20 | batch 2 10:53:09.5 (16.9 s) | batch 3 10:53:26.2 (16.7 s) | batch 4 10:53:46.2 (20.0 s)
+batch 5 10:54:04.0 (17.8 s) | batch 6 10:54:22.5 (18.5 s) | batch 7 10:54:41.0 (18.4 s) | batch 8 10:55:02.9 (22.0 s)
+batch 9 10:55:27.1 (24.2 s) | batch 10 10:55:49.9 (22.8 s) | batch 11 10:56:09.1 (19.2 s) | batch 12 10:56:27.4 (18.3 s)
+batch 13 10:56:45.2 (17.9 s) | batch 14 10:57:04.0 (18.8 s) | batch 15 10:57:20.3 (16.3 s) | batch 16 10:57:38.1 (17.8 s)
+batch 17 10:57:55.3 (17.2 s) | batch 18 10:58:12.2 (17.0 s) | batch 19 10:58:32.8 (20.6 s) | batch 20 10:58:52.3 (19.4 s)
+batch 21 10:59:08.0 (15.7 s) created 18
+"demo load finished","queued":6 at 10:59:22.6. Every batch: resumed 0, skipped 0. Created 418 in
+total, about 6.8 min from the click (Plan 4: about 6.5 min). The 6 open requests were triaged at
+10:59:23-25 with cached: true, llmCalls 0.
+Wizard: Demo data "Done", "Loaded 418 of 418 requests. Finished 2026-12-02 10:59 UTC."
+
+Set up devices: "Done", "Jira Assets: schema Nightround Devices" (the schema kept from the earlier
+load; registry assets).
+
+Read gate status (before): jira "Cannot be edited (managed by Jira)" 0 of 3 (Developer escalation);
+CORV: Service Request Fulfilment workflow "Not gated" 0 of 3 (Support); CORV: Jira Service
+Management default workflow "Not gated" 0 of 1 (New Feature, Bug).
+Attach gate: "Changed: CORV: Service Request Fulfilment workflow for Jira Service Management, CORV:
+Jira Service Management default workflow. Left alone: jira (managed by Jira)."
+After: JSM default "Gated" 1 of 1; Service Request Fulfilment "Gated" 3 of 3; jira 0 of 3, cannot
+be edited. Step state "Incomplete": "Partly gated: some Done transitions are not blocked. The
+safety net reopens a request resolved without a determination." (As in Plan 4; spec 6.3.)
+
+JQL counts as the user (POST /rest/api/3/search/approximate-count):
+project = CORV -> 418; statusCategory = Done -> 412; statusCategory != Done -> 6.
+
+Note: during the load the admin iframe twice showed as a flat grey box in the browser capture,
+while the batches kept arriving in the logs on schedule; a reload drew it again. The same capture
+stall as the panel's in Step 3, on a page that did not change in Plan 5 except step 5's text.
+

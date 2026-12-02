@@ -1,0 +1,24 @@
+=== 2026-12-02T11:13:50Z
+# claude mcp add and list
+Task 13 Step 9, part 1, in a scratch folder ~/nightround-mcp-check:
+$ claude mcp add --transport http nightround https://mcp.atlassian.com/forge/7d76671e-1b94-44a5-a0b5-78e5950f669b
+Added HTTP MCP server nightround with URL: https://mcp.atlassian.com/forge/7d76671e-1b94-44a5-a0b5-78e5950f669b to local config
+File modified: <home>/.claude.json [project: <home>/nightround-mcp-check]
+$ claude mcp list (only the nightround line kept; other servers are the user's own)
+nightround: https://mcp.atlassian.com/forge/7d76671e-1b94-44a5-a0b5-78e5950f669b (HTTP) - ! Needs authentication
+Before the user's /mcp sign-in, as expected.
+
+=== 2026-12-02T11:18:45Z
+# Step 8: Enable tools in Atlassian Administration
+Task 13 Step 8: tools turned on by Claude in the user's browser, on the user's word ("do it
+yourself"). Atlassian Administration showed in Vietnamese; English labels where the page had them.
+Path taken: admin.atlassian.com, choose the organization, then Apps > Sites > the site, which
+opens the site settings; there, Connected apps ("Ung dung duoc ket noi"), search Nightround (the
+row reads "nightround DEV", installed by an admin), View app details, Details tab. At the end of
+the page, section "TOOLS":
+  "Expose tools to MCP-compatible apps" [Disabled]
+  "Allow MCP-compatible apps to use this app's tools. Enabling this gives access to perform any
+  action the app is capable of, on behalf of users."
+  Button "Enable tools". Dialog "Enable tools": "Enabling this will allow MCP-compatible apps to
+  use this app's tools. Are you sure you want to enable tools?" -> Enable.
+After: "Expose tools to MCP-compatible apps" [Enabled], button "Disabl

@@ -1,0 +1,16 @@
+=== 2026-12-02T11:13:30Z
+# Wizard step 5 on the admin page (R13)
+Task 13 Step 7: wizard step 5, transcribed from the admin page (3.7.0).
+Title and status: "MCP tools" "Optional" (a dashed step marker, number 5).
+Line: "Lets Claude Code and other MCP clients call the 8 Nightround tools as the signed-in user. Tool
+names end in _development."
+Admin path: "A site admin turns the tools on first: in Atlassian Administration, open Connected apps,
+then Nightround, then Details, and under Tools, next to Expose tools to MCP-compatible apps, select
+Enable tools."
+"Then add the server to Claude Code with this command:"
+Command (machine voice): "claude mcp add --transport http nightround
+https://mcp.atlassian.com/forge/7d76671e-1b94-44a5-a0b5-78e5950f669b"
+/mcp sentence: "In Claude Code, run /mcp and sign in to Atlassian. Keep the name nightround: the
+Nightround skills pre-approve the tools of a server with that name."
+One click on the command selected the whole command, both wrapped lines (user-select: all).
+

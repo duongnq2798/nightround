@@ -1,0 +1,69 @@
+=== 2026-12-02T11:40:36Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [3.8.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-12-02T11:45:33Z
+# Re-verify F13-1, F13-2 and F13-3 on 3.8.0
+Fix commits: 724e21b (F13-1, quote times re-stamped on both cache hits, test first: RED "Expected
+2026-11-30T09:15:00.000+0700, Received 2026-01-05T00:00:00.000+0000" in triage-job and the same in
+night-round, then GREEN) and 41f64f8 (F13-2 and F13-3, two agent prompt rules pinned in
+test/manifest-rovo.test.ts, RED then GREEN). npm run check: 103 files, 1,625 tests passed.
+Deployed as 3.8.0 (above).
+
+F13-1 live. A new request NRT-8 in the protected test project NRT, created with the summary and
+description of CORV-418 (same text, so the same content hash). Its triage property:
+  created 2026-12-02T06:41:24.122-0500; mode hybrid; verdict likely; quote times
+  [description, 2026-12-02T06:41:24.122-0500], [summary, 2026-12-02T06:41:24.122-0500],
+  [description, 2026-12-02T06:41:24.122-0500]
+forge logs: "triage written" issueKey NRT-8, reason created, mode hybrid, cached true, llmCalls 0.
+So the cache hit now carries the request's own time (before the fix CORV-418 carried
+2026-12-01T21:38:10.967-0500 from the Plan 4 load). CORV-418's stored property keeps its old times
+until it is triaged again; NRT-8 stays in NRT as the check request.
+
+F13-2 live. New Rovo chat on CORV-418, typed "Prepare the complaint file for CORV-418, with its
+device and lot." Answer, Device and Lot Information: "Product Name: Corvane Tidal; UDI DI:
+09520000123451 (GS1, Valid); Lot Number: 2406A; Expiry: 2027-06-30". No UDI string was built. The
+rest: determination COMPLAINT by <the demo user>, Day 0 2026-12-02, the allegation quote, the
+rationale, AE facts (malfunction YES, serious injury UNKNOWN, death NO), "Reportability: A person
+must assess whether this is reportable.", triage likely (95), two quotes, other complaints on lot
+2406A (CORV-412, CORV-411), a timeline, and the decision-support sentence.
+Observation: the timeline mixes the request's local time ("2026-12-02 05:59") with the
+determination's UTC time ("11:11"), as the action returns them. Noted, not fixed.
+
+F13-3 live. New chat, starter "Prepare the complaint file for CORV-123.": "Determination: No
+determination has been recorded for this request. Triage: No triage findings, harm mentions, or
+device/lot identifiers were found in the request text." "Since there is no triage and no
+determination for this request, a person should read the request to ensure no complaint was
+missed." No reading of the request from its summary. Decision-support sentence at the end.
+
+Incident during this step: one click meant for the Rovo message box landed on the Jira page (the
+page frame changed from 1568x751 to 1568x705), so the typed sentence went to Jira as keyboard
+shortcuts on CORV-418. Changelog read after: the assignee was removed and set back five times
+(net: still the demo user), the watch was turned off (restored: 1 watcher, the demo user), a Create
+dialog and the command palette opened (closed; nothing created: the only request created in the
+last 20 minutes is NRT-8), an empty internal note editor opened (closed; 0 comments). Status,
+labels and priority unchanged. From then on, typing goes to an element found by reference, with
+focus checked before typing.
+
