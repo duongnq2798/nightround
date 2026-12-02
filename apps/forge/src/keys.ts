@@ -17,3 +17,6 @@ export const ACTION_KEYS = [
 ] as const;
 export const AGENT_KEY = 'complaint-auditor';
 export const MCP_KEY = 'nightround-mcp';
+/** R11: the Automation action (not an MCP tool: it has a config form and exists for rules). */
+export const AUTOMATION_ACTION_KEY = 'check-complaint-determination';
+export const AUTOMATION_PROVIDER_KEY = 'nightround-automation';

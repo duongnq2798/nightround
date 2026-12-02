@@ -10,7 +10,13 @@ import {
   REPORTING_RULE,
 } from '../src/domain/agent';
 import { DECISION_SUPPORT } from '../src/domain/copy';
-import { ACTION_KEYS, AGENT_KEY, MCP_KEY } from '../src/keys';
+import {
+  ACTION_KEYS,
+  AGENT_KEY,
+  AUTOMATION_ACTION_KEY,
+  AUTOMATION_PROVIDER_KEY,
+  MCP_KEY,
+} from '../src/keys';
 
 interface Input {
   title: string;
@@ -116,5 +122,44 @@ describe('the Complaint Auditor agent (R8, spec §8)', () => {
 
   it('uses the same definition as the triage prompt', () => {
     expect(SYSTEM_PROMPT).toContain(DEFINITION_CORE);
+  });
+});
+
+describe('the Automation action (R11)', () => {
+  it('is a GET action with a native config form and an object output, offered by one provider', () => {
+    const action = manifest.modules.action.find((a) => a.key === AUTOMATION_ACTION_KEY) as
+      | (ActionModule & {
+          config: { resource: string; render: string };
+          outputs: Record<string, { type: string; nullable: boolean }>;
+          outputContext: { entityName: string; outputType: string; outputDomain: string };
+        })
+      | undefined;
+    expect(action).toMatchObject({
+      actionVerb: 'GET',
+      function: 'auto-determination-fn',
+      config: { resource: 'automation-config', render: 'native' },
+      outputContext: { entityName: 'complaint', outputType: 'OBJECT', outputDomain: 'nightround' },
+    });
+    expect(Object.keys(action?.outputs ?? {})).toEqual([
+      'outcome',
+      'reportabilityNeeded',
+      'daysSinceDayZero',
+      'decidedAt',
+      'path',
+    ]);
+    expect(action?.description.length).toBeLessThanOrEqual(255);
+    expect(action?.function.length).toBeLessThanOrEqual(23);
+    expect(manifest.modules.function).toContainEqual({
+      key: 'auto-determination-fn',
+      handler: 'index.automationDeterminationAction',
+    });
+    expect(action?.outputContext.entityName.length).toBeLessThanOrEqual(12);
+    const providers = manifest.modules['automation:actionProvider'] as {
+      key: string;
+      actions: string[];
+    }[];
+    expect(providers).toEqual([{ key: AUTOMATION_PROVIDER_KEY, actions: [AUTOMATION_ACTION_KEY] }]);
+    const [mcp] = manifest.modules['rovo:mcp'];
+    expect(mcp?.tools).not.toContain(AUTOMATION_ACTION_KEY);
   });
 });

@@ -218,6 +218,45 @@ modules:
           type: integer
           required: false
           description: Complaints whose day 0 is within this many days, from 1 to 365. Defaults to 90.
+    - key: check-complaint-determination
+      name: Check complaint determination
+      function: auto-determination-fn
+      actionVerb: GET
+      description: Reads the Nightround complaint determination of one request for later rule steps, as the rule actor. Outputs the outcome, whether a reportability assessment is needed, and days since day 0.
+      config:
+        resource: automation-config
+        render: native
+      inputs:
+        issueKey:
+          title: Request key
+          type: string
+          required: true
+          description: The request key, usually {{issue.key}}.
+      outputs:
+        outcome:
+          type: string
+          nullable: false
+          description: COMPLAINT, NOT_COMPLAINT, or NONE when the request has no determination.
+        reportabilityNeeded:
+          type: boolean
+          nullable: false
+          description: True when a complaint has an adverse-event fact of YES or UNKNOWN.
+        daysSinceDayZero:
+          type: integer
+          nullable: true
+          description: Days since the complaint was received; empty with no determination.
+        decidedAt:
+          type: string
+          nullable: true
+          description: When the determination was recorded, in ISO 8601.
+        path:
+          type: string
+          nullable: true
+          description: fast or reviewer.
+      outputContext:
+        entityName: complaint
+        outputType: OBJECT
+        outputDomain: nightround
   rovo:agent:
     - key: complaint-auditor
       name: Complaint Auditor
@@ -289,6 +328,10 @@ modules:
         - parse-udi
         - get-determination-status
         - list-reportability-pending
+  automation:actionProvider:
+    - key: nightround-automation
+      actions:
+        - check-complaint-determination
   function:
     - key: on-created-fn
       handler: index.onIssueCreatedTrigger
@@ -329,6 +372,8 @@ modules:
       handler: index.determinationStatusAction
     - key: reportability-fn
       handler: index.reportabilityPendingAction
+    - key: auto-determination-fn
+      handler: index.automationDeterminationAction
 resources:
   - key: panel
     path: static/app/dist/panel
@@ -336,3 +381,5 @@ resources:
     path: static/app/dist/admin
   - key: queue
     path: static/app/dist/queue
+  - key: automation-config
+    path: src/frontend/automation-config.jsx

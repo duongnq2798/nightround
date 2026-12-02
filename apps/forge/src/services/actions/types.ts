@@ -51,6 +51,15 @@ export interface DeterminationStatusAnswer {
   note: string;
 }
 
+/** R11: the Automation step's flat outputs, read as {{fetchedNightroundComplaint.<field>}}. */
+export interface AutomationAnswer {
+  outcome: 'COMPLAINT' | 'NOT_COMPLAINT' | 'NONE';
+  reportabilityNeeded: boolean;
+  daysSinceDayZero: number | null;
+  decidedAt: string | null;
+  path: 'fast' | 'reviewer' | null;
+}
+
 export interface PendingItem {
   issueKey: string;
   summary: string;

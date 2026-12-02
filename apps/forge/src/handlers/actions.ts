@@ -1,6 +1,10 @@
 import { forgeDeps } from '../infra/deps';
 import type { Deps } from '../ports';
-import { determinationStatus, reportabilityPending } from '../services/actions/determinations';
+import {
+  automationDetermination,
+  determinationStatus,
+  reportabilityPending,
+} from '../services/actions/determinations';
 import { complaintFile, findUnevaluated } from '../services/actions/requests';
 import { lotSummary, nightRoundResults } from '../services/actions/rounds';
 import { parseUdiText, screenText } from '../services/actions/text';
@@ -64,3 +68,5 @@ export const determinationStatusAction = (payload: unknown) =>
   runAction('get-determination-status', payload, determinationStatus);
 export const reportabilityPendingAction = (payload: unknown) =>
   runAction('list-reportability-pending', payload, reportabilityPending);
+export const automationDeterminationAction = (payload: unknown) =>
+  runAction('check-complaint-determination', payload, automationDetermination);

@@ -15,10 +15,10 @@ export default defineConfig(({ mode }) => {
     publicDir: `${here}public`,
     plugins: [react()],
     resolve: {
-      // One React: @atlaskit/analytics-next peers on React 18 only, so npm keeps React 18 at the
-      // workspace root for the hoisted Atlaskit packages. Without this they bundle that copy and
-      // their hooks fail on load (test/ui/single-react.test.ts). Resolved from this root, both
-      // names reach the app's React 19, which every other Atlaskit package declares support for.
+      // One React. The app uses React 18.3.1 since Plan 5 (R11): UI Kit's @forge/react renders
+      // with react-reconciler 0.29, which needs React 18. The dedupe stays because a second copy,
+      // of any version, gives Atlaskit hooks a React with no renderer and the page fails on load
+      // (test/ui/single-react.test.ts). Resolved from this root, both names reach one copy.
       dedupe: ['react', 'react-dom'],
       // The bundle budget: Statsig never starts in a Forge iframe, so the gate client only ever
       // answers false. src/shared/feature-gates.ts says so without shipping the client.

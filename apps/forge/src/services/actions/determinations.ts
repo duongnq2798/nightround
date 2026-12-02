@@ -11,7 +11,11 @@ import {
   projectFor,
   today,
 } from './input';
-import type { DeterminationStatusAnswer, ReportabilityPendingAnswer } from './types';
+import type {
+  AutomationAnswer,
+  DeterminationStatusAnswer,
+  ReportabilityPendingAnswer,
+} from './types';
 
 export const DEFAULT_PENDING_DAYS = 90;
 export const REPORTABILITY_NOTE =
@@ -53,6 +57,30 @@ export async function determinationStatus(
     reportabilityNeeded: latest.reportabilityFlag,
     note: ACTION_NOTE,
   };
+}
+
+/**
+ * R11: the Automation step. It reads the determination as the rule actor (S11) and returns flat
+ * outputs a later step reads as {{fetchedNightroundComplaint.<field>}}. A refusal is an `errors`
+ * answer, as the S11 probe did, so the rule's audit log shows the message.
+ */
+export async function automationDetermination(
+  payload: unknown,
+  deps: Deps,
+): Promise<AutomationAnswer | { errors: { message: string }[] }> {
+  try {
+    const status = await determinationStatus(payload, deps);
+    return {
+      outcome: status.outcome,
+      reportabilityNeeded: status.reportabilityNeeded,
+      daysSinceDayZero: status.daysSinceDayZero,
+      decidedAt: status.decidedAt,
+      path: status.path,
+    };
+  } catch (error) {
+    if (error instanceof UserError) return { errors: [{ message: error.message }] };
+    throw error;
+  }
 }
 
 /** R7, spec §14.3: complaints that need a reportability assessment. It draws no conclusion. */

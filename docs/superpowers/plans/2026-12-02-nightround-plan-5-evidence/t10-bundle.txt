@@ -1,0 +1,29 @@
+=== 2026-12-02T09:26:14Z
+# Custom UI sizes on React 18
+$ node scripts/bundle-size.mjs static/app/dist/panel static/app/dist/admin static/app/dist/queue
+# static/app/dist/panel
+assets/iframe-resizer-Dj5sA9gk.js  28.5 KB  gzip 10.0 KB
+assets/index-DZ5sTFOK.css  58.9 KB  gzip 11.3 KB
+assets/index-EtIIlTs-.js  355.0 KB  gzip 105.8 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  1.8 KB  gzip 0.9 KB
+total  444.5 KB  gzip 128.2 KB
+budget  200.0 KB gzip: within
+# static/app/dist/admin
+assets/iframe-resizer-Dch6t1nz.js  28.5 KB  gzip 10.0 KB
+assets/index-BZ2GBcCL.js  357.9 KB  gzip 107.3 KB
+assets/index-CLnJOibm.css  51.6 KB  gzip 10.1 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  3.5 KB  gzip 1.3 KB
+total  441.8 KB  gzip 128.9 KB
+budget  200.0 KB gzip: within
+# static/app/dist/queue
+assets/iframe-resizer-BlmYE6R_.js  28.5 KB  gzip 10.0 KB
+assets/index-Cw9vgUmL.js  365.7 KB  gzip 109.9 KB
+assets/index-DlciBeGE.css  55.6 KB  gzip 10.9 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  5.4 KB  gzip 1.7 KB
+total  455.4 KB  gzip 132.7 KB
+budget  200.0 KB gzip: within
+exit 0
+

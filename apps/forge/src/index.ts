@@ -1,4 +1,5 @@
 export {
+  automationDeterminationAction,
   complaintFileAction,
   determinationStatusAction,
   findUnevaluatedAction,
