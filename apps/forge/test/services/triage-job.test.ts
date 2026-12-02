@@ -37,6 +37,22 @@ describe('runTriageJob', () => {
     expect(f.issues.reads[0]?.as).toBe('app');
   });
 
+  it('triages another protected project during a demo load, and skips the demo project', async () => {
+    const f = setup();
+    f.settings.value.protectedProjects = ['NRT', 'CORV'];
+    f.settings.setupValue = parseSetup({
+      seedingInProgress: true,
+      seedingUntil: new Date(f.time.now.getTime() + 60_000).toISOString(),
+      demo: { projectKey: 'CORV', loaded: 20, total: 400, finishedAt: null },
+    });
+    expect((await runTriageJob(job(), f.deps)).status).toBe('written');
+    f.issues.add(snapshot({ key: 'CORV-1', projectKey: 'CORV' }));
+    expect(await runTriageJob({ ...job(), issueKey: 'CORV-1' }, f.deps)).toEqual({
+      status: 'skipped',
+      reason: 'seeding',
+    });
+  });
+
   it('skips projects that are not protected, historical seeds and seeding runs', async () => {
     const f = setup();
     f.settings.value.protectedProjects = [];

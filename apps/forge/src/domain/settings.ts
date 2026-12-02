@@ -68,6 +68,16 @@ export function seedingActive(setup: Setup, now: Date): boolean {
   return setup.seedingUntil === null || now.getTime() < Date.parse(setup.seedingUntil);
 }
 
+/**
+ * Seeding pauses live triage and the safety net only for the demo project being loaded; every
+ * other protected project behaves as if no load were running. Plan 3 data has no demo project
+ * (`setup.demo` is null), so there the flag keeps its global meaning.
+ */
+export function seedingActiveFor(setup: Setup, projectKey: string, now: Date): boolean {
+  if (!seedingActive(setup, now)) return false;
+  return setup.demo === null || setup.demo.projectKey === projectKey;
+}
+
 /** KVS `gate`: the last gate status read per project, for the panel's "Gate not active" line. */
 export const GateRecordSchema = z.object({
   state: z.enum(['gated', 'partly-gated', 'not-gated']),

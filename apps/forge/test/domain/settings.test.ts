@@ -5,6 +5,7 @@ import {
   SCAN_WINDOWS,
   SEEDING_LEASE_MS,
   seedingActive,
+  seedingActiveFor,
 } from '../../src/domain/settings';
 
 describe('parseSettings', () => {
@@ -77,5 +78,25 @@ describe('seedingActive', () => {
   });
   it('has a 2 minute lease', () => {
     expect(SEEDING_LEASE_MS).toBe(120_000);
+  });
+});
+
+describe('seedingActiveFor', () => {
+  const until = '2026-12-01T10:00:00.000Z';
+  const now = new Date('2026-12-01T09:59:00.000Z');
+  const load = parseSetup({
+    seedingInProgress: true,
+    seedingUntil: until,
+    demo: { projectKey: 'CORV', loaded: 20, total: 400, finishedAt: null },
+  });
+  it('pauses only the demo project while a load runs', () => {
+    expect(seedingActiveFor(load, 'CORV', now)).toBe(true);
+    expect(seedingActiveFor(load, 'NRT', now)).toBe(false);
+  });
+  it('is false for the demo project once the lease ends', () => {
+    expect(seedingActiveFor(load, 'CORV', new Date(until))).toBe(false);
+  });
+  it('keeps the global meaning for Plan 3 data, which has no demo project', () => {
+    expect(seedingActiveFor(parseSetup({ seedingInProgress: true }), 'NRT', now)).toBe(true);
   });
 });

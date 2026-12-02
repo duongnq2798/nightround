@@ -6,7 +6,7 @@ import { contentHash, fullText, issueSegments, yearOf } from '../domain/content'
 import { isTriageCurrent } from '../domain/determination';
 import { contractIdentifiers } from '../domain/identifiers';
 import type { TriageJob } from '../domain/jobs';
-import { isProtected, seedingActive } from '../domain/settings';
+import { isProtected, seedingActiveFor } from '../domain/settings';
 import { buildTriageProperty, trustedTriage } from '../domain/triage-property';
 import type { CountingLlm, Deps } from '../ports';
 import { isTrustedSeed } from './marks';
@@ -83,7 +83,10 @@ export async function runTriageJob(
   if (await isTrustedSeed(issue, deps)) {
     return { status: 'skipped', reason: 'historical-seed' };
   }
-  if (job.reason !== 'rerun' && seedingActive(await deps.settings.setup(), deps.clock())) {
+  if (
+    job.reason !== 'rerun' &&
+    seedingActiveFor(await deps.settings.setup(), issue.projectKey, deps.clock())
+  ) {
     return { status: 'skipped', reason: 'seeding' };
   }
 
