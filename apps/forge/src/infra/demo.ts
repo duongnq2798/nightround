@@ -2,17 +2,20 @@ import { route } from '@forge/api';
 import { type DeterminationProperty, PROPERTY_KEYS, type SeedProperty } from '@nightround/contract';
 import { adfDocument } from '../domain/adf';
 import type { DemoDevices } from '../domain/demo/dataset';
-import { field } from '../domain/json';
+import { field, list } from '../domain/json';
 import type { TransitionOption } from '../domain/safety-net';
 import { PROJECT_KEY_RE } from '../domain/settings';
-import type { DemoPort, Identity, IssuePort, ProjectInfo } from '../ports';
+import type { DemoPort, Identity, IssuePort, Logger, ProjectInfo } from '../ports';
 import { installAssets } from './assets';
 import { type Jira, jiraAs, ok } from './jira';
-import { bulkResult, progressFrom, projectFrom, seedIdOf } from './jira-map';
+import { bulkResult, errorText, progressFrom, projectFrom, seedIdOf } from './jira-map';
 import { searchAll } from './search';
 
 /** Requests a page while looking for the project's seeded requests. */
 const SEED_PAGE = 100;
+
+/** Whether a 400 names the resolution: the transition screen asks for one. */
+const wantsResolution = (body: unknown) => errorText(body).toLowerCase().includes('resolution');
 
 /**
  * The setup wizard's Jira and Assets calls, every one as the user (spec §3.2): the audit trail of
@@ -22,6 +25,7 @@ export class ForgeDemo implements DemoPort {
   constructor(
     private readonly issues: Pick<IssuePort, 'transitionsAsUser' | 'setDetermination'>,
     private readonly as: (identity: Identity) => Jira = jiraAs,
+    private readonly log?: Logger,
   ) {}
 
   private get user(): Jira {
@@ -92,7 +96,49 @@ export class ForgeDemo implements DemoPort {
     const { keys, errors } = bulkResult(reply.body);
     if (errors.length > 0) throw new Error(`create the demo requests: ${errors.join('; ')}`);
     ok(reply, 'create the demo requests');
-    return keys;
+    const ids = list(field(reply.body, 'issues')).map((issue) => String(field(issue, 'id') ?? ''));
+    return this.keysInInputOrder(items, ids, keys);
+  }
+
+  /**
+   * Jira does not document that a bulk create answers in input order, and the wizard maps request
+   * i to key i. One strongly consistent read by ID gives each request's seed ID, which orders the
+   * keys. A missing or repeated seed is an error: the order is never guessed.
+   */
+  private async keysInInputOrder(
+    items: { seed: SeedProperty }[],
+    ids: string[],
+    keys: string[],
+  ): Promise<string[]> {
+    if (ids.length !== items.length || keys.length !== items.length) {
+      throw new Error(
+        `create the demo requests: Jira created ${keys.length} of ${items.length} requests.`,
+      );
+    }
+    const found = await searchAll(
+      this.user,
+      {
+        jql: `id in (${ids.join(', ')})`,
+        fields: ['key'],
+        properties: [PROPERTY_KEYS.seed],
+        reconcileIssues: ids.map(Number),
+        maxResults: Math.max(ids.length, 1),
+      },
+      'read back the new demo requests',
+    );
+    const keyOf = new Map<string, string>();
+    for (const issue of found) {
+      const seedId = seedIdOf(issue);
+      if (!seedId) continue;
+      if (keyOf.has(seedId))
+        throw new Error(`The seed ${seedId} appears twice in the new requests.`);
+      keyOf.set(seedId, String(field(issue, 'key') ?? ''));
+    }
+    return items.map((item) => {
+      const key = keyOf.get(item.seed.id);
+      if (!key) throw new Error(`The seed ${item.seed.id} is missing from the new requests.`);
+      return key;
+    });
   }
 
   async comment(issueKey: string, text: string, internal: boolean): Promise<void> {
@@ -114,7 +160,10 @@ export class ForgeDemo implements DemoPort {
     return this.issues.transitionsAsUser(issueKey);
   }
 
-  /** A 400 usually means the screen wants a resolution: retried once with "Done" (Plan 3 pattern). */
+  /**
+   * A 400 that names the resolution means the screen wants one: retried once with "Done". Any other
+   * 400 is the first reply's error (the Plan 3 gate-marker idea, here keyed on "resolution").
+   */
   async transition(issueKey: string, transitionId: string): Promise<void> {
     const post = (fields?: Record<string, unknown>) =>
       this.user.request(route`/rest/api/3/issue/${issueKey}/transitions`, {
@@ -122,7 +171,9 @@ export class ForgeDemo implements DemoPort {
         body: { transition: { id: transitionId }, ...(fields ? { fields } : {}) },
       });
     let reply = await post();
-    if (reply.status === 400) reply = await post({ resolution: { name: 'Done' } });
+    if (reply.status === 400 && wantsResolution(reply.body)) {
+      reply = await post({ resolution: { name: 'Done' } });
+    }
     ok(reply, `transition ${issueKey}`);
   }
 
@@ -162,6 +213,6 @@ export class ForgeDemo implements DemoPort {
   installAssets(
     devices: DemoDevices,
   ): Promise<{ schemaId: string; productTypeId: string; lotTypeId: string }> {
-    return installAssets(this.user, devices);
+    return installAssets(this.user, devices, this.log);
   }
 }

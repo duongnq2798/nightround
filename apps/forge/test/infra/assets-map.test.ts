@@ -207,6 +207,7 @@ class FakeAssets {
   attributes = new Map<string, Record<string, unknown>[]>();
   objects: { typeId: string; objectKey: string; label: string; values: Record<string, string> }[] =
     [];
+  schemaPage = 50;
   private next = 100;
 
   answer = (call: JiraCall) => {
@@ -216,7 +217,17 @@ class FakeAssets {
     if (path === '/rest/servicedeskapi/assets/workspace') {
       return okReply({ values: [{ workspaceId: 'ws-1' }] });
     }
-    if (path === `${WS}/objectschema/list`) return okReply({ values: this.schemas });
+    if (path.startsWith(`${WS}/objectschema/list?`)) {
+      const query = new URLSearchParams(path.split('?')[1]);
+      const start = Number(query.get('startAt'));
+      const size = Math.min(Number(query.get('maxResults')), this.schemaPage);
+      return okReply({
+        startAt: start,
+        maxResults: size,
+        isLast: start + size >= this.schemas.length,
+        values: this.schemas.slice(start, start + size),
+      });
+    }
     if (path === `${WS}/objectschema/create`) {
       const schema = {
         id: id(),
@@ -351,10 +362,58 @@ describe('installAssets', () => {
     expect(assets.objects).toHaveLength(8);
   });
 
+  it('finds an existing NRDEV schema on a later page of the schema list', async () => {
+    const assets = new FakeAssets();
+    assets.schemas = Array.from({ length: 120 }, (_, i) => ({
+      id: String(i + 1),
+      objectSchemaKey: i === 104 ? 'NRDEV' : `S${i}`,
+      name: `Schema ${i}`,
+    }));
+    const jira = fakeJira(assets.answer);
+    const ids = await installAssets(jira.as('user'), CORVANE_DEVICES);
+    expect(ids.schemaId).toBe('105');
+    expect(jira.calls.some((c) => c.path === `${WS}/objectschema/create`)).toBe(false);
+    const pages = jira.calls.filter((c) => c.path.startsWith(`${WS}/objectschema/list?`));
+    expect(pages.map((c) => c.path.split('?')[1])).toEqual([
+      'startAt=0&maxResults=50',
+      'startAt=50&maxResults=50',
+      'startAt=100&maxResults=50',
+    ]);
+  });
+
+  it('logs the reference path when the Lot to Product reference is made', async () => {
+    const log = new MemoryLog();
+    await installAssets(fakeJira(new FakeAssets().answer).as('user'), CORVANE_DEVICES, log);
+    expect(log.lines).toEqual([
+      { level: 'info', message: 'assets lot product attribute', data: { path: 'reference' } },
+    ]);
+  });
+
+  it('logs the text path with a reason cut to 300 characters when the reference is refused', async () => {
+    const assets = new FakeAssets();
+    const log = new MemoryLog();
+    const jira = fakeJira((call) =>
+      call.path.includes('/objecttypeattribute/') && (call.body as { type?: number }).type === 1
+        ? { status: 400, body: { errorMessages: ['x'.repeat(500)] } }
+        : assets.answer(call),
+    );
+    await installAssets(jira.as('user'), CORVANE_DEVICES, log);
+    const [line] = log.lines;
+    expect(log.lines).toHaveLength(1);
+    expect(line?.data?.path).toBe('text');
+    expect(String(line?.data?.reason)).toHaveLength(300);
+    expect(String(line?.data?.reason)).toContain('HTTP 400');
+  });
+
   it('keeps the product’s UDI-DI as text on Lot when no reference type is found', async () => {
     const assets = new FakeAssets();
     assets.otherAttributes = [];
-    const ids = await installAssets(fakeJira(assets.answer).as('user'), CORVANE_DEVICES);
+    const log = new MemoryLog();
+    const ids = await installAssets(fakeJira(assets.answer).as('user'), CORVANE_DEVICES, log);
+    expect(log.lines[0]?.data).toEqual({
+      path: 'text',
+      reason: 'no reference type found on the site',
+    });
     expect(assets.attributeNames('Lot')).toEqual([
       'Name',
       'Product UDI-DI',

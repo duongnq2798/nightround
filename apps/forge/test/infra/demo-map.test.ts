@@ -105,16 +105,26 @@ describe('ForgeDemo', () => {
   });
 
   it('bulk-creates with ADF descriptions and the seed property, keys in input order', async () => {
-    const jira = fakeJira(() => ({
-      status: 201,
-      body: {
-        issues: [
-          { id: '1', key: 'CORV-1' },
-          { id: '2', key: 'CORV-2' },
-        ],
-        errors: [],
-      },
-    }));
+    const jira = fakeJira((call) =>
+      call.path === '/rest/api/3/search/jql'
+        ? okReply({
+            issues: [
+              { key: 'CORV-1', properties: { 'nightround-seed': seed('corv-r-0001') } },
+              { key: 'CORV-2', properties: { 'nightround-seed': seed('corv-r-0002') } },
+            ],
+            isLast: true,
+          })
+        : {
+            status: 201,
+            body: {
+              issues: [
+                { id: '1', key: 'CORV-1' },
+                { id: '2', key: 'CORV-2' },
+              ],
+              errors: [],
+            },
+          },
+    );
     const keys = await new ForgeDemo(noIssues, jira.as).bulkCreate(project, '10001', [
       { summary: 'Pairing', description: 'How do I pair?\n\nThanks.', seed: seed('corv-r-0001') },
       { summary: 'Login', description: 'Cannot log in.', seed: seed('corv-r-0002') },
@@ -135,6 +145,77 @@ describe('ForgeDemo', () => {
       },
       properties: [{ key: 'nightround-seed', value: seed('corv-r-0001') }],
     });
+  });
+
+  it('reads the keys back by seed, so a reversed reply still gives the input order', async () => {
+    const jira = fakeJira((call) =>
+      call.path === '/rest/api/3/issue/bulk'
+        ? {
+            status: 201,
+            body: {
+              issues: [
+                { id: '12', key: 'CORV-2' },
+                { id: '11', key: 'CORV-1' },
+              ],
+              errors: [],
+            },
+          }
+        : okReply({
+            issues: [
+              { key: 'CORV-2', properties: { 'nightround-seed': seed('corv-r-0002') } },
+              { key: 'CORV-1', properties: { 'nightround-seed': seed('corv-r-0001') } },
+            ],
+            isLast: true,
+          }),
+    );
+    const keys = await new ForgeDemo(noIssues, jira.as).bulkCreate(project, '10001', [
+      { summary: 'Pairing', description: 'a', seed: seed('corv-r-0001') },
+      { summary: 'Login', description: 'b', seed: seed('corv-r-0002') },
+    ]);
+    expect(keys).toEqual(['CORV-1', 'CORV-2']);
+    expect(jira.calls[1]).toEqual({
+      as: 'user',
+      method: 'POST',
+      path: '/rest/api/3/search/jql',
+      body: {
+        jql: 'id in (12, 11)',
+        fields: ['key'],
+        properties: ['nightround-seed'],
+        reconcileIssues: [12, 11],
+        maxResults: 2,
+      },
+    });
+  });
+
+  it('throws when a seed is missing or appears twice, never guessing', async () => {
+    const reply = (found: unknown[]) =>
+      fakeJira((call) =>
+        call.path === '/rest/api/3/issue/bulk'
+          ? {
+              status: 201,
+              body: {
+                issues: [
+                  { id: '11', key: 'CORV-1' },
+                  { id: '12', key: 'CORV-2' },
+                ],
+                errors: [],
+              },
+            }
+          : okReply({ issues: found, isLast: true }),
+      );
+    const items = [
+      { summary: 'a', description: 'a', seed: seed('corv-r-0001') },
+      { summary: 'b', description: 'b', seed: seed('corv-r-0002') },
+    ];
+    const at = (key: string, id: string) => ({ key, properties: { 'nightround-seed': seed(id) } });
+    const missing = reply([at('CORV-1', 'corv-r-0001')]);
+    await expect(
+      new ForgeDemo(noIssues, missing.as).bulkCreate(project, '10001', items),
+    ).rejects.toThrow('The seed corv-r-0002 is missing from the new requests.');
+    const twice = reply([at('CORV-1', 'corv-r-0001'), at('CORV-2', 'corv-r-0001')]);
+    await expect(
+      new ForgeDemo(noIssues, twice.as).bulkCreate(project, '10001', items),
+    ).rejects.toThrow('The seed corv-r-0001 appears twice in the new requests.');
   });
 
   it('throws listing Jira’s per-item errors', async () => {
@@ -185,6 +266,17 @@ describe('ForgeDemo', () => {
       { transition: { id: '21' } },
       { transition: { id: '21' }, fields: { resolution: { name: 'Done' } } },
     ]);
+  });
+
+  it('does not retry a 400 that does not name the resolution', async () => {
+    const jira = fakeJira(() => ({
+      status: 400,
+      body: { errorMessages: ['The transition needs a reviewer.'] },
+    }));
+    await expect(new ForgeDemo(noIssues, jira.as).transition('CORV-1', '21')).rejects.toThrow(
+      'transition CORV-1: HTTP 400 The transition needs a reviewer.',
+    );
+    expect(jira.calls).toHaveLength(1);
   });
 
   it('finds the seeded requests of a project across pages', async () => {
