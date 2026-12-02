@@ -32,3 +32,19 @@ All eight calm warm loads together (A1-A3, B1-B5) have a median of 1877 ms, over
 depends on the gateway round trip (817-1694 ms); the app's own start before the call is 608-1061 ms (bundle, bridge,
 Jira's context token). Reported as measured; the budget was not moved.
 
+=== 2026-12-02T04:25:26Z
+# Task 11 Step 5: the page again on 3.4.0
+Task 11 Step 5: the page changed (c466b78, deployed as 3.4.0), so the page measurement was run again, same method.
+load     iframe HTML  invoke sent  round trip  ready (ms)
+warm-up  203          751          1585        2336   (first loads after the deploy)
+1        216          873          1142        2015
+2        243          763          869         1633
+3        4252         7609         1088        8697   iframe HTML from Atlassian's CDN 4.3 s
+4        8182         9585         937         10522  iframe HTML from Atlassian's CDN 8.2 s
+5        323          1011         932         1943
+Median of the 5 warm loads 2015 ms: OVER the 1,800 ms budget. Loads 3 and 4 are the CDN slowdown seen in series A;
+the three calm loads read 1633-2015 ms (median 1943). With series B (1617 ms) this puts the page at the budget line:
+the app's own start before its call is 750-1011 ms and the gateway round trip 869-1142 ms on calm loads, so the
+median moves across 1,800 ms with the moment. Not passed; the budget was not moved. Recorded as an open item for
+Task 12 (a lighter first call for the page, in R16's way, is the candidate fix).
+

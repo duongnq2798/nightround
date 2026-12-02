@@ -1,0 +1,34 @@
+=== 2026-12-02T04:25:26Z
+# Task 11: findings of the live design review and their fate
+Design review on live screenshots, light theme, desktop width (Claude in Chrome, version 3.3.0 then 3.4.0).
+The design:design-critique and design:accessibility-review skills are not available on this account; the review used
+premium-product-ui's three lenses (spec, hardening, design) on zoom captures of the Forge iframes. Screenshots are kept
+out of the repo: they show the demo user's name. Captured: Night round page (results of round #2, findings with
+reopened and dismissed cards, held group, Lots tab before and after the main determination), not-active state (ENGS),
+load-failed state (HAM), panel on CORV-418 before and after the COMPLAINT determination, setup wizard (all four steps),
+measurement section with the dev2 report. Not captured: the running state mid-sweep (one round left today; round #2
+ran 12.8 s and the zoom captured its "Reviewed 0 / 412" view only once, see t10-second-run).
+
+Findings and their fate:
+1. FIXED (c466b78). The page title showed twice: Jira titles the queue page "Night round" right above the app, and the
+   app opened with an h1 "Night round". The source comment said the queue page has no title bar of its own; live it
+   does. The app now starts with its intro and leaves the h1 to Jira, as the admin page already did (Plan 3 Task 11).
+   Test: a11y-source "leaves the page h1 to the Jira header above the app, as the admin page does".
+2. FIXED (c466b78). The not-active state was one line of small subtle text at the top of an empty page and read as a
+   page that failed to load. It is now an information notice with the same words (spec §6.2, word for word), at the
+   page's measure. Test: a11y-source "shows the not-active state as a notice". Checked live on ENGS (3.4.0).
+3. RECORDED, not fixed (copy). On HAM, where the signed-in user is not an agent, the page shows "Nightround did not load
+   - Jira can take a few seconds to start the app ... Try again" with the bridge text "validation failed".
+   Root cause (systematic debugging): Jira's own call /rest/servicedesk/1/servicedesk-data/forge/context-token answers
+   400 for a non-agent, before the app makes any call; on ENGS (agent, also unprotected) it answers 200 and the
+   not-active notice shows. So the failure is Jira's permission rule, not the app, but the app's advice ("try again")
+   cannot help. A queue-page hint ("Queue apps need the agent role in this project") would name the likely cause; the
+   app cannot tell this failure from others, so the change is left for Plan 5 rather than guessed. Judges use CORV as
+   agents, where this does not arise.
+4. RECORDED (performance, hardening lens). The page's load time sits at the 1,800 ms budget line (t10-queue-perf).
+5. NO CHANGE. Caps line "LLM: 65 of 300 calls used" on an agent page: kept; it is the honest cost meter the spec asks for.
+6. NO CHANGE. Content at the page measure leaves the right side empty at 1440 px: deliberate (readable line length).
+7. NO CHANGE. Wizard step 4 "Incomplete" with "Partly gated": honest; the jira system workflow cannot be edited and the
+   safety net covers it, which the copy says.
+8. NOTED (browser tool, not the app). The tool's full screenshot paints Forge iframes grey; its zoom capture shows them.
+
