@@ -1,0 +1,21 @@
+=== 2026-12-02T04:49:56Z
+# Task 10 Step 7, CSV export downloaded live
+Task 10 Step 7: Export CSV pressed on the CORV Night round page (3.4.0, light theme) at 04:49 UTC. Chrome saved
+nightround-CORV-2.csv (2,890 bytes, 12 lines: header plus 11 rows = 7 possible missed complaints + 4 held harm
+mentions, the same 11 as the page). The page also showed its fallback: "nightround-CORV-2.csv is ready. If the download did
+not start, download it again or copy the text." with a download link and "Show the CSV as text".
+The file below is the download as saved, with the demo user's name replaced by <the demo user>.
+
+scan,key,summary,resolved,verdict,group,score,harm,categories,lots,quote,quote_source,mode,status,handled_by,reason,handled_at
+2,CORV-370,How do I make the Tidal alarm quieter at night?,2026-12-01T22:31:48.433-0500,likely,complaint,70,yes,reliability; safety; performance,2406A,The Tidal has given me an occlusion alarm four nights in a row now,description,hybrid,reopened,<the demo user>,,2026-12-02T03:50:11.300Z
+2,CORV-199,Please send a replacement patch,2026-12-01T22:29:05.758-0500,likely,complaint,65,yes,reliability; safety; performance,,One of mine stopped in the night and I had to use a spare,description,hybrid,reopened,<the demo user>,,2026-12-02T03:50:11.326Z
+2,CORV-151,"Which number should I trust, the Tidal or my meter?",2026-12-01T22:28:26.761-0500,likely,complaint,40,yes,safety; performance,,"Yesterday afternoon the Tidal showed 104 and steady, but I felt off, so I did a fingerstick and it was 318.",description,hybrid,open,,,
+2,CORV-18,Credit note for two returned boxes of Tidal patches,2026-12-01T22:26:20.816-0500,likely,complaint,30,no,quality; reliability; performance,2406B,she returned them because the patches were leaking around the cartridge,comment:85401,hybrid,open,,,
+2,CORV-326,Can I change my Tidal patch every two days instead of three?,2026-12-01T22:31:12.487-0500,likely,complaint,25,no,quality; reliability; safety; performance,2406A,the cartridge had been leaking where it clicks into the pump,description,hybrid,open,,,
+2,CORV-273,Shipping time for a replacement pump body,2026-12-01T22:30:16.529-0500,likely,complaint,25,no,quality; durability; safety,,the housing cracked along the side seam,description,hybrid,open,,,
+2,CORV-78,How do we export the event log from a Pulse?,2026-12-01T22:27:13.451-0500,likely,complaint,25,no,reliability; safety; performance,2408P,one of our Pulse pumps shut itself off in the middle of a 60-minute antibiotic infusion,description,hybrid,open,,,
+2,CORV-357,Temporary basal for birthday parties?,2026-12-01T22:31:34.051-0500,possible,harm-held,40,yes,,,My son's blood sugar went to 350 after his birthday party on Saturday.,description,hybrid,open,,,
+2,CORV-132,Pause the Pulse rental while my mother is in hospital,2026-12-01T22:28:09.297-0500,possible,harm-held,40,yes,,,My mother was admitted to hospital with pneumonia last week and will be there for a while.,description,hybrid,dismissed,<the demo user>,Hospital stay for pneumonia; the request is about pausing rental billing. No device involvement.,2026-12-02T03:51:47.089Z
+2,CORV-110,Do I take the Tidal off for my knee surgery?,2026-12-01T22:27:48.864-0500,possible,harm-held,40,yes,,,Do I take the Tidal off for my knee surgery?,summary,hybrid,open,,,
+2,CORV-82,Can the Tidal stay on for an X-ray?,2026-12-01T22:27:28.049-0500,possible,harm-held,40,yes,,,I sprained my ankle on Friday and spent the evening in the ER.,description,hybrid,open,,,
+

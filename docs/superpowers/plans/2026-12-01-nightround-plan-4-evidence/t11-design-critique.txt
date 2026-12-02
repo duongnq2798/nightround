@@ -32,3 +32,23 @@ Findings and their fate:
    safety net covers it, which the copy says.
 8. NOTED (browser tool, not the app). The tool's full screenshot paints Forge iframes grey; its zoom capture shows them.
 
+=== 2026-12-02T04:48:57Z
+# Task 11 dark theme pass
+Task 11 Step 2, dark theme. The demo user's Jira theme was set to Dark for this pass (it was Light before) and set back
+to Light afterwards; the page reported data-color-mode "light" after the switch back. Same method as the light pass:
+zoom captures of the Forge iframes, kept out of the repo because they show the demo user's name. App 3.4.0.
+
+Captured in Dark: CORV Night round page (intro, window radios, Start button, round #2 card with the sweep strip and its
+legend), findings cards (open, reopened, dismissed with reason), the held-for-a-person group, the Lots tab (2406A row
+with the "Consider CAPA" flag), the ENGS not-active notice, the panel on CORV-418 (COMPLAINT determination, reportability
+banner, triage suggestion with its quotes), and the setup wizard (four steps, Settings).
+
+Findings:
+1. NO DEFECT. Every surface follows Jira's dark tokens: dark card surfaces, light body text, subtle text still readable,
+   badges ("Complaint likely", "Harm signal", "Reopened", "Open", "Dismissed", "Consider CAPA", "Done", "Incomplete")
+   keep their meaning in colour and in words. Sweep strip marks (red complaint, purple held, grey reviewed) stay apart
+   on the dark card. The focus ring shows on the Lots tab.
+2. NO DEFECT. The not-active notice (the c466b78 fix) renders as an information notice in Dark as in Light.
+3. NOTED (browser tool, not the app). After a load the zoom capture can still paint the iframe grey; one wheel tick on
+   the page makes it paint. Captures timed out on one frozen tab; a fresh tab worked.
+
