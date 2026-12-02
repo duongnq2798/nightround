@@ -103,6 +103,8 @@ export function App() {
       );
       setState(next);
       setLoadError(null);
+      // A full answer carries the findings, so an earlier findings failure no longer applies.
+      if (!light) setFindingsError(null);
       if (!reported.current) {
         reported.current = true;
         // Measured live in Task 10: time from the iframe's start to the first answer rendered.

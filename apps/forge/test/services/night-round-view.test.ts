@@ -14,6 +14,7 @@ import { snapshot } from '../factories';
 import { fakeDeps } from '../fakes';
 
 const reviewer = { projectKey: 'CORV', accountId: 'acc-reviewer' };
+const MISSING_SCAN_ID = 'Invalid input: expected string, received undefined';
 const agent = { projectKey: 'CORV', accountId: 'acc-agent' };
 
 const open = { id: '11', name: 'Reopen', toName: 'In progress', toCategory: 'indeterminate' };
@@ -275,7 +276,7 @@ describe('getFindings (R17)', () => {
       'Nightround is not active for this project.',
     );
     f.settings.value.protectedProjects = ['CORV'];
-    await expect(getFindings(reviewer, {}, f.deps)).rejects.toThrow();
+    await expect(getFindings(reviewer, {}, f.deps)).rejects.toThrow(MISSING_SCAN_ID);
   });
 });
 

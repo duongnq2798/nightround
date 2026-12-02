@@ -62,9 +62,8 @@ const DismissSchema = z.object({
     .max(MAX_REASON, `Keep the reason within ${MAX_REASON} characters.`),
 });
 
-const FindingsSchema = z.object({ scanId: z.string().min(1).max(64) });
-
-const ExportSchema = z.object({ scanId: z.string().min(1).max(64) });
+/** The payload of getFindings and the CSV export: one night round. */
+const ScanIdSchema = z.object({ scanId: z.string().min(1).max(64) });
 
 const errorText = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).slice(0, ERROR_CHARS);
@@ -203,7 +202,7 @@ export async function getFindings(
   payload: unknown,
   deps: Deps,
 ): Promise<FindingsPage> {
-  const input = userParse(FindingsSchema, payload);
+  const input = userParse(ScanIdSchema, payload);
   if (!isProtected(await deps.settings.settings(), ctx.projectKey)) throw new UserError(NOT_ACTIVE);
   const scan = await ownScan(ctx, input.scanId, deps);
   const { views, notVisible } = await visibleFindings(scan, deps);
@@ -343,7 +342,7 @@ export async function exportFindings(
   payload: unknown,
   deps: Deps,
 ): Promise<{ filename: string; csv: string }> {
-  const input = userParse(ExportSchema, payload);
+  const input = userParse(ScanIdSchema, payload);
   if (!isProtected(await deps.settings.settings(), ctx.projectKey)) throw new UserError(NOT_ACTIVE);
   const scan = await ownScan(ctx, input.scanId, deps);
   const { views } = await visibleFindings(scan, deps);
