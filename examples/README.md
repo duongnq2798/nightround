@@ -10,7 +10,10 @@ Files to try Nightround with, outside Jira and inside it. Nightround is decision
 | `zendesk/zendesk-export-sample.csv` | Zendesk | `npx nightround scan examples/zendesk/zendesk-export-sample.csv --format csv --map "$(cat examples/zendesk/map.txt)"` |
 | `freshdesk/freshdesk-export-sample.csv` | Freshdesk | `npx nightround scan examples/freshdesk/freshdesk-export-sample.csv --format csv --map "$(cat examples/freshdesk/map.txt)"` |
 
-Zendesk's built-in CSV export leaves out the description. Export a view or a report that includes it, with these column names, or map the names your export uses.
+The Zendesk and Freshdesk samples are fictional files in the shape of a CSV export, not exports taken from either product, so check the column names of your own export before you scan it:
+
+- Zendesk's built-in CSV export leaves out the ticket description. Use an export that carries the description text, check its column names, and put them in `--map`.
+- The Freshdesk header names in the sample (`Ticket ID`, `Resolved time`) were not confirmed from a Freshdesk page. If your export names them differently, change `--map` to match.
 
 Each holds the same 6 fictional closed tickets: the scan reviews 6, finds 2 possible missed complaints, and 1 of them has a harm signal. A `map.txt` names the columns: `id`, `summary`, `text` (repeat it for more text columns) and `closed`.
 
