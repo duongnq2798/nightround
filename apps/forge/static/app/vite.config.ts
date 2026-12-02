@@ -3,12 +3,12 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
-const UIS = ['panel', 'admin'];
+const UIS = ['panel', 'admin', 'queue'];
 
 /** One build per Custom UI resource: `vite build --mode panel` writes dist/panel. */
 export default defineConfig(({ mode }) => {
   if (!UIS.includes(mode))
-    throw new Error(`Unknown UI "${mode}". Use --mode panel or --mode admin.`);
+    throw new Error(`Unknown UI "${mode}". Use --mode ${UIS.join(', --mode ')}.`);
   return {
     root: `${here}${mode}`,
     base: './',

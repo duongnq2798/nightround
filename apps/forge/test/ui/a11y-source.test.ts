@@ -14,6 +14,10 @@ const adminHtml = readFileSync(
   new URL('../../static/app/admin/index.html', import.meta.url),
   'utf8',
 );
+const queueHtml = readFileSync(
+  new URL('../../static/app/queue/index.html', import.meta.url),
+  'utf8',
+);
 
 /** Opening JSX tags of one component, attributes included (arrow functions skipped; none of ours
  * holds another `>`). */
@@ -71,7 +75,7 @@ describe('panel source (WCAG 2.1 AA, code half)', () => {
     for (const { file, body } of sources) {
       expect(body, file).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i);
     }
-    for (const page of [html, adminHtml]) {
+    for (const page of [html, adminHtml, queueHtml]) {
       const withoutFallbacks = page.replace(/var\(--ds-[a-z0-9-]+,[^)]*\)/g, '');
       expect(withoutFallbacks).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(/i);
     }
@@ -93,10 +97,10 @@ describe('admin page source (Task 11 live review)', () => {
     expect(body('App.tsx')).toMatch(/className="nr-page"/);
   });
 
-  it('says what to do and offers a retry when the first call fails (both pages)', () => {
+  it('says what to do and offers a retry when the first call fails (every page)', () => {
     // Found live in Task 11: right after a deploy the first call hit an ACK timeout, and the page
     // showed only the bridge's raw message, with no way on but a reload.
-    for (const name of ['admin/App.tsx', 'panel/App.tsx']) {
+    for (const name of ['admin/App.tsx', 'panel/App.tsx', 'queue/App.tsx']) {
       const app = sources.find(({ file }) => file.replaceAll('\\', '/') === name)?.body ?? '';
       expect(app, name).toMatch(/<LoadFailed\b[^>]*onRetry=/);
     }
@@ -108,5 +112,99 @@ describe('admin page source (Task 11 live review)', () => {
     expect(settings).toMatch(/type="submit"/);
     expect(settings).not.toMatch(/isDisabled=\{query/);
     expect(settings).toMatch(/searchProblem\(/);
+  });
+});
+
+describe('Night round page source (Task 8 code audit, design:accessibility-review)', () => {
+  const queue = sources.filter(({ file }) => /^queue[\\/]/.test(file));
+  const body = (name: string) => queue.find(({ file }) => file.endsWith(name))?.body ?? '';
+  const jsx = queue.filter(({ file }) => file.endsWith('.tsx'));
+
+  it('keeps every user-facing string in queue-labels.ts (ruling 6)', () => {
+    expect(jsx.length).toBeGreaterThan(4);
+    for (const { file, body: text } of jsx) {
+      // Text between tags (an arrow's `=>` is not a tag), and the string props a person reads or hears.
+      expect(text, file).not.toMatch(/(?<!=)>\s*[A-Za-z][A-Za-z ,.'’:;!?-]*\s*</);
+      expect(text, file).not.toMatch(/\b(?:label|aria-label|title|placeholder)="[^"]*[A-Za-z]/);
+    }
+  });
+
+  it('names the request in each finding checkbox and dismiss button (1.3.1, 2.4.6, 4.1.2)', () => {
+    expect(body('Findings.tsx')).toMatch(/<Checkbox[^\n]*aria-label=\{CARD\.select\(key\)\}/);
+    expect(body('Findings.tsx')).toMatch(/aria-label=\{DISMISS\.buttonFor\(key\)\}/);
+  });
+
+  it('moves focus to the reopen question, back on cancel, and to the result after Reopen (2.4.3)', () => {
+    const findings = body('Findings.tsx');
+    expect(findings).toMatch(/focusNext\.current = 'confirm'/);
+    expect(findings).toMatch(/focusNext\.current = 'reopen'/);
+    expect(findings).toMatch(/focusNext\.current = 'summary'/);
+    expect(findings).toMatch(/className="nr-focus" tabIndex=\{-1\} ref=\{summaryRef\}/);
+  });
+
+  it('refocuses the dismiss reason after each refused attempt, once its error is drawn (3.3.1)', () => {
+    const findings = body('Findings.tsx');
+    expect(findings).toMatch(
+      /const refuse = \(message: string\) => \{\s*setProblem\(message\);\s*focusNext\.current = 'reason';\s*setAttempt\(/,
+    );
+    expect(findings).toMatch(/refuse\(DISMISS\.required\)/);
+    expect(findings).toMatch(/refuse\(messageOf\(error\)\)/);
+  });
+
+  it('keeps the export status region in the page before the export finishes (4.1.3)', () => {
+    expect(body('Findings.tsx')).toMatch(/<div role="status">\s*\{csv\.exported && /);
+  });
+
+  it('says progress, finding counts and the end of a round in a status region (4.1.3)', () => {
+    const app = body('App.tsx');
+    expect(app).toMatch(/role="status" className="nr-sr-only"/);
+    expect(app).toMatch(/progressAnnouncement\(announced\.current, now\)/);
+  });
+
+  it('gives the sweep a text alternative and keeps its legend out of the reading order (1.1.1)', () => {
+    const progress = body('Progress.tsx');
+    expect(progress).toMatch(/className="nr-sweep" role="img" aria-label=\{label\}/);
+    expect(progress).toMatch(/<Sweep states=\{states\} label=\{sweepLabel\(counts\)\} \/>/);
+    expect(progress).toMatch(/className="nr-legend" aria-hidden="true"/);
+  });
+
+  it('builds the tabs with the ARIA tabs pattern and arrow keys (2.1.1, 4.1.2)', () => {
+    const app = body('App.tsx');
+    for (const part of [
+      'role="tablist"',
+      'role="tab"',
+      'role="tabpanel"',
+      'aria-selected=',
+      'aria-controls=',
+      "'ArrowRight'",
+      "'ArrowLeft'",
+      "'Home'",
+      "'End'",
+    ]) {
+      expect(app, part).toContain(part);
+    }
+  });
+
+  it('keeps every control at least 24 px tall, the tabs included (2.5.8)', () => {
+    expect(queueHtml).toMatch(/\.nr-tab \{[^}]*min-height: 32px/);
+  });
+
+  it('stops the sweep and arrivals for reduced motion, and moves only transform and opacity', () => {
+    const still =
+      /@media \(prefers-reduced-motion: reduce\) \{([^}]*)\{ animation: none; \}/.exec(
+        queueHtml,
+      )?.[1] ?? '';
+    const stopped = new Set(still.split(',').map((selector) => selector.trim()));
+    const animated = [...queueHtml.matchAll(/([^{}]+)\{ animation: nr-/g)].flatMap(
+      ([, selectors]) => (selectors ?? '').split(',').map((selector) => selector.trim()),
+    );
+    expect(animated.length).toBe(4);
+    for (const selector of animated) expect(stopped, selector).toContain(selector);
+    const frames = [...queueHtml.matchAll(/@keyframes [a-z-]+ \{([^@]*?)\}\s*\}/g)];
+    expect(frames.length).toBeGreaterThanOrEqual(3);
+    for (const [, steps] of frames) {
+      const properties = [...(steps ?? '').matchAll(/([a-z-]+):/g)].map((m) => m[1]);
+      for (const property of properties) expect(['opacity', 'transform']).toContain(property);
+    }
   });
 });

@@ -58,3 +58,61 @@ describe('panel design (Task 14 design critique on live screenshots)', () => {
     expect(suggestion).toMatch(/lotsBeyondDevices\(triage\.lots, triage\.udis\)/);
   });
 });
+
+describe('Night round page design (Task 8)', () => {
+  const queue = (name: string) =>
+    sources.find(({ file }) => file.replaceAll('\\', '/') === `queue/${name}`)?.body ?? '';
+  const findings = queue('Findings.tsx');
+  const progress = queue('Progress.tsx');
+  const queueHtml = readFileSync(
+    new URL('../../static/app/queue/index.html', import.meta.url),
+    'utf8',
+  );
+
+  it('splits the held harm mentions on finding.held alone and lists them after the complaints (ruling 1)', () => {
+    expect(findings).toMatch(/findings\.filter\(\(finding\) => !finding\.held\)/);
+    expect(findings).toMatch(/findings\.filter\(\(finding\) => finding\.held\)/);
+    expect(findings.indexOf('id="nr-group-complaints"')).toBeGreaterThan(0);
+    expect(findings.indexOf('id="nr-group-held"')).toBeGreaterThan(
+      findings.indexOf('id="nr-group-complaints"'),
+    );
+    // The held group is not an error: no danger or warning tone on it.
+    const held = findings.slice(findings.indexOf('id="nr-group-held"'));
+    expect(held.slice(0, 400)).not.toMatch(/tone="(?:error|warning)"|appearance="removed"/);
+  });
+
+  it('uses no SectionMessage on the page (ruling 4: the house Notice instead)', () => {
+    for (const { file, body } of sources) {
+      if (!file.replaceAll('\\', '/').startsWith('queue/')) continue;
+      expect(body, file).not.toMatch(/@atlaskit\/section-message/);
+    }
+  });
+
+  it('draws the round card on the sunken surface the sweep colours were checked against', () => {
+    expect(queue('sweep.ts')).toMatch(/SWEEP_SURFACE = 'elevation\.surface\.sunken'/);
+    expect(progress).toMatch(
+      /className="nr-card nr-focus"[\s\S]*?<Box padding="space\.200" backgroundColor="elevation\.surface\.sunken">/,
+    );
+    expect(queueHtml).toMatch(/\.nr-card\s*\{[^}]*border-radius:\s*var\(--ds-radius-large/);
+  });
+
+  it('plays each sweep change in MARK_MS, within 300 ms with the wave (ruling 3)', () => {
+    const markMs = Number(/MARK_MS = (\d+)/.exec(queue('sweep.ts'))?.[1]);
+    const staggerMs = Number(/STAGGER_MS = (\d+)/.exec(queue('sweep.ts'))?.[1]);
+    expect(markMs + staggerMs).toBeLessThanOrEqual(300);
+    const rules = [...queueHtml.matchAll(/\.nr-fresh[^{]*\{ animation: nr-[a-z]+ (\d+)ms /g)];
+    expect(rules.length).toBe(2);
+    for (const [, ms] of rules) expect(Number(ms)).toBe(markMs);
+    expect(queueHtml).not.toMatch(/infinite/);
+  });
+
+  it('wraps text without a one-word last line where the browser can', () => {
+    expect(queueHtml).toMatch(/body\s*\{[^}]*text-wrap:\s*pretty/);
+  });
+
+  it('paints no colour of its own: ADS tokens, with a hex only as a var() fallback', () => {
+    const css = /<style>([\s\S]*)<\/style>/.exec(queueHtml)?.[1] ?? '';
+    const bare = css.replace(/var\(--ds-[a-z0-9-]+,[^()]*(?:\([^()]*\)[^()]*)*\)/g, '');
+    expect(bare).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+  });
+});

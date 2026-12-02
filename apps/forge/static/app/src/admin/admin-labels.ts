@@ -98,9 +98,7 @@ const METER = {
 /** dataviz meter: the fill carries the level; the track is a lighter step of the same hue. */
 export const meterTokens = (level: ReturnType<typeof usageLevel>['level']) => METER[level];
 
-/** The CSS variable Jira's theme sets for an ADS colour token. */
-export const cssVar = (token: string) =>
-  `var(--ds-${token.replace(/^color\./, '').replaceAll('.', '-')})`;
+export { cssVar } from '../shared/labels';
 
 /** Why a gate change left a workflow alone, in the words the workflow rows use. */
 const SKIP_REASON: Record<WorkflowGateState, string> = {

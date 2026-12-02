@@ -16,7 +16,7 @@ function files(dir: string): string[] {
 }
 
 describe('Custom UI bundle budget', () => {
-  for (const ui of ['panel', 'admin']) {
+  for (const ui of ['panel', 'admin', 'queue']) {
     it(`ships the ${ui} in at most 200 KB gzip across every file of its build`, () => {
       const dist = fileURLToPath(new URL(`../../static/app/dist/${ui}`, import.meta.url));
       expect(existsSync(dist), 'build the app first: npm run build -w @nightround/forge').toBe(

@@ -21,7 +21,7 @@ function files(dir: string): string[] {
 }
 
 describe('one React in each Custom UI build', () => {
-  for (const ui of ['panel', 'admin']) {
+  for (const ui of ['panel', 'admin', 'queue']) {
     it(`bundles only the app's React 19 in the ${ui}`, () => {
       const dist = fileURLToPath(new URL(`../../static/app/dist/${ui}`, import.meta.url));
       expect(existsSync(dist), 'build the app first: npm run build -w @nightround/forge').toBe(

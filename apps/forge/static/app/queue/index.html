@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Night round</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: var(--ds-font-family-body, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+        color: var(--ds-text, #172b4d);
+        background: var(--ds-surface, #ffffff);
+        text-wrap: pretty;
+      }
+      /* src/shared/Field.tsx: a fieldset that names a radio or checkbox group, without its frame. */
+      .nr-group { border: 0; margin: 0; padding: 0; min-width: 0; }
+      .nr-group > legend { padding: 0; margin-block-end: var(--ds-space-050, 4px); }
+      /* src/queue/App.tsx: the status region is read out, not shown. */
+      .nr-sr-only {
+        position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+      }
+      /* Regions that take focus after an action (the round card, the reopen step and its result,
+         a finding's status): no ring on a programmatic focus, a clear one on keyboard focus. */
+      .nr-focus:focus { outline: none; }
+      .nr-focus:focus-visible {
+        outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: 2px;
+        border-radius: var(--ds-radius-small, 4px);
+      }
+      /* src/shared/Notice.tsx: the section message corner (ADS radius.large). */
+      .nr-notice { border-radius: var(--ds-radius-large, 8px); overflow: hidden; }
+      /* src/queue/Progress.tsx: the round card, a sunken surface with the same corner. */
+      .nr-card { border-radius: var(--ds-radius-large, 8px); overflow: hidden; }
+      /* A wide queue page keeps the text at a readable measure and the strip at a useful width. */
+      .nr-page { max-width: 64rem; }
+      /* Live counts change in place; equal-width digits keep the line from jittering. */
+      .nr-tabular { font-variant-numeric: tabular-nums; }
+
+      /* src/queue/Progress.tsx: the figures of a finished round. Proportional digits at this size
+         (dataviz), the metric font token, the labels in the subtle text colour. */
+      .nr-figures {
+        display: flex; flex-wrap: wrap; align-items: baseline;
+        gap: var(--ds-space-100, 8px) var(--ds-space-300, 24px); margin: 0;
+      }
+      .nr-figure { display: flex; align-items: baseline; gap: var(--ds-space-075, 6px); margin: 0; }
+      .nr-figure-value { font: var(--ds-font-metric-large, 653 1.75rem/2rem sans-serif); }
+      .nr-figure-label { font: var(--ds-font-body, 400 0.875rem/1.25rem sans-serif); color: var(--ds-text-subtle, #505258); }
+      .nr-figure-arrow { font: var(--ds-font-metric-medium, 653 1.5rem/1.75rem sans-serif); color: var(--ds-text-subtlest, #6b6e76); }
+
+      /* src/queue/Progress.tsx, the sweep: one mark per closed request, in review order
+         (src/queue/sweep.ts). Fixed rows, so a mark that lights never moves the layout. The
+         colours come from SWEEP_TOKENS through the --nr-* properties set on the strip. Every
+         mark is 4px wide with a 2px surface gap and a rounded top, square at the baseline. */
+      .nr-sweep {
+        display: grid; grid-template-columns: repeat(auto-fill, 4px); grid-auto-rows: 16px;
+        gap: 6px 2px; align-items: end;
+      }
+      .nr-mark { display: block; width: 4px; height: 6px; border-radius: 2px 2px 0 0; transform-origin: 50% 100%; }
+      .nr-mark-pending { background: var(--nr-pending); }
+      .nr-mark-quiet { background: var(--nr-quiet); }
+      .nr-mark-held { height: 11px; background: var(--nr-held); }
+      .nr-mark-complaint { height: 16px; background: var(--nr-complaint); }
+      /* Motion (design-motion-principles): only marks that changed since the last drawing move,
+         never on the first paint. A reviewed mark settles (opacity); a finding rises from its
+         baseline (transform). 220ms with a strong ease-out, a wave of at most 80ms in scan order
+         (sweep.ts staggerMs): every change is done within 300ms. */
+      @keyframes nr-settle { from { opacity: 0.4; } to { opacity: 1; } }
+      @keyframes nr-light { from { opacity: 0.6; transform: scaleY(0.5); } to { opacity: 1; transform: none; } }
+      .nr-fresh.nr-mark-quiet { animation: nr-settle 220ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+      .nr-fresh.nr-mark-held,
+      .nr-fresh.nr-mark-complaint { animation: nr-light 220ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+      /* The legend draws each mark beside its name. */
+      .nr-legend {
+        display: flex; flex-wrap: wrap; gap: var(--ds-space-050, 4px) var(--ds-space-200, 16px);
+        margin: 0; padding: 0; list-style: none;
+        font: var(--ds-font-body-small, 400 0.75rem/1rem sans-serif); color: var(--ds-text-subtle, #505258);
+      }
+      .nr-legend li { display: flex; align-items: flex-end; gap: var(--ds-space-075, 6px); }
+      .nr-legend .nr-mark { flex: none; margin-block-end: 2px; }
+
+      /* src/queue/App.tsx: two tabs in the ADS look, a 2px line under the selected one. */
+      .nr-tabs { display: flex; flex-wrap: wrap; gap: var(--ds-space-100, 8px); border-block-end: 2px solid var(--ds-border, #0b120e24); }
+      .nr-tab {
+        appearance: none; background: none; border: 0; margin: 0 0 -2px; cursor: pointer;
+        min-height: 32px; padding: var(--ds-space-050, 4px) var(--ds-space-100, 8px);
+        font: var(--ds-font-body, 400 0.875rem/1.25rem sans-serif); font-weight: 653;
+        color: var(--ds-text-subtle, #505258); border-block-end: 2px solid transparent;
+      }
+      .nr-tab:hover { color: var(--ds-text, #292a2e); }
+      .nr-tab[aria-selected="true"] { color: var(--ds-text-selected, #1868db); border-block-end-color: var(--ds-border-selected, #1868db); }
+      .nr-tab:focus-visible { outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: -2px; border-radius: var(--ds-radius-small, 4px); }
+      .nr-panel:focus { outline: none; }
+      .nr-panel:focus-visible { outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: 4px; }
+
+      /* src/queue/Findings.tsx: one card per finding, the house corner, a hairline border that
+         turns to the selected colour while the card is picked for reopening. */
+      .nr-list { display: flex; flex-direction: column; gap: var(--ds-space-150, 12px); margin: 0; padding: 0; list-style: none; }
+      .nr-finding {
+        display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--ds-space-100, 8px);
+        padding: var(--ds-space-200, 16px); border: 1px solid var(--ds-border, #0b120e24);
+        border-radius: var(--ds-radius-large, 8px); background: var(--ds-surface-raised, #ffffff);
+      }
+      .nr-finding[data-selected="true"] { border-color: var(--ds-border-selected, #1868db); }
+      .nr-key { color: var(--ds-link, #1868db); text-decoration: none; }
+      .nr-key:hover { text-decoration: underline; }
+      .nr-key:focus-visible { outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: 2px; border-radius: var(--ds-radius-small, 4px); }
+      /* The quote is the customer's own words, the one thing on the card read most closely. */
+      .nr-quote {
+        margin: 0; padding-inline-start: var(--ds-space-150, 12px);
+        border-inline-start: 2px solid var(--ds-border, #0b120e24);
+      }
+      /* A group's marker repeats its mark from the sweep beside the heading. */
+      .nr-group-mark { display: inline-block; vertical-align: baseline; }
+
+      /* src/queue/Lots.tsx: a plain table, counts right-aligned in equal-width digits. */
+      .nr-table { width: 100%; border-collapse: collapse; font: var(--ds-font-body, 400 0.875rem/1.25rem sans-serif); }
+      .nr-table caption { text-align: start; font-weight: 653; padding-block-end: var(--ds-space-100, 8px); }
+      .nr-table th, .nr-table td {
+        padding: var(--ds-space-100, 8px); text-align: start; vertical-align: top;
+        border-block-end: 1px solid var(--ds-border, #0b120e24);
+      }
+      .nr-table th { color: var(--ds-text-subtle, #505258); font-weight: 653; }
+      .nr-table tbody th { color: var(--ds-text, #292a2e); }
+      .nr-table .nr-count { text-align: end; font-variant-numeric: tabular-nums; }
+      /* A lot code is an identifier, in the machine voice, as the panel shows a record ID. */
+      .nr-mono {
+        font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+        font-variant-numeric: tabular-nums;
+      }
+      .nr-scroll { overflow-x: auto; }
+      .nr-scroll:focus-visible { outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: 2px; }
+
+      /* A finding that arrives while the page is open settles in (src/queue/Findings.tsx), as the
+         panel's triage result does: opacity and transform only, 4px, nothing with reduced motion. */
+      @keyframes nr-arrive {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: none; }
+      }
+      .nr-arrive { animation: nr-arrive 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+      /* Reduced motion: every animated rule above, at its own specificity, stands still. */
+      @media (prefers-reduced-motion: reduce) {
+        .nr-arrive,
+        .nr-fresh.nr-mark-quiet,
+        .nr-fresh.nr-mark-held,
+        .nr-fresh.nr-mark-complaint { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>
