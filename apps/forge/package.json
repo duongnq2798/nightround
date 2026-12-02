@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "build": "node scripts/copy-eval.mjs && tsc -p tsconfig.json --noEmit && tsc -p static/app/tsconfig.json && npm run build:ui",
-    "build:ui": "vite build --config static/app/vite.config.ts --mode panel && vite build --config static/app/vite.config.ts --mode admin"
+    "build:ui": "vite build --config static/app/vite.config.ts --mode panel && vite build --config static/app/vite.config.ts --mode admin && vite build --config static/app/vite.config.ts --mode queue"
   },
   "dependencies": {
     "@forge/api": "8.5.0",

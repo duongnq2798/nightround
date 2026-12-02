@@ -116,6 +116,10 @@ export function rulesOnlyNote(llm: PanelState['llm']): string {
 
 export const shortTime = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 
+/** The CSS variable Jira's theme sets for an ADS colour or elevation token. */
+export const cssVar = (token: string) =>
+  `var(--ds-${token.replace(/^(color|elevation)\./, '').replaceAll('.', '-')})`;
+
 /** The first call of a page failed (src/shared/LoadFailed.tsx). */
 export const LOAD_FAILED = {
   title: 'Nightround did not load',

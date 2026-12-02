@@ -12,5 +12,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["panel", "admin", "src", "vite.config.ts"]
+  "include": ["panel", "admin", "queue", "src", "vite.config.ts"]
 }

@@ -1,0 +1,10 @@
+=== 2026-12-01T05:10:49Z
+# Night round queue page build size, node apps/forge/scripts/bundle-size.mjs apps/forge/static/app/dist/queue (budget 200 KB gzip)
+assets/iframe-resizer-C1aa4ppE.js  28.5 KB  gzip 10.0 KB
+assets/index-CSwPnVUz.js  440.9 KB  gzip 130.4 KB
+assets/index-jYWTKJFr.css  55.6 KB  gzip 11.0 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  5.4 KB  gzip 1.7 KB
+total  530.6 KB  gzip 153.2 KB
+budget  200.0 KB gzip: within
+
