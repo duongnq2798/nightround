@@ -1,5 +1,5 @@
-// Text for the setup wizard (spec §6.3 steps 1–5). No DOM and no run-time imports from the domain,
-// so Vitest checks this file and the admin bundle stays small; test/ui/wizard-labels.test.ts keeps
+// Text for the setup wizard (spec §6.3 steps 1–5). No DOM, and no run-time imports from the domain
+// except the leaf constants of src/keys.ts, so Vitest checks this file and the admin bundle stays small; test/ui/wizard-labels.test.ts keeps
 // the copied constants in step with the service.
 import type { WizardState } from '../../../../src/api-types';
 import { ACTION_KEYS } from '../../../../src/keys';
