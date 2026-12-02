@@ -17,8 +17,8 @@ export function Notice({
 }: {
   tone: NoticeTone;
   title?: string;
-  /** h2 beside the panel's sections, h3 inside one. */
-  headingLevel?: 'h2' | 'h3';
+  /** h2 beside the panel's sections, h3 inside one, h4 inside a wizard step. */
+  headingLevel?: 'h2' | 'h3' | 'h4';
   children: ReactNode;
 }) {
   return (

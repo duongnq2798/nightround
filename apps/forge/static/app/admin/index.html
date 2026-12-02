@@ -10,6 +10,7 @@
         font-family: var(--ds-font-family-body, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
         color: var(--ds-text, #172b4d);
         background: var(--ds-surface, #ffffff);
+        text-wrap: pretty;
       }
       /* src/shared/Field.tsx: a fieldset that names a radio or checkbox group, without its frame. */
       .nr-group { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -41,6 +42,70 @@
       /* src/admin/App.tsx: on a wide screen the text keeps a readable line and the fields stop
          short of the full page width. */
       .nr-page { max-width: 45rem; }
+      /* Regions that take focus after an action (the Remove demo data answer): no ring on a
+         programmatic focus, a clear one on keyboard focus. */
+      .nr-focus:focus { outline: none; }
+      .nr-focus:focus-visible {
+        outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: 2px;
+        border-radius: var(--ds-radius-small, 4px);
+      }
+      /* Counts that change in place; equal-width digits keep the line from jittering. */
+      .nr-tabular { font-variant-numeric: tabular-nums; }
+
+      /* src/admin/Wizard.tsx: the setup steps as a checklist. Each step has a round mark on a rail;
+         the mark repeats the step's state (the lozenge says it in words), so colour is never
+         alone: a number while waiting, a tick when done, "!" when failed. */
+      .nr-steps {
+        display: flex; flex-direction: column; gap: var(--ds-space-300, 24px);
+        margin: 0; padding: 0; list-style: none;
+      }
+      .nr-step {
+        position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr);
+        gap: var(--ds-space-150, 12px);
+      }
+      .nr-step:not(:last-child)::before {
+        content: ""; position: absolute; inset-inline-start: 11px; top: 28px;
+        bottom: calc(4px - var(--ds-space-300, 24px)); width: 2px;
+        background: var(--ds-border, #0b120e24);
+      }
+      .nr-step-mark {
+        box-sizing: border-box; width: 24px; height: 24px; border-radius: var(--ds-radius-full, 999px);
+        display: flex; align-items: center; justify-content: center;
+        font: var(--ds-font-body-small, 400 0.75rem/1rem sans-serif); font-weight: 653;
+        border: 2px solid var(--ds-border-bold, #7d818a); color: var(--ds-text-subtle, #505258);
+        background: var(--ds-surface, #ffffff); font-variant-numeric: tabular-nums;
+      }
+      .nr-step[data-status="running"] .nr-step-mark {
+        border-color: var(--ds-border-brand, #1868db); color: var(--ds-text-brand, #1868db);
+      }
+      .nr-step[data-status="incomplete"] .nr-step-mark {
+        border-color: var(--ds-border-warning, #e06c00); color: var(--ds-text-warning, #9e4c00);
+      }
+      .nr-step[data-status="done"] .nr-step-mark {
+        border-color: var(--ds-background-success-bold, #5b7f24);
+        background: var(--ds-background-success-bold, #5b7f24); color: var(--ds-text-inverse, #ffffff);
+      }
+      .nr-step[data-status="failed"] .nr-step-mark {
+        border-color: var(--ds-background-danger-bold, #c9372c);
+        background: var(--ds-background-danger-bold, #c9372c); color: var(--ds-text-inverse, #ffffff);
+      }
+      /* The demo load's determinate bar (the usage meter's shape): the fill grows with transform
+         only, so a batch reply never moves the layout. */
+      .nr-bar { height: 8px; max-width: 20rem; border-radius: var(--ds-radius-full, 999px); overflow: hidden; }
+      .nr-bar-fill {
+        height: 100%; transform-origin: left center;
+        transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      /* The Remove demo data confirmation: the house corner, a hairline border. */
+      .nr-confirm {
+        padding: var(--ds-space-200, 16px); border: 1px solid var(--ds-border, #0b120e24);
+        border-radius: var(--ds-radius-large, 8px);
+      }
+      .nr-points { margin: 0; padding-inline-start: var(--ds-space-250, 20px); }
+      .nr-points > li + li { margin-block-start: var(--ds-space-050, 4px); }
+      @media (prefers-reduced-motion: reduce) {
+        .nr-bar-fill { transition: none; }
+      }
       /* src/admin/Settings.tsx: the reviewer search field shrinks and its button stays beside it. */
       .nr-search {
         display: grid; grid-template-columns: minmax(0, 1fr) auto;

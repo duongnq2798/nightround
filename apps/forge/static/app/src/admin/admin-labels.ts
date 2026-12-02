@@ -10,6 +10,7 @@ import type {
   WorkflowGate,
   WorkflowGateState,
 } from '../../../../src/api-types';
+import { LOT_WINDOW_DAYS } from '../../../../src/domain/lots';
 import { type Appearance, shortTime } from '../shared/labels';
 
 /** domain/jobs.ts EVAL_SETS, without zod at run time; the test keeps them in step. */
@@ -34,6 +35,26 @@ export const workflowNote = (workflow: WorkflowGate) =>
   canCheck(workflow)
     ? null
     : 'Resolve is not blocked here: the safety net reopens a request resolved without a determination.';
+
+/** domain/settings.ts SCAN_WINDOWS, without zod at run time; the test keeps the two in step. */
+export const SCAN_WINDOW_OPTIONS = [30, 90, 365] as const;
+
+/** Plan 4 R12: the Night round fields of the Settings card. */
+export const SETTINGS_COPY = {
+  windowLegend: 'Night round window (the default on the Night round page)',
+  windowOption: (days: number) => `${days} days`,
+  thresholdLabel: `Consider CAPA at (complaints on one lot in ${LOT_WINDOW_DAYS} days)`,
+} as const;
+
+const THRESHOLD_PROBLEM = 'The lot threshold is a whole number from 1 to 50.';
+
+/** services/admin.ts accepts 1 to 50; the same words, before the call. */
+export function lotThresholdProblem(text: string): string | null {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return THRESHOLD_PROBLEM;
+  const value = Number(trimmed);
+  return value >= 1 && value <= 50 ? null : THRESHOLD_PROBLEM;
+}
 
 /** Why a reviewer search cannot run yet; findUsers needs two characters too. */
 export const searchProblem = (query: string) =>

@@ -29,7 +29,9 @@ import {
   type StepView,
   slowDownLine,
   stepAppearance,
+  stepPosition,
   WIZARD_INTRO,
+  WIZARD_TITLE,
 } from './wizard-labels';
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -42,7 +44,7 @@ function StepMark({ index, status }: { index: number; status: StepView['status']
   return (
     <span className="nr-step-mark" aria-hidden="true">
       {status === 'done' ? (
-        <svg width="12" height="12" viewBox="0 0 12 12" focusable="false">
+        <svg width="12" height="12" viewBox="0 0 12 12" focusable="false" aria-hidden="true">
           <path d="M2.5 6.5l2.25 2.25L9.5 3.75" fill="none" stroke="currentColor" strokeWidth="2" />
         </svg>
       ) : status === 'failed' ? (
@@ -54,16 +56,21 @@ function StepMark({ index, status }: { index: number; status: StepView['status']
   );
 }
 
-/** One step: a numbered mark on the rail, the title with its state, the state line, the controls. */
+/**
+ * One step: a numbered mark on the rail, the title with its state, the state line, the controls.
+ * The state line takes focus when the step's button goes away (`lineRef`).
+ */
 function Step({
   index,
   view,
   lineId,
+  lineRef,
   children,
 }: {
   index: number;
   view: StepView;
   lineId?: string;
+  lineRef: (node: HTMLDivElement | null) => void;
   children?: ReactNode;
 }) {
   return (
@@ -71,17 +78,17 @@ function Step({
       <StepMark index={index} status={view.status} />
       <Stack space="space.100">
         <Inline space="space.100" alignBlock="center" shouldWrap>
-          <Heading size="xsmall" as="h2">
-            <span className="nr-sr-only">
-              Step {index} of {STEP_TITLES.length}:{' '}
-            </span>
+          <Heading size="xsmall" as="h3">
+            <span className="nr-sr-only">{stepPosition(index)}</span>
             {STEP_TITLES[index - 1]}
           </Heading>
           <Lozenge appearance={stepAppearance(view.status)} isBold={view.status !== 'not-started'}>
             {STEP_STATUS_TEXT[view.status]}
           </Lozenge>
         </Inline>
-        <Text id={lineId}>{view.line}</Text>
+        <div className="nr-focus" tabIndex={-1} ref={lineRef}>
+          <Text id={lineId}>{view.line}</Text>
+        </div>
         {children}
       </Stack>
     </li>
@@ -91,7 +98,7 @@ function Step({
 function Failure({ title, message }: { title?: string; message: string | null }) {
   if (!message) return null;
   return (
-    <Notice tone="error" title={title} headingLevel="h3">
+    <Notice tone="error" title={title} headingLevel="h4">
       <Text>{message}</Text>
     </Notice>
   );
@@ -106,7 +113,7 @@ function LoadBar({ loaded, total }: { loaded: number; total: number }) {
     <Stack space="space.050">
       <div
         role="progressbar"
-        aria-label="Demo data"
+        aria-label={DEMO_COPY.barLabel}
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={loaded}
@@ -120,7 +127,7 @@ function LoadBar({ loaded, total }: { loaded: number; total: number }) {
         />
       </div>
       <Text size="small" color="color.text.subtle">
-        <span className="nr-figures">{text}</span>
+        <span className="nr-tabular">{text}</span>
       </Text>
     </Stack>
   );
@@ -128,17 +135,20 @@ function LoadBar({ loaded, total }: { loaded: number; total: number }) {
 
 /**
  * Spec §6.3 steps 1 to 4. Every state shown comes from the service: the wizard state after each
- * call, the batch replies while loading. `refresh` reads the admin and wizard state again.
+ * call, the batch replies while loading. `refresh` reads the admin and wizard state again;
+ * `onLoading` tells the page when a demo load starts and stops (Remove demo data waits for it).
  */
 export function Wizard({
   state,
   gateRecord,
   onState,
+  onLoading,
   refresh,
 }: {
   state: WizardState;
   gateRecord: AdminState['gates'][string] | null;
   onState: (next: WizardState) => void;
+  onLoading: (loading: boolean) => void;
   refresh: () => Promise<void>;
 }) {
   const [projectRun, setProjectRun] = useState<Run>('idle');
@@ -155,8 +165,23 @@ export function Wizard({
   const [said, setSaid] = useState('');
   const spokenTenth = useRef(-1);
   const gateLine = useId();
+  // WCAG 2.4.3: Create, Load, Resume and Set up devices go away once they have run (or, for a
+  // load, once it starts), so focus moves to that step's state line instead of the page.
+  const lines = useRef<(HTMLDivElement | null)[]>([]);
+  const focusStep = useRef<number | null>(null);
+  const lineRef = (step: number) => (node: HTMLDivElement | null) => {
+    lines.current[step - 1] = node;
+  };
+  useEffect(() => {
+    const step = focusStep.current;
+    if (step === null) return;
+    focusStep.current = null;
+    lines.current[step - 1]?.focus();
+  });
 
   const loading = loadRun.phase !== 'idle' && loadRun.phase !== 'failed';
+
+  useEffect(() => onLoading(loading), [loading, onLoading]);
 
   // Ruling 3: closing or reloading the page mid-load leaves a half-filled batch behind.
   useEffect(() => {
@@ -177,17 +202,18 @@ export function Wizard({
   /** Runs one step's call; whatever happens, the state shown afterwards is read again. */
   async function act(
     step: 'project' | 'devices',
+    index: 1 | 3,
     setRun: (run: Run) => void,
     request: () => Promise<WizardState>,
-    line: (next: WizardState) => string,
   ) {
     setRun('running');
     clear(step);
     try {
       const next = await request();
+      // The focused line is read out, so the status region stays quiet here.
+      focusStep.current = index;
       onState(next);
       setRun('idle');
-      setSaid(line(next));
     } catch (error) {
       fail(step, error);
       setRun('failed');
@@ -196,19 +222,9 @@ export function Wizard({
   }
 
   const createProject = () =>
-    act(
-      'project',
-      setProjectRun,
-      () => call<WizardState>('createDemoProject'),
-      (next) => projectStep(next, 'idle').line,
-    );
+    act('project', 1, setProjectRun, () => call<WizardState>('createDemoProject'));
   const setUpDevices = () =>
-    act(
-      'devices',
-      setDevicesRun,
-      () => call<WizardState>('setupDevices'),
-      (next) => devicesStep(next, 'idle').line,
-    );
+    act('devices', 3, setDevicesRun, () => call<WizardState>('setupDevices'));
 
   const onEvent = (event: LoadEvent) => {
     switch (event.kind) {
@@ -249,6 +265,7 @@ export function Wizard({
   async function load(resume: boolean) {
     clear('demo');
     spokenTenth.current = -1;
+    focusStep.current = 2;
     setLoadRun(resume ? { phase: 'resuming' } : { phase: 'loading', ...state.demo });
     try {
       const next = resume ? await resumeDemoLoad(ports) : await runDemoLoad(state.demo, ports);
@@ -281,9 +298,12 @@ export function Wizard({
       <div role="status" className="nr-sr-only">
         {said}
       </div>
+      <Heading size="small" as="h2">
+        {WIZARD_TITLE}
+      </Heading>
       <Text>{WIZARD_INTRO}</Text>
       <ol className="nr-steps">
-        <Step index={1} view={project}>
+        <Step index={1} view={project} lineRef={lineRef(1)}>
           {!exists && (
             <Inline space="space.100" alignBlock="center" shouldWrap>
               <Button
@@ -316,7 +336,7 @@ export function Wizard({
           <Failure message={errors.project} />
         </Step>
 
-        <Step index={2} view={demo}>
+        <Step index={2} view={demo} lineRef={lineRef(2)}>
           {showBar && <LoadBar loaded={counts.loaded} total={counts.total} />}
           {exists && demo.status === 'not-started' && (
             <Inline shouldWrap>
@@ -335,7 +355,7 @@ export function Wizard({
           <Failure title={DEMO_COPY.failedTitle} message={errors.demo} />
         </Step>
 
-        <Step index={3} view={devices}>
+        <Step index={3} view={devices} lineRef={lineRef(3)}>
           {exists && state.devices.registry === null && (
             <Inline shouldWrap>
               <Button isLoading={devicesRun === 'running'} onClick={() => void setUpDevices()}>
@@ -346,7 +366,7 @@ export function Wizard({
           <Failure message={errors.devices} />
         </Step>
 
-        <Step index={4} view={gate} lineId={gateLine}>
+        <Step index={4} view={gate} lineId={gateLine} lineRef={lineRef(4)}>
           {exists && (
             <GateCard
               projectKey={state.demoProject.key}
@@ -362,8 +382,21 @@ export function Wizard({
   );
 }
 
-/** R17 and ruling 5: an inline confirmation that says what goes where, then the service's answer. */
-export function RemoveDemoData({ onRemoved }: { onRemoved: (next: WizardState) => Promise<void> }) {
+/**
+ * R17 and ruling 5: an inline confirmation that says what goes where, then the service's answer.
+ * It stays mounted with the page, so its answer outlives the demo it removed.
+ */
+export function RemoveDemoData({
+  available,
+  blocked,
+  onRemoved,
+}: {
+  /** Nightround holds something for the demo: the project, loaded requests or devices. */
+  available: boolean;
+  /** A demo load is running on this page. */
+  blocked: boolean;
+  onRemoved: (next: WizardState) => Promise<void>;
+}) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ note: string | null } | null>(null);
@@ -371,20 +404,25 @@ export function RemoveDemoData({ onRemoved }: { onRemoved: (next: WizardState) =
   const copy = removeConfirm();
   const titleId = useId();
   const pointsId = useId();
+  const blockedId = useId();
   // WCAG 2.4.3: the trigger and the confirmation replace each other, so focus follows the swap.
-  // The confirmation opens on its safe button: a stray Enter keeps the data.
+  // The confirmation opens on its safe button: a stray Enter keeps the data. After a removal the
+  // trigger may be gone, so focus goes to the answer.
   const trigger = useRef<HTMLButtonElement>(null);
   const keep = useRef<HTMLButtonElement>(null);
-  const moveFocus = useRef(false);
+  const answer = useRef<HTMLDivElement>(null);
+  const focusNext = useRef<'keep' | 'trigger' | 'answer' | null>(null);
 
+  // After every render, so the target exists when it is focused; a no-op unless one is asked for.
   useEffect(() => {
-    if (!moveFocus.current) return;
-    moveFocus.current = false;
-    (confirming ? keep : trigger).current?.focus();
-  }, [confirming]);
+    const target = focusNext.current;
+    if (!target) return;
+    focusNext.current = null;
+    ({ keep, trigger, answer })[target].current?.focus();
+  });
 
   const openConfirm = (open: boolean) => {
-    moveFocus.current = true;
+    focusNext.current = open ? 'keep' : 'trigger';
     setConfirming(open);
   };
 
@@ -394,23 +432,27 @@ export function RemoveDemoData({ onRemoved }: { onRemoved: (next: WizardState) =
     setResult(null);
     try {
       const next = await call<WizardState>('removeDemoData');
+      focusNext.current = 'answer';
       setResult({ note: next.note ?? null });
       await onRemoved(next);
     } catch (e) {
+      focusNext.current = 'trigger';
       setError(messageOf(e));
     } finally {
       setBusy(false);
-      openConfirm(false);
+      setConfirming(false);
     }
   };
 
+  if (!available && !result && !error) return null;
   return (
     <Stack space="space.150">
       <Heading size="small" as="h2">
         {REMOVE_COPY.title}
       </Heading>
       <Text>{REMOVE_COPY.intro}</Text>
-      {confirming ? (
+      {confirming && !blocked ? (
+        // biome-ignore lint/a11y/useSemanticElements: a fieldset draws its legend in the border.
         <div className="nr-confirm" role="group" aria-labelledby={titleId}>
           <Stack space="space.100">
             <Text weight="bold" id={titleId}>
@@ -444,11 +486,23 @@ export function RemoveDemoData({ onRemoved }: { onRemoved: (next: WizardState) =
           </Stack>
         </div>
       ) : (
-        <Inline shouldWrap>
-          <Button ref={trigger} onClick={() => openConfirm(true)}>
-            {REMOVE_COPY.title}
-          </Button>
-        </Inline>
+        available && (
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            <Button
+              ref={trigger}
+              isDisabled={blocked}
+              aria-describedby={blocked ? blockedId : undefined}
+              onClick={() => openConfirm(true)}
+            >
+              {REMOVE_COPY.title}
+            </Button>
+            {blocked && (
+              <Text size="small" color="color.text.subtle" id={blockedId}>
+                {REMOVE_COPY.blocked}
+              </Text>
+            )}
+          </Inline>
+        )
       )}
       {error && (
         <Notice tone="error">
@@ -456,10 +510,12 @@ export function RemoveDemoData({ onRemoved }: { onRemoved: (next: WizardState) =
         </Notice>
       )}
       {result && (
-        <Notice tone="success">
-          <Text>{REMOVE_COPY.done}</Text>
-          {result.note && <Text>{result.note}</Text>}
-        </Notice>
+        <div className="nr-focus" tabIndex={-1} ref={answer}>
+          <Notice tone="success">
+            <Text>{REMOVE_COPY.done}</Text>
+            {result.note && <Text>{result.note}</Text>}
+          </Notice>
+        </div>
       )}
     </Stack>
   );

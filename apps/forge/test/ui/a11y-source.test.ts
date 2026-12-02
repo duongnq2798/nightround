@@ -208,3 +208,87 @@ describe('Night round page source (Task 8 code audit, design:accessibility-revie
     }
   });
 });
+
+describe('setup wizard and lot line source (Task 9 code audit, design:accessibility-review)', () => {
+  const file = (name: string) =>
+    sources.find(({ file: path }) => path.replaceAll('\\', '/') === name)?.body ?? '';
+  const app = file('admin/App.tsx');
+  const wizard = file('admin/Wizard.tsx');
+  const settings = file('admin/Settings.tsx');
+  const suggestion = file('panel/Suggestion.tsx');
+
+  it('puts the wizard above the Plan 3 cards and Remove demo data at the bottom', () => {
+    expect(app).toMatch(/<Wizard\b/);
+    expect(app.indexOf('<Wizard')).toBeLessThan(app.indexOf('<SettingsCard'));
+    expect(app.indexOf('<RemoveDemoData')).toBeGreaterThan(app.indexOf('<MeasurementCard'));
+  });
+
+  it('shows one gate card per project: the wizard owns the demo project’s', () => {
+    expect(app).toMatch(
+      /\.filter\(\(key\) => !\(showsDemoGate && key === wizard\.demoProject\.key\)\)/,
+    );
+  });
+
+  it('sends "Use an existing project" to a field that exists (2.4.3)', () => {
+    expect(wizard).toMatch(/PROJECTS_FIELD = 'nr-projects'/);
+    expect(settings).toMatch(/id="nr-projects"/);
+  });
+
+  it('gives the load a determinate progress bar with its value in words (4.1.2)', () => {
+    for (const part of [
+      'role="progressbar"',
+      'aria-label={DEMO_COPY.barLabel}',
+      'aria-valuemin={0}',
+      'aria-valuemax={total}',
+      'aria-valuenow={loaded}',
+      'aria-valuetext={text}',
+    ]) {
+      expect(wizard, part).toContain(part);
+    }
+  });
+
+  it('warns before the page is left mid-load (ruling 3)', () => {
+    expect(wizard).toMatch(/addEventListener\('beforeunload', warn\)/);
+    expect(wizard).toMatch(/removeEventListener\('beforeunload', warn\)/);
+  });
+
+  it('says what finished or moved on in a status region, and each step’s place (4.1.3, 1.3.1)', () => {
+    expect(wizard).toMatch(/<div role="status" className="nr-sr-only">\s*\{said\}/);
+    expect(wizard).toMatch(/<span className="nr-sr-only">\{stepPosition\(index\)\}<\/span>/);
+    expect(wizard).toMatch(/<ol className="nr-steps">/);
+  });
+
+  it('moves focus to the step’s state line when its button goes away (2.4.3)', () => {
+    expect(wizard).toMatch(/className="nr-focus" tabIndex=\{-1\} ref=\{lineRef\}/);
+    expect(wizard).toMatch(/focusStep\.current = index;/);
+    expect(wizard).toMatch(/act\('project', 1, /);
+    expect(wizard).toMatch(/act\('devices', 3, /);
+    expect(wizard).toMatch(/focusStep\.current = 2;/);
+    expect(wizard).toMatch(/lines\.current\[step - 1\]\?\.focus\(\)/);
+  });
+
+  it('opens the removal confirmation on its safe button, then focuses the answer (2.4.3, 3.3.4)', () => {
+    expect(wizard).toMatch(/focusNext\.current = open \? 'keep' : 'trigger'/);
+    expect(wizard).toMatch(/\(\{ keep, trigger, answer \}\)\[target\]\.current\?\.focus\(\)/);
+    expect(wizard).toMatch(/ref=\{keep\}/);
+    expect(wizard).toMatch(/focusNext\.current = 'answer'/);
+    expect(wizard).toMatch(/className="nr-focus" tabIndex=\{-1\} ref=\{answer\}/);
+  });
+
+  it('names the window radios and ties the threshold error to its field (1.3.1, 3.3.1)', () => {
+    expect(settings).toMatch(/<Field label=\{SETTINGS_COPY\.windowLegend\} group>/);
+    expect(settings).toMatch(/name="nr-scan-window"/);
+    expect(settings).toMatch(/htmlFor="nr-lot-threshold"/);
+    expect(settings).toMatch(
+      /aria-describedby=\{thresholdError \? errorIdFor\('nr-lot-threshold'\)/,
+    );
+    expect(settings).toMatch(/isInvalid=\{thresholdError !== null\}/);
+  });
+
+  it('links the lot line with router.navigate when the route exists, else plain text (R16)', () => {
+    expect(suggestion).toMatch(/nightRoundPath\(context\)/);
+    expect(suggestion).toMatch(/router\.navigate\(route\.path\)/);
+    expect(suggestion).toMatch(/<span className="nr-sr-only">\{LOT_LINK_HINT\}<\/span>/);
+    expect(suggestion).toMatch(/route \? \(/);
+  });
+});

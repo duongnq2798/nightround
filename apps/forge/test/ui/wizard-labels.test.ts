@@ -4,17 +4,24 @@ import { CORVANE_DEVICES, DEMO_PROJECT } from '../../src/domain/demo/dataset';
 import { DEMO_BATCH } from '../../src/domain/demo-load';
 import {
   DEMO_BATCH_SIZE,
+  DEMO_COPY,
   DEMO_NAME,
   DEVICE_COUNTS,
   demoStep,
   devicesStep,
   gateStep,
   loadProgress,
+  PROJECT_COPY,
+  progressTenth,
   projectStep,
+  REMOVE_COPY,
   removeConfirm,
   STEP_STATUS_TEXT,
+  STEP_TITLES,
   slowDownLine,
   stepAppearance,
+  stepPosition,
+  WIZARD_TITLE,
 } from '../../static/app/src/admin/wizard-labels';
 
 function wizard(overrides: Partial<WizardState> = {}): WizardState {
@@ -145,7 +152,9 @@ describe('step 2, the demo data', () => {
     expect(demoStep(busy, { phase: 'idle' }).line).toBe(
       'Stopped at 140 of 418 requests. Resume to load the rest. A load may still be running in another tab or window.',
     );
-    const unfinished = wizard({ demo: { loaded: 418, total: 418, finishedAt: null, seeding: false } });
+    const unfinished = wizard({
+      demo: { loaded: 418, total: 418, finishedAt: null, seeding: false },
+    });
     expect(demoStep(unfinished, { phase: 'idle' })).toEqual({
       status: 'incomplete',
       line: 'All 418 requests are loaded, but the load did not finish. Resume to finish it.',
@@ -261,6 +270,37 @@ describe('the Remove demo data confirmation (R17)', () => {
     );
     expect(confirm.points[2]).toBe(
       'The Assets schema Nightround Devices, if there is one, stays in Jira Assets.',
+    );
+  });
+});
+
+describe('the wizard frame', () => {
+  it('names the section and tells a screen reader where each step sits', () => {
+    expect(WIZARD_TITLE).toBe('Set up the Corvane demo');
+    expect(STEP_TITLES).toEqual(['Project', 'Demo data', 'Devices', 'Resolve gate']);
+    expect(stepPosition(1)).toBe('Step 1 of 4: ');
+    expect(stepPosition(4)).toBe('Step 4 of 4: ');
+  });
+  it('offers both ways to a project, and the way to protect an unprotected CORV', () => {
+    expect(PROJECT_COPY).toEqual({
+      create: 'Create Corvane Support (CORV)',
+      existing: 'Use an existing project',
+      existingHint: 'Or protect a project you already have: add its key under Protected projects.',
+      goTo: 'Go to Protected projects',
+    });
+  });
+  it('names the progress bar by what it counts', () => {
+    expect(DEMO_COPY.barLabel).toBe('Demo requests loaded');
+  });
+  it('announces the load at most once per tenth', () => {
+    expect(progressTenth(0, 418)).toBe(0);
+    expect(progressTenth(140, 418)).toBe(3);
+    expect(progressTenth(418, 418)).toBe(10);
+    expect(progressTenth(0, 0)).toBe(0);
+  });
+  it('says why Remove demo data waits while a load runs', () => {
+    expect(REMOVE_COPY.blocked).toBe(
+      'Remove demo data is available again when the load stops. Removing mid-load would leave half a batch behind.',
     );
   });
 });

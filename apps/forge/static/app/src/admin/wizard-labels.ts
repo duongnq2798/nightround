@@ -56,7 +56,12 @@ export type GateRun = 'idle' | 'failed' | 'read' | 'attach' | 'remove';
 const PROJECT_FIRST = 'Create the project first.';
 const FULL_NAME = `${DEMO_NAME} (${KEY})`;
 
+export const WIZARD_TITLE = 'Set up the Corvane demo';
+
 export const STEP_TITLES = ['Project', 'Demo data', 'Devices', 'Resolve gate'] as const;
+
+/** Said before each step's title, so a screen reader hears where the step sits. */
+export const stepPosition = (index: number) => `Step ${index} of ${STEP_TITLES.length}: `;
 
 export const WIZARD_INTRO =
   'Four steps set up the Corvane demo on this site. Run them in order; each shows its current state.';
@@ -65,6 +70,7 @@ export const PROJECT_COPY = {
   create: `Create ${FULL_NAME}`,
   existing: 'Use an existing project',
   existingHint: 'Or protect a project you already have: add its key under Protected projects.',
+  goTo: 'Go to Protected projects',
 } as const;
 
 export function projectStep(w: WizardState, run: Run): StepView {
@@ -96,6 +102,7 @@ export const DEMO_COPY = {
   load: 'Load demo data',
   resume: 'Resume',
   failedTitle: 'The load stopped',
+  barLabel: 'Demo requests loaded',
 } as const;
 
 export function demoStep(w: WizardState, run: LoadRun): StepView {
@@ -111,7 +118,10 @@ export function demoStep(w: WizardState, run: LoadRun): StepView {
         line: `Waiting ${RESUME_DELAY_MS / 1000} s for Jira to catch up, then resuming.`,
       };
     case 'finishing':
-      return { status: 'running', line: 'All requests are in. Queuing live triage for the open ones…' };
+      return {
+        status: 'running',
+        line: 'All requests are in. Queuing live triage for the open ones…',
+      };
     case 'failed':
       return {
         status: 'failed',
@@ -214,6 +224,8 @@ export const REMOVE_COPY = {
   title: 'Remove demo data',
   intro: `Takes the Corvane demo off this site: the ${KEY} project and everything Nightround holds for it.`,
   done: 'Demo data removed.',
+  blocked:
+    'Remove demo data is available again when the load stops. Removing mid-load would leave half a batch behind.',
 } as const;
 
 /** The load is announced at most once per tenth of the way (WCAG 4.1.3 without the chatter). */

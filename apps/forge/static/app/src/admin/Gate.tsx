@@ -26,13 +26,16 @@ import {
 } from './admin-labels';
 import type { GateRun } from './wizard-labels';
 
-function BlockCheckResult({ check }: { check: BlockCheck }) {
+/** Inside the wizard the card sits under a step's h3, so its own headings go one level down. */
+type SubLevel = 'h3' | 'h4';
+
+function BlockCheckResult({ check, level }: { check: BlockCheck; level: SubLevel }) {
   const summary = blockCheckSummary(check);
   return (
     <Notice
       tone={summary.ok ? 'success' : 'error'}
       title={summary.ok ? 'The gate holds' : 'The gate did not hold'}
-      headingLevel="h3"
+      headingLevel={level}
     >
       <Stack space="space.050">
         <Text>{summary.text}</Text>
@@ -51,10 +54,12 @@ function WorkflowRow({
   projectKey,
   workflow,
   typeName,
+  level,
 }: {
   projectKey: string;
   workflow: WorkflowGate;
   typeName: (id: string) => string;
+  level: SubLevel;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -94,7 +99,7 @@ function WorkflowRow({
   return (
     <Stack space="space.075">
       <Inline space="space.100" alignBlock="center" shouldWrap>
-        <Heading size="xxsmall" as="h3">
+        <Heading size="xxsmall" as={level}>
           {workflow.name}
         </Heading>
         <Lozenge appearance={gateAppearance(workflow.state)}>
@@ -145,7 +150,7 @@ function WorkflowRow({
           <Text>{error}</Text>
         </Notice>
       )}
-      {result && <BlockCheckResult check={result} />}
+      {result && <BlockCheckResult check={result} level={level} />}
     </Stack>
   );
 }
@@ -277,6 +282,7 @@ export function GateCard({
           projectKey={projectKey}
           workflow={workflow}
           typeName={typeName}
+          level={embedded ? 'h4' : 'h3'}
         />
       ))}
     </Stack>

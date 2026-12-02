@@ -20,6 +20,13 @@
         position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
         overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
       }
+      /* src/panel/Suggestion.tsx: the lot line opens the Night round page. */
+      .nr-link { color: var(--ds-link, #1868db); text-decoration: underline; text-underline-offset: 2px; }
+      .nr-link:hover { color: var(--ds-link-pressed, #1558bc); }
+      .nr-link:focus-visible {
+        outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: 2px;
+        border-radius: var(--ds-radius-small, 4px);
+      }
       /* src/panel/Determination.tsx: the record takes focus after a submit; keep it visible. */
       .nr-record:focus { outline: none; }
       .nr-record:focus-visible {
