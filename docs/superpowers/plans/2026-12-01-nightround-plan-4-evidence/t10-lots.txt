@@ -1,0 +1,14 @@
+=== 2026-12-02T04:08:22Z
+# Step 7: Lots tab before and after the main demo determination
+Lots tab on the Night round page (transcribed).
+Intro: "Complaints recorded on each lot in this project in the last 30 days, with the open findings of the latest night
+  round that name the lot." / "'Consider CAPA' appears when a lot has 3 or more complaints in 30 days."
+Before the main demo determination (after the reopen and the dismissal):
+  Lot 2406A | Corvane Tidal | Complaints, 30 days 2 | Open findings 1 | Flag None
+After recording CORV-418 as COMPLAINT:
+  Lot 2406A | Corvane Tidal | Complaints, 30 days 3 | Open findings 1 | Flag Consider CAPA
+Only lots with a recorded complaint are rows (summarizeLots builds rows from COMPLAINT records); lots 2406B and 2408P are
+  named by open findings (CORV-18, CORV-78) but have no complaint in 30 days, so they are not rows. As designed.
+The open finding on 2406A is CORV-326 (CORV-370, also 2406A, was reopened and is no longer an open finding).
+Panel line on CORV-418 after the determination: "Lot 2406A: 3 complaints in 30 days - Consider CAPA".
+
