@@ -5,6 +5,7 @@ import type { FindingRow, ScanRow } from '../../src/ports';
 import {
   dismissFinding,
   exportFindings,
+  getFindings,
   getLots,
   getNightRound,
   reopenFindings,
@@ -201,6 +202,80 @@ describe('getNightRound', () => {
     const f = await setup(['CORV-1']);
     await f.scans.update('scan-2', { status: 'running', updatedAt: '2026-11-30T02:00:00.000Z' });
     expect((await getNightRound(agent, f.deps)).scan?.status).toBe('partial');
+  });
+});
+
+describe('the light first call (R17)', () => {
+  it('reads the scan but no finding, no search and no name', async () => {
+    const f = await setup();
+    let searched = 0;
+    const visible = f.search.visible.bind(f.search);
+    f.search.visible = async (keys) => {
+      searched += 1;
+      return visible(keys);
+    };
+    const state = await getNightRound(reviewer, f.deps, { light: true });
+    expect(state).toMatchObject({ findings: [], notVisible: 0, findingsLoaded: false });
+    expect(state.scan).toMatchObject({ id: 'scan-2', seq: 12, candidates: 4 });
+    expect(searched).toBe(0);
+    expect(f.issues.nameReads).toEqual([]);
+  });
+
+  it('answers loaded when there is nothing to load, and never reads an unprotected project’s scans', async () => {
+    const f = await setup();
+    expect((await getNightRound(reviewer, f.deps, { light: true })).findingsLoaded).toBe(false);
+    f.scans.rows.clear();
+    expect(await getNightRound(reviewer, f.deps, { light: true })).toMatchObject({
+      scan: null,
+      findingsLoaded: true,
+    });
+    const other = { projectKey: 'OTHER', accountId: 'acc-agent' };
+    let latestReads = 0;
+    const latest = f.scans.latest.bind(f.scans);
+    f.scans.latest = async (key) => {
+      latestReads += 1;
+      return latest(key);
+    };
+    expect(await getNightRound(other, f.deps, { light: true })).toMatchObject({
+      protectedProject: false,
+      findingsLoaded: true,
+    });
+    expect(latestReads).toBe(0);
+  });
+
+  it('keeps the full call as it was, marked loaded', async () => {
+    const f = await setup();
+    const state = await getNightRound(reviewer, f.deps);
+    expect(state.findingsLoaded).toBe(true);
+    expect(state.findings).toHaveLength(4);
+  });
+});
+
+describe('getFindings (R17)', () => {
+  it('returns what the full call would, for the round the page shows', async () => {
+    const f = await setup();
+    f.search.hidden.add('CORV-4');
+    const full = await getNightRound(reviewer, f.deps);
+    expect(await getFindings(reviewer, { scanId: 'scan-2' }, f.deps)).toEqual({
+      scanId: 'scan-2',
+      findings: full.findings,
+      notVisible: 1,
+    });
+  });
+
+  it('refuses another project’s round, an unprotected project and a bad payload', async () => {
+    const f = await setup();
+    const other = { projectKey: 'NRT', accountId: 'acc-agent' };
+    f.settings.value.protectedProjects = ['CORV', 'NRT'];
+    await expect(getFindings(other, { scanId: 'scan-2' }, f.deps)).rejects.toThrow(
+      'That night round was not found. Reload the page.',
+    );
+    f.settings.value.protectedProjects = [];
+    await expect(getFindings(reviewer, { scanId: 'scan-2' }, f.deps)).rejects.toThrow(
+      'Nightround is not active for this project.',
+    );
+    f.settings.value.protectedProjects = ['CORV'];
+    await expect(getFindings(reviewer, {}, f.deps)).rejects.toThrow();
   });
 });
 

@@ -2,12 +2,13 @@ import { Box, Stack, Text } from '@atlaskit/primitives/compiled';
 import Spinner from '@atlaskit/spinner';
 import { realtime, view } from '@forge/bridge';
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
-import type { NightRoundState, ReopenResult } from '../../../../src/api-types';
+import type { FindingsPage, NightRoundState, ReopenResult } from '../../../../src/api-types';
 import type { ScanProgress } from '../../../../src/ports';
 import { call, messageOf } from '../shared/api';
 import { LoadFailed } from '../shared/LoadFailed';
 import { Notice } from '../shared/Notice';
 import { Findings } from './Findings';
+import { withFindings } from './findings-page';
 import { Lots } from './Lots';
 import { watchScan } from './live';
 import { ScanCard, SWEEP_COLOURS } from './Progress';
@@ -77,6 +78,7 @@ function Tabs({ tab, onSelect }: { tab: Tab; onSelect: (tab: Tab) => void }) {
 export function App() {
   const [state, setState] = useState<NightRoundState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [findingsError, setFindingsError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [live, setLive] = useState<ScanProgress | null>(null);
   const [starting, setStarting] = useState(false);
@@ -92,9 +94,12 @@ export function App() {
   const focusCard = useRef(false);
 
   /** Reads the page state; throws, so a caller can tell a failed read from an empty one. */
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (light = false) => {
     try {
-      const next = await call<NightRoundState>('getNightRound');
+      const next = await call<NightRoundState>(
+        'getNightRound',
+        light ? { light: true } : undefined,
+      );
       setState(next);
       setLoadError(null);
       if (!reported.current) {
@@ -108,14 +113,24 @@ export function App() {
       throw e;
     }
   }, []);
-  const load = useCallback(
-    () =>
-      refresh().then(
-        () => undefined,
-        () => undefined,
-      ),
-    [refresh],
-  );
+  /** R17: the findings of the round the light call returned. */
+  const loadFindings = useCallback(async (scanId: string) => {
+    setFindingsError(null);
+    try {
+      const page = await call<FindingsPage>('getFindings', { scanId });
+      setState((current) => withFindings(current, page));
+    } catch (e) {
+      setFindingsError(messageOf(e));
+    }
+  }, []);
+  const load = useCallback(async () => {
+    try {
+      const first = await refresh(true);
+      if (first.scan && !first.findingsLoaded) await loadFindings(first.scan.id);
+    } catch {
+      // refresh() keeps the error for LoadFailed.
+    }
+  }, [refresh, loadFindings]);
 
   useEffect(() => {
     void load();
@@ -251,7 +266,7 @@ export function App() {
             <ScanCard
               scan={scan}
               counts={currentCounts(scan, live)}
-              findings={state.findings}
+              findings={state.findingsLoaded ? state.findings : null}
               cardRef={card}
             />
           )}
@@ -266,7 +281,13 @@ export function App() {
               tabIndex={0}
               hidden={tab !== 'findings'}
             >
-              {scan ? (
+              {scan && !state.findingsLoaded ? (
+                findingsError ? (
+                  <LoadFailed message={findingsError} onRetry={() => loadFindings(scan.id)} />
+                ) : (
+                  <Spinner label={PAGE.loadingFindings} />
+                )
+              ) : scan ? (
                 <Findings
                   key={scan.id}
                   state={state}

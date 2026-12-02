@@ -6,6 +6,7 @@ import { startScan } from '../services/night-round';
 import {
   dismissFinding,
   exportFindings,
+  getFindings,
   getLots,
   getNightRound,
   type QueueContext,
@@ -25,8 +26,15 @@ function run<T>(
   return respond(deps.log, what, () => call(queueContext(context), deps));
 }
 
-resolver.define('getNightRound', ({ context }) =>
-  run('getNightRound', context, (ctx, deps) => getNightRound(ctx, deps)),
+resolver.define('getNightRound', ({ payload, context }) =>
+  run('getNightRound', context, (ctx, deps) =>
+    getNightRound(ctx, deps, {
+      light: (payload as { light?: unknown } | undefined)?.light === true,
+    }),
+  ),
+);
+resolver.define('getFindings', ({ payload, context }) =>
+  run('getFindings', context, (ctx, deps) => getFindings(ctx, payload, deps)),
 );
 resolver.define('startScan', ({ payload, context }) =>
   run('startScan', context, (ctx, deps) => startScan(ctx, payload, deps)),

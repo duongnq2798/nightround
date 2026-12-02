@@ -35,6 +35,7 @@ export const complaintCount = (counts: Pick<Counts, 'candidates' | 'held'>) =>
 
 export const PAGE = {
   loading: 'Loading',
+  loadingFindings: 'Loading findings',
   tabs: { label: 'Night round views', findings: 'Findings', lots: 'Lots' },
   answerFailed: 'Nightround did not answer just now. If this stays, reload the page.',
 } as const;

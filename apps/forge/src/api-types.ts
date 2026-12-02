@@ -217,6 +217,14 @@ export interface NightRoundState {
   /** Findings whose request the caller cannot view, or that no longer exists. */
   notVisible: number;
   today: string;
+  /** False after the light first call (R17): the findings come from getFindings. */
+  findingsLoaded: boolean;
+}
+
+export interface FindingsPage {
+  scanId: string;
+  findings: FindingView[];
+  notVisible: number;
 }
 
 export interface ReopenResult {

@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import type { FindingView, NightRoundState, ReopenResult, ScanView } from '../api-types';
+import type {
+  FindingsPage,
+  FindingView,
+  NightRoundState,
+  ReopenResult,
+  ScanView,
+} from '../api-types';
 import { llmEnabled, utcDay } from '../domain/budget';
 import { findingsCsv } from '../domain/csv-export';
 import { LOT_WINDOW_DAYS, type LotSummary, summarizeLots } from '../domain/lots';
@@ -55,6 +61,8 @@ const DismissSchema = z.object({
     .min(1, 'Give a reason for dismissing this finding.')
     .max(MAX_REASON, `Keep the reason within ${MAX_REASON} characters.`),
 });
+
+const FindingsSchema = z.object({ scanId: z.string().min(1).max(64) });
 
 const ExportSchema = z.object({ scanId: z.string().min(1).max(64) });
 
@@ -140,8 +148,16 @@ async function visibleFindings(
   return { views, notVisible: rows.length - shown.length };
 }
 
-/** The latest Night round of the project and what the caller may do with it. */
-export async function getNightRound(ctx: QueueContext, deps: Deps): Promise<NightRoundState> {
+/**
+ * The latest Night round of the project and what the caller may do with it. With `light`, the
+ * page's first call (R17): the settings, the day's usage and the scan only, so the page paints
+ * before the findings' JQL search and name reads; getFindings brings those next.
+ */
+export async function getNightRound(
+  ctx: QueueContext,
+  deps: Deps,
+  options: { light?: boolean } = {},
+): Promise<NightRoundState> {
   const now = deps.clock();
   const today = utcDay(now);
   const [settings, usedToday, scansToday] = await Promise.all([
@@ -162,11 +178,34 @@ export async function getNightRound(ctx: QueueContext, deps: Deps): Promise<Nigh
     llm: { enabled: llmEnabled(deps.llm.flag()), usedToday, cap: settings.dailyLlmCap },
     today,
   };
-  if (!base.protectedProject) return { ...base, scan: null, findings: [], notVisible: 0 };
+  const none = { scan: null, findings: [], notVisible: 0, findingsLoaded: true };
+  if (!base.protectedProject) return { ...base, ...none };
   const scan = await deps.scans.latest(ctx.projectKey);
-  if (!scan) return { ...base, scan: null, findings: [], notVisible: 0 };
+  if (!scan) return { ...base, ...none };
+  if (options.light) {
+    return {
+      ...base,
+      scan: scanView(scan, now),
+      findings: [],
+      notVisible: 0,
+      findingsLoaded: false,
+    };
+  }
   const { views, notVisible } = await visibleFindings(scan, deps);
-  return { ...base, scan: scanView(scan, now), findings: views, notVisible };
+  return { ...base, scan: scanView(scan, now), findings: views, notVisible, findingsLoaded: true };
+}
+
+/** The findings of one round of the caller's project, as the full call shows them (R17). */
+export async function getFindings(
+  ctx: QueueContext,
+  payload: unknown,
+  deps: Deps,
+): Promise<FindingsPage> {
+  const input = userParse(FindingsSchema, payload);
+  if (!isProtected(await deps.settings.settings(), ctx.projectKey)) throw new UserError(NOT_ACTIVE);
+  const scan = await ownScan(ctx, input.scanId, deps);
+  const { views, notVisible } = await visibleFindings(scan, deps);
+  return { scanId: scan.id, findings: views, notVisible };
 }
 
 async function reopenOne(
