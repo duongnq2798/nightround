@@ -7,6 +7,15 @@ type F = ReturnType<typeof fakeDeps>;
 const appRead = (what: string) =>
   new Error(`${what} read Jira as the app; MCP blocks asApp (Review Focus 2)`);
 
+/** Replaces each named method with one that throws: an app-identity read or a write (no action writes). */
+function blockAll(port: object, name: string, methods: string[]) {
+  for (const method of methods) {
+    (port as Record<string, unknown>)[method] = async () => {
+      throw appRead(`${name}.${method}`);
+    };
+  }
+}
+
 /**
  * Review Focus 2: every way the ports read Jira as the app throws, so an action that would work in
  * a unit test and fail in Claude Code fails here first.
@@ -31,6 +40,27 @@ export function userOnly(f: F): F {
     if (as !== 'user') throw appRead('issues.displayName');
     return name(accountId, as);
   };
+  blockAll(f.issues, 'issues', [
+    'setTriage',
+    'transitions',
+    'transition',
+    'addInternalComment',
+    'deleteComment',
+  ]);
+  blockAll(f.gates, 'gates', [
+    'project',
+    'workflows',
+    'usage',
+    'apply',
+    'createTestIssue',
+    'statusOf',
+    'transitionsOf',
+    'move',
+    'tryTransition',
+    'setTestDetermination',
+    'deleteIssue',
+  ]);
+  blockAll(f.llm, 'llm', ['create']);
   return f;
 }
 

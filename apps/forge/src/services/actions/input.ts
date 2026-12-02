@@ -20,6 +20,8 @@ const DAYS = 'Give the days as a whole number from 1 to 365.';
 /** Rovo and MCP callers send blanks and null for an optional input: both read as absent (R3). */
 const blank = (value: unknown) =>
   value === null || (typeof value === 'string' && value.trim() === '') ? undefined : value;
+const numberAsText = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) ? String(value) : value;
 const upper = (value: unknown) => (typeof value === 'string' ? value.trim().toUpperCase() : value);
 
 export const DaysInput = z.preprocess(
@@ -28,7 +30,10 @@ export const DaysInput = z.preprocess(
 );
 export const ProjectKeyInput = z.preprocess(
   (value) => upper(blank(value)),
-  z.string().regex(PROJECT_KEY_RE, 'Give a project key such as CORV.').optional(),
+  z
+    .string({ error: 'Give a project key such as CORV.' })
+    .regex(PROJECT_KEY_RE, 'Give a project key such as CORV.')
+    .optional(),
 );
 export const IssueKeyInput = z.preprocess(
   upper,
@@ -44,12 +49,18 @@ export const TextInput = z.preprocess(
     .max(MAX_ACTION_TEXT, 'Send at most 20,000 characters.'),
 );
 const LotInput = z.preprocess(
-  (value) => upper(blank(value)),
-  z.string().max(40, 'A lot is at most 40 characters.').optional(),
+  (value) => upper(numberAsText(blank(value))),
+  z
+    .string({ error: 'Give the lot as text, such as 2406A.' })
+    .max(40, 'A lot is at most 40 characters.')
+    .optional(),
 );
 const ScanIdInput = z.preprocess(
-  blank,
-  z.string().max(64, 'That is not a night round ID.').optional(),
+  (value) => numberAsText(blank(value)),
+  z
+    .string({ error: 'Give the night round ID as text, as the results list it.' })
+    .max(64, 'That is not a night round ID.')
+    .optional(),
 );
 
 export const FindUnevaluatedInput = z.object({ projectKey: ProjectKeyInput, days: DaysInput });

@@ -6,6 +6,7 @@ import {
   IssueKeyOnly,
   LotSummaryInput,
   projectFor,
+  ResultsInput,
   TextOnly,
 } from '../../../src/services/actions/input';
 import { userParse } from '../../../src/services/errors';
@@ -47,6 +48,20 @@ describe('action inputs from an LLM caller (Review Focus 4)', () => {
     );
     expect(() => userParse(TextOnly, { text: '   ' })).toThrow('Send the text to read.');
     expect(() => userParse(TextOnly, {})).toThrow('Send the text to read.');
+  });
+
+  it('reads a number sent for a lot or a night round ID as text, and refuses other non-text', () => {
+    expect(userParse(LotSummaryInput, { lot: 2406 })).toEqual({ lot: '2406' });
+    expect(userParse(ResultsInput, { scanId: 3 })).toEqual({ scanId: '3' });
+    expect(() => userParse(FindUnevaluatedInput, { projectKey: 12 })).toThrow(
+      'Give a project key such as CORV.',
+    );
+    expect(() => userParse(LotSummaryInput, { lot: true })).toThrow(
+      'Give the lot as text, such as 2406A.',
+    );
+    expect(() => userParse(ResultsInput, { scanId: {} })).toThrow(
+      'Give the night round ID as text, as the results list it.',
+    );
   });
 
   it('ignores fields it does not know, such as the context the platform adds', () => {
