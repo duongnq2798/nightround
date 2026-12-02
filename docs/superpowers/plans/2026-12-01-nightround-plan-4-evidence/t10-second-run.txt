@@ -1,0 +1,15 @@
+=== 2026-12-02T03:47:31Z
+# Night round #2: cache run, counts, duration, caps line
+Night round #2 in CORV, 90-day window (the second of the day).
+Start pressed between 03:46:01.5Z and 03:46:05.8Z (parent-page clock read before and after the click).
+Server log (forge logs): scan started 2026-12-02T03:46:08.825Z; scan finished 2026-12-02T03:46:21.595Z
+  total 412, reviewed 412, evaluated 2, candidates 11, held 4, llmCalls 0; one part (part 0, retryCount 0, status done).
+Duration started_at -> finished_at: 12.8 s. LLM calls: 0 (the R4 cache answered every request).
+Page after the run: "Night round #2 Finished"; "412 closed requests reviewed -> 7 possible missed complaints, 4 harm mentions held for a person";
+  "2 already evaluated, not reviewed again - No LLM calls"; caps line "1 of 3 night rounds left today. LLM: 25 of 300 calls used."
+The page showed the running view ("Reviewed 0 / 412 closed requests", started 03:46 UTC) in a zoom capture taken by 03:46:14Z.
+First Realtime event: the page writes "nightround first scan event after N ms" with console.info inside the Forge iframe;
+  the browser tool cannot read a cross-origin iframe's console, so the exact figure is not recorded here.
+  Bound from outside: the whole round finished 12.8 s after it started and the page showed it finished on the next capture.
+Same findings as run #1 (same 7 keys in the complaint group and the same 4 in the held group). Matches the expectation.
+
