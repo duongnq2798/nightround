@@ -25,6 +25,7 @@ const scan = (over: Partial<ScanView> = {}): ScanView => ({
   total: 412,
   capped: false,
   reviewed: 50,
+  skipped: 0,
   evaluated: 1,
   candidates: 2,
   held: 0,
@@ -97,10 +98,17 @@ describe('the sweep marks (ruling 3)', () => {
 });
 
 describe('the counts shown while a round runs', () => {
+  it('takes skipped from the saved scan and from a live event ahead of it', () => {
+    const saved = scan({ reviewed: 50, skipped: 1 });
+    expect(currentCounts(saved, null).skipped).toBe(1);
+    expect(currentCounts(saved, event({ reviewed: 58, skipped: 2 })).skipped).toBe(2);
+  });
+
   it('takes a newer Realtime event for the same scan over the saved counters', () => {
     expect(currentCounts(scan(), event())).toEqual({
       total: 412,
       reviewed: 60,
+      skipped: 0,
       evaluated: 1,
       candidates: 3,
       held: 1,
@@ -108,7 +116,7 @@ describe('the counts shown while a round runs', () => {
   });
 
   it('keeps the saved counters for another scan, an older event or a finished scan', () => {
-    const saved = { total: 412, reviewed: 50, evaluated: 1, candidates: 2, held: 0 };
+    const saved = { total: 412, reviewed: 50, skipped: 0, evaluated: 1, candidates: 2, held: 0 };
     expect(currentCounts(scan(), event({ scanId: 'scan-2' }))).toEqual(saved);
     expect(currentCounts(scan(), event({ reviewed: 40 }))).toEqual(saved);
     expect(currentCounts(scan(), null)).toEqual(saved);

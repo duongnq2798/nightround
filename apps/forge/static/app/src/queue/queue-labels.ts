@@ -16,10 +16,14 @@ export { DECISION_SUPPORT };
 export interface Counts {
   total: number | null;
   reviewed: number;
+  skipped: number;
   evaluated: number;
   candidates: number;
   held: number;
 }
+
+/** R16: requests the round listed but could not read. */
+export const skippedText = (n: number) => `${n} could not be read`;
 
 const word = (n: number, one: string, many: string) => (n === 1 ? one : many);
 const plural = (n: number, one: string, many: string) => `${n} ${word(n, one, many)}`;
@@ -84,6 +88,7 @@ export function progressLine(counts: Counts): string {
   const parts = [
     `Reviewed ${counts.reviewed} / ${plural(counts.total, 'closed request', 'closed requests')}`,
   ];
+  if (counts.skipped > 0) parts.push(skippedText(counts.skipped));
   if (counts.evaluated > 0) parts.push(`${counts.evaluated} already evaluated`);
   if (complaints > 0) {
     parts.push(plural(complaints, 'possible missed complaint', 'possible missed complaints'));
@@ -130,8 +135,15 @@ export function summaryFigures(counts: Pick<Counts, 'reviewed' | 'candidates' | 
 }
 
 /** What the figures leave out: already evaluated requests, LLM calls and the 500 cap. */
-export function doneDetail(scan: Pick<ScanView, 'evaluated' | 'llmCalls' | 'capped'>): string {
+export function doneDetail(
+  scan: Pick<ScanView, 'evaluated' | 'llmCalls' | 'capped' | 'skipped'>,
+): string {
   const parts: string[] = [];
+  if (scan.skipped > 0) {
+    parts.push(
+      `${skippedText(scan.skipped)} (deleted, moved or hidden since the round listed them)`,
+    );
+  }
   if (scan.evaluated > 0) parts.push(`${scan.evaluated} already evaluated, not reviewed again`);
   parts.push(scan.llmCalls === 0 ? 'No LLM calls' : plural(scan.llmCalls, 'LLM call', 'LLM calls'));
   if (scan.capped) {
@@ -189,7 +201,7 @@ export function failedNotice(scan: Pick<ScanView, 'error'>): ScanNotice {
 
 /** A finished round with no finding at all. */
 export function emptyResult(
-  scan: Pick<ScanView, 'status' | 'total' | 'reviewed' | 'windowDays' | 'error'>,
+  scan: Pick<ScanView, 'status' | 'total' | 'reviewed' | 'skipped' | 'windowDays' | 'error'>,
   notVisible = 0,
 ): {
   title: string;
@@ -203,6 +215,13 @@ export function emptyResult(
     return {
       title: 'No findings you can view',
       body: 'This night round found findings, but none are on requests you can view.',
+    };
+  }
+  // R16: a request the round could not read was never reviewed, so this is not an all-clear.
+  if (scan.skipped > 0) {
+    return {
+      title: 'Not every request could be read',
+      body: `Nightround found none among the ${plural(scan.reviewed, 'closed request', 'closed requests')} it read, but ${skippedText(scan.skipped)}, so this is not an all-clear. Start a new night round to try them again.`,
     };
   }
   return {
@@ -248,7 +267,7 @@ export function sweepLabel(counts: Counts): string {
   const total = counts.total ?? 0;
   const lit = [complaintsText(complaintCount(counts))];
   if (counts.held > 0) lit.push(plural(counts.held, 'harm mention held', 'harm mentions held'));
-  return `${plural(total, 'mark', 'marks')}, one per closed request in review order, ${counts.reviewed} reviewed; marked: ${lit.join(' and ')}.`;
+  return `${plural(total, 'mark', 'marks')}, one per closed request in review order, ${counts.reviewed} reviewed${counts.skipped > 0 ? `, ${skippedText(counts.skipped)}` : ''}; marked: ${lit.join(' and ')}.`;
 }
 
 /** "Closed 2026-11-14 by Dana Lee" */
@@ -275,11 +294,15 @@ export const STATUS_TEXT = { open: 'Open', reopened: 'Reopened', dismissed: 'Dis
 
 /** The status of a finding: open, reopened by X on D, dismissed by X on D: reason. */
 export function statusLine(
-  finding: Pick<FindingView, 'status' | 'actorName' | 'reason' | 'updatedAt'>,
+  finding: Pick<FindingView, 'status' | 'actorName' | 'reason' | 'updatedAt' | 'carriedFrom'>,
 ): string {
   if (finding.status === 'open') return STATUS_TEXT.open;
   const by = finding.actorName ? ` by ${finding.actorName}` : '';
-  const line = `${STATUS_TEXT[finding.status]}${by} on ${day(finding.updatedAt)}`;
+  const from =
+    finding.status === 'dismissed' && finding.carriedFrom !== null
+      ? ` in night round #${finding.carriedFrom}`
+      : '';
+  const line = `${STATUS_TEXT[finding.status]}${from}${by} on ${day(finding.updatedAt)}`;
   return finding.status === 'dismissed' && finding.reason ? `${line}: ${finding.reason}` : line;
 }
 

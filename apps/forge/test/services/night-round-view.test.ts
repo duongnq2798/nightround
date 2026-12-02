@@ -98,6 +98,28 @@ describe('getNightRound', () => {
     });
   });
 
+  it('shows the skipped count and a carried dismissal', async () => {
+    const f = await setup(['CORV-1']);
+    const scan = f.scans.rows.get('scan-2');
+    if (scan) scan.skipped = 2;
+    const row = f.findings.rows[0];
+    if (row) {
+      Object.assign(row, {
+        status: 'dismissed',
+        actor: 'acc-reviewer',
+        reason: 'Spare part',
+        carriedFrom: 11,
+      });
+    }
+    const state = await getNightRound(reviewer, f.deps);
+    expect(state.scan?.skipped).toBe(2);
+    expect(state.findings[0]).toMatchObject({
+      status: 'dismissed',
+      actorName: 'Rae Reviewer',
+      carriedFrom: 11,
+    });
+  });
+
   it('shows held findings last, marked, and counts them on the scan', async () => {
     const f = await setup(['CORV-1', 'CORV-2']);
     await f.findings.insert(finding('CORV-3', { harmSignal: true, held: true, score: 95 }));

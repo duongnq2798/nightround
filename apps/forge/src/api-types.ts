@@ -178,6 +178,8 @@ export interface FindingView {
   reason: string | null;
   updatedAt: string;
   position: number;
+  /** The round whose dismissal this finding carries (R15), else null. */
+  carriedFrom: number | null;
 }
 
 export interface ScanView {
@@ -190,6 +192,7 @@ export interface ScanView {
   total: number | null;
   capped: boolean;
   reviewed: number;
+  skipped: number;
   evaluated: number;
   candidates: number;
   held: number;

@@ -72,6 +72,7 @@ function scanView(scan: ScanRow, now: Date): ScanView {
     total: scan.total,
     capped: scan.capped,
     reviewed: scan.reviewed,
+    skipped: scan.skipped,
     evaluated: scan.evaluated,
     candidates: scan.candidates,
     held: scan.held,
@@ -133,6 +134,7 @@ async function visibleFindings(
       reason: row.reason,
       updatedAt: row.updatedAt,
       position: row.position,
+      carriedFrom: row.carriedFrom,
     };
   });
   return { views, notVisible: rows.length - shown.length };

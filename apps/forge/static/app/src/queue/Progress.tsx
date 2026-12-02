@@ -129,7 +129,7 @@ export function ScanCard({
   cardRef: Ref<HTMLElement>;
 }) {
   const running = scan.status === 'running';
-  const states = markStates(counts.total, counts.reviewed, findings);
+  const states = markStates(counts.total, counts.reviewed + counts.skipped, findings);
   const notice =
     scan.status === 'partial'
       ? { tone: 'warning' as const, ...partialNotice(scan) }

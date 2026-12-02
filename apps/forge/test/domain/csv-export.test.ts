@@ -46,22 +46,40 @@ const view = (overrides: Partial<FindingView> = {}): FindingView => ({
   reason: null,
   updatedAt: '2026-11-30T00:00:00.000Z',
   position: 0,
+  carriedFrom: null,
   ...overrides,
 });
 
 describe('findingsCsv', () => {
+  it('names the round a carried dismissal came from, and leaves the cell empty otherwise', () => {
+    const lines = findingsCsv(scan, [
+      view(),
+      view({
+        issueKey: 'CORV-13',
+        status: 'dismissed',
+        actorName: 'Rae Reviewer',
+        reason: 'Spare part',
+        carriedFrom: 11,
+      }),
+    ])
+      .trimEnd()
+      .split('\n');
+    expect(lines[1]?.endsWith(',')).toBe(true);
+    expect(lines[2]?.endsWith(',11')).toBe(true);
+  });
+
   it('starts with the header row, in the documented order', () => {
     const header = findingsCsv(scan, [view()]).split('\n')[0];
     expect(header).toBe(CSV_COLUMNS.join(','));
     expect(header).toBe(
-      'scan,key,summary,resolved,verdict,group,score,harm,categories,lots,quote,quote_source,mode,status,handled_by,reason,handled_at',
+      'scan,key,summary,resolved,verdict,group,score,harm,categories,lots,quote,quote_source,mode,status,handled_by,reason,handled_at,carried_from',
     );
   });
 
   it('writes one row per finding', () => {
     const lines = findingsCsv(scan, [view()]).trimEnd().split('\n');
     expect(lines[1]).toBe(
-      '12,CORV-7,Pump alarm,2026-11-01,likely,complaint,80,yes,performance; reliability,A1; B2,alarm went off,description,hybrid,open,,,',
+      '12,CORV-7,Pump alarm,2026-11-01,likely,complaint,80,yes,performance; reliability,A1; B2,alarm went off,description,hybrid,open,,,,',
     );
   });
 

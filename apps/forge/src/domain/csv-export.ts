@@ -20,6 +20,7 @@ export const CSV_COLUMNS = [
   'handled_by',
   'reason',
   'handled_at',
+  'carried_from',
 ] as const;
 
 /** The findings the caller may see, as CSV (`group` is 'complaint' or 'harm-held'); every cell goes through csvCell (formula injection). */
@@ -46,6 +47,7 @@ export function findingsCsv(scan: ScanRow, rows: FindingView[]): string {
         handled ? (row.actorName ?? '') : '',
         handled ? (row.reason ?? '') : '',
         handled ? row.updatedAt : '',
+        row.carriedFrom ?? '',
       ]
         .map(csvCell)
         .join(','),
