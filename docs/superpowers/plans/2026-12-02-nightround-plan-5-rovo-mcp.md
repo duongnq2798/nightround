@@ -1394,8 +1394,7 @@ describe('carried dismissals (R15)', () => {
       view({ issueKey: 'CORV-13', status: 'dismissed', actorName: 'Rae Reviewer', reason: 'Spare part', carriedFrom: 11 }),
     ])
       .trimEnd()
-      .split('
-');
+      .split('\n');
     expect(lines[1]?.endsWith(',')).toBe(true);
     expect(lines[2]?.endsWith(',11')).toBe(true);
   });
@@ -4130,9 +4129,10 @@ interface Manifest {
 const manifest = parse(
   readFileSync(new URL('../manifest.yml', import.meta.url), 'utf8'),
 ) as Manifest;
-const moduleKeys = Object.values(manifest.modules).flatMap((list) =>
-  (list as { key?: string }[]).map((m) => m.key),
-);
+// Every module key except the function module's own entries, which a function key may not equal.
+const moduleKeys = Object.entries(manifest.modules)
+  .filter(([type]) => type !== 'function')
+  .flatMap(([, list]) => (list as { key?: string }[]).map((m) => m.key));
 
 describe('the 8 actions (R1, spec §14.3)', () => {
   const actions = ACTION_KEYS.map((key) => manifest.modules.action.find((a) => a.key === key));
@@ -5580,7 +5580,7 @@ The changed screens are:
 - [ ] **Step 6: Mask check.**
   - Run the mask test: `npx vitest run apps/forge/test/infra/mask.test.ts`. Expected: PASS.
   - Pipe every file in the Plan 5 evidence folder through `bash apps/forge/scripts/mask.sh` and diff: no change expected.
-  - Run `git grep -nE "atlassian\.net|[0-9]{6}:[0-9a-f-]{36}" $(git diff --name-only 8fe7bb9...HEAD)` and grep the same files for each display name seen live. Expected: nothing.
+  - Run `git grep -nE "atlassian\.net|[0-9]{6}:[0-9a-f-]{36}" -- $(git diff --name-only --diff-filter=d 8fe7bb9...HEAD)` (the `--` and `--diff-filter=d` keep a deleted path from breaking the grep), run `git grep -nE "@[a-z0-9-]+\.[a-z]{2,}" -- docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence/` (e-mail addresses, as Task 13 Step 16), and grep the same files for each display name seen live. Expected: nothing.
 - [ ] **Step 7: Commit, push and PR.**
   - Commit `docs(plan-5): spec §20, README, handoff and evidence README`, staged by path.
   - Push `plan-5-rovo-mcp`.
