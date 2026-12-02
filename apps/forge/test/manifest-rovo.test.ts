@@ -1,0 +1,120 @@
+import { readFileSync } from 'node:fs';
+import { SYSTEM_PROMPT } from '@nightround/screening';
+import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import {
+  AGENT_STARTERS,
+  COMPLAINT_DEFINITION,
+  DATA_RULE,
+  DEFINITION_CORE,
+  REPORTING_RULE,
+} from '../src/domain/agent';
+import { DECISION_SUPPORT } from '../src/domain/copy';
+import { ACTION_KEYS, AGENT_KEY, MCP_KEY } from '../src/keys';
+
+interface Input {
+  title: string;
+  type: string;
+  required: boolean;
+  description: string;
+}
+interface ActionModule {
+  key: string;
+  name: string;
+  function: string;
+  actionVerb: string;
+  description: string;
+  inputs?: Record<string, Input>;
+}
+interface Manifest {
+  modules: {
+    action: ActionModule[];
+    function: { key: string; handler: string }[];
+    'rovo:agent': {
+      key: string;
+      name: string;
+      description: string;
+      prompt: string;
+      conversationStarters: string[];
+      actions: string[];
+      skills?: string[];
+    }[];
+    'rovo:mcp': { key: string; name: string; tools: string[] }[];
+    [module: string]: unknown[];
+  };
+}
+
+const manifest = parse(
+  readFileSync(new URL('../manifest.yml', import.meta.url), 'utf8'),
+) as Manifest;
+// Every module key except the function module's own entries, which a function key may not equal.
+const moduleKeys = Object.entries(manifest.modules)
+  .filter(([type]) => type !== 'function')
+  .flatMap(([, list]) => (list as { key?: string }[]).map((m) => m.key));
+
+describe('the 8 actions (R1, spec §14.3)', () => {
+  const actions = ACTION_KEYS.map((key) => manifest.modules.action.find((a) => a.key === key));
+
+  it('declares each as a GET action with a short name and description', () => {
+    for (const [i, action] of actions.entries()) {
+      expect(action, ACTION_KEYS[i]).toBeDefined();
+      expect(action?.actionVerb).toBe('GET');
+      expect(action?.name.length).toBeGreaterThan(0);
+      expect(action?.description.length).toBeLessThanOrEqual(255);
+    }
+  });
+
+  it('takes at most 10 inputs, each of a type rovo:mcp supports, with a title and a description', () => {
+    for (const action of actions) {
+      const inputs = Object.values(action?.inputs ?? {});
+      expect(inputs.length).toBeLessThanOrEqual(10);
+      for (const input of inputs) {
+        expect(['string', 'integer', 'number', 'boolean']).toContain(input.type);
+        expect(input.title.length).toBeGreaterThan(0);
+        expect(input.description.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('gives each its own function, of at most 23 characters, named unlike any module', () => {
+    const functions = actions.map((a) => a?.function ?? '');
+    expect(new Set(functions).size).toBe(ACTION_KEYS.length);
+    for (const fn of functions) {
+      expect(fn.length).toBeLessThanOrEqual(23);
+      expect(moduleKeys).not.toContain(fn);
+      expect(manifest.modules.function.some((f) => f.key === fn)).toBe(true);
+    }
+  });
+});
+
+describe('rovo:mcp (R9)', () => {
+  it('exposes exactly the 8 actions as tools, in order', () => {
+    const [mcp] = manifest.modules['rovo:mcp'];
+    expect(mcp).toMatchObject({ key: MCP_KEY, name: 'Nightround' });
+    expect(mcp?.tools).toEqual([...ACTION_KEYS]);
+  });
+});
+
+describe('the Complaint Auditor agent (R8, spec §8)', () => {
+  const agent = manifest.modules['rovo:agent'].find((a) => a.key === AGENT_KEY);
+
+  it('has the name, the starters word for word and the 8 actions', () => {
+    expect(agent?.name).toBe('Complaint Auditor');
+    expect(agent?.name.length).toBeLessThanOrEqual(30);
+    expect(agent?.description.length).toBeLessThanOrEqual(255);
+    expect(agent?.conversationStarters).toEqual([...AGENT_STARTERS]);
+    for (const starter of AGENT_STARTERS) expect(starter.length).toBeLessThanOrEqual(85);
+    expect(agent?.actions).toEqual([...ACTION_KEYS]);
+  });
+
+  it('holds the definition, the reporting rule, the data rule and the decision-support sentence', () => {
+    const prompt = agent?.prompt ?? '';
+    for (const line of [COMPLAINT_DEFINITION, REPORTING_RULE, DATA_RULE, DECISION_SUPPORT]) {
+      expect(prompt).toContain(line);
+    }
+  });
+
+  it('uses the same definition as the triage prompt', () => {
+    expect(SYSTEM_PROMPT).toContain(DEFINITION_CORE);
+  });
+});
