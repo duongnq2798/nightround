@@ -63,6 +63,8 @@ describe('settings', () => {
       protectedProjects: [],
       reviewers: [],
       dailyLlmCap: 300,
+      scanWindowDays: 90,
+      lotThreshold: 3,
     });
     expect(parseSettings({ protectedProjects: 'NRT' })).toEqual(parseSettings(undefined));
   });

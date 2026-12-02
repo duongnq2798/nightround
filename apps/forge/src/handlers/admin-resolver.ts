@@ -12,6 +12,14 @@ import {
   startEval,
 } from '../services/admin';
 import { respond } from '../services/errors';
+import {
+  createDemoProject,
+  finishDemoLoad,
+  loadDemoBatch,
+  removeDemoData,
+  setupDevices,
+  wizardState,
+} from '../services/wizard';
 import { adminContext, projectKeyIn, workflowIdIn } from './context';
 
 const resolver = new Resolver();
@@ -44,5 +52,21 @@ resolver.define('startEval', ({ payload, context }) =>
   run('startEval', (deps) => startEval(payload?.set, adminContext(context), deps)),
 );
 resolver.define('evalReports', () => run('evalReports', (deps) => evalReports(deps)));
+resolver.define('wizardState', () => run('wizardState', (deps) => wizardState(deps)));
+resolver.define('createDemoProject', ({ context }) =>
+  run('createDemoProject', (deps) => createDemoProject(adminContext(context), deps)),
+);
+resolver.define('loadDemoBatch', ({ payload, context }) =>
+  run('loadDemoBatch', (deps) => loadDemoBatch(adminContext(context), payload, deps)),
+);
+resolver.define('finishDemoLoad', ({ context }) =>
+  run('finishDemoLoad', (deps) => finishDemoLoad(adminContext(context), deps)),
+);
+resolver.define('setupDevices', ({ context }) =>
+  run('setupDevices', (deps) => setupDevices(adminContext(context), deps)),
+);
+resolver.define('removeDemoData', ({ context }) =>
+  run('removeDemoData', (deps) => removeDemoData(adminContext(context), deps)),
+);
 
 export const adminResolver = resolver.getDefinitions();

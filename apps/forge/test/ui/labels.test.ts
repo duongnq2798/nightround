@@ -8,8 +8,11 @@ import {
   daysBetween,
   evidenceSource,
   LOAD_FAILED,
+  lotLine,
   lotsBeyondDevices,
+  lotsWithComplaints,
   mirrorMessage,
+  nightRoundPath,
   reportabilityText,
   rulesOnlyNote,
   shortTime,
@@ -151,6 +154,56 @@ describe('LOAD_FAILED', () => {
     expect(LOAD_FAILED.title).toBe('Nightround did not load');
     expect(LOAD_FAILED.hint).toBe(
       'Jira can take a few seconds to start the app, most often just after an update. Try again; if it keeps failing, reload the page.',
+    );
+  });
+});
+
+// Plan 4 R16: the lot line under the device line, linked to the Night round page.
+describe('lotLine', () => {
+  it('counts one complaint in the singular, with no flag', () => {
+    expect(lotLine({ lot: '2406A', complaints: 1, considerCapa: false })).toBe(
+      'Lot 2406A: 1 complaint in 30 days',
+    );
+  });
+  it('counts three complaints and adds the flag', () => {
+    expect(lotLine({ lot: '2406A', complaints: 3, considerCapa: true })).toBe(
+      'Lot 2406A: 3 complaints in 30 days · Consider CAPA',
+    );
+  });
+  it('gives a line only to lots with complaints; the others stay on the plain lot line', () => {
+    const lots = [
+      { lot: '2406A', complaints: 3, considerCapa: true },
+      { lot: 'B7731', complaints: 0, considerCapa: false },
+    ];
+    expect(lotsWithComplaints(lots).map((l) => l.lot)).toEqual(['2406A']);
+  });
+});
+
+describe('nightRoundPath', () => {
+  const appId = '7d76671e-1b94-44a5-a0b5-78e5950f669b';
+  const envId = '0c1d2e3f-4a5b-4c6d-8e7f-901234567890';
+  const context = {
+    localId: `ari:cloud:ecosystem::extension/${appId}/${envId}/static/nightround-panel`,
+    environmentId: envId,
+    extension: { project: { key: 'CORV' } },
+  };
+
+  it('builds the Night round queue page route from the app, environment and project', () => {
+    expect(nightRoundPath(context)).toBe(
+      `/jira/servicedesk/projects/CORV/queues/apps/${appId}/${envId}`,
+    );
+  });
+  it('gives no route when the context cannot name all three, so the line stays plain text', () => {
+    expect(nightRoundPath({ ...context, localId: 'b1c2d3e4' })).toBeNull();
+    expect(nightRoundPath({ ...context, extension: {} })).toBeNull();
+    expect(nightRoundPath({ ...context, extension: { project: { key: 'corv/../x' } } })).toBeNull();
+    expect(nightRoundPath({ ...context, environmentId: 'not an id' })).toBeNull();
+    expect(nightRoundPath({})).toBeNull();
+  });
+  it('takes the environment from the extension ID when the context leaves it out', () => {
+    const { environmentId: _left, ...rest } = context;
+    expect(nightRoundPath(rest)).toBe(
+      `/jira/servicedesk/projects/CORV/queues/apps/${appId}/${envId}`,
     );
   });
 });

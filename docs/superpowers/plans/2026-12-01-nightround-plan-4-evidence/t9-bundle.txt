@@ -1,0 +1,38 @@
+=== 2026-12-02T01:58:04Z | exit 0
+$ node scripts/bundle-size.mjs static/app/dist/admin static/app/dist/panel
+# static/app/dist/admin
+assets/iframe-resizer-B4CdXO0W.js  28.5 KB  gzip 10.0 KB
+assets/index-CLnJOibm.css  51.6 KB  gzip 10.1 KB
+assets/index-DSPFdwPZ.js  434.6 KB  gzip 129.4 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  3.5 KB  gzip 1.3 KB
+total  518.5 KB  gzip 151.0 KB
+budget  200.0 KB gzip: within
+# static/app/dist/panel
+assets/iframe-resizer-Om5avExE.js  28.5 KB  gzip 10.0 KB
+assets/index-DZ5sTFOK.css  58.9 KB  gzip 11.3 KB
+assets/index-DoLeiyF3.js  432.2 KB  gzip 127.9 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  1.8 KB  gzip 0.9 KB
+total  521.7 KB  gzip 150.3 KB
+budget  200.0 KB gzip: within
+
+=== 2026-12-02T02:09:41Z | exit 0
+$ node scripts/bundle-size.mjs static/app/dist/admin static/app/dist/panel
+# static/app/dist/admin
+assets/iframe-resizer-1_he9xQV.js  28.5 KB  gzip 10.0 KB
+assets/index-CLnJOibm.css  51.6 KB  gzip 10.1 KB
+assets/index-C_LgEThM.js  435.2 KB  gzip 129.5 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  3.5 KB  gzip 1.3 KB
+total  519.0 KB  gzip 151.1 KB
+budget  200.0 KB gzip: within
+# static/app/dist/panel
+assets/iframe-resizer-Om5avExE.js  28.5 KB  gzip 10.0 KB
+assets/index-DZ5sTFOK.css  58.9 KB  gzip 11.3 KB
+assets/index-DoLeiyF3.js  432.2 KB  gzip 127.9 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  1.8 KB  gzip 0.9 KB
+total  521.7 KB  gzip 150.3 KB
+budget  200.0 KB gzip: within
+

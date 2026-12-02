@@ -1,10 +1,5 @@
+import { csvCell } from '@nightround/contract';
 import type { ScanReport } from './types.js';
-
-export function csvCell(value: string | number | boolean | undefined): string {
-  let s = value === undefined ? '' : String(value);
-  if (/^(?:[\t\r]|\s*[=+\-@])/.test(s)) s = `'${s}`;
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
 
 export function renderCsv(report: ScanReport): string {
   const header = [

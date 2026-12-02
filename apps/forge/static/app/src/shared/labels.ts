@@ -1,8 +1,9 @@
 // Text helpers for the panel and the admin page. No DOM, no JSX and no run-time imports beyond
-// day-zero.ts, so Vitest and the app's tsconfig check this file too.
+// day-zero.ts and lots.ts, so Vitest and the app's tsconfig check this file too.
 import type { AeFacts, Category, Tri, UdiRef, Verdict } from '@nightround/contract';
 import type { MirrorState, PanelState } from '../../../../src/api-types';
 import { sourceLabel } from '../../../../src/domain/day-zero';
+import { LOT_WINDOW_DAYS } from '../../../../src/domain/lots';
 
 /** The README's positioning sentence, word for word (test/ui/labels.test.ts pins it). */
 export const DECISION_SUPPORT =
@@ -98,6 +99,46 @@ export function lotsBeyondDevices(lots: string[], udis: UdiRef[]): string[] {
   return lots.filter((lot) => !shown.has(lot));
 }
 
+type LotCount = PanelState['lots'][number];
+
+/** The lots that get a count line; a lot with no complaint stays on the plain lot line. */
+export const lotsWithComplaints = (lots: LotCount[]) => lots.filter((lot) => lot.complaints > 0);
+
+/** R16: the panel's lot line, "Lot 2406A: 3 complaints in 30 days · Consider CAPA". */
+export function lotLine(lot: LotCount): string {
+  const count = lot.complaints === 1 ? '1 complaint' : `${lot.complaints} complaints`;
+  const flag = lot.considerCapa ? ' · Consider CAPA' : '';
+  return `Lot ${lot.lot}: ${count} in ${LOT_WINDOW_DAYS} days${flag}`;
+}
+
+/** Said after the lot line's link text, for a screen reader (WCAG 2.4.4). */
+export const LOT_LINK_HINT = ', opens the Night round page';
+
+/** The parts of the Forge context the Night round route needs (view.getContext()). */
+export interface RouteContext {
+  localId?: string;
+  environmentId?: string;
+  extension?: { project?: { key?: unknown } };
+}
+
+// A module's localId is its extension ARI: ari:cloud:ecosystem::extension/<app>/<env>/static/<key>.
+const EXTENSION_ARI = /^ari:cloud:ecosystem::extension\/([0-9a-f-]{8,})\/([0-9a-f-]{8,})\//i;
+const ID = /^[0-9a-f-]{8,}$/i;
+const PROJECT_KEY = /^[A-Z][A-Z0-9_]{1,9}$/;
+
+/**
+ * The Night round queue page of the issue's project, for router.navigate; null when the context
+ * does not name the app, the environment and the project, and the lot line stays plain text.
+ */
+export function nightRoundPath(context: RouteContext): string | null {
+  const ids = EXTENSION_ARI.exec(context.localId ?? '');
+  const key = context.extension?.project?.key;
+  const environment = context.environmentId ?? ids?.[2];
+  if (!ids?.[1] || !environment || !ID.test(environment)) return null;
+  if (typeof key !== 'string' || !PROJECT_KEY.test(key)) return null;
+  return `/jira/servicedesk/projects/${key}/queues/apps/${ids[1]}/${environment}`;
+}
+
 export function udiLine(udi: UdiRef): string {
   const parts = [`${udi.issuer} DI ${udi.di}`];
   if (udi.lot) parts.push(`lot ${udi.lot}`);
@@ -115,6 +156,10 @@ export function rulesOnlyNote(llm: PanelState['llm']): string {
 }
 
 export const shortTime = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
+
+/** The CSS variable Jira's theme sets for an ADS colour or elevation token. */
+export const cssVar = (token: string) =>
+  `var(--ds-${token.replace(/^(color|elevation)\./, '').replaceAll('.', '-')})`;
 
 /** The first call of a page failed (src/shared/LoadFailed.tsx). */
 export const LOAD_FAILED = {

@@ -19,7 +19,52 @@ describe('manifest.yml', () => {
   });
 
   it('declares the queues the code pushes to', () => {
-    for (const queue of Object.values(QUEUES)) expect(manifest).toContain(`queue: ${queue}\n`);
+    for (const queue of Object.values(QUEUES)) {
+      expect(manifest).toContain(`queue: ${queue}\n`);
+    }
+  });
+
+  it('wires the Night round queue page, its resolver, the scan consumer and the resource', () => {
+    expect(manifest).toContain(
+      [
+        '  jiraServiceManagement:queuePage:',
+        '    - key: nightround-queue',
+        '      resource: queue',
+        '      resolver:',
+        '        function: queue-resolver-fn',
+        '      title: Night round',
+        '      icon: resource:queue;icon.svg',
+      ].join('\n'),
+    );
+    expect(manifest).toContain(
+      [
+        '    - key: scan-consumer',
+        `      queue: ${QUEUES.scan}`,
+        '      function: scan-consumer-fn',
+      ].join('\n'),
+    );
+    expect(manifest).toContain(
+      [
+        '    - key: scan-consumer-fn',
+        '      handler: index.scanConsumer',
+        // R2: a run works 600 s of its 900 s, then hands the rest to the next part.
+        '      timeoutSeconds: 900',
+      ].join('\n'),
+    );
+    expect(manifest).toContain(
+      '    - key: queue-resolver-fn\n      handler: index.queueResolver\n',
+    );
+    expect(manifest).toContain('  - key: queue\n    path: static/app/dist/queue\n');
+    for (const name of [
+      'getNightRound',
+      'startScan',
+      'reopen',
+      'dismiss',
+      'exportCsv',
+      'getLots',
+    ]) {
+      expect(source('handlers/queue-resolver')).toContain(`resolver.define('${name}'`);
+    }
   });
 
   it('points every function at a handler its file exports', () => {
@@ -45,11 +90,23 @@ describe('manifest.yml', () => {
     const scopes = [...manifest.matchAll(/- ((?:read|write|manage|storage):[\w:-]+)/g)].map(
       (m) => m[1],
     );
+    // Plan 4: project create and delete (R13), the Assets device registry (R15) and its workspace.
     expect(scopes.sort()).toEqual([
       'manage:jira-configuration',
+      'manage:jira-project',
+      'read:cmdb-attribute:jira',
+      'read:cmdb-icon:jira',
+      'read:cmdb-object:jira',
+      'read:cmdb-schema:jira',
+      'read:cmdb-type:jira',
       'read:jira-user',
       'read:jira-work',
+      'read:servicedesk-request',
       'storage:app',
+      'write:cmdb-attribute:jira',
+      'write:cmdb-object:jira',
+      'write:cmdb-schema:jira',
+      'write:cmdb-type:jira',
       'write:jira-work',
     ]);
   });

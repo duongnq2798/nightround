@@ -1,0 +1,15 @@
+=== 2026-12-02T04:17:05Z
+# Step 8: panel load with the lot line, warm reloads
+Panel on the main demo request CORV-418 (with the lot line, after the COMPLAINT determination), version 3.3.0, same
+method and machine as t10-queue-perf: Forge iframe resource start -> end of the first invoke response (getState).
+The panel opens on load (Jira keeps it open for this request). Each line is one full reload of the request page.
+load     iframe HTML  invoke sent  round trip  ready (ms)
+warm-up  183          701          2522        3223
+1        186          622          1186        1809
+2        161          643          713         1355
+3        167          700          856         1555
+4        138          614          926         1540
+5        158          637          1100        1736
+Median ready 1555 ms, max 1809 ms: within the 1,800 ms budget (median). R16's fallback (lot line after first paint) is
+not needed. Plan 3's figure on NRT-3 (without the lot line) was a 1,699 ms median.
+

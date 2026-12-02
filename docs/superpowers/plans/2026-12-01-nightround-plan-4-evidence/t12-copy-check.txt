@@ -1,0 +1,12 @@
+=== 2026-12-02T04:56:00Z
+# Task 12, the page's FDA sentence checked against the letter
+Check of the Night round page's opening sentence (INTRO_WHY): "the FDA's January 2026 warning letter to Beta Bionics
+cites an event handled as a case and confirmed as a complaint a year later."
+Source: FDA warning letter to Beta Bionics, Inc., MARCS-CMS 717927, dated January 28, 2026,
+https://www.fda.gov/inspections-compliance-enforcement-and-criminal-investigations/warning-letters/beta-bionics-inc-717927-01282026
+(read 2 Dec 2026). The letter describes Case 00015304: a user reported a hyperglycemic event needing emergency
+treatment on June 3, 2024; the firm closed the case on June 5, 2024 without evaluating whether it should be escalated
+to a product complaint; its VP of Quality Assurance confirmed it was a complaint on June 11, 2025.
+Result: the sentence is accurate (January 2026 letter; handled as a case; confirmed as a complaint about a year later).
+No change to the copy.
+

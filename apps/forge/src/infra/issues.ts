@@ -71,13 +71,51 @@ export class ForgeIssues implements IssuePort {
   }
 
   async transitions(issueKey: string): Promise<TransitionOption[]> {
-    const reply = await jiraAs('app').request(route`/rest/api/3/issue/${issueKey}/transitions`);
-    return transitionOptions(ok(reply, `transitions of ${issueKey}`));
+    return this.listTransitions('app', issueKey);
   }
 
   async transition(issueKey: string, transitionId: string): Promise<void> {
+    return this.move('app', issueKey, transitionId);
+  }
+
+  async addInternalComment(
+    issueKey: string,
+    text: string,
+  ): Promise<{ id: string; public: boolean }> {
+    return this.comment('app', issueKey, text);
+  }
+
+  async deleteComment(issueKey: string, commentId: string): Promise<void> {
+    return this.removeComment('app', issueKey, commentId);
+  }
+
+  async transitionsAsUser(issueKey: string): Promise<TransitionOption[]> {
+    return this.listTransitions('user', issueKey);
+  }
+
+  async transitionAsUser(issueKey: string, transitionId: string): Promise<void> {
+    return this.move('user', issueKey, transitionId);
+  }
+
+  async addInternalCommentAsUser(
+    issueKey: string,
+    text: string,
+  ): Promise<{ id: string; public: boolean }> {
+    return this.comment('user', issueKey, text);
+  }
+
+  async deleteCommentAsUser(issueKey: string, commentId: string): Promise<void> {
+    return this.removeComment('user', issueKey, commentId);
+  }
+
+  private async listTransitions(as: Identity, issueKey: string): Promise<TransitionOption[]> {
+    const reply = await jiraAs(as).request(route`/rest/api/3/issue/${issueKey}/transitions`);
+    return transitionOptions(ok(reply, `transitions of ${issueKey}`));
+  }
+
+  private async move(as: Identity, issueKey: string, transitionId: string): Promise<void> {
     ok(
-      await jiraAs('app').request(route`/rest/api/3/issue/${issueKey}/transitions`, {
+      await jiraAs(as).request(route`/rest/api/3/issue/${issueKey}/transitions`, {
         method: 'POST',
         body: { transition: { id: transitionId } },
       }),
@@ -86,12 +124,13 @@ export class ForgeIssues implements IssuePort {
   }
 
   /** `sd.public.comment` makes it internal in JSM; `nightround-note` keeps it out of triage. */
-  async addInternalComment(
+  private async comment(
+    as: Identity,
     issueKey: string,
     text: string,
   ): Promise<{ id: string; public: boolean }> {
     const body = ok(
-      await jiraAs('app').request(route`/rest/api/3/issue/${issueKey}/comment`, {
+      await jiraAs(as).request(route`/rest/api/3/issue/${issueKey}/comment`, {
         method: 'POST',
         body: {
           body: adfParagraph(text),
@@ -106,9 +145,9 @@ export class ForgeIssues implements IssuePort {
     return { id: String(field(body, 'id') ?? ''), public: field(body, 'jsdPublic') === true };
   }
 
-  async deleteComment(issueKey: string, commentId: string): Promise<void> {
+  private async removeComment(as: Identity, issueKey: string, commentId: string): Promise<void> {
     ok(
-      await jiraAs('app').request(route`/rest/api/3/issue/${issueKey}/comment/${commentId}`, {
+      await jiraAs(as).request(route`/rest/api/3/issue/${issueKey}/comment/${commentId}`, {
         method: 'DELETE',
       }),
       `delete comment ${commentId} on ${issueKey}`,

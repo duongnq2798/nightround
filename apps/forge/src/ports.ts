@@ -1,13 +1,18 @@
 import type {
+  Category,
   DeterminationProperty,
   DeterminationRecord,
+  Evidence,
+  Outcome,
+  SeedProperty,
   TriageProperty,
 } from '@nightround/contract';
 import type { LlmClient, LlmPolicy, TriageResult } from '@nightround/screening';
 import type { EvalReport, UserOption } from './api-types';
 import type { IssueSnapshot } from './domain/content';
+import type { DemoDevices } from './domain/demo/dataset';
 import type { WorkflowBundle, WorkflowUsage } from './domain/gate';
-import type { EvalJob, TriageJob } from './domain/jobs';
+import type { EvalJob, ScanJob, TriageJob } from './domain/jobs';
 import type { Json } from './domain/json';
 import type { TransitionOption } from './domain/safety-net';
 import type { GateRecord, Settings, Setup } from './domain/settings';
@@ -28,6 +33,17 @@ export interface IssuePort {
   /** As the app; `public` is Jira's `jsdPublic` in the reply. */
   addInternalComment(issueKey: string, text: string): Promise<{ id: string; public: boolean }>;
   deleteComment(issueKey: string, commentId: string): Promise<void>;
+  /** As the user (spec §3.2: a reopen and its note name the person who did it). */
+  transitionsAsUser(issueKey: string): Promise<TransitionOption[]>;
+  /** As the user; throws when Jira refuses. */
+  transitionAsUser(issueKey: string, transitionId: string): Promise<void>;
+  /** As the user; `public` is Jira's `jsdPublic` in the reply. */
+  addInternalCommentAsUser(
+    issueKey: string,
+    text: string,
+  ): Promise<{ id: string; public: boolean }>;
+  /** As the user. */
+  deleteCommentAsUser(issueKey: string, commentId: string): Promise<void>;
   displayName(accountId: string): Promise<string | null>;
   /** As the user. */
   findUsers(query: string): Promise<UserOption[]>;
@@ -39,6 +55,10 @@ export interface DeterminationStore {
   byId(id: string): Promise<DeterminationRecord | null>;
   /** The newest record of the issue by decidedAt, then id. */
   latestFor(issueKey: string): Promise<DeterminationRecord | null>;
+  /** The newest record per key, by decidedAt then id; keys with no record are absent. */
+  latestForKeys(keys: string[]): Promise<Map<string, DeterminationRecord>>;
+  /** Remove demo data only: deletes the records of every issue of the project; returns the rows removed. */
+  deleteProject(projectKey: string): Promise<number>;
 }
 
 /** Forge SQL `triage_cache` (spec §5.1 step 2). */
@@ -56,10 +76,118 @@ export interface TriageCachePort {
 /** Forge SQL `llm_usage` (ruling R6). */
 export interface UsagePort {
   callsOn(day: string): Promise<number>;
+  /** Counts one Night round scan on the day (spec §5.3: 3 a day). */
+  addScan(day: string): Promise<void>;
+  scansOn(day: string): Promise<number>;
   add(
     day: string,
     usage: { calls: number; inputTokens: number; outputTokens: number },
   ): Promise<void>;
+}
+
+export type ScanStatus = 'running' | 'done' | 'partial' | 'failed';
+
+/** Forge SQL `scan`: one Night round run (spec §6.2). */
+export interface ScanRow {
+  id: string;
+  seq: number;
+  projectKey: string;
+  windowDays: number;
+  startedBy: string;
+  startedAt: string;
+  finishedAt: string | null;
+  status: ScanStatus;
+  issueIds: string[] | null;
+  cursor: number;
+  total: number | null;
+  capped: boolean;
+  reviewed: number;
+  evaluated: number;
+  candidates: number;
+  /** Of the candidates, the ones held for a person (harm mentioned, model said unlikely). */
+  held: number;
+  llmCalls: number;
+  error: string | null;
+  updatedAt: string;
+}
+
+export interface ScanStore {
+  /** seq = the highest seq + 1 (the "#12" of spec §6.2). */
+  create(row: Omit<ScanRow, 'seq'>): Promise<ScanRow>;
+  get(id: string): Promise<ScanRow | null>;
+  latest(projectKey: string): Promise<ScanRow | null>;
+  update(id: string, patch: Partial<Omit<ScanRow, 'id' | 'seq'>>): Promise<void>;
+  /** Remove demo data: deletes the project's scans; returns the rows removed. */
+  deleteProject(projectKey: string): Promise<number>;
+}
+
+export type FindingStatus = 'open' | 'reopened' | 'dismissed';
+
+/** Forge SQL `finding`: one request a scan flagged. Keys, dates, lots and short quotes only. */
+export interface FindingRow {
+  scanId: string;
+  issueKey: string;
+  position: number;
+  score: number;
+  verdict: 'likely' | 'possible';
+  harmSignal: boolean;
+  /** Harm mentioned, and the harm floor lifted the model's 'unlikely' (spec §15, §19 item 1). */
+  held: boolean;
+  evidence: Evidence[];
+  categories: Category[];
+  lots: string[];
+  mode: 'hybrid' | 'rules-only';
+  resolvedAt: string | null;
+  closedBy: string | null;
+  status: FindingStatus;
+  actor: string | null;
+  reason: string | null;
+  updatedAt: string;
+}
+
+export interface FindingStore {
+  /** INSERT IGNORE on (scan_id, issue_key): a retried batch never doubles a finding. */
+  insert(row: FindingRow): Promise<void>;
+  list(scanId: string): Promise<FindingRow[]>;
+  setStatus(
+    scanId: string,
+    issueKey: string,
+    change: { status: FindingStatus; actor: string; reason: string | null; at: string },
+  ): Promise<boolean>;
+  /** Remove demo data: deletes the findings of every issue of the project; returns the rows removed. */
+  deleteProject(projectKey: string): Promise<number>;
+}
+
+/** Forge SQL `complaint_index`: which lots each request mentions (the Lots tab). */
+export interface LotIndexRow {
+  issueKey: string;
+  lot: string;
+  udiDi: string | null;
+  categories: Category[];
+  receivedAt: string;
+  outcome: Outcome;
+}
+
+export interface LotIndexPort {
+  /** Deletes the issue's rows, then inserts these (R11). */
+  replace(issueKey: string, rows: LotIndexRow[]): Promise<void>;
+  /** COMPLAINT rows with receivedAt >= sinceDay (YYYY-MM-DD); `lots` filters when given. */
+  complaintsSince(sinceDay: string, lots?: string[]): Promise<LotIndexRow[]>;
+  /** Remove demo data: deletes the rows of every issue of the project; returns the rows removed. */
+  deleteProject(projectKey: string): Promise<number>;
+}
+
+export interface DeviceInfo {
+  products: { udiDi: string; name: string; model: string }[];
+  lots: { lot: string; udiDi: string | null; productName: string | null; expiry: string | null }[];
+}
+
+export interface DeviceRegistry {
+  lookup(query: { lots: string[]; udiDis: string[] }): Promise<DeviceInfo>;
+  /** Writes the demo products and lots to the SQL registry, as the app; safe to repeat. */
+  install(devices: DemoDevices): Promise<void>;
+  /** Remove demo data: deletes exactly the products and lots `install` wrote. */
+  clear(devices: DemoDevices): Promise<void>;
 }
 
 export interface CountingLlm extends LlmClient {
@@ -83,6 +211,11 @@ export interface SettingsPort {
   settings(): Promise<Settings>;
   saveSettings(settings: Settings): Promise<void>;
   setup(): Promise<Setup>;
+  /**
+   * Replaces the whole `setup` value. Every wizard step reads it, changes its part and saves it; the
+   * UI runs the steps and batches one after another, so no locking is needed.
+   */
+  saveSetup(setup: Setup): Promise<void>;
   gates(): Promise<Record<string, GateRecord>>;
   saveGate(projectKey: string, record: GateRecord): Promise<void>;
 }
@@ -106,12 +239,28 @@ export interface MarksPort {
   /** The hash of the triage property the app last wrote on the request, or null. */
   triageHash(issueKey: string): Promise<string | null>;
   setTriageHash(issueKey: string, hash: string): Promise<void>;
+  /** KVS `demo-seed:<seedId>`: the issue key the demo load made for a seed, or null. */
+  demoSeed(seedId: string): Promise<string | null>;
+  setDemoSeeds(entries: [seedId: string, issueKey: string][]): Promise<void>;
+  /** Which of the seed IDs have their `demo-done:<seedId>` mark: the fill of that request finished. */
+  demoDone(seedIds: string[]): Promise<Set<string>>;
+  /** Written only after a request's fill fully succeeded; at most 25 keys a call. */
+  markDemoDone(seedIds: string[]): Promise<void>;
+  /** KVS `demo-batch-pending:<batch>`: set just before a batch is bulk-created, cleared once its marks are written. */
+  batchPending(batch: number): Promise<boolean>;
+  setBatchPending(batch: number, pending: boolean): Promise<void>;
+  /** kvs.batchSet of `seed:<key>`, at most 25 keys a call. */
+  markSeeds(keys: string[]): Promise<void>;
+  /** Remove demo data: deletes the `seed:`, `triage-hash:` and `demo-seed:`, `demo-done:` and `demo-batch-pending:` entries of the project; returns the count. */
+  clearProject(projectKey: string): Promise<number>;
 }
 
 export interface QueuePort {
   /** One job at a time per issue (concurrency key = issue key). */
   pushTriage(job: TriageJob): Promise<void>;
   pushEval(job: EvalJob): Promise<void>;
+  /** One slice of a scan; no concurrency key, the scan's cursor keeps slices in order. */
+  pushScan(job: ScanJob): Promise<void>;
 }
 
 /** KVS `eval:<runId>`: measurement reports, newest first. */
@@ -123,7 +272,7 @@ export interface ReportPort {
 export interface ProjectInfo {
   id: string;
   key: string;
-  issueTypes: { id: string; name: string }[];
+  issueTypes: { id: string; name: string; subtask: boolean }[];
 }
 
 export interface ApplyResult {
@@ -156,6 +305,45 @@ export interface GatePort {
   deleteIssue(issueKey: string): Promise<boolean>;
 }
 
+/**
+ * The setup wizard's Jira and Assets calls, every one as the user (spec §3.2). The adapter is
+ * Task 7's; the wizard services run against a fake.
+ */
+export interface DemoPort {
+  /** Keeps subtask issue types in `issueTypes` (flagged), unlike the gate's reading. */
+  project(key: string): Promise<ProjectInfo | null>;
+  createProject(input: {
+    key: string;
+    name: string;
+    template: string;
+    leadAccountId: string;
+  }): Promise<ProjectInfo>;
+  /** DELETE /rest/api/3/project/{key}?enableUndo=true */
+  deleteProject(key: string): Promise<void>;
+  /** POST /rest/api/3/issue/bulk (at most 50); keys in input order; throws listing Jira's per-item errors. */
+  bulkCreate(
+    project: ProjectInfo,
+    issueTypeId: string,
+    items: { summary: string; description: string; seed: SeedProperty }[],
+  ): Promise<string[]>;
+  comment(issueKey: string, text: string, internal: boolean): Promise<void>;
+  transitions(issueKey: string): Promise<TransitionOption[]>;
+  /** Sends resolution "Done" when Jira asks for one (the Plan 3 tryTransition pattern). */
+  transition(issueKey: string, transitionId: string): Promise<void>;
+  setDetermination(issueKey: string, value: DeterminationProperty): Promise<void>;
+  /**
+   * As the user: the project's requests that carry a `nightround-seed` property, as seedId to
+   * issue key (a paginated search). Finds requests a batch created before its marks were written.
+   */
+  seededKeys(projectKey: string): Promise<Map<string, string>>;
+  /** As the user: how many comments the request has and whether its status category is Done. */
+  progress(issueKey: string): Promise<{ comments: number; done: boolean }>;
+  /** Assets as the user (R15); throws with the step that failed. */
+  installAssets(
+    devices: DemoDevices,
+  ): Promise<{ schemaId: string; productTypeId: string; lotTypeId: string }>;
+}
+
 export interface AppPort {
   info(): { appId: string; environmentId: string; environmentType: string };
 }
@@ -164,6 +352,41 @@ export interface AppPort {
 export interface Logger {
   info(message: string, data?: Record<string, unknown>): void;
   warn(message: string, data?: Record<string, unknown>): void;
+}
+
+/** An issue as a scan reads it: the triage inputs plus the resolution date. */
+export interface ScanIssue extends IssueSnapshot {
+  resolved: string | null;
+}
+
+/** Jira searches for the Night round (spec §6.2). */
+export interface SearchPort {
+  /** As the app: ids of the JQL's issues in its order, at most `limit` (R1). */
+  closedIds(jql: string, limit: number): Promise<string[]>;
+  /** As the app: the issues with summary, description, all comments, created, resolution date, status, properties. */
+  readBatch(ids: string[]): Promise<ScanIssue[]>;
+  /** As the app: who last moved the issue into a Done-category status, from its changelog. */
+  closer(issueKey: string): Promise<string | null>;
+  /** As the user: which of `keys` the caller can view, with summary, resolution date and status. */
+  visible(
+    keys: string[],
+  ): Promise<Map<string, { summary: string; resolved: string | null; status: string }>>;
+}
+
+/** What a scan publishes on the Realtime channel: counts and the scan ID only (spec §4.5). */
+export interface ScanProgress {
+  scanId: string;
+  seq: number;
+  status: ScanStatus;
+  total: number | null;
+  reviewed: number;
+  evaluated: number;
+  candidates: number;
+  held: number;
+}
+
+export interface RealtimePort {
+  publish(progress: ScanProgress): Promise<void>;
 }
 
 export interface Deps {
@@ -178,6 +401,13 @@ export interface Deps {
   queue: QueuePort;
   reports: ReportPort;
   gates: GatePort;
+  scans: ScanStore;
+  findings: FindingStore;
+  lotIndex: LotIndexPort;
+  devices: DeviceRegistry;
+  search: SearchPort;
+  realtime: RealtimePort;
+  demo: DemoPort;
   app: AppPort;
   ids: () => string;
   clock: () => Date;

@@ -1,14 +1,16 @@
 import type {
   DeterminationProperty,
   DeterminationRecord,
+  SeedProperty,
   TriageProperty,
 } from '@nightround/contract';
 import type { LlmPolicy, LlmRequest, TriageResult } from '@nightround/screening';
 import type { EvalReport, UserOption } from '../src/api-types';
 import type { IssueSnapshot } from '../src/domain/content';
 import { GATE_ERROR_MESSAGE } from '../src/domain/copy';
+import type { DemoDevices } from '../src/domain/demo/dataset';
 import type { WorkflowBundle, WorkflowUsage } from '../src/domain/gate';
-import type { EvalJob, TriageJob } from '../src/domain/jobs';
+import type { EvalJob, ScanJob, TriageJob } from '../src/domain/jobs';
 import type { Json } from '../src/domain/json';
 import type { TransitionOption } from '../src/domain/safety-net';
 import {
@@ -21,18 +23,32 @@ import {
 import type {
   ApplyResult,
   CountingLlm,
+  DemoPort,
   Deps,
   DeterminationStore,
+  DeviceInfo,
+  DeviceRegistry,
+  FindingRow,
+  FindingStatus,
+  FindingStore,
   GatePort,
   Identity,
   IssuePort,
   LlmPort,
   Logger,
+  LotIndexPort,
+  LotIndexRow,
   MarksPort,
   PendingPort,
   ProjectInfo,
   QueuePort,
+  RealtimePort,
   ReportPort,
+  ScanIssue,
+  ScanProgress,
+  ScanRow,
+  ScanStore,
+  SearchPort,
   SettingsPort,
   TriageCachePort,
   UsagePort,
@@ -89,6 +105,34 @@ export class FakeIssues implements IssuePort {
   async deleteComment(key: string, id: string) {
     this.deletedComments.push({ key, id });
   }
+  /** Keys whose transition as the user throws, whatever the list says. */
+  failUserTransition = new Set<string>();
+  failUserComment = new Set<string>();
+  userMoves: { key: string; id: string }[] = [];
+  userComments: { key: string; id: string; text: string; public: boolean }[] = [];
+  userDeletedComments: { key: string; id: string }[] = [];
+  /** Keys whose comment as the user comes back public. */
+  publicUserComment = new Set<string>();
+  async transitionsAsUser(key: string) {
+    return this.options.get(key) ?? [];
+  }
+  async transitionAsUser(key: string, id: string) {
+    if (this.failUserTransition.has(key)) throw new Error('HTTP 400 Transition refused');
+    this.userMoves.push({ key, id });
+    const target = (this.options.get(key) ?? []).find((t) => t.id === id);
+    const issue = this.issues.get(key);
+    if (issue && target) issue.status = { name: target.toName, category: target.toCategory };
+  }
+  async addInternalCommentAsUser(key: string, text: string) {
+    if (this.failUserComment.has(key)) throw new Error('HTTP 403 No permission to comment');
+    const id = String(30000 + this.userComments.length);
+    const isPublic = this.publicUserComment.has(key);
+    this.userComments.push({ key, id, text, public: isPublic });
+    return { id, public: isPublic };
+  }
+  async deleteCommentAsUser(key: string, id: string) {
+    this.userDeletedComments.push({ key, id });
+  }
   async displayName(accountId: string) {
     return this.names.get(accountId) ?? null;
   }
@@ -116,6 +160,19 @@ export class FakeDeterminations implements DeterminationStore {
     );
     return records[0] ?? null;
   }
+  async latestForKeys(keys: string[]) {
+    const latest = new Map<string, DeterminationRecord>();
+    for (const key of keys) {
+      const record = await this.latestFor(key);
+      if (record) latest.set(key, record);
+    }
+    return latest;
+  }
+  async deleteProject(projectKey: string) {
+    const before = this.rows.length;
+    this.rows = this.rows.filter((r) => !r.record.issueKey.startsWith(`${projectKey}-`));
+    return before - this.rows.length;
+  }
 }
 
 export class FakeCache implements TriageCachePort {
@@ -134,8 +191,15 @@ export class FakeCache implements TriageCachePort {
 
 export class FakeUsage implements UsagePort {
   days = new Map<string, { calls: number; inputTokens: number; outputTokens: number }>();
+  scans = new Map<string, number>();
   async callsOn(day: string) {
     return this.days.get(day)?.calls ?? 0;
+  }
+  async addScan(day: string) {
+    this.scans.set(day, (this.scans.get(day) ?? 0) + 1);
+  }
+  async scansOn(day: string) {
+    return this.scans.get(day) ?? 0;
   }
   async add(day: string, usage: { calls: number; inputTokens: number; outputTokens: number }) {
     const now = this.days.get(day) ?? { calls: 0, inputTokens: 0, outputTokens: 0 };
@@ -212,6 +276,9 @@ export class FakeSettings implements SettingsPort {
   async saveSettings(settings: Settings) {
     this.value = structuredClone(settings);
   }
+  async saveSetup(setup: Setup) {
+    this.setupValue = structuredClone(setup);
+  }
   async setup() {
     return structuredClone(this.setupValue);
   }
@@ -255,16 +322,235 @@ export class FakeMarks implements MarksPort {
   async setTriageHash(issueKey: string, hash: string) {
     this.triage.set(issueKey, hash);
   }
+  /** seedId to issue key. */
+  demoSeeds = new Map<string, string>();
+  async demoSeed(seedId: string) {
+    return this.demoSeeds.get(seedId) ?? null;
+  }
+  async setDemoSeeds(entries: [string, string][]) {
+    if (this.failSetDemoSeedsOnce && entries.length > 0) {
+      this.failSetDemoSeedsOnce = false;
+      throw new Error('kvs batchSet demo-seed failed');
+    }
+    for (const [seedId, key] of entries) this.demoSeeds.set(seedId, key);
+  }
+  pendingBatches = new Set<number>();
+  async batchPending(batch: number) {
+    return this.pendingBatches.has(batch);
+  }
+  async setBatchPending(batch: number, pending: boolean) {
+    if (pending) this.pendingBatches.add(batch);
+    else this.pendingBatches.delete(batch);
+  }
+  /** Makes the next markSeeds / setDemoSeeds call reject once. */
+  failMarkSeedsOnce = false;
+  failSetDemoSeedsOnce = false;
+  doneSeeds = new Set<string>();
+  async demoDone(seedIds: string[]) {
+    return new Set(seedIds.filter((id) => this.doneSeeds.has(id)));
+  }
+  async markDemoDone(seedIds: string[]) {
+    for (const id of seedIds) this.doneSeeds.add(id);
+  }
+  async markSeeds(keys: string[]) {
+    if (this.failMarkSeedsOnce && keys.length > 0) {
+      this.failMarkSeedsOnce = false;
+      throw new Error('kvs batchSet seed failed');
+    }
+    for (const key of keys) this.seeds.add(key);
+  }
+  async clearProject(projectKey: string) {
+    const prefix = `${projectKey}-`;
+    let count = 0;
+    for (const key of [...this.seeds]) {
+      if (key.startsWith(prefix)) count += Number(this.seeds.delete(key));
+    }
+    for (const key of [...this.triage.keys()]) {
+      if (key.startsWith(prefix)) count += Number(this.triage.delete(key));
+    }
+    for (const [seedId, key] of [...this.demoSeeds]) {
+      if (key.startsWith(prefix)) {
+        count += Number(this.demoSeeds.delete(seedId));
+        count += Number(this.doneSeeds.delete(seedId));
+      }
+    }
+    count += this.pendingBatches.size;
+    this.pendingBatches.clear();
+    return count;
+  }
 }
 
 export class FakeQueue implements QueuePort {
   triage: TriageJob[] = [];
   evals: EvalJob[] = [];
+  scans: ScanJob[] = [];
   async pushTriage(job: TriageJob) {
     this.triage.push(structuredClone(job));
   }
   async pushEval(job: EvalJob) {
     this.evals.push(structuredClone(job));
+  }
+  async pushScan(job: ScanJob) {
+    this.scans.push(structuredClone(job));
+  }
+}
+
+export class FakeScans implements ScanStore {
+  rows = new Map<string, ScanRow>();
+  async create(row: Omit<ScanRow, 'seq'>) {
+    const seq = Math.max(0, ...[...this.rows.values()].map((r) => r.seq)) + 1;
+    const created: ScanRow = structuredClone({ ...row, seq });
+    this.rows.set(created.id, created);
+    return structuredClone(created);
+  }
+  async get(id: string) {
+    const row = this.rows.get(id);
+    return row ? structuredClone(row) : null;
+  }
+  async latest(projectKey: string) {
+    const rows = [...this.rows.values()]
+      .filter((r) => r.projectKey === projectKey)
+      .sort((a, b) =>
+        a.startedAt === b.startedAt ? b.seq - a.seq : b.startedAt.localeCompare(a.startedAt),
+      );
+    return rows[0] ? structuredClone(rows[0]) : null;
+  }
+  async update(id: string, patch: Partial<Omit<ScanRow, 'id' | 'seq'>>) {
+    const row = this.rows.get(id);
+    if (row) this.rows.set(id, { ...row, ...structuredClone(patch) });
+  }
+  async deleteProject(projectKey: string) {
+    const doomed = [...this.rows.values()].filter((r) => r.projectKey === projectKey);
+    for (const row of doomed) this.rows.delete(row.id);
+    return doomed.length;
+  }
+}
+
+export class FakeFindings implements FindingStore {
+  rows: FindingRow[] = [];
+  async insert(row: FindingRow) {
+    const exists = this.rows.some((r) => r.scanId === row.scanId && r.issueKey === row.issueKey);
+    if (!exists) this.rows.push(structuredClone(row));
+  }
+  async list(scanId: string) {
+    return structuredClone(
+      this.rows
+        .filter((r) => r.scanId === scanId)
+        .sort((a, b) => a.position - b.position || a.issueKey.localeCompare(b.issueKey)),
+    );
+  }
+  async setStatus(
+    scanId: string,
+    issueKey: string,
+    change: { status: FindingStatus; actor: string; reason: string | null; at: string },
+  ) {
+    const row = this.rows.find((r) => r.scanId === scanId && r.issueKey === issueKey);
+    if (row?.status !== 'open') return false;
+    row.status = change.status;
+    row.actor = change.actor;
+    row.reason = change.reason;
+    row.updatedAt = change.at;
+    return true;
+  }
+  async deleteProject(projectKey: string) {
+    const before = this.rows.length;
+    this.rows = this.rows.filter((r) => !r.issueKey.startsWith(`${projectKey}-`));
+    return before - this.rows.length;
+  }
+}
+
+export class FakeLotIndex implements LotIndexPort {
+  rows: LotIndexRow[] = [];
+  async replace(issueKey: string, rows: LotIndexRow[]) {
+    this.rows = this.rows.filter((r) => r.issueKey !== issueKey);
+    this.rows.push(...structuredClone(rows));
+  }
+  async complaintsSince(sinceDay: string, lots?: string[]) {
+    return structuredClone(
+      this.rows.filter(
+        (r) =>
+          r.outcome === 'COMPLAINT' && r.receivedAt >= sinceDay && (!lots || lots.includes(r.lot)),
+      ),
+    );
+  }
+  async deleteProject(projectKey: string) {
+    const before = this.rows.length;
+    this.rows = this.rows.filter((r) => !r.issueKey.startsWith(`${projectKey}-`));
+    return before - this.rows.length;
+  }
+}
+
+export class FakeDevices implements DeviceRegistry {
+  info: DeviceInfo = { products: [], lots: [] };
+  lookups: { lots: string[]; udiDis: string[] }[] = [];
+  async lookup(query: { lots: string[]; udiDis: string[] }) {
+    this.lookups.push(structuredClone(query));
+    const lots = this.info.lots.filter((l) => query.lots.includes(l.lot));
+    const wanted = new Set([...query.udiDis, ...lots.flatMap((l) => (l.udiDi ? [l.udiDi] : []))]);
+    return structuredClone({
+      products: this.info.products.filter((p) => wanted.has(p.udiDi)),
+      lots,
+    });
+  }
+  installed: DemoDevices[] = [];
+  cleared: DemoDevices[] = [];
+  /** Makes install() reject, as when Forge SQL is down. */
+  failInstall = false;
+  async install(devices: DemoDevices) {
+    if (this.failInstall) throw new Error('sql down');
+    this.installed.push(structuredClone(devices));
+    this.info = {
+      products: devices.products.map((p) => ({ udiDi: p.udiDi, name: p.name, model: p.model })),
+      lots: devices.lots.map((l) => ({
+        lot: l.lot,
+        udiDi: l.udiDi,
+        productName: devices.products.find((p) => p.udiDi === l.udiDi)?.name ?? null,
+        expiry: l.expiry,
+      })),
+    };
+  }
+  async clear(devices: DemoDevices) {
+    this.cleared.push(structuredClone(devices));
+    this.info = { products: [], lots: [] };
+  }
+}
+
+export class FakeSearch implements SearchPort {
+  issues: ScanIssue[] = [];
+  jqls: string[] = [];
+  closerAccount: string | null = 'acc-closer';
+  async closedIds(jql: string, limit: number) {
+    this.jqls.push(jql);
+    return this.issues.slice(0, limit).map((i) => i.key);
+  }
+  async readBatch(ids: string[]) {
+    const wanted = new Set(ids);
+    return structuredClone(this.issues.filter((i) => wanted.has(i.key)));
+  }
+  async closer(_issueKey: string) {
+    return this.closerAccount;
+  }
+  async visible(keys: string[]) {
+    const seen = new Map<string, { summary: string; resolved: string | null; status: string }>();
+    for (const issue of this.issues) {
+      if (keys.includes(issue.key)) {
+        seen.set(issue.key, {
+          summary: issue.summary,
+          resolved: issue.resolved,
+          status: issue.status.name,
+        });
+      }
+    }
+    return seen;
+  }
+}
+
+export class FakeRealtime implements RealtimePort {
+  published: ScanProgress[] = [];
+  fail = false;
+  async publish(progress: ScanProgress) {
+    if (this.fail) throw new Error('realtime down');
+    this.published.push(structuredClone(progress));
   }
 }
 
@@ -305,8 +591,8 @@ export class FakeGates implements GatePort {
         id: '10000',
         key: 'NRT',
         issueTypes: [
-          { id: '10001', name: 'Get IT help' },
-          { id: '10005', name: 'Task' },
+          { id: '10001', name: 'Get IT help', subtask: false },
+          { id: '10005', name: 'Task', subtask: false },
         ],
       },
     ],
@@ -380,6 +666,166 @@ export class FakeGates implements GatePort {
   }
 }
 
+/** The issue types a created demo project has: the rule picks the first non-subtask one that is not the escalation type. */
+const DEMO_ISSUE_TYPES = [
+  { id: '10020', name: 'Sub-task', subtask: true },
+  { id: '10021', name: 'Developer escalation', subtask: false },
+  { id: '10022', name: 'Report a problem', subtask: false },
+  { id: '10023', name: 'Get IT help', subtask: false },
+];
+
+const resolve = (id: string): TransitionOption => ({
+  id,
+  name: 'Resolve this issue',
+  toName: 'Resolved',
+  toCategory: 'done',
+});
+
+/**
+ * A demo load against a JSM-like project. A new request starts in 'Waiting for support' and, by
+ * default, can be resolved from there; `machine` replaces the transitions of a status.
+ */
+export class FakeDemo implements DemoPort {
+  projects = new Map<string, ProjectInfo>();
+  createdProjects: { key: string; name: string; template: string; leadAccountId: string }[] = [];
+  deletedProjects: string[] = [];
+  bulkCalls: { issueTypeId: string; summaries: string[]; seeds: SeedProperty[] }[] = [];
+  issues = new Map<string, { summary: string; status: string; seed: SeedProperty }>();
+  comments: { key: string; text: string; internal: boolean }[] = [];
+  moves: { key: string; id: string }[] = [];
+  determinations: { key: string; value: DeterminationProperty }[] = [];
+  assetCalls: DemoDevices[] = [];
+  assetsResult = { schemaId: '7', productTypeId: '71', lotTypeId: '72' };
+  /** Rejects installAssets while set. */
+  assetsError: Error | null = null;
+  /** Throws from bulkCreate while set (a RateLimitError, as Jira's 429). */
+  bulkError: Error | null = null;
+  /** Throws from comment() while set. */
+  commentError: Error | null = null;
+  /** Throws once from the Nth comment() call (1-based, counted over the fake's life), then clears. */
+  commentFailAt: { call: number; error: Error } | null = null;
+  /** The same for transition(). */
+  transitionFailAt: { call: number; error: Error } | null = null;
+  private commentCalls = 0;
+  private transitionCalls = 0;
+  issueTypes = structuredClone(DEMO_ISSUE_TYPES);
+  machine: Record<string, TransitionOption[]> = {
+    'Waiting for support': [
+      { id: '11', name: 'Start work', toName: 'In progress', toCategory: 'indeterminate' },
+      resolve('21'),
+      cancel,
+    ],
+    'In progress': [resolve('21'), cancel],
+  };
+  private next = 0;
+
+  async project(key: string) {
+    const project = this.projects.get(key);
+    return project ? structuredClone(project) : null;
+  }
+  async createProject(input: {
+    key: string;
+    name: string;
+    template: string;
+    leadAccountId: string;
+  }) {
+    this.createdProjects.push(structuredClone(input));
+    const project: ProjectInfo = {
+      id: String(10100 + this.projects.size),
+      key: input.key,
+      issueTypes: structuredClone(this.issueTypes),
+    };
+    this.projects.set(input.key, project);
+    return structuredClone(project);
+  }
+  async deleteProject(key: string) {
+    this.deletedProjects.push(key);
+    this.projects.delete(key);
+    for (const issue of [...this.issues.keys()]) {
+      if (issue.startsWith(`${key}-`)) this.issues.delete(issue);
+    }
+  }
+  async bulkCreate(
+    project: ProjectInfo,
+    issueTypeId: string,
+    items: { summary: string; description: string; seed: SeedProperty }[],
+  ) {
+    if (this.bulkError) throw this.bulkError;
+    this.bulkCalls.push({
+      issueTypeId,
+      summaries: items.map((i) => i.summary),
+      seeds: items.map((i) => structuredClone(i.seed)),
+    });
+    return items.map((item) => {
+      const key = `${project.key}-${++this.next}`;
+      this.issues.set(key, {
+        summary: item.summary,
+        status: 'Waiting for support',
+        seed: structuredClone(item.seed),
+      });
+      return key;
+    });
+  }
+  async comment(key: string, text: string, internal: boolean) {
+    if (this.commentError) throw this.commentError;
+    this.commentCalls += 1;
+    if (this.commentFailAt?.call === this.commentCalls) {
+      const { error } = this.commentFailAt;
+      this.commentFailAt = null;
+      throw error;
+    }
+    this.comments.push({ key, text, internal });
+  }
+  async transitions(key: string) {
+    return structuredClone(this.machine[this.issues.get(key)?.status ?? ''] ?? []);
+  }
+  async transition(key: string, id: string) {
+    this.transitionCalls += 1;
+    if (this.transitionFailAt?.call === this.transitionCalls) {
+      const { error } = this.transitionFailAt;
+      this.transitionFailAt = null;
+      throw error;
+    }
+    const target = (await this.transitions(key)).find((t) => t.id === id);
+    const issue = this.issues.get(key);
+    if (!target || !issue) throw new Error('No such transition');
+    this.moves.push({ key, id });
+    issue.status = target.toName;
+  }
+  async setDetermination(key: string, value: DeterminationProperty) {
+    this.determinations.push({ key, value: structuredClone(value) });
+  }
+  async seededKeys(projectKey: string) {
+    const found = new Map<string, string>();
+    for (const [key, issue] of this.issues) {
+      if (key.startsWith(`${projectKey}-`)) found.set(issue.seed.id, key);
+    }
+    return found;
+  }
+  async progress(key: string) {
+    const status = this.issues.get(key)?.status ?? '';
+    return {
+      comments: this.comments.filter((c) => c.key === key).length,
+      done: Object.values(this.machine)
+        .flat()
+        .some((t) => t.toName === status && t.toCategory === 'done'),
+    };
+  }
+  async installAssets(devices: DemoDevices) {
+    this.assetCalls.push(structuredClone(devices));
+    if (this.assetsError) throw this.assetsError;
+    return { ...this.assetsResult };
+  }
+  /** Requests whose status is a done one in the machine of this fake. */
+  countDone() {
+    return [...this.issues.values()].filter((i) =>
+      Object.values(this.machine)
+        .flat()
+        .some((t) => t.toName === i.status && t.toCategory === 'done'),
+    ).length;
+  }
+}
+
 export class MemoryLog implements Logger {
   lines: { level: 'info' | 'warn'; message: string; data?: Record<string, unknown> }[] = [];
   info(message: string, data?: Record<string, unknown>) {
@@ -410,6 +856,13 @@ export function fakeDeps() {
     queue: new FakeQueue(),
     reports: new FakeReports(),
     gates: new FakeGates(),
+    scans: new FakeScans(),
+    findings: new FakeFindings(),
+    lotIndex: new FakeLotIndex(),
+    devices: new FakeDevices(),
+    search: new FakeSearch(),
+    realtime: new FakeRealtime(),
+    demo: new FakeDemo(),
     log: new MemoryLog(),
     time: new FakeClock(),
   };
@@ -426,6 +879,13 @@ export function fakeDeps() {
     queue: fakes.queue,
     reports: fakes.reports,
     gates: fakes.gates,
+    scans: fakes.scans,
+    findings: fakes.findings,
+    lotIndex: fakes.lotIndex,
+    devices: fakes.devices,
+    search: fakes.search,
+    realtime: fakes.realtime,
+    demo: fakes.demo,
     log: fakes.log,
     app: {
       info: () => ({ appId: 'app-1', environmentId: 'env-1', environmentType: 'DEVELOPMENT' }),

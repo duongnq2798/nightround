@@ -6,7 +6,7 @@ import { contentHash, fullText, issueSegments, yearOf } from '../domain/content'
 import { isTriageCurrent } from '../domain/determination';
 import { contractIdentifiers } from '../domain/identifiers';
 import type { TriageJob } from '../domain/jobs';
-import { isProtected } from '../domain/settings';
+import { isProtected, seedingActiveFor } from '../domain/settings';
 import { buildTriageProperty, trustedTriage } from '../domain/triage-property';
 import type { CountingLlm, Deps } from '../ports';
 import { isTrustedSeed } from './marks';
@@ -32,12 +32,12 @@ export type TriageOutcome =
  * Final review I3: when the client cannot be made (the model list read fails), triage still runs
  * on the rules with an 'llm-error' fallback, so a triage is written and the job is retried.
  */
-async function createLlm(deps: Deps, issueKey: string): Promise<CountingLlm> {
+export async function createLlm(deps: Deps, ref: string): Promise<CountingLlm> {
   try {
     return await deps.llm.create();
   } catch (error) {
     deps.log.warn('llm client failed', {
-      issueKey,
+      ref,
       error: error instanceof Error ? error.name : 'unknown',
     });
     return unavailableLlm();
@@ -83,7 +83,10 @@ export async function runTriageJob(
   if (await isTrustedSeed(issue, deps)) {
     return { status: 'skipped', reason: 'historical-seed' };
   }
-  if (job.reason !== 'rerun' && (await deps.settings.setup()).seedingInProgress) {
+  if (
+    job.reason !== 'rerun' &&
+    seedingActiveFor(await deps.settings.setup(), issue.projectKey, deps.clock())
+  ) {
     return { status: 'skipped', reason: 'seeding' };
   }
 

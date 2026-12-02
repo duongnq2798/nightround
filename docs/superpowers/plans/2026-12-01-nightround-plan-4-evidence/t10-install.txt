@@ -1,0 +1,27 @@
+=== 2026-12-02T02:15:31Z | exit 0
+$ forge install --upgrade -e development --non-interactive --site <demo-site> --product jira
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+
+Upgrading your app on the Atlassian site.
+
+Your app will be upgraded with the following additional scopes:
+- read:servicedesk-request
+- manage:jira-project
+- read:cmdb-schema:jira
+- write:cmdb-schema:jira
+- read:cmdb-type:jira
+- write:cmdb-type:jira
+- read:cmdb-attribute:jira
+- write:cmdb-attribute:jira
+- read:cmdb-object:jira
+- write:cmdb-object:jira
+- read:cmdb-icon:jira
+
+WARNING: You are about to install a development app to a production site. If you do not intend to test your app, we strongly recommend that you deploy your app to production and install the production version instead.
+Upgrading your app in development...
+✔ Upgrade complete!
+
+Your app in the development environment is now the latest in Jira on <demo-site>.
+

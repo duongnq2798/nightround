@@ -1,4 +1,4 @@
-import { migrationRunner, sql } from '@forge/sql';
+import { migrationRunner, sql, type UpdateQueryResponse } from '@forge/sql';
 import { MIGRATIONS, type SqlRunner } from './sql';
 
 export const forgeSql: SqlRunner = {
@@ -10,10 +10,11 @@ export const forgeSql: SqlRunner = {
     return result.rows;
   },
   async run(statement, params = []) {
-    await sql
-      .prepare(statement)
+    const result = await sql
+      .prepare<UpdateQueryResponse>(statement)
       .bindParams(...params)
       .execute();
+    return Number((result.rows as Partial<UpdateQueryResponse> | undefined)?.affectedRows ?? 0);
   },
 };
 

@@ -1,17 +1,20 @@
-import { PROPERTY_KEYS } from '@nightround/contract';
+import { PROPERTY_KEYS, SeedPropertySchema } from '@nightround/contract';
 import type { UserOption } from '../api-types';
 import { documentText } from '../domain/adf';
 import type { IssueComment, IssueSnapshot } from '../domain/content';
 import type { WorkflowUsage } from '../domain/gate';
 import { field, list } from '../domain/json';
+import { NOTE_TEXT_RE } from '../domain/note';
 import type { Page } from '../domain/pages';
 import type { TransitionOption } from '../domain/safety-net';
-import type { ProjectInfo } from '../ports';
+import { ISSUE_KEY_RE } from '../domain/settings';
+import type { ProjectInfo, ScanIssue } from '../ports';
 
 /** The comment property that marks Nightround's own notes, so triage never reads them. */
 export const NOTE_PROPERTY = 'nightround-note';
 
 const text = (value: unknown) => (value === null || value === undefined ? '' : String(value));
+const textOrNull = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null);
 
 /** Jira's error text from an ErrorCollection body; empty for any other body. */
 export function errorText(body: unknown): string {
@@ -52,14 +55,17 @@ export function snapshotFrom(issue: unknown, comments: IssueComment[]): IssueSna
 }
 
 export function commentFrom(raw: unknown): IssueComment {
+  const body = documentText(field(raw, 'body'));
+  const marked = list(field(raw, 'properties')).some((p) => field(p, 'key') === NOTE_PROPERTY);
   return {
     id: text(field(raw, 'id')),
-    text: documentText(field(raw, 'body')),
+    text: body,
     created: text(field(raw, 'created')),
-    // Final review I2: anyone who can comment can set the property; only an app account's note counts.
+    // Review Focus 4: anyone who can comment can set the property. It counts when an app account
+    // wrote the comment, or when the whole text is one of Nightround's own notes (a bulk reopen
+    // is written as the user); a forged property on any other text is read like any comment.
     nightround:
-      field(raw, 'author', 'accountType') === 'app' &&
-      list(field(raw, 'properties')).some((p) => field(p, 'key') === NOTE_PROPERTY),
+      marked && (field(raw, 'author', 'accountType') === 'app' || NOTE_TEXT_RE.test(body.trim())),
   };
 }
 
@@ -80,13 +86,18 @@ export function transitionOptions(body: unknown): TransitionOption[] {
   }));
 }
 
-export function projectFrom(body: unknown): ProjectInfo {
+/** The gate's reads leave subtask types out; the demo project's reading keeps them, flagged. */
+export function projectFrom(body: unknown, includeSubtasks = false): ProjectInfo {
   return {
     id: text(field(body, 'id')),
     key: text(field(body, 'key')),
     issueTypes: list(field(body, 'issueTypes'))
-      .filter((t) => field(t, 'subtask') !== true)
-      .map((t) => ({ id: text(field(t, 'id')), name: text(field(t, 'name')) })),
+      .map((t) => ({
+        id: text(field(t, 'id')),
+        name: text(field(t, 'name')),
+        subtask: field(t, 'subtask') === true,
+      }))
+      .filter((t) => includeSubtasks || !t.subtask),
   };
 }
 
@@ -118,4 +129,129 @@ export function usageFrom(
     text(field(t, 'id')),
   );
   return { otherProjects, issueTypeIds };
+}
+
+/** One page of POST /rest/api/3/search/jql; the token is null on the last page. */
+export function searchPage(body: unknown): { issues: unknown[]; nextPageToken: string | null } {
+  const token = field(body, 'nextPageToken');
+  const last = field(body, 'isLast') === true;
+  return {
+    issues: list(field(body, 'issues')),
+    nextPageToken: !last && typeof token === 'string' && token !== '' ? token : null,
+  };
+}
+
+/** `id in ("A-1", "A-2")`. Request keys only, so no other text reaches the JQL. */
+export function keyJql(clause: 'id' | 'key', keys: string[]): string {
+  if (keys.some((key) => !ISSUE_KEY_RE.test(key))) throw new Error('Not a request key.');
+  return `${clause} in (${keys.map((key) => `"${key}"`).join(', ')})`;
+}
+
+/**
+ * The keys of `keys` that Jira's error text names in quotes. Jira refuses a whole search that
+ * names a request it cannot find or the caller cannot see ("An issue with key 'X' does not exist").
+ */
+export function refusedKeys(body: unknown, keys: string[]): string[] {
+  const message = errorText(body);
+  return keys.filter((key) => message.includes(`'${key}'`) || message.includes(`"${key}"`));
+}
+
+/**
+ * One issue of a scan's search, with its resolution date. The search embeds the comments without
+ * their properties, so the issue is read again in full when Jira embedded fewer comments than it
+ * has, or when a comment may be one of Nightround's notes (an app wrote it, or its whole text is a
+ * note): the note rule of Review Focus 4 needs the `nightround-note` property.
+ */
+export function scanIssueFrom(raw: unknown): { issue: ScanIssue; fullRead: boolean } {
+  const fields = field(raw, 'fields');
+  const embedded = list(field(fields, 'comment', 'comments'));
+  const comments = embedded.map(commentFrom);
+  const total = Number(field(fields, 'comment', 'total') ?? embedded.length) || 0;
+  const mayBeNote = embedded.some(
+    (raw, i) =>
+      field(raw, 'author', 'accountType') === 'app' || NOTE_TEXT_RE.test(comments[i]?.text ?? ''),
+  );
+  return {
+    issue: {
+      ...snapshotFrom(raw, comments),
+      resolved: textOrNull(field(fields, 'resolutiondate')),
+    },
+    fullRead: total > embedded.length || mayBeNote,
+  };
+}
+
+/** One issue of the user's visibility search: what the Night round page shows of it. */
+export function visibleFrom(
+  raw: unknown,
+): [string, { summary: string; resolved: string | null; status: string }] {
+  const fields = field(raw, 'fields');
+  return [
+    text(field(raw, 'key')),
+    {
+      summary: text(field(fields, 'summary')),
+      resolved: textOrNull(field(fields, 'resolutiondate')),
+      status: text(field(fields, 'status', 'name')),
+    },
+  ];
+}
+
+/** One page of GET /rest/api/3/issue/{key}/changelog: the histories, oldest first. */
+export function changelogPage(body: unknown): Page<unknown> {
+  return {
+    values: list(field(body, 'values')),
+    total: Number(field(body, 'total') ?? 0) || 0,
+  };
+}
+
+/** Every status change in the histories, newest first (by time, then history id): who, and to which status. */
+export function statusMoves(
+  histories: unknown[],
+): { accountId: string | null; toStatusId: string }[] {
+  return histories
+    .map((history, index) => ({
+      history,
+      index,
+      at: Date.parse(text(field(history, 'created'))),
+      id: Number(field(history, 'id')),
+    }))
+    .sort((a, b) => b.at - a.at || b.id - a.id || b.index - a.index)
+    .flatMap(({ history }) =>
+      list(field(history, 'items'))
+        .filter(
+          (item) =>
+            (field(item, 'field') === 'status' || field(item, 'fieldId') === 'status') &&
+            text(field(item, 'to')) !== '',
+        )
+        .map((item) => ({
+          accountId: textOrNull(field(history, 'author', 'accountId')),
+          toStatusId: text(field(item, 'to')),
+        })),
+    );
+}
+
+/** POST /rest/api/3/issue/bulk: the keys Jira created, in request order, and one line per refused item. */
+export function bulkResult(body: unknown): { keys: string[]; errors: string[] } {
+  return {
+    keys: list(field(body, 'issues')).map((issue) => text(field(issue, 'key'))),
+    errors: list(field(body, 'errors')).map((error) => {
+      const item = Number(field(error, 'failedElementNumber'));
+      const reason =
+        errorText(field(error, 'elementErrors')) || `HTTP ${text(field(error, 'status'))}`;
+      return Number.isInteger(item) ? `request ${item + 1}: ${reason}` : reason;
+    }),
+  };
+}
+
+/** The seed ID of a search issue that carries a well-formed `nightround-seed` property. */
+export function seedIdOf(raw: unknown): string | null {
+  const parsed = SeedPropertySchema.safeParse(field(raw, 'properties', PROPERTY_KEYS.seed));
+  return parsed.success ? parsed.data.id : null;
+}
+
+/** GET /rest/api/3/issue/{key}?fields=status,comment: the comment total and whether it is Done. */
+export function progressFrom(body: unknown): { comments: number; done: boolean } {
+  return {
+    comments: Number(field(body, 'fields', 'comment', 'total') ?? 0) || 0,
+    done: field(body, 'fields', 'status', 'statusCategory', 'key') === 'done',
+  };
 }

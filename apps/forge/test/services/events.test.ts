@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toProperty } from '../../src/domain/determination';
 import type { TransitionOption } from '../../src/domain/safety-net';
+import { parseSettings, parseSetup } from '../../src/domain/settings';
 import {
   onIssueCommented,
   onIssueCreated,
@@ -48,9 +49,21 @@ describe('triggers', () => {
     expect(await onIssueCreated({ issue: { key: 'NRT-1' }, selfGenerated: true }, f.deps)).toBe(
       false,
     );
-    f.settings.setupValue = { seedingInProgress: true };
+    f.settings.setupValue = parseSetup({ seedingInProgress: true });
     expect(await onIssueCreated({ issue: { key: 'NRT-1' } }, f.deps)).toBe(false);
     expect(f.queue.triage).toHaveLength(0);
+  });
+  it('pause only the demo project during a demo load', async () => {
+    const f = setup(snapshot());
+    f.settings.value = parseSettings({ protectedProjects: ['NRT', 'CORV'] });
+    f.settings.setupValue = parseSetup({
+      seedingInProgress: true,
+      seedingUntil: new Date(f.time.now.getTime() + 60_000).toISOString(),
+      demo: { projectKey: 'CORV', loaded: 20, total: 400, finishedAt: null },
+    });
+    expect(await onIssueCreated({ issue: { key: 'CORV-1' } }, f.deps)).toBe(false);
+    expect(await onIssueCreated({ issue: { key: 'NRT-1' } }, f.deps)).toBe(true);
+    expect(f.queue.triage.map((j) => j.issueKey)).toEqual(['NRT-1']);
   });
   it('re-triage on a summary or description edit only', async () => {
     const f = setup(snapshot());
@@ -76,6 +89,18 @@ describe('the safety net', () => {
     });
     expect(f.issues.moves).toEqual([{ key: 'NRT-1', id: '51' }]);
     expect(f.issues.comments[0]?.text).toMatch(/^Nightround reopened this request/);
+  });
+
+  it('runs for another protected project during a demo load, and skips the demo project', async () => {
+    const f = setup();
+    f.settings.value = parseSettings({ protectedProjects: ['NRT', 'CORV'] });
+    f.settings.setupValue = parseSetup({
+      seedingInProgress: true,
+      seedingUntil: new Date(f.time.now.getTime() + 60_000).toISOString(),
+      demo: { projectKey: 'CORV', loaded: 20, total: 400, finishedAt: null },
+    });
+    expect(await runSafetyNet('CORV-1', f.deps)).toEqual({ action: 'skipped', reason: 'seeding' });
+    expect(await runSafetyNet('NRT-1', f.deps)).toMatchObject({ action: 'reopened' });
   });
 
   it('leaves a ticket with a valid determination alone', async () => {

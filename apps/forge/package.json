@@ -6,13 +6,14 @@
   "license": "MIT",
   "scripts": {
     "build": "node scripts/copy-eval.mjs && tsc -p tsconfig.json --noEmit && tsc -p static/app/tsconfig.json && npm run build:ui",
-    "build:ui": "vite build --config static/app/vite.config.ts --mode panel && vite build --config static/app/vite.config.ts --mode admin"
+    "build:ui": "vite build --config static/app/vite.config.ts --mode panel && vite build --config static/app/vite.config.ts --mode admin && vite build --config static/app/vite.config.ts --mode queue"
   },
   "dependencies": {
     "@forge/api": "8.5.0",
     "@forge/events": "3.0.10",
     "@forge/kvs": "2.1.2",
     "@forge/llm": "1.0.10",
+    "@forge/realtime": "1.0.3",
     "@forge/resolver": "2.0.2",
     "@forge/sql": "4.0.10",
     "@nightround/contract": "*",

@@ -34,6 +34,26 @@ export function documentText(value: unknown): string {
     .trim();
 }
 
+/** Plain text to ADF: one paragraph per blank-line-separated block, line breaks kept inside it. */
+export function adfDocument(text: string) {
+  const blocks = text
+    .replace(/\r\n?/g, '\n')
+    .split(/\n[ \t]*\n/)
+    .map((block) => block.split('\n').filter((line) => line.trim() !== ''))
+    .filter((lines) => lines.length > 0);
+  return {
+    type: 'doc',
+    version: 1,
+    content: blocks.map((lines) => ({
+      type: 'paragraph',
+      content: lines.flatMap((line, i) => [
+        ...(i > 0 ? [{ type: 'hardBreak' }] : []),
+        { type: 'text', text: line },
+      ]),
+    })),
+  };
+}
+
 export function adfParagraph(text: string) {
   return {
     type: 'doc',

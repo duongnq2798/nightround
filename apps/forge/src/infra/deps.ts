@@ -1,12 +1,25 @@
 import { randomUUID } from 'node:crypto';
 import { getAppContext } from '@forge/api';
 import type { Deps, Logger } from '../ports';
+import { AssetsRegistry } from './assets';
+import { ForgeDemo } from './demo';
 import { ensureSchema, forgeSql } from './forge-sql';
 import { ForgeIssues } from './issues';
+import { jiraAs } from './jira';
 import { KvsMarks, KvsPending, KvsReports, KvsSettings } from './kvs';
 import { forgeLlm } from './llm';
 import { forgeQueue } from './queue';
-import { SqlDeterminations, SqlTriageCache, SqlUsage } from './sql';
+import { ForgeRealtime } from './realtime';
+import { ForgeSearch } from './search';
+import {
+  SqlDeterminations,
+  SqlDeviceRegistry,
+  SqlFindings,
+  SqlLotIndex,
+  SqlScans,
+  SqlTriageCache,
+  SqlUsage,
+} from './sql';
 import { ForgeGates } from './workflows';
 
 /** One JSON line per event: keys, counts and reasons only, never ticket text (spec §4.5). */
@@ -16,18 +29,31 @@ export const consoleLog: Logger = {
 };
 
 export function forgeDeps(): Deps {
+  const issues = new ForgeIssues();
+  const settings = new KvsSettings();
   return {
-    issues: new ForgeIssues(),
+    issues,
     determinations: new SqlDeterminations(forgeSql, ensureSchema),
     triageCache: new SqlTriageCache(forgeSql, ensureSchema),
     usage: new SqlUsage(forgeSql, ensureSchema),
     llm: forgeLlm,
-    settings: new KvsSettings(),
+    settings,
     pending: new KvsPending(),
     marks: new KvsMarks(),
     queue: forgeQueue,
     reports: new KvsReports(),
     gates: new ForgeGates(),
+    scans: new SqlScans(forgeSql, ensureSchema),
+    findings: new SqlFindings(forgeSql, ensureSchema),
+    lotIndex: new SqlLotIndex(forgeSql, ensureSchema),
+    devices: new AssetsRegistry(
+      new SqlDeviceRegistry(forgeSql, ensureSchema),
+      settings,
+      consoleLog,
+    ),
+    search: new ForgeSearch(issues, jiraAs, consoleLog),
+    realtime: new ForgeRealtime(consoleLog),
+    demo: new ForgeDemo(issues, jiraAs, consoleLog),
     app: {
       info: () => {
         const context = getAppContext();

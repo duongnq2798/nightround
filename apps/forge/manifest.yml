@@ -8,7 +8,18 @@ permissions:
     - write:jira-work
     - read:jira-user
     - manage:jira-configuration
+    - manage:jira-project
     - storage:app
+    - read:servicedesk-request
+    - read:cmdb-schema:jira
+    - write:cmdb-schema:jira
+    - read:cmdb-type:jira
+    - write:cmdb-type:jira
+    - read:cmdb-attribute:jira
+    - write:cmdb-attribute:jira
+    - read:cmdb-object:jira
+    - write:cmdb-object:jira
+    - read:cmdb-icon:jira
   content:
     styles:
       - unsafe-inline
@@ -26,6 +37,13 @@ modules:
       resolver:
         function: admin-resolver-fn
       title: Nightround setup
+  jiraServiceManagement:queuePage:
+    - key: nightround-queue
+      resource: queue
+      resolver:
+        function: queue-resolver-fn
+      title: Night round
+      icon: resource:queue;icon.svg
   jira:workflowValidator:
     - key: nightround-gate
       name: Nightround complaint gate
@@ -81,6 +99,9 @@ modules:
     - key: eval-consumer
       queue: eval-queue
       function: eval-consumer-fn
+    - key: scan-consumer
+      queue: scan-queue
+      function: scan-consumer-fn
   llm:
     - key: nightround-llm
       model:
@@ -107,8 +128,15 @@ modules:
       handler: index.panelResolver
     - key: admin-resolver-fn
       handler: index.adminResolver
+    - key: scan-consumer-fn
+      handler: index.scanConsumer
+      timeoutSeconds: 900
+    - key: queue-resolver-fn
+      handler: index.queueResolver
 resources:
   - key: panel
     path: static/app/dist/panel
   - key: admin
     path: static/app/dist/admin
+  - key: queue
+    path: static/app/dist/queue

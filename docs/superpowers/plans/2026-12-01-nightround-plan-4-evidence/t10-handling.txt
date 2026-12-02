@@ -1,0 +1,34 @@
+=== 2026-12-02T04:08:22Z
+# Step 7: reopen 2, dismiss 1, the main demo determination
+Step 7 handling on night round #2 (transcribed from the page; REST reads as the user; forge logs).
+Reopen 2 findings in one action: CORV-370 and CORV-199 selected ("2 selected"), "Reopen for determination", then the
+  confirmation "Reopen 2 requests for determination? Each moves back to an open status, as you, with this internal note:
+  'Reopened by Night round #2: possible unevaluated complaint.' Nightround then triages each one again." -> "Reopen 2 requests".
+  Page: "2 requests reopened for determination."; both cards show "Reopened" and "Reopened by <the demo user> on 2026-12-02";
+  the select-all line now reads "Select all 9 open findings".
+  REST: CORV-370 and CORV-199 status In Progress (category indeterminate), resolution none; newest comment on each
+  "Reopened by Night round #2: possible unevaluated complaint." with sd.public.comment internal=true and nightround-note.
+  forge logs: 03:50:11.33Z finding reopened CORV-370, 03:50:11.36Z finding reopened CORV-199,
+  "night round reopen" requested 2 reopened 2; 03:50:14.21Z triage written CORV-199 reason reopened mode hybrid cached true
+  llmCalls 0; 03:50:14.38Z triage written CORV-370 reason reopened mode hybrid cached true llmCalls 0 (live triage ~3 s
+  after the reopen, from the R4 cache, 0 new calls). Caps line stayed "LLM: 25 of 300 calls used".
+Dismiss 1 as a reviewer: CORV-132 (held harm mention, corv-t-06) -> Dismiss -> "Reason (required, kept in the export)":
+  "Hospital stay for pneumonia; the request is about pausing rental billing. No device involvement." -> "Dismiss finding".
+  Card: "Dismissed"; "Dismissed by <the demo user> on 2026-12-02: <the reason>". Select-all line: "Select all 8 open findings".
+Main demo request: CORV-418 (corv-o-01, open, "Occlusion alarm keeps going off, my patient's glucose went up to 320").
+  Panel before: triage Complaint likely, Harm signal, Rules + LLM; "Device: GS1 DI 09520000123451 - lot 2406A - expires
+  2027-06-30"; lot line "Lot 2406A: 2 complaints in 30 days".
+  Recorded through the panel: outcome Complaint; allegation prefilled from the quote; categories Quality, Reliability,
+  Safety, Performance; adverse event answers as prefilled (Death no, Serious injury unknown, Malfunction yes); Day 0
+  2026-12-01 (ticket created); rationale typed; banner "Reportability assessment needed: FDA 21 CFR 803 / EU MDR Art. 87,
+  1 day since day 0"; "Record determination".
+  Panel after: "Complaint, recorded by <the demo user> (reviewer path) on 2026-12-02 04:05 UTC"; lot line
+  "Lot 2406A: 3 complaints in 30 days - Consider CAPA".
+Operator slip, recorded for honesty: on a first attempt the rationale click landed outside the panel after a layout shift,
+  and the typed text went to Jira's keyboard shortcuts on CORV-418. Effect (from the changelog and the issue read):
+  the assignee was toggled off and on (8 changelog entries, ending on the same assignee as before) and watching was
+  turned off. Watching was restored over REST (POST watchers, 204; watchCount 1). Status, summary, description,
+  priority, labels and comments were unchanged. Not an app defect; no Nightround data was touched. The page was
+  reloaded and the determination recorded as above.
+Export CSV: see the CSV step below (a file download, held for the user's approval).
+

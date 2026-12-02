@@ -1,0 +1,7 @@
+=== 2026-12-02T03:36:35Z
+# Wizard step 3: devices in Jira Assets
+Wizard step 3, Set up devices, about 03:34 UTC on 3.3.0. The step turned "Done" with the line "Jira Assets: schema Nightround Devices" (Assets path taken, not the SQL fallback).
+forge logs (masked):
+INFO    2026-12-02T03:33:37.807Z 8c187da4-b8e7-4518-999f-77227bc62c5b {"level":"info","message":"assets lot product attribute","path":"reference"}
+INFO    2026-12-02T03:33:39.406Z 8c187da4-b8e7-4518-999f-77227bc62c5b {"level":"info","message":"devices set up","registry":"assets"}
+

@@ -10,6 +10,7 @@ import type {
   WorkflowGate,
   WorkflowGateState,
 } from '../../../../src/api-types';
+import { LOT_WINDOW_DAYS } from '../../../../src/domain/lots';
 import { type Appearance, shortTime } from '../shared/labels';
 
 /** domain/jobs.ts EVAL_SETS, without zod at run time; the test keeps them in step. */
@@ -34,6 +35,26 @@ export const workflowNote = (workflow: WorkflowGate) =>
   canCheck(workflow)
     ? null
     : 'Resolve is not blocked here: the safety net reopens a request resolved without a determination.';
+
+/** domain/settings.ts SCAN_WINDOWS, without zod at run time; the test keeps the two in step. */
+export const SCAN_WINDOW_OPTIONS = [30, 90, 365] as const;
+
+/** Plan 4 R12: the Night round fields of the Settings card. */
+export const SETTINGS_COPY = {
+  windowLegend: 'Night round window (the default on the Night round page)',
+  windowOption: (days: number) => `${days} days`,
+  thresholdLabel: `Consider CAPA at (complaints on one lot in ${LOT_WINDOW_DAYS} days)`,
+} as const;
+
+const THRESHOLD_PROBLEM = 'The lot threshold is a whole number from 1 to 50.';
+
+/** services/admin.ts accepts 1 to 50; the same words, before the call. */
+export function lotThresholdProblem(text: string): string | null {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return THRESHOLD_PROBLEM;
+  const value = Number(trimmed);
+  return value >= 1 && value <= 50 ? null : THRESHOLD_PROBLEM;
+}
 
 /** Why a reviewer search cannot run yet; findUsers needs two characters too. */
 export const searchProblem = (query: string) =>
@@ -98,9 +119,7 @@ const METER = {
 /** dataviz meter: the fill carries the level; the track is a lighter step of the same hue. */
 export const meterTokens = (level: ReturnType<typeof usageLevel>['level']) => METER[level];
 
-/** The CSS variable Jira's theme sets for an ADS colour token. */
-export const cssVar = (token: string) =>
-  `var(--ds-${token.replace(/^color\./, '').replaceAll('.', '-')})`;
+export { cssVar } from '../shared/labels';
 
 /** Why a gate change left a workflow alone, in the words the workflow rows use. */
 const SKIP_REASON: Record<WorkflowGateState, string> = {
@@ -156,6 +175,26 @@ export function deletionNote(check: BlockCheck): string {
   return check.deleted
     ? `The test request ${check.issueKey} was deleted.`
     : `Delete the test request ${check.issueKey} by hand: Nightround could not.`;
+}
+
+/** One line per false alarm that carries detail: rules view, merged verdict, rationale, quote. */
+export function falseAlarmLines(rows: EvalReport['rows']): string[] {
+  if (!rows) return [];
+  return rows
+    .filter((r) => r.label === 'not_complaint' && r.flagged && r.detail)
+    .map((r) => {
+      const d = r.detail;
+      if (!d) return r.id;
+      const parts = [
+        `${r.id}: rules ${d.rulesVerdict}${d.rulesHarm ? ' (harm signal)' : ''}`,
+        d.llmVerdict
+          ? `merged ${d.llmVerdict}`
+          : `no LLM verdict (${r.fallbackReason ?? 'rules only'})`,
+      ];
+      if (d.rationale) parts.push(`rationale: ${d.rationale}`);
+      if (d.quote) parts.push(`quote: "${d.quote}"`);
+      return parts.join('; ');
+    });
 }
 
 export function missedIds(

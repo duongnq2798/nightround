@@ -32,6 +32,8 @@ export interface TriageResult {
   model: string | null;
   rulesVersion: string;
   fallbackReason: FallbackReason | null;
+  /** The model's own assessment before any floor; null when the model was not used (rules-only). */
+  llmVerdict: Verdict | null;
 }
 
 const maxVerdict = (a: Verdict, b: Verdict): Verdict =>
@@ -73,6 +75,7 @@ export function mergeVerdicts(
     mode: 'rules-only',
     model: null,
     fallbackReason: reason,
+    llmVerdict: null,
   });
 
   if (!llm) return rulesOnly(fallbackReason);
@@ -105,5 +108,6 @@ export function mergeVerdicts(
     mode: 'hybrid',
     model,
     fallbackReason: null,
+    llmVerdict: llm.assessment,
   };
 }

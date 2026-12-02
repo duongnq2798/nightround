@@ -1,0 +1,315 @@
+import { describe, expect, it } from 'vitest';
+import type { WizardState } from '../../src/api-types';
+import { CORVANE_DEVICES, DEMO_PROJECT } from '../../src/domain/demo/dataset';
+import { DEMO_BATCH } from '../../src/domain/demo-load';
+import {
+  DEMO_BATCH_SIZE,
+  DEMO_COPY,
+  DEMO_NAME,
+  DEVICE_COUNTS,
+  DEVICES_COPY,
+  demoStep,
+  devicesStep,
+  gateStep,
+  loadProgress,
+  PROJECT_COPY,
+  progressTenth,
+  projectStep,
+  REMOVE_COPY,
+  removeConfirm,
+  STEP_STATUS_TEXT,
+  STEP_TITLES,
+  slowDownLine,
+  stepAppearance,
+  stepPosition,
+  WIZARD_TITLE,
+} from '../../static/app/src/admin/wizard-labels';
+
+function wizard(overrides: Partial<WizardState> = {}): WizardState {
+  return {
+    demoProject: { key: 'CORV', exists: true, protected: true },
+    demo: { loaded: 0, total: 418, finishedAt: null, seeding: false },
+    devices: { registry: null, reason: null },
+    gate: null,
+    ...overrides,
+  };
+}
+
+const empty = wizard({ demoProject: { key: 'CORV', exists: false, protected: false } });
+const loaded = wizard({
+  demo: { loaded: 418, total: 418, finishedAt: '2026-12-01T10:04:00.000Z', seeding: false },
+});
+
+describe('wizard copy constants', () => {
+  it('keeps the service’s batch size, project name and device counts without importing them', () => {
+    expect(DEMO_BATCH_SIZE).toBe(DEMO_BATCH);
+    expect(DEMO_NAME).toBe(DEMO_PROJECT.name);
+    expect(DEVICE_COUNTS).toEqual({
+      products: CORVANE_DEVICES.products.length,
+      lots: CORVANE_DEVICES.lots.length,
+    });
+  });
+
+  it('names every status in words, so the lozenge never rests on colour', () => {
+    expect(STEP_STATUS_TEXT).toEqual({
+      'not-started': 'Not started',
+      running: 'In progress',
+      done: 'Done',
+      failed: 'Failed',
+      incomplete: 'Incomplete',
+    });
+    expect(stepAppearance('done')).toBe('success');
+    expect(stepAppearance('failed')).toBe('removed');
+    expect(stepAppearance('running')).toBe('inprogress');
+  });
+});
+
+describe('step 1, the project', () => {
+  it('not started: says what the step creates', () => {
+    expect(projectStep(empty, 'idle')).toEqual({
+      status: 'not-started',
+      line: 'Creates the service project Corvane Support, key CORV, and protects it.',
+    });
+  });
+  it('running', () => {
+    expect(projectStep(empty, 'running')).toEqual({
+      status: 'running',
+      line: 'Creating Corvane Support (CORV)…',
+    });
+  });
+  it('done, from the state after the call', () => {
+    expect(projectStep(wizard(), 'idle')).toEqual({
+      status: 'done',
+      line: 'Corvane Support (CORV) is ready, and Nightround protects it.',
+    });
+  });
+  it('failed: the project is not there', () => {
+    expect(projectStep(empty, 'failed')).toEqual({
+      status: 'failed',
+      line: 'Corvane Support (CORV) was not created.',
+    });
+  });
+  it('incomplete: the project exists but is not protected, whatever the last call did', () => {
+    const unprotected = wizard({ demoProject: { key: 'CORV', exists: true, protected: false } });
+    for (const run of ['idle', 'failed'] as const) {
+      expect(projectStep(unprotected, run)).toEqual({
+        status: 'incomplete',
+        line: 'CORV exists, but Nightround does not protect it. Add CORV under Protected projects.',
+      });
+    }
+  });
+});
+
+describe('step 2, the demo data', () => {
+  it('waits for the project', () => {
+    expect(demoStep(empty, { phase: 'idle' })).toEqual({
+      status: 'not-started',
+      line: 'Create the project first.',
+    });
+  });
+  it('not started: says how much it loads, in batches computed from the total', () => {
+    expect(demoStep(wizard(), { phase: 'idle' })).toEqual({
+      status: 'not-started',
+      line: 'Loads 418 demo requests into CORV in 21 batches. Keep this page open while it runs.',
+    });
+  });
+  it('running, and each phase of the run', () => {
+    expect(demoStep(wizard(), { phase: 'loading', loaded: 140, total: 418 })).toEqual({
+      status: 'running',
+      line: 'Loading. Keep this page open until it finishes.',
+    });
+    expect(demoStep(wizard(), { phase: 'slowdown', loaded: 140, total: 418, seconds: 12 })).toEqual(
+      { status: 'running', line: 'Jira asked us to slow down, continuing in 12 s' },
+    );
+    expect(demoStep(wizard(), { phase: 'resuming' })).toEqual({
+      status: 'running',
+      line: 'Waiting 3 s for Jira to catch up, then resuming.',
+    });
+    expect(demoStep(wizard(), { phase: 'finishing' })).toEqual({
+      status: 'running',
+      line: 'All requests are in. Queuing live triage for the open ones…',
+    });
+  });
+  it('done, with when it finished', () => {
+    expect(demoStep(loaded, { phase: 'idle' })).toEqual({
+      status: 'done',
+      line: 'Loaded 418 of 418 requests. Finished 2026-12-01 10:04 UTC.',
+    });
+  });
+  it('failed: says where it stopped', () => {
+    const stopped = wizard({ demo: { loaded: 140, total: 418, finishedAt: null, seeding: true } });
+    expect(demoStep(stopped, { phase: 'failed', error: 'Jira said no.' })).toEqual({
+      status: 'failed',
+      line: 'Stopped at 140 of 418 requests. Resume continues from the batch that stopped.',
+    });
+  });
+  it('incomplete: a load that stopped earlier, and one that loaded everything but did not finish', () => {
+    const stopped = wizard({ demo: { loaded: 140, total: 418, finishedAt: null, seeding: false } });
+    expect(demoStep(stopped, { phase: 'idle' })).toEqual({
+      status: 'incomplete',
+      line: 'Stopped at 140 of 418 requests. Resume to load the rest.',
+    });
+    const busy = wizard({ demo: { loaded: 140, total: 418, finishedAt: null, seeding: true } });
+    expect(demoStep(busy, { phase: 'idle' }).line).toBe(
+      'Stopped at 140 of 418 requests. Resume to load the rest. A load may still be running in another tab or window.',
+    );
+    const unfinished = wizard({
+      demo: { loaded: 418, total: 418, finishedAt: null, seeding: false },
+    });
+    expect(demoStep(unfinished, { phase: 'idle' })).toEqual({
+      status: 'incomplete',
+      line: 'All 418 requests are loaded, but the load did not finish. Resume to finish it.',
+    });
+  });
+});
+
+describe('the load progress text', () => {
+  it('counts requests', () => {
+    expect(loadProgress(140, 418)).toBe('Loaded 140 of 418 requests');
+    expect(loadProgress(0, 418)).toBe('Loaded 0 of 418 requests');
+  });
+  it('says the slow-down wait in seconds', () => {
+    expect(slowDownLine(30)).toBe('Jira asked us to slow down, continuing in 30 s');
+  });
+});
+
+describe('step 3, the devices', () => {
+  it('waits for the project', () => {
+    expect(devicesStep(empty, 'idle')).toEqual({
+      status: 'not-started',
+      line: 'Create the project first.',
+    });
+  });
+  it('not started: says what it adds and the fallback', () => {
+    expect(devicesStep(wizard(), 'idle')).toEqual({
+      status: 'not-started',
+      line: 'Adds the 2 Corvane products and their 6 lots to Jira Assets. If Assets is unavailable, Nightround stores them itself.',
+    });
+  });
+  it('running', () => {
+    expect(devicesStep(wizard(), 'running')).toEqual({
+      status: 'running',
+      line: 'Setting up devices…',
+    });
+  });
+  it('done in Assets, or in Nightround with the reason Assets was unavailable', () => {
+    expect(devicesStep(wizard({ devices: { registry: 'assets', reason: null } }), 'idle')).toEqual({
+      status: 'done',
+      line: 'Jira Assets: schema Nightround Devices',
+    });
+    const sql = wizard({ devices: { registry: 'sql', reason: 'Assets is not enabled.' } });
+    expect(devicesStep(sql, 'idle')).toEqual({
+      status: 'done',
+      line: 'Stored in Nightround (Assets unavailable: Assets is not enabled.)',
+    });
+    const noReason = wizard({ devices: { registry: 'sql', reason: null } });
+    expect(devicesStep(noReason, 'idle').line).toBe('Stored in Nightround (Assets unavailable)');
+  });
+  it('failed', () => {
+    expect(devicesStep(wizard(), 'failed')).toEqual({
+      status: 'failed',
+      line: 'Devices were not set up.',
+    });
+  });
+});
+
+describe('step 4, the gate', () => {
+  it('waits for the demo data (spec §7, required order)', () => {
+    expect(gateStep(wizard(), 'idle')).toEqual({
+      status: 'not-started',
+      line: 'Attach the gate after the demo data is loaded: the load resolves requests, and the gate would block that.',
+    });
+    expect(gateStep(empty, 'idle').line).toBe('Create the project first.');
+  });
+  it('not started once the data is in', () => {
+    for (const gate of [null, 'not-gated'] as const) {
+      expect(gateStep({ ...loaded, gate }, 'idle')).toEqual({
+        status: 'not-started',
+        line: 'Attach the gate so Resolve on CORV waits for a determination.',
+      });
+    }
+  });
+  it('running, with what it is doing', () => {
+    expect(gateStep(loaded, 'attach')).toEqual({ status: 'running', line: 'Attaching the gate…' });
+    expect(gateStep(loaded, 'read').line).toBe('Reading the gate status…');
+    expect(gateStep(loaded, 'remove').line).toBe('Removing the gate…');
+  });
+  it('done, and partly done', () => {
+    expect(gateStep({ ...loaded, gate: 'gated' }, 'idle')).toEqual({
+      status: 'done',
+      line: 'Gated: Resolve on CORV waits for a determination.',
+    });
+    expect(gateStep({ ...loaded, gate: 'partly-gated' }, 'idle')).toEqual({
+      status: 'incomplete',
+      line: 'Partly gated: some Done transitions are not blocked. The safety net reopens a request resolved without a determination.',
+    });
+  });
+  it('failed', () => {
+    expect(gateStep(loaded, 'failed')).toEqual({
+      status: 'failed',
+      line: 'The last gate action failed.',
+    });
+  });
+});
+
+describe('the Remove demo data confirmation (R17)', () => {
+  const confirm = removeConfirm();
+
+  it('asks with the action, not "Are you sure?"', () => {
+    expect(confirm.title).toBe('Remove the Corvane demo?');
+    expect(confirm.confirm).toBe('Remove demo data');
+    expect(confirm.cancel).toBe('Keep demo data');
+  });
+  it('names the project and says it goes to Jira’s trash', () => {
+    expect(confirm.points[0]).toBe(
+      'Nightround takes the gate off CORV, then moves the project Corvane Support (CORV) to Jira’s trash. A Jira admin can restore it from there for a while.',
+    );
+  });
+  it('says what is deleted for good, and what stays', () => {
+    expect(confirm.points[1]).toBe(
+      'Nightround deletes its own records for CORV for good: determinations, Night round scans and findings, lot counts, device list and request marks. A project restored from the trash comes back without them.',
+    );
+    expect(confirm.points[2]).toBe(
+      'The Assets schema Nightround Devices, if there is one, stays in Jira Assets.',
+    );
+  });
+});
+
+describe('the wizard frame', () => {
+  it('names the section and tells a screen reader where each step sits', () => {
+    expect(WIZARD_TITLE).toBe('Set up the Corvane demo');
+    expect(STEP_TITLES).toEqual(['Project', 'Demo data', 'Devices', 'Resolve gate']);
+    expect(stepPosition(1)).toBe('Step 1 of 4: ');
+    expect(stepPosition(4)).toBe('Step 4 of 4: ');
+  });
+  it('offers both ways to a project, and the way to protect an unprotected CORV', () => {
+    expect(PROJECT_COPY).toEqual({
+      create: 'Create Corvane Support (CORV)',
+      existing: 'Use an existing project',
+      existingHint: 'Or protect a project you already have: add its key under Protected projects.',
+      goTo: 'Go to Protected projects',
+    });
+  });
+  it('names the progress bar by what it counts', () => {
+    expect(DEMO_COPY.barLabel).toBe('Demo requests loaded');
+  });
+  it('announces the load at most once per tenth', () => {
+    expect(progressTenth(0, 418)).toBe(0);
+    expect(progressTenth(140, 418)).toBe(3);
+    expect(progressTenth(418, 418)).toBe(10);
+    expect(progressTenth(0, 0)).toBe(0);
+  });
+  it('says why Load and Resume wait while devices are being set up', () => {
+    expect(DEMO_COPY.blocked).toBe('The demo load can start again when the device setup finishes.');
+  });
+  it('says why Set up devices waits while a load runs', () => {
+    expect(DEVICES_COPY.blocked).toBe(
+      'Set up devices is available again when the demo load stops.',
+    );
+  });
+  it('says why Remove demo data waits while a load runs', () => {
+    expect(REMOVE_COPY.blocked).toBe(
+      'Remove demo data is available again when the load stops. Removing mid-load would leave half a batch behind.',
+    );
+  });
+});

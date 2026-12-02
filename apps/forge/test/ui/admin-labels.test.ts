@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BlockCheck, EvalReport, WorkflowGate } from '../../src/api-types';
 import { EVAL_SETS } from '../../src/domain/jobs';
+import { SCAN_WINDOWS } from '../../src/domain/settings';
 import {
   attemptLine,
   blockCheckSummary,
@@ -9,14 +10,18 @@ import {
   cssVar,
   deletionNote,
   EVAL_SET_NAMES,
+  falseAlarmLines,
   gateAppearance,
   gateReadText,
   llmLine,
+  lotThresholdProblem,
   meterTokens,
   missedIds,
   parseProjectKeys,
   percent,
   reportLines,
+  SCAN_WINDOW_OPTIONS,
+  SETTINGS_COPY,
   searchProblem,
   searchResultText,
   usageLevel,
@@ -272,6 +277,32 @@ describe('measurement helpers', () => {
     expect(missedIds(report('dev', true).rows)).toEqual({ missed: [], falseAlarms: ['D02'] });
     expect(reportLines(report('dev', true)).body.at(-1)).toBe('Missed: none. False alarms: D02.');
   });
+  it('lists the detail of each false alarm', () => {
+    const rows = [
+      {
+        id: 'D02',
+        label: 'not_complaint' as const,
+        harm: false,
+        scenario: 's',
+        verdict: 'possible' as const,
+        flagged: true,
+        mode: 'hybrid' as const,
+        fallbackReason: null,
+        detail: {
+          rulesVerdict: 'unlikely' as const,
+          rulesHarm: false,
+          llmVerdict: 'possible' as const,
+          rationale: 'Mentions a fall.',
+          quote: 'he fell',
+        },
+      },
+    ];
+    expect(falseAlarmLines(rows)).toEqual([
+      'D02: rules unlikely; merged possible; rationale: Mentions a fall.; quote: "he fell"',
+    ]);
+    expect(falseAlarmLines(undefined)).toEqual([]);
+    expect(falseAlarmLines(report('dev', true).rows)).toEqual([]);
+  });
   it('shows totals only for the blind set', () => {
     const lines = reportLines(report('blind', false));
     expect(lines.title).toBe('blind · claude-haiku-5-5 · 2026-11-30 03:00 UTC');
@@ -283,5 +314,27 @@ describe('measurement helpers', () => {
       'LLM: 4 calls, 4000 input and 1200 output tokens, p95 5.2 s per call.',
     );
     expect(lines.body[2]).toBe('Fallbacks: llm-error 1.');
+  });
+});
+
+// Plan 4 R12: the Night round window and the lot threshold on the Settings card.
+describe('Night round settings', () => {
+  it('offers the scan windows the service accepts', () => {
+    expect([...SCAN_WINDOW_OPTIONS]).toEqual([...SCAN_WINDOWS]);
+    expect(SETTINGS_COPY.windowLegend).toBe(
+      'Night round window (the default on the Night round page)',
+    );
+    expect(SETTINGS_COPY.windowOption(90)).toBe('90 days');
+    expect(SETTINGS_COPY.thresholdLabel).toBe(
+      'Consider CAPA at (complaints on one lot in 30 days)',
+    );
+  });
+  it('accepts a whole number from 1 to 50, in the words the service uses', () => {
+    for (const ok of ['1', '3', ' 50 ']) expect(lotThresholdProblem(ok), ok).toBeNull();
+    for (const bad of ['', '0', '51', '2.5', 'three', '-1']) {
+      expect(lotThresholdProblem(bad), bad).toBe(
+        'The lot threshold is a whole number from 1 to 50.',
+      );
+    }
   });
 });

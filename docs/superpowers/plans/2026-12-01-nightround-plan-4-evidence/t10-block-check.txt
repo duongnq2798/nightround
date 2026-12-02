@@ -1,0 +1,18 @@
+=== 2026-12-02T03:36:36Z
+# Block check on both gated CORV workflows (transcribed from the admin page)
+Service Request Fulfilment workflow (Support): "The gate holds. 8 Done transitions tried: all were blocked by the gate. With a determination the request resolved."
+ Waiting for support -> Canceled via "Cancel request": HTTP 400, blocked by the gate
+ Waiting for support -> Resolved via "Resolve this issue": HTTP 400, blocked by the gate
+ Waiting for customer -> Canceled via "Cancel request": HTTP 400, blocked by the gate
+ Waiting for customer -> Resolved via "Resolve this issue": HTTP 400, blocked by the gate
+ In Progress -> Canceled via "Cancel request": HTTP 400, blocked by the gate
+ In Progress -> Resolved via "Resolve this issue": HTTP 400, blocked by the gate
+ Pending -> Canceled via "Cancel request": HTTP 400, blocked by the gate
+ Pending -> Resolved via "Resolve this issue": HTTP 400, blocked by the gate
+ The test request CORV-419 was deleted.
+ (Plan 2's S2 proved this workflow by read-back only; this is its first live block check.)
+JSM default workflow (New Feature, Bug): "The gate holds. 2 Done transitions tried: all were blocked by the gate. With a determination the request resolved."
+ Open -> Done via "Mark as done": HTTP 400, blocked by the gate
+ Work in progress -> Done via "Mark as done": HTTP 400, blocked by the gate
+ The test request CORV-420 was deleted.
+

@@ -4,10 +4,11 @@ import { Inline, Stack, Text } from '@atlaskit/primitives/compiled';
 import { useCallback, useEffect, useState } from 'react';
 import type { EvalReport } from '../../../../src/api-types';
 import { call, messageOf } from '../shared/api';
-import { EVAL_SET_NAMES, reportLines } from './admin-labels';
+import { EVAL_SET_NAMES, falseAlarmLines, reportLines } from './admin-labels';
 
 function ReportView({ report }: { report: EvalReport }) {
   const lines = reportLines(report);
+  const alarms = falseAlarmLines(report.rows);
   return (
     <Stack space="space.050">
       <Heading size="xxsmall" as="h3">
@@ -18,6 +19,18 @@ function ReportView({ report }: { report: EvalReport }) {
           {line}
         </Text>
       ))}
+      {alarms.length > 0 && (
+        <Stack space="space.050">
+          <Text size="small" weight="bold">
+            False alarms
+          </Text>
+          {alarms.map((line) => (
+            <Text key={line} size="small">
+              {line}
+            </Text>
+          ))}
+        </Stack>
+      )}
     </Stack>
   );
 }

@@ -1,0 +1,37 @@
+=== 2026-12-02T05:23:45Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [3.5.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-12-02T05:24:54Z
+# Live recheck of the bulk reopen on 3.5.0
+Live recheck after the final-review fixes, app 3.5.0. The CORV Night round page loaded (round #3, light theme).
+CORV-18 (a hidden complaint) was selected and reopened through the page: the question named round #3, the page showed
+"1 request reopened for determination.", the card turned Reopened and the count read "Select all 7 open findings".
+App log (masked):
+INFO    2026-12-02T05:24:34.346Z 8fbd26cc-0fba-43d7-ac2d-e46cab5ceb58 {"level":"info","message":"finding reopened","issueKey":"CORV-18","scanId":"5b9787b1-e5d5-4133-8234-1335ccbc3e14"}
+INFO    2026-12-02T05:24:34.347Z 8fbd26cc-0fba-43d7-ac2d-e46cab5ceb58 {"level":"info","message":"night round reopen","scanId":"5b9787b1-e5d5-4133-8234-1335ccbc3e14","requested":1,"reopened":1}
+INFO    2026-12-02T05:24:37.218Z fc61883a-3b80-4c80-9120-1efe6458189d {"level":"info","message":"triage written","issueKey":"CORV-18","reason":"reopened","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-02T05:24:37.219Z fc61883a-3b80-4c80-9120-1efe6458189d {"level":"info","message":"triage","issueKey":"CORV-18","reason":"reopened","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}}
+

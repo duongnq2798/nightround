@@ -1,0 +1,18 @@
+=== 2026-12-02T02:41:09Z
+# The 6 open demo requests triaged live after the load (forge logs, masked)
+INFO    2026-12-02T02:38:23.545Z 54eb89d8-f1f9-4577-9c0f-6eb0140f1bca {"level":"info","message":"triage written","issueKey":"CORV-415","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-12-02T02:38:23.773Z deedd983-c601-4d1c-8528-419ca169c0d8 {"level":"info","message":"triage written","issueKey":"CORV-413","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-12-02T02:38:24.672Z b011ca8e-01d1-4d6d-b5c8-f2f5bfd21e65 {"level":"info","message":"triage written","issueKey":"CORV-416","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-12-02T02:38:24.688Z 7eb02732-bc13-4b3c-9b8f-d3059f483213 {"level":"info","message":"triage written","issueKey":"CORV-417","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-12-02T02:38:25.508Z c13cf3bc-3ea2-496e-bfcd-1c3e9c5595b7 {"level":"info","message":"triage written","issueKey":"CORV-414","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+INFO    2026-12-02T02:38:27.006Z 7b0e0fd4-0233-4173-97f6-e145adc155df {"level":"info","message":"triage written","issueKey":"CORV-418","reason":"created","mode":"hybrid","fallbackReason":null,"cached":false,"llmCalls":1,"retry":false}
+
+=== 2026-12-02T03:33:18Z
+# Second load: the 6 open demo requests triaged live (forge logs, masked)
+INFO    2026-12-02T03:32:29.529Z 2d874a52-427e-4576-ab39-c92584a705f4 {"level":"info","message":"triage written","issueKey":"CORV-413","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-02T03:32:30.150Z 3d4ac4dd-8e8b-41e3-b95f-a961cdd61cb8 {"level":"info","message":"triage written","issueKey":"CORV-414","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-02T03:32:30.192Z b063d2cc-4dba-4f4d-bc03-d0287781b1d5 {"level":"info","message":"triage written","issueKey":"CORV-415","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-02T03:32:30.268Z 235c457c-0ba1-47f6-a532-a01c75058647 {"level":"info","message":"triage written","issueKey":"CORV-416","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-02T03:32:30.834Z cffcd8df-8bc5-492a-8149-a01e590c6e1c {"level":"info","message":"triage written","issueKey":"CORV-417","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-02T03:32:31.251Z 9766b4ec-69dc-4f67-9a5a-b60b4934a23d {"level":"info","message":"triage written","issueKey":"CORV-418","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+

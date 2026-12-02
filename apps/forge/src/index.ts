@@ -1,6 +1,7 @@
 export { adminResolver } from './handlers/admin-resolver';
-export { triageConsumer } from './handlers/consumers';
+export { scanConsumer, triageConsumer } from './handlers/consumers';
 export { panelResolver } from './handlers/panel-resolver';
+export { queueResolver } from './handlers/queue-resolver';
 export {
   onAppLifecycle,
   onIssueCommentedTrigger,

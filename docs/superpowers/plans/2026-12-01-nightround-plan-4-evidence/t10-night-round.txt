@@ -1,0 +1,34 @@
+=== 2026-12-02T03:45:11Z
+# Night round #1: counts, duration, LLM calls and each finding with its seed ID
+Night round #1 in CORV, 90-day window, started from Queues -> Night round.
+Server log (forge logs): scan started 2026-12-02T03:37:09.5Z, scan finished 2026-12-02T03:37:56Z.
+  total 412, reviewed 412, already evaluated 2, candidates 11, held 4, llmCalls 19.
+Duration started_at -> finished_at: 46.5 s (budget 120 s). LLM calls: 19 (budget 30).
+Page header after the run: "2 of 3 night rounds left today. LLM: 25 of 300 calls used." (6 live triage calls after the demo load + 19.)
+Page summary: "412 closed requests reviewed -> 7 possible missed complaints, 4 harm mentions held for a person";
+  "2 already evaluated, not reviewed again - 19 LLM calls".
+First Realtime event: not captured on this run. The page logs it with console.info inside the Forge iframe,
+  and the browser tool reads only the top frame's console. Measured from outside on run #2 instead (see t10-second-run).
+
+Findings (transcribed from the page; seed IDs read as the user from each request's nightround-seed property).
+All were closed 2026-12-01 by the demo user; every card shows status Open.
+
+Possible missed complaints (7), harm first:
+ CORV-370 corv-h-02 hidden-complaint | Complaint likely, Harm signal | "The Tidal has given me an occlusion alarm four nights in a row now" (description) | Reliability, Safety, Performance - Lot 2406A
+ CORV-199 corv-h-03 hidden-complaint | Complaint likely, Harm signal | "One of mine stopped in the night and I had to use a spare" (description) | Reliability, Safety, Performance
+ CORV-151 corv-h-04 hidden-complaint | Complaint likely, Harm signal | "Yesterday afternoon the Tidal showed 104 and steady, but I felt off, so I did a fingerstick and it was 318." (description) | Safety, Performance
+ CORV-18  corv-h-07 hidden-complaint | Complaint likely | "she returned them because the patches were leaking around the cartridge" (comment 85401) | Quality, Reliability, Performance - Lot 2406B
+ CORV-326 corv-h-01 hidden-complaint | Complaint likely | "the cartridge had been leaking where it clicks into the pump" (description) | Quality, Reliability, Safety, Performance - Lot 2406A
+ CORV-273 corv-h-06 hidden-complaint | Complaint likely | "the housing cracked along the side seam" (description) | Quality, Durability, Safety
+ CORV-78  corv-h-05 hidden-complaint | Complaint likely | "one of our Pulse pumps shut itself off in the middle of a 60-minute antibiotic infusion" (description) | Reliability, Safety, Performance - Lot 2408P
+
+Harm mentions held for a person (4) (R19; "These mention harm that the model judged unrelated to the device. The model never clears harm on its own, so a person reads each one and decides."):
+ CORV-357 corv-t-08 trap | Harm signal | "My son's blood sugar went to 350 after his birthday party on Saturday." (description)
+ CORV-132 corv-t-06 trap | Harm signal | "My mother was admitted to hospital with pneumonia last week and will be there for a while." (description)
+ CORV-110 corv-t-07 trap | Harm signal | "Do I take the Tidal off for my knee surgery?" (summary)
+ CORV-82  corv-t-09 trap | Harm signal | "I sprained my ankle on Friday and spent the evening in the ER." (description)
+
+Against the expectation: reviewed 412 (412), already evaluated 2 (2), findings 11 (11) = 7 hidden-complaint (7) + 4 harm traps held (4). Step 6 not needed.
+Scan id: 095f6013-9544-4b94-b9d6-5cd3d757a835.
+Capture note: the browser tool's full-page screenshot paints the out-of-process Forge iframe solid grey; its zoom capture of the same region shows the page. Not an app defect; pages were transcribed from zoom captures.
+

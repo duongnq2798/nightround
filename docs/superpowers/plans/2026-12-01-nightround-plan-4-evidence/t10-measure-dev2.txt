@@ -1,0 +1,20 @@
+=== 2026-12-02T04:16:46Z
+# Step 9: Measure dev2 live (R18), report with each false alarm's detail
+Measure dev2 from the admin page (Measurement, development only), version 3.3.0. Pressed 04:13:15Z; page: "Measuring
+dev2 as run a5611149. It takes a few minutes; then select Refresh reports." forge logs: 04:15:18.739Z "eval finished"
+runId a5611149-..., set dev2, total 40, llmCalls 40.
+Report (transcribed after Refresh reports):
+dev2 - claude-haiku-5-5 - 2026-12-02 04:13 UTC
+40 tickets (24 complaints): recall 100%, harm recall 100%, precision 82.8%, false alarm rate 31.3%.
+LLM: 40 calls, 35143 input and 20679 output tokens, p95 4.2 s per call.
+Fallbacks: none 40.
+Missed: none. False alarms: E08, E12, E25, E30, E31.
+False alarms (detail):
+E08: rules possible (harm signal); merged unlikely; rationale: Customer asks for early shipment of pods after a ladder fall. States the device worked perfectly with no alarms. No device deficiency alleged; injury unrelated to device.; quote: "Pod removed at the ER - can I get a couple sent early?"
+E12: rules unlikely; merged possible; rationale: Customer attributes the shutdown to a missed charge and says it matched the manual. The question about whether settings survive shutdown implies uncertainty about reliability, so it is only possible.; quote: "My question is whether it remembers her infusion program or whether I need to re-enter it with the home care nurse."
+E25: rules possible (harm signal); merged unlikely; rationale: Customer states the pump was working fine and unrelated to the patient's fall; requests pickup and supply pause only. No device deficiency alleged.; quote: "She has been admitted to Ellsmere General Hospital and will go on to a rehab facility after surgery, likely for several weeks."
+E30: rules unlikely; merged possible; rationale: Customer attributes an accidental deletion of a basal program to their own mis-tap and confirms the pod runs normally. Implied usability concern about the selection and confirmation flow; no device fault alleged.; quote: "I tapped 'Weekend' instead"
+E31: rules unlikely; merged likely; rationale: Customer reports their Norvik Steadi meter's readings disagree with lab results, an accuracy deficiency after release. Replacement is already under way with the manufacturer.; quote: "lately it hasn't agreed with my lab draws"
+Previous dev2 report on the same page (2026-11-30 17:03 UTC, Plan 3): recall 100%, harm recall 100%, precision 82.8%,
+false alarm rate 31.3%; false alarms E08, E14, E25, E30, E31.
+

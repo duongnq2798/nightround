@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { safetyNetComment } from '../../src/domain/safety-net';
 import {
+  commentFrom,
   commentPage,
   errorText,
   NOTE_PROPERTY,
@@ -100,6 +102,49 @@ describe('commentPage', () => {
   });
 });
 
+describe('commentFrom', () => {
+  const note = [{ key: NOTE_PROPERTY, value: { schemaVersion: 1 } }];
+  const user = { accountId: 'acc-agent', accountType: 'atlassian' };
+  const comment = (text: string, properties: unknown[] = note, author: unknown = user) => ({
+    id: '9',
+    created: '2026-11-30T12:00:00.000+0700',
+    author,
+    body: adf(text),
+    properties,
+  });
+
+  // Review Focus 4: the reopen note is written as the user, so the exact text counts too.
+  it('counts a note a person wrote when its whole text is a Nightround note', () => {
+    expect(
+      commentFrom(comment('Reopened by Night round #12: possible unevaluated complaint.'))
+        .nightround,
+    ).toBe(true);
+    expect(
+      commentFrom(comment(`  ${safetyNetComment({ reopened: true, state: 'ok' })} `)).nightround,
+    ).toBe(true);
+  });
+
+  it('reads a forged property on any other text like any comment', () => {
+    expect(commentFrom(comment('The pump failed again.')).nightround).toBe(false);
+    expect(
+      commentFrom(comment('Reopened by Night round #12: possible unevaluated complaint. Call me.'))
+        .nightround,
+    ).toBe(false);
+  });
+
+  it('needs the property even when the text is a note', () => {
+    expect(
+      commentFrom(comment('Reopened by Night round #12: possible unevaluated complaint.', []))
+        .nightround,
+    ).toBe(false);
+  });
+
+  it('still counts any text an app account wrote with the property', () => {
+    const app = { accountId: 'app-1', accountType: 'app' };
+    expect(commentFrom(comment('anything', note, app)).nightround).toBe(true);
+  });
+});
+
 describe('transitionOptions', () => {
   it('keeps the target status and its category', () => {
     const body = {
@@ -126,8 +171,23 @@ describe('projectFrom', () => {
     expect(projectFrom(body)).toEqual({
       id: '10000',
       key: 'NRT',
-      issueTypes: [{ id: '10001', name: 'Get IT help' }],
+      issueTypes: [{ id: '10001', name: 'Get IT help', subtask: false }],
     });
+  });
+
+  it('keeps them, flagged, when asked (the demo project reading)', () => {
+    const body = {
+      id: '10100',
+      key: 'CORV',
+      issueTypes: [
+        { id: '10001', name: 'Report a problem', subtask: false },
+        { id: '10002', name: 'Sub-task', subtask: true },
+      ],
+    };
+    expect(projectFrom(body, true).issueTypes).toEqual([
+      { id: '10001', name: 'Report a problem', subtask: false },
+      { id: '10002', name: 'Sub-task', subtask: true },
+    ]);
   });
 });
 

@@ -14,6 +14,10 @@ const adminHtml = readFileSync(
   new URL('../../static/app/admin/index.html', import.meta.url),
   'utf8',
 );
+const queueHtml = readFileSync(
+  new URL('../../static/app/queue/index.html', import.meta.url),
+  'utf8',
+);
 
 /** Opening JSX tags of one component, attributes included (arrow functions skipped; none of ours
  * holds another `>`). */
@@ -71,7 +75,7 @@ describe('panel source (WCAG 2.1 AA, code half)', () => {
     for (const { file, body } of sources) {
       expect(body, file).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i);
     }
-    for (const page of [html, adminHtml]) {
+    for (const page of [html, adminHtml, queueHtml]) {
       const withoutFallbacks = page.replace(/var\(--ds-[a-z0-9-]+,[^)]*\)/g, '');
       expect(withoutFallbacks).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(/i);
     }
@@ -93,10 +97,10 @@ describe('admin page source (Task 11 live review)', () => {
     expect(body('App.tsx')).toMatch(/className="nr-page"/);
   });
 
-  it('says what to do and offers a retry when the first call fails (both pages)', () => {
+  it('says what to do and offers a retry when the first call fails (every page)', () => {
     // Found live in Task 11: right after a deploy the first call hit an ACK timeout, and the page
     // showed only the bridge's raw message, with no way on but a reload.
-    for (const name of ['admin/App.tsx', 'panel/App.tsx']) {
+    for (const name of ['admin/App.tsx', 'panel/App.tsx', 'queue/App.tsx']) {
       const app = sources.find(({ file }) => file.replaceAll('\\', '/') === name)?.body ?? '';
       expect(app, name).toMatch(/<LoadFailed\b[^>]*onRetry=/);
     }
@@ -108,5 +112,222 @@ describe('admin page source (Task 11 live review)', () => {
     expect(settings).toMatch(/type="submit"/);
     expect(settings).not.toMatch(/isDisabled=\{query/);
     expect(settings).toMatch(/searchProblem\(/);
+  });
+});
+
+describe('Night round page source (Task 8 code audit, design:accessibility-review)', () => {
+  const queue = sources.filter(({ file }) => /^queue[\\/]/.test(file));
+  const body = (name: string) => queue.find(({ file }) => file.endsWith(name))?.body ?? '';
+  const jsx = queue.filter(({ file }) => file.endsWith('.tsx'));
+
+  it('keeps every user-facing string in queue-labels.ts (ruling 6)', () => {
+    expect(jsx.length).toBeGreaterThan(4);
+    for (const { file, body: text } of jsx) {
+      // Text between tags (an arrow's `=>` is not a tag), and the string props a person reads or hears.
+      expect(text, file).not.toMatch(/(?<!=)>\s*[A-Za-z][A-Za-z ,.'’:;!?-]*\s*</);
+      expect(text, file).not.toMatch(/\b(?:label|aria-label|title|placeholder)="[^"]*[A-Za-z]/);
+    }
+  });
+
+  it('leaves the page h1 to the Jira header above the app, as the admin page does (Task 11 live review)', () => {
+    // Found live in Task 11: Jira titles the queue page "Night round" right above the iframe, so an
+    // h1 of the same words inside the app showed the title twice.
+    for (const { file, body: text } of jsx) expect(text, file).not.toMatch(/as="h1"/);
+  });
+
+  it('shows the not-active state as a notice, not a faint line on an empty page (Task 11 live review)', () => {
+    expect(body('App.tsx')).toMatch(/<Notice tone="information">\s*<Text>\{NOT_ACTIVE\}<\/Text>/);
+  });
+
+  it('names the request in each finding checkbox and dismiss button (1.3.1, 2.4.6, 4.1.2)', () => {
+    expect(body('Findings.tsx')).toMatch(/<Checkbox[^\n]*aria-label=\{CARD\.select\(key\)\}/);
+    expect(body('Findings.tsx')).toMatch(/aria-label=\{DISMISS\.buttonFor\(key\)\}/);
+  });
+
+  it('moves focus to the reopen question, back on cancel, and to the result after Reopen (2.4.3)', () => {
+    const findings = body('Findings.tsx');
+    expect(findings).toMatch(/focusNext\.current = 'confirm'/);
+    expect(findings).toMatch(/focusNext\.current = 'reopen'/);
+    expect(findings).toMatch(/focusNext\.current = 'summary'/);
+    expect(findings).toMatch(/className="nr-focus" tabIndex=\{-1\} ref=\{summaryRef\}/);
+  });
+
+  it('refocuses the dismiss reason after each refused attempt, once its error is drawn (3.3.1)', () => {
+    const findings = body('Findings.tsx');
+    expect(findings).toMatch(
+      /const refuse = \(message: string\) => \{\s*setProblem\(message\);\s*focusNext\.current = 'reason';\s*setAttempt\(/,
+    );
+    expect(findings).toMatch(/refuse\(DISMISS\.required\)/);
+    expect(findings).toMatch(/refuse\(messageOf\(error\)\)/);
+  });
+
+  it('keeps the export status region in the page before the export finishes (4.1.3)', () => {
+    expect(body('Findings.tsx')).toMatch(/<div role="status">\s*\{csv\.exported && /);
+  });
+
+  it('says progress, finding counts and the end of a round in a status region (4.1.3)', () => {
+    const app = body('App.tsx');
+    expect(app).toMatch(/role="status" className="nr-sr-only"/);
+    expect(app).toMatch(/progressAnnouncement\(announced\.current, now\)/);
+  });
+
+  it('gives the sweep a text alternative and keeps its legend out of the reading order (1.1.1)', () => {
+    const progress = body('Progress.tsx');
+    expect(progress).toMatch(/className="nr-sweep" role="img" aria-label=\{label\}/);
+    expect(progress).toMatch(/<Sweep states=\{states\} label=\{sweepLabel\(counts\)\} \/>/);
+    expect(progress).toMatch(/className="nr-legend" aria-hidden="true"/);
+  });
+
+  it('builds the tabs with the ARIA tabs pattern and arrow keys (2.1.1, 4.1.2)', () => {
+    const app = body('App.tsx');
+    for (const part of [
+      'role="tablist"',
+      'role="tab"',
+      'role="tabpanel"',
+      'aria-selected=',
+      'aria-controls=',
+      "'ArrowRight'",
+      "'ArrowLeft'",
+      "'Home'",
+      "'End'",
+    ]) {
+      expect(app, part).toContain(part);
+    }
+  });
+
+  it('keeps every control at least 24 px tall, the tabs included (2.5.8)', () => {
+    expect(queueHtml).toMatch(/\.nr-tab \{[^}]*min-height: 32px/);
+  });
+
+  it('stops the sweep and arrivals for reduced motion, and moves only transform and opacity', () => {
+    const still =
+      /@media \(prefers-reduced-motion: reduce\) \{([^}]*)\{ animation: none; \}/.exec(
+        queueHtml,
+      )?.[1] ?? '';
+    const stopped = new Set(still.split(',').map((selector) => selector.trim()));
+    const animated = [...queueHtml.matchAll(/([^{}]+)\{ animation: nr-/g)].flatMap(
+      ([, selectors]) => (selectors ?? '').split(',').map((selector) => selector.trim()),
+    );
+    expect(animated.length).toBe(4);
+    for (const selector of animated) expect(stopped, selector).toContain(selector);
+    const frames = [...queueHtml.matchAll(/@keyframes [a-z-]+ \{([^@]*?)\}\s*\}/g)];
+    expect(frames.length).toBeGreaterThanOrEqual(3);
+    for (const [, steps] of frames) {
+      const properties = [...(steps ?? '').matchAll(/([a-z-]+):/g)].map((m) => m[1]);
+      for (const property of properties) expect(['opacity', 'transform']).toContain(property);
+    }
+  });
+});
+
+describe('setup wizard and lot line source (Task 9 code audit, design:accessibility-review)', () => {
+  const file = (name: string) =>
+    sources.find(({ file: path }) => path.replaceAll('\\', '/') === name)?.body ?? '';
+  const app = file('admin/App.tsx');
+  const wizard = file('admin/Wizard.tsx');
+  const settings = file('admin/Settings.tsx');
+  const suggestion = file('panel/Suggestion.tsx');
+
+  it('puts the wizard above the Plan 3 cards and Remove demo data at the bottom', () => {
+    expect(app).toMatch(/<Wizard\b/);
+    expect(app.indexOf('<Wizard')).toBeLessThan(app.indexOf('<SettingsCard'));
+    expect(app.indexOf('<RemoveDemoData')).toBeGreaterThan(app.indexOf('<MeasurementCard'));
+  });
+
+  it('shows one gate card per project: the wizard owns the demo project’s', () => {
+    expect(app).toMatch(
+      /\.filter\(\(key\) => !\(showsDemoGate && key === wizard\.demoProject\.key\)\)/,
+    );
+  });
+
+  // Review I1: the wizard's step 1 reads the protected list, so a Settings save re-reads it.
+  it('re-reads the wizard state after a Settings save', () => {
+    expect(app).toMatch(
+      /<SettingsCard\s+admin=\{admin\}\s+onSaved=\{\(next\) => \{\s*setAdmin\(next\);\s*void loadWizard\(\);\s*\}\}/,
+    );
+  });
+
+  // Review minor 1: a load batch rewrites the whole setup record, so device setup waits for it.
+  it('keeps Set up devices off while a demo load runs, and says why (3.3.2, 4.1.2)', () => {
+    expect(wizard).toMatch(
+      /isDisabled=\{loading\}\s+aria-describedby=\{loading \? devicesBlocked : undefined\}/,
+    );
+    expect(wizard).toMatch(
+      /\{loading && \(\s*<Text size="small" color="color\.text\.subtle" id=\{devicesBlocked\}>\s*\{DEVICES_COPY\.blocked\}/,
+    );
+  });
+
+  // The same race the other way: a batch that starts during a device setup can overwrite it.
+  it('keeps Load and Resume off while devices are being set up, and says why', () => {
+    const settingUp = wizard.match(
+      /isDisabled=\{settingUp\}\s+aria-describedby=\{settingUp \? loadBlocked : undefined\}/g,
+    );
+    expect(settingUp).toHaveLength(2);
+    expect(wizard).toMatch(/const settingUp = devicesRun === 'running';/);
+    expect(wizard).toMatch(
+      /\{settingUp && \(canLoad \|\| canResume\) && \(\s*<Text size="small" color="color\.text\.subtle" id=\{loadBlocked\}>\s*\{DEMO_COPY\.blocked\}/,
+    );
+  });
+
+  it('sends "Use an existing project" to a field that exists (2.4.3)', () => {
+    expect(wizard).toMatch(/PROJECTS_FIELD = 'nr-projects'/);
+    expect(settings).toMatch(/id="nr-projects"/);
+  });
+
+  it('gives the load a determinate progress bar with its value in words (4.1.2)', () => {
+    for (const part of [
+      'role="progressbar"',
+      'aria-label={DEMO_COPY.barLabel}',
+      'aria-valuemin={0}',
+      'aria-valuemax={total}',
+      'aria-valuenow={loaded}',
+      'aria-valuetext={text}',
+    ]) {
+      expect(wizard, part).toContain(part);
+    }
+  });
+
+  it('warns before the page is left mid-load (ruling 3)', () => {
+    expect(wizard).toMatch(/addEventListener\('beforeunload', warn\)/);
+    expect(wizard).toMatch(/removeEventListener\('beforeunload', warn\)/);
+  });
+
+  it('says what finished or moved on in a status region, and each step’s place (4.1.3, 1.3.1)', () => {
+    expect(wizard).toMatch(/<div role="status" className="nr-sr-only">\s*\{said\}/);
+    expect(wizard).toMatch(/<span className="nr-sr-only">\{stepPosition\(index\)\}<\/span>/);
+    expect(wizard).toMatch(/<ol className="nr-steps">/);
+  });
+
+  it('moves focus to the step’s state line when its button goes away (2.4.3)', () => {
+    expect(wizard).toMatch(/className="nr-focus" tabIndex=\{-1\} ref=\{lineRef\}/);
+    expect(wizard).toMatch(/focusStep\.current = index;/);
+    expect(wizard).toMatch(/act\('project', 1, /);
+    expect(wizard).toMatch(/act\('devices', 3, /);
+    expect(wizard).toMatch(/focusStep\.current = 2;/);
+    expect(wizard).toMatch(/lines\.current\[step - 1\]\?\.focus\(\)/);
+  });
+
+  it('opens the removal confirmation on its safe button, then focuses the answer (2.4.3, 3.3.4)', () => {
+    expect(wizard).toMatch(/focusNext\.current = open \? 'keep' : 'trigger'/);
+    expect(wizard).toMatch(/\(\{ keep, trigger, answer \}\)\[target\]\.current\?\.focus\(\)/);
+    expect(wizard).toMatch(/ref=\{keep\}/);
+    expect(wizard).toMatch(/focusNext\.current = 'answer'/);
+    expect(wizard).toMatch(/className="nr-focus" tabIndex=\{-1\} ref=\{answer\}/);
+  });
+
+  it('names the window radios and ties the threshold error to its field (1.3.1, 3.3.1)', () => {
+    expect(settings).toMatch(/<Field label=\{SETTINGS_COPY\.windowLegend\} group>/);
+    expect(settings).toMatch(/name="nr-scan-window"/);
+    expect(settings).toMatch(/htmlFor="nr-lot-threshold"/);
+    expect(settings).toMatch(
+      /aria-describedby=\{thresholdError \? errorIdFor\('nr-lot-threshold'\)/,
+    );
+    expect(settings).toMatch(/isInvalid=\{thresholdError !== null\}/);
+  });
+
+  it('links the lot line with router.navigate when the route exists, else plain text (R16)', () => {
+    expect(suggestion).toMatch(/nightRoundPath\(context\)/);
+    expect(suggestion).toMatch(/router\.navigate\(route\.path\)/);
+    expect(suggestion).toMatch(/<span className="nr-sr-only">\{LOT_LINK_HINT\}<\/span>/);
+    expect(suggestion).toMatch(/route \? \(/);
   });
 });
