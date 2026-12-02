@@ -1,0 +1,31 @@
+=== 2026-12-02T04:16:46Z
+# Step 9: cause of each dev2 false alarm and the decision
+dev2 false alarms, grouped by cause (R18). dev2 has 16 non-complaints; 5 were flagged (31.3%), the same rate as on 30 Nov.
+
+1. The harm floor (2 of 5): E08, E25.
+   Rules: possible with a harm signal. The LLM read each correctly as unlikely (an ER visit after a ladder fall with the
+   pod working; a hospital stay after a fall with the pump fine). The merge keeps them flagged because the model never
+   clears harm on its own (spec §19, R19). This is the designed behaviour, not a model error: in a night round these are
+   the "harm mentions held for a person" group, shown apart from the possible complaints. The eval counts them as false
+   alarms because its "flagged" includes held harm. Without them the rate would be 3 of 16 (18.8%); that figure is an
+   explanation of the 31.3%, not a replacement for it, and no number is reported in its place.
+2. The LLM reading a third-party product's fault as the device's (1 of 5): E31.
+   Rules: unlikely. The LLM: likely, because a meter of another maker disagrees with lab results ("accuracy deficiency
+   after release"); the replacement is with that manufacturer.
+3. The LLM reading a self-described use error as a usability allegation (1 of 5): E30.
+   Rules: unlikely. The customer deleted a basal program by mis-tapping and says the pod runs normally; the LLM inferred an
+   "implied usability concern" and said possible.
+4. Anything else (1 of 5): E12.
+   Rules: unlikely. The customer attributes a shutdown to a missed charge, as the manual says, and asks a how-to question
+   (does the pump keep its program). The LLM read the how-to question as uncertainty about reliability and said possible.
+   This run flagged E12 and not E14; 30 Nov flagged E14 and not E12. Both sit at the possible/unlikely boundary and move
+   between runs: the LLM is not fully deterministic there.
+
+Decision: no fix in Plan 4.
+- Group 1 is by design (R19) and is already separated for the user on the Night round page.
+- Groups 2, 3 and 4 are one case each. A prompt rule written for one case is the tuning R19 forbids. A rule about a
+  kind of text ("a fault in another maker's product is not this device's deficiency"; "a use error the customer owns,
+  with the device working, is not a usability allegation") might cover them, but each needs a live re-measure of dev,
+  dev2 and blind (about 90 LLM calls) and risks recall on real usability complaints. Recorded as candidates, not done.
+RULES_VERSION unchanged; dev and blind were not re-measured.
+
