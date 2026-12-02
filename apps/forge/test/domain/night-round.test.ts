@@ -148,7 +148,7 @@ describe('carriedDismissal (Review Focus 5)', () => {
     });
   });
 
-  it('keeps the first round’s number when a dismissal is carried twice', () => {
+  it('keeps the first roundâ€™s number when a dismissal is carried twice', () => {
     expect(carriedDismissal([dismissed(4, { carriedFrom: 3 })], 5, HASH)?.carriedFrom).toBe(3);
   });
 
