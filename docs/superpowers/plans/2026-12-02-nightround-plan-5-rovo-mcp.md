@@ -68,8 +68,8 @@ Read it with:
   - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
   - The PR body ends with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - **Checks before commit.** `npm run format`, then `npm run check`, must be green on every commit. Each Custom UI bundle stays at or under 200 KB gzip (`test/ui/bundle-budget.test.ts`).
-- **Lockfile.** After any dependency change, this must succeed: `/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node /c/Users/eric/AppData/Roaming/nvm/v24.22.2/node_modules/npm/bin/npm-cli.js ci --dry-run`
-- **Running Atlassian's CLI.** The `forge` on PATH is Foundry's tool. Run Atlassian's CLI through `proof.sh` with `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node`. The workspace build and tests run on the default Node 24.12.0.
+- **Lockfile.** After any dependency change, this must succeed: `<home>/AppData/Roaming/nvm/v24.22.2/node <home>/AppData/Roaming/nvm/v24.22.2/node_modules/npm/bin/npm-cli.js ci --dry-run`
+- **Running Atlassian's CLI.** The `forge` on PATH is Foundry's tool. Run Atlassian's CLI through `proof.sh` with `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node`. The workspace build and tests run on the default Node 24.12.0.
 - **Proof** (the user's rule):
   - Every live step leaves masked output under `docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence/`.
   - Use `apps/forge/scripts/proof.sh` for commands and `apps/forge/scripts/save-proof.sh` for text read from a browser, a REST reply or a Claude Code run. Task 1 points both scripts at this folder.
@@ -802,7 +802,7 @@ describe('ForgeSearch.closedAsUser', () => {
   - Run `npm test 2>&1 | tail -n 5 | bash apps/forge/scripts/save-proof.sh t1-tests "npm test summary, Task 1"` at the root (`proof.sh` runs its command from `apps/forge`, which has no `test` script). Keep the Test Files, Tests and Duration lines.
   - Commit `feat(forge): Plan 5 columns, ports and stores; one decision-support sentence`.
 - [ ] **Step 12: Deploy now to check the ALTER migrations live (R22).**
-  - Run `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t1-whoami forge whoami`. If it fails: **needs the user**, who runs `forge login`; then retry. (Every later `proof.sh ... forge` command uses the same `FORGE_NODE`.)
+  - Run `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t1-whoami forge whoami`. If it fails: **needs the user**, who runs `forge login`; then retry. (Every later `proof.sh ... forge` command uses the same `FORGE_NODE`.)
   - Run `proof.sh t1-deploy forge deploy -e development --non-interactive`. Expected: a minor version, since the manifest did not change.
   - Open the Night round page in `CORV` with Claude in Chrome, which runs `ensureSchema`. Then run `proof.sh t1-migrations forge logs -e development --since 15m`.
   - **Expected:**
@@ -4383,7 +4383,7 @@ describe('the Complaint Auditor agent (R8, spec §8)', () => {
   - Run `npx vitest run apps/forge/test/manifest-rovo.test.ts apps/forge/test/manifest.test.ts`. Expected: PASS. The existing scope test still passes: no scope was added (R14).
 - [ ] **Step 8: `forge lint`.**
   - Run `npm run build -w @nightround/forge` (the UI builds must exist for the resources).
-  - Run `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t8-lint forge lint`.
+  - Run `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t8-lint forge lint`.
   - **Expected:** no error. A warning that a module is in Preview is recorded, not fixed.
   - **If lint refuses a field** (a description length, an input type, a key), fix the manifest to what lint asks, add the case to `test/manifest-rovo.test.ts`, and record it in `t8-lint`.
 - [ ] **Step 9: Commit.** Run `npm run format && npm run check`. Commit `feat(rovo): 8 GET actions, the Complaint Auditor agent and the MCP server`, with `t8-lint.txt` staged by path.
@@ -4634,7 +4634,7 @@ The tools come from the Nightround app. In Rovo they are actions. In Claude Code
 
 - [ ] **Step 4: The manifest.** Add the `rovo:skill` block of the Interfaces after `rovo:agent`, and the agent's `skills` list after its `actions`.
   - Run `npx vitest run apps/forge/test/skills.test.ts apps/forge/test/manifest-rovo.test.ts`. Expected: PASS.
-  - Run `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t9-lint forge lint`. Expected: no error. If lint refuses the skill modules, fix what it names and record it.
+  - Run `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t9-lint forge lint`. Expected: no error. If lint refuses the skill modules, fix what it names and record it.
 - [ ] **Step 5: Commit.** Run `npm run format && npm run check`. Biome does not format Markdown, so check the three files by eye for trailing spaces. Commit `feat(rovo): complaint-triage, night-round-review and lot-investigation skills`, with `t9-lint.txt` staged by path.
 
 ---
@@ -4972,7 +4972,7 @@ describe('the Automation action (R11)', () => {
 ```
 
   - Run `npx vitest run apps/forge/test/manifest-rovo.test.ts apps/forge/test/manifest.test.ts`. Expected: PASS.
-  - Run `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t10-lint forge lint`. Expected: no error.
+  - Run `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t10-lint forge lint`. Expected: no error.
 - [ ] **Step 6: Commit.** Run `npm run format && npm run check` (Biome lints the `.jsx` file too), then the lockfile check. Commit `feat(automation): check-complaint-determination with a UI Kit form; React 18.3.1`, with the three proof files staged by path.
 
 ---
@@ -5440,7 +5440,7 @@ All steps leave masked proof under `2026-12-02-nightround-plan-5-evidence/`.
 
 - [ ] **Step 1: Preflight.**
   - Run `npm run check`. Expected: green.
-  - Every `proof.sh ... forge` command in this task runs with `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node` (Global Constraints). Put it before each command if the shell does not keep an `export`.
+  - Every `proof.sh ... forge` command in this task runs with `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node` (Global Constraints). Put it before each command if the shell does not keep an `export`.
   - Run `bash apps/forge/scripts/proof.sh t13-whoami forge whoami`. If it fails: **needs the user**, who runs `forge login`; then retry.
   - Run `bash apps/forge/scripts/proof.sh t13-lint forge lint`. Expected: no error.
 - [ ] **Step 2: Deploy (R14).**

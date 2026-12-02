@@ -101,6 +101,16 @@ export async function findUnevaluated(
 }
 
 /**
+ * Final review I1: Jira gives `created` and `resolutiondate` in the caller's offset
+ * (`2026-11-30T09:15:00.000+0700`) and Nightround records its times in UTC, so the timeline turns
+ * each into a UTC instant before it sorts them as text. A time that does not parse stays as it is.
+ */
+export function utcInstant(at: string): string {
+  const ms = Date.parse(at.replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
+  return Number.isNaN(ms) ? at : new Date(ms).toISOString();
+}
+
+/**
  * R5: one request laid out for an audit, read as the user. It returns quotes and summaries only,
  * never the description or a comment (Review Focus 3).
  */
@@ -169,7 +179,9 @@ export async function complaintFile(payload: unknown, deps: Deps): Promise<Compl
         at: r.row.updatedAt,
         event: `Night round #${r.seq} finding ${r.row.status}`,
       })),
-  ].sort((a, b) => a.at.localeCompare(b.at));
+  ]
+    .map((item) => ({ ...item, at: utcInstant(item.at) }))
+    .sort((a, b) => a.at.localeCompare(b.at));
   // The lists that grow with time keep their newest items, each within its share of the 60,000
   // characters (R1); `*More` says how many older ones were left out.
   const newestLast = <T>(items: T[], maxChars: number) => {

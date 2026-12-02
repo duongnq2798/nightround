@@ -216,6 +216,30 @@ describe('complaintFile (R5)', () => {
     ]);
   });
 
+  it('orders the timeline by instant across UTC offsets, and gives each time in UTC (final review I1)', async () => {
+    const f = await seeded();
+    // Jira gives `created` in the caller's offset; 16:00 at +0700 is 09:00 UTC, before the 10:00 UTC
+    // record, although it sorts after it as text.
+    f.issues.add(
+      snapshot({
+        key: 'CORV-2',
+        projectKey: 'CORV',
+        created: '2026-11-19T16:00:00.000+0700',
+        status: { name: 'Resolved', category: 'done' },
+        summary: 'Occlusion alarm keeps going off',
+        description: 'My patient was admitted overnight. UDI (01)09520000123451(10)2406A',
+        properties: { triage, determination: null, seed: null },
+      }),
+    );
+    const file = await complaintFile({ issueKey: 'CORV-2' }, f.deps);
+    expect(file.timeline).toEqual([
+      { at: '2026-11-19T09:00:00.000Z', event: 'Request created' },
+      { at: '2026-11-19T10:00:00.000Z', event: 'Recorded NOT_COMPLAINT (fast path)' },
+      { at: '2026-11-19T11:00:00.000Z', event: 'Closed' },
+      { at: '2026-11-25T09:00:00.000Z', event: 'Recorded COMPLAINT (reviewer path)' },
+    ]);
+  });
+
   it('never returns the description, a comment, a hidden neighbour or an account ID (Review Focus 1, 3)', async () => {
     const f = await seeded();
     const json = JSON.stringify(await complaintFile({ issueKey: 'CORV-2' }, f.deps));
