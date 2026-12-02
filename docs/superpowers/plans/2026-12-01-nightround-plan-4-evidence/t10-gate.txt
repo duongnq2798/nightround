@@ -1,0 +1,10 @@
+=== 2026-12-02T03:36:35Z
+# Wizard step 4: read the gate status, then Attach gate on CORV (transcribed from the admin page)
+Read gate status (before): "CORV: Jira Service Management default workflow" Not gated, 0 of 1 Done transitions gated (issue types New Feature, Bug);
+"jira" Cannot be edited (managed by Jira), 0 of 3 (issue type Developer escalation; the safety net covers it);
+"CORV: Service Request Fulfilment workflow for Jira Service Management" Not gated, 0 of 3.
+Attach gate: "Changed: CORV: Jira Service Management default workflow, CORV: Service Request Fulfilment workflow for Jira Service Management. Left alone: jira (managed by Jira)."
+After: Service Request Fulfilment Gated, 3 of 3 (issue type Support, the demo requests' type); JSM default Gated, 1 of 1; jira 0 of 3, cannot be edited.
+Step state "Incomplete": "Partly gated: some Done transitions are not blocked. The safety net reopens a request resolved without a determination." (spec 6.3: the jira workflow is reported, not edited.)
+The demo issue type (Support) is on a gated workflow, as Task 10 step 3 requires.
+

@@ -28,3 +28,19 @@ resolution only after a 400 that names it, and this workflow never returns one. 
 Night round JQL (spec 6.2: statusCategory = Done AND resolved >= -Nd) finds none. The demo issue type rule (first non-subtask type
 that is not Developer escalation) picked "New Feature". Both fixed in code; the demo data is reloaded after the fix.
 
+=== 2026-12-02T03:33:18Z
+# Remove demo data, trash deletion, re-create and the second load on 3.3.0 (resolution and Support fixes)
+03:20:57 UTC Remove demo data (wizard, confirm step): log "demo data removed", projectKey CORV, projectDeleted true, scans 0, findings 0, lots 2, determinations 2, keys 1260. The wizard said "Demo data removed."
+03:21:13 Create Corvane Support (CORV) failed: "create project CORV: HTTP 400 A project with that name already exists. | Project 'Corvane Support' uses this project key."
+  A project in the Jira trash keeps its key and name. The wizard showed only the generic "Something went wrong" (copy finding, recorded).
+With the user's approval, CORV was deleted from the trash (Settings -> Spaces -> Trash -> Delete now). Then Create Corvane Support (CORV) succeeded.
+
+Second load, pressed about 03:26:03 UTC. forge logs (masked): batches 1-20 created 20 each, batch 21 created 18; resumed 0, skipped 0 everywhere.
+Per batch (s): 18.1 17.0 17.9 19.1 18.9 19.3 18.2 18.4 18.1 19.3 18.1 17.5 17.7 19.0 19.6 19.2 18.2 17.0 17.1 16.9 (batch 1 ended 03:26:21.5, batch 21 03:32:25.9)
+"demo load finished","queued":6 at 03:32:28.6: about 6.4 min from the click. No "offers no allowed resolution" warning.
+
+JQL counts as the user (POST /rest/api/3/search/approximate-count):
+project = CORV -> 418 | statusCategory = Done -> 412 | statusCategory != Done -> 6
+statusCategory = Done AND resolution is EMPTY -> 0 | statusCategory = Done AND resolved >= -90d -> 412
+issuetype = Support -> 418 | statusCategory != Done AND resolution is not EMPTY -> 0
+
