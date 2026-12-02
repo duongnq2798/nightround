@@ -1,0 +1,7 @@
+=== 2026-12-02T07:52:33Z
+# Pages after the live migration
+# Read from the browser after the 3.6.0 deploy (zoom captures of the Forge iframes; screenshots not committed).
+Night round page in CORV: loads and shows Night round #3 (Finished, 365 days): 409 closed requests reviewed, 4 possible missed complaints, 4 harm mentions held for a person, 2 already evaluated, no LLM calls; Findings and Lots tabs present.
+Issue panel of CORV-418: loads; Complaint determination shows the COMPLAINT record by the demo user (reviewer path) with "Reportability assessment needed: FDA 21 CFR 803 / EU MDR Art. 87, 1 day since day 0", and the triage suggestion (Complaint likely, Harm signal, Rules + LLM).
+So the three ALTER TABLE migrations (forge logs: migrations applied v010, v011, v012) left Plan 4 data readable.
+
