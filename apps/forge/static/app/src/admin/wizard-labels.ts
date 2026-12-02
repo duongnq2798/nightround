@@ -2,6 +2,7 @@
 // so Vitest checks this file and the admin bundle stays small; test/ui/wizard-labels.test.ts keeps
 // the copied constants in step with the service.
 import type { WizardState } from '../../../../src/api-types';
+import { ACTION_KEYS } from '../../../../src/keys';
 import { type Appearance, shortTime } from '../shared/labels';
 
 /** domain/demo-load.ts DEMO_BATCH: requests per loadDemoBatch call. */
@@ -254,7 +255,7 @@ export const mcpCommand = (appId: string) =>
 
 export const MCP_COPY = {
   enable:
-    'A site admin turns the tools on first: in Atlassian Administration, open Connected apps, then Nightround, then Details, and under Tools select Enable tools.',
+    'A site admin turns the tools on first: in Atlassian Administration, open Connected apps, then Nightround, then Details, and under Tools, next to Expose tools to MCP-compatible apps, select Enable tools.',
   commandLabel: 'Command to add Nightround to Claude Code',
   add: 'Then add the server to Claude Code with this command:',
   signIn: `In Claude Code, run /mcp and sign in to Atlassian. Keep the name ${MCP_SERVER_NAME}: the Nightround skills pre-approve the tools of a server with that name.`,
@@ -264,6 +265,6 @@ export const MCP_COPY = {
 export function mcpStep(w: WizardState): StepView {
   return {
     status: 'optional',
-    line: `Lets Claude Code and other MCP clients call the 8 Nightround tools as the signed-in user. Tool names end in _${w.mcp.environment}.`,
+    line: `Lets Claude Code and other MCP clients call the ${ACTION_KEYS.length} Nightround tools as the signed-in user. Tool names end in _${w.mcp.environment}.`,
   };
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { WizardState } from '../../src/api-types';
 import { CORVANE_DEVICES, DEMO_PROJECT } from '../../src/domain/demo/dataset';
 import { DEMO_BATCH } from '../../src/domain/demo-load';
+import { ACTION_KEYS } from '../../src/keys';
 import {
   DEMO_BATCH_SIZE,
   DEMO_COPY,
@@ -337,6 +338,10 @@ describe('step 5, MCP tools (spec §6.3)', () => {
     expect(MCP_SERVER_NAME).toBe('nightround');
   });
 
+  it('counts the tools from the action list', () => {
+    expect(mcpStep(empty).line).toContain(`the ${ACTION_KEYS.length} Nightround tools`);
+  });
+
   it('is optional whatever the other steps say, and names the tool suffix of this environment', () => {
     for (const w of [empty, loaded]) {
       expect(mcpStep(w)).toEqual({
@@ -349,7 +354,7 @@ describe('step 5, MCP tools (spec §6.3)', () => {
   it('says where a site admin turns the tools on, and how to sign in', () => {
     expect(MCP_COPY).toEqual({
       enable:
-        'A site admin turns the tools on first: in Atlassian Administration, open Connected apps, then Nightround, then Details, and under Tools select Enable tools.',
+        'A site admin turns the tools on first: in Atlassian Administration, open Connected apps, then Nightround, then Details, and under Tools, next to Expose tools to MCP-compatible apps, select Enable tools.',
       commandLabel: 'Command to add Nightround to Claude Code',
       add: 'Then add the server to Claude Code with this command:',
       signIn:

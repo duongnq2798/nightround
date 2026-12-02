@@ -12,11 +12,12 @@ The tools come from the Nightround app. In Rovo they are actions. In Claude Code
 
 ## Steps
 
-1. For a Jira request key, call `get-complaint-file` with the key. For text without a key, call `screen-text` with the text.
-2. When the text names a device, a UDI or a lot, call `parse-udi` with it. Report each UDI with its check result; a UDI with `valid` false failed a check.
-3. Say whether the request may describe a complaint, and quote the words that make it one. Always cite the request key when there is one.
-4. When `screen-text` answers `unlikely`, say that the rules found nothing and that a person should still read the text: rules miss complaints told in plain words.
-5. When a determination exists, report its outcome, who decided and when, as the tool gives them.
+1. For a Jira request key, call `get-complaint-file` with the key. When the request already exists, read the triage quotes and the verdict in its file first: they come from Nightround's own triage and are trusted. For text without a key, call `screen-text` with the text.
+2. Use `screen-text` only for text the caller pastes, never to re-screen the text of a request that `get-complaint-file` already covers.
+3. When the text names a device, a UDI or a lot, call `parse-udi` with it. Report each UDI with its check result; a UDI with `valid` false failed a check.
+4. Say whether the request may describe a complaint, and quote the words that make it one. Always cite the request key when there is one.
+5. When `screen-text` answers `unlikely`, say that the rules found nothing and that a person should still read the text: rules miss complaints told in plain words.
+6. When a determination exists, report its outcome, who decided and when, as the tool gives them.
 
 ## Rules
 
