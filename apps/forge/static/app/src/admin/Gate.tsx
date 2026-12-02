@@ -24,6 +24,7 @@ import {
   gateReadText,
   workflowNote,
 } from './admin-labels';
+import type { GateRun } from './wizard-labels';
 
 function BlockCheckResult({ check }: { check: BlockCheck }) {
   const summary = blockCheckSummary(check);
@@ -149,13 +150,24 @@ function WorkflowRow({
   );
 }
 
-/** Spec §6.3 step 4: attach or remove the gate per project, and prove it with the S2 check. */
+/**
+ * Spec §6.3 step 4: attach or remove the gate per project, and prove it with the S2 check. Inside
+ * the wizard the step shows the title and the state, so the card leaves its own out (`embedded`),
+ * keeps Attach off until the demo data is in (`attachBlockedBy`, the ID of the text that says why)
+ * and reports each action, so the step can show it and read the state again (`onActivity`).
+ */
 export function GateCard({
   projectKey,
   record,
+  embedded = false,
+  attachBlockedBy,
+  onActivity,
 }: {
   projectKey: string;
   record: AdminState['gates'][string] | null;
+  embedded?: boolean;
+  attachBlockedBy?: string | undefined;
+  onActivity?: (run: GateRun) => void;
 }) {
   const [gate, setGate] = useState<ProjectGate | null>(null);
   const [change, setChange] = useState<GateChange | null>(null);
@@ -163,15 +175,23 @@ export function GateCard({
   const [error, setError] = useState<string | null>(null);
   const [said, setSaid] = useState('');
 
-  async function run<T>(what: string, request: () => Promise<T>, done: (result: T) => void) {
+  async function run<T>(
+    what: 'read' | 'attach' | 'remove',
+    request: () => Promise<T>,
+    /** Shows the result and says whether the action did what it asked for. */
+    done: (result: T) => boolean,
+  ) {
     setBusy(what);
     setError(null);
+    onActivity?.(what);
+    let failed = true;
     try {
-      done(await request());
+      failed = !done(await request());
     } catch (e) {
       setError(messageOf(e));
     } finally {
       setBusy(null);
+      onActivity?.(failed ? 'failed' : 'idle');
     }
   }
 
@@ -182,6 +202,7 @@ export function GateCard({
       (result) => {
         setGate(result);
         setSaid(gateReadText(result));
+        return true;
       },
     );
   const changeGate = (mode: 'attach' | 'remove') =>
@@ -191,6 +212,7 @@ export function GateCard({
       (result) => {
         setChange(result);
         setGate(result.status);
+        return result.errors.length === 0;
       },
     );
   const typeName = (id: string) => gate?.issueTypes.find((t) => t.id === id)?.name ?? id;
@@ -201,16 +223,18 @@ export function GateCard({
       <div role="status" className="nr-sr-only">
         {said}
       </div>
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <Heading size="small" as="h2">
-          Resolve gate: {projectKey}
-        </Heading>
-        {shown && (
-          <Lozenge appearance={gateAppearance(shown)} isBold>
-            {GATE_STATE_TEXT[shown]}
-          </Lozenge>
-        )}
-      </Inline>
+      {!embedded && (
+        <Inline space="space.100" alignBlock="center" shouldWrap>
+          <Heading size="small" as="h2">
+            Resolve gate: {projectKey}
+          </Heading>
+          {shown && (
+            <Lozenge appearance={gateAppearance(shown)} isBold>
+              {GATE_STATE_TEXT[shown]}
+            </Lozenge>
+          )}
+        </Inline>
+      )}
       {!gate && record && (
         <Text size="small" color="color.text.subtle">
           Last read {shortTime(record.checkedAt)}.
@@ -223,6 +247,8 @@ export function GateCard({
         <Button
           appearance="primary"
           isLoading={busy === 'attach'}
+          isDisabled={attachBlockedBy !== undefined}
+          aria-describedby={attachBlockedBy}
           onClick={() => void changeGate('attach')}
         >
           Attach gate
