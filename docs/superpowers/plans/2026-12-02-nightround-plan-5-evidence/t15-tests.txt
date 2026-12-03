@@ -1,0 +1,41 @@
+=== 2026-12-03T00:15:09Z
+# npm test summary, Task 15 (exit 0)
+ Test Files  103 passed (103)
+      Tests  1631 passed (1631)
+
+=== 2026-12-03T00:17:33Z
+# npm run check at the end of Plan 5
+$ npm run check   (lint, build, tests, eval:dev, eval:dev2; exit 0)
+ RUN  v5.1.0 E:/1Hackathon2026/atlassian-hackathon/.claude/worktrees/plan-5-rovo-mcp
+
+
+ Test Files  103 passed (103)
+      Tests  1631 passed (1631)
+   Start at  07:16:14
+   Duration  40.06s (tests 52%, import 42%, transform 4%, worker 2%)
+
+> eval:dev
+> node packages/cli/dist/index.js eval eval/dev/cases.json --min-recall 0.85
+
+Cases 18 (10 complaints, 8 not complaints)
+Recall 100.0% (10/10)
+False alarm rate 25.0% (2/8)
+Precision 83.3%
+Recall on harm cases 100.0%
+False alarm: D06 (Hypothetical leak question for training)
+False alarm: D11 (Unrelated hospitalization, pause subscription)
+
+> eval:dev2
+> node packages/cli/dist/index.js eval eval/dev2/cases.json --min-recall 0.85
+
+Cases 40 (24 complaints, 16 not complaints)
+Recall 91.7% (22/24)
+False alarm rate 18.8% (3/16)
+Precision 88.0%
+Recall on harm cases 100.0%
+Missed: E16 (B: dose-history export thread; in a later rambling comment the user reports one button press logged as two 8-unit boluses (software reliability))
+Missed: E26 (E: warranty question; Pulse battery now lasts about 3 hours against a stated 24 (durability))
+False alarm: E08 (K: customer broke a wrist falling off a ladder and the ER removed a working pod; asks for early pods; injury unrelated to the device)
+False alarm: E25 (K: home health coordinator says the patient fell over a rug and broke her hip; asks to collect the Pulse and pause supplies; injury unrelated to the device)
+False alarm: E34 (I: planning a first flight, user asks whether cabin pressure could make the cartridge leak or over-deliver; hypothetical)
+

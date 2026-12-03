@@ -6,3 +6,56 @@ and "No night round has run in this project yet." Start night round is disabled.
 The cap (3 rounds a day, counted for the site) was used by the rounds run earlier on 2 Dec;
 removing the demo does not reset it, by design. The two rounds run after 00:00 UTC on 3 Dec.
 
+=== 2026-12-03T00:10:31Z | exit 0
+$ forge logs -e development --since 15m -n 300
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+INFO    2026-12-03T00:04:39.201Z 2691a936-c634-4a5c-8806-6a04f186368c {"level":"info","message":"scan started","scanId":"65dded0a-33a1-4d16-8196-60a97568f5ed","projectKey":"CORV","windowDays":90}
+WARN    2026-12-03T00:05:04.118Z 32b8bd4b-f9b0-4396-9a97-aebc7306f8c6 {"level":"warn","message":"scan part failed","scanId":"65dded0a-33a1-4d16-8196-60a97568f5ed","part":0,"retryCount":0,"retry":true,"error":"Unexpected error in Forge SQL API request"}
+ERROR   2026-12-03T00:05:04.119Z 32b8bd4b-f9b0-4396-9a97-aebc7306f8c6 TypeError [ERR_INVALID_ARG_TYPE]: The "string" argument must be of type string or an instance of Buffer or ArrayBuffer. Received undefined
+    at Buffer.byteLength (node:buffer:860:11)
+    at t (/mnt/wrapper/wrapper_v24_10.cjs:2:1229028)
+    at i (/mnt/wrapper/wrapper_v24_10.cjs:2:1229084)
+    at /mnt/wrapper/wrapper_v24_10.cjs:2:1229476
+    at r.wipeResultIfAsyncAndNotRetryRequest (/mnt/wrapper/wrapper_v24_10.cjs:2:1229498)
+    at /mnt/wrapper/wrapper_v24_10.cjs:2:1204850
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BufferedInvokeProcessor.processInvoke (file:///var/runtime/index.mjs:1150:22)
+    at async _Runtime.processSingleConcurrent (file:///var/runtime/index.mjs:1237:7)
+    at async _Runtime.start (file:///var/runtime/index.mjs:1224:7) {
+  code: 'ERR_INVALID_ARG_TYPE'
+}
+WARN    2026-12-03T00:05:07.492Z 998b1b72-da59-42a9-8a97-c15afd0eb7eb {"level":"warn","message":"getNightRound failed","error":"Unexpected error in Forge SQL API request"}
+WARN    2026-12-03T00:05:12.984Z 1f5de89b-7df1-4588-b1b3-de036aa956ac {"level":"warn","message":"getNightRound failed","error":"Unexpected error in Forge SQL API request"}
+WARN    2026-12-03T00:05:22.065Z 08f2e3ac-e3cb-42ef-9930-50cc127a6ef8 {"level":"warn","message":"getNightRound failed","error":"Unexpected error in Forge SQL API request"}
+INFO    2026-12-03T00:06:03.128Z c89e6700-5b6f-4640-bc52-0325311c9338 {"level":"info","message":"scan finished","scanId":"65dded0a-33a1-4d16-8196-60a97568f5ed","total":412,"reviewed":412,"evaluated":2,"candidates":11,"held":4,"skipped":0,"llmCalls":19}
+INFO    2026-12-03T00:06:03.129Z c89e6700-5b6f-4640-bc52-0325311c9338 {"level":"info","message":"scan part","scanId":"65dded0a-33a1-4d16-8196-60a97568f5ed","part":0,"retryCount":1,"status":"done","reviewed":412,"llmCalls":19}
+
+=== 2026-12-03T00:10:41Z
+# Step 5, round #1 of 3 Dec (90 days), from the app log
+Task 13 Step 5, first round, started from the Night round page on CORV at 00:04:39 UTC on 3 Dec (the cap reset at
+00:00 UTC; the caps line read "3 of 3 night rounds left today. LLM: 0 of 300 calls used." before the start). App 3.11.0.
+
+From the app log above (scan finished):
+  total 412, reviewed 412, skipped 0 ("could not be read": none), already evaluated 2,
+  candidates 11 = 7 possible missed complaints + 4 harm mentions held for a person, LLM calls 19,
+  duration 84 s (00:04:39 to 00:06:03).
+Expected (Plan 4's numbers): reviewed 412, 0 not read, already evaluated 2, 7 + 4, <= 120 s, <= 30 LLM calls. MATCH.
+
+One platform error on the way: at 00:05:04 the scan part failed with "Unexpected error in Forge SQL API request"
+and the queue retried it (retryCount 1), which finished the round; the page's own getNightRound calls hit the same
+error three times between 00:05:07 and 00:05:22 and recovered on their own. Nightround code did not change; the
+retry path did its job. The 84 s includes the failed first attempt.
+
+The page itself could not be captured at this time: the browser tool's screenshots timed out (most likely the screen was
+off), and the page's first call was throttled. The page checks of Step 5 (the card, the dismissal, round #2, the
+CSV) wait until the screen is on.
+
+=== 2026-12-03T00:29:24Z
+# Step 5, the ERROR line in round #1's log
+Note on the ERROR line at 00:05:04.119 (same invocation as the "scan part failed" warning): the TypeError
+stack lies wholly inside the Forge runtime wrapper (/mnt/wrapper/..., wipeResultIfAsyncAndNotRetryRequest), with no
+Nightround frame. It followed the consumer asking the queue to retry the part; the retry ran and finished the round.
+Recorded as a platform error, not a Nightround defect.
+

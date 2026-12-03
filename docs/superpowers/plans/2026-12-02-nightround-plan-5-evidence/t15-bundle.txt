@@ -1,0 +1,28 @@
+=== 2026-12-03T00:17:33Z
+# Custom UI sizes at the end of Plan 5 (fresh build from npm run check)
+$ node scripts/bundle-size.mjs static/app/dist/panel static/app/dist/admin static/app/dist/queue
+# static/app/dist/panel
+assets/iframe-resizer-Dj5sA9gk.js  28.5 KB  gzip 10.0 KB
+assets/index-DZ5sTFOK.css  58.9 KB  gzip 11.3 KB
+assets/index-EtIIlTs-.js  355.0 KB  gzip 105.8 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  1.8 KB  gzip 0.9 KB
+total  444.5 KB  gzip 128.2 KB
+budget  200.0 KB gzip: within
+# static/app/dist/admin
+assets/iframe-resizer-Cy0mtxyn.js  28.5 KB  gzip 10.0 KB
+assets/index-C2mmFrfX.js  359.3 KB  gzip 107.9 KB
+assets/index-CLnJOibm.css  51.6 KB  gzip 10.1 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  4.1 KB  gzip 1.5 KB
+total  443.8 KB  gzip 129.7 KB
+budget  200.0 KB gzip: within
+# static/app/dist/queue
+assets/iframe-resizer-CrIH_NSX.js  28.5 KB  gzip 10.0 KB
+assets/index-C3AZYhsQ.js  365.8 KB  gzip 109.9 KB
+assets/index-DlciBeGE.css  55.6 KB  gzip 10.9 KB
+icon.svg  0.3 KB  gzip 0.2 KB
+index.html  5.4 KB  gzip 1.7 KB
+total  455.6 KB  gzip 132.7 KB
+budget  200.0 KB gzip: within
+
