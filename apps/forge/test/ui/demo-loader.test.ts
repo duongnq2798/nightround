@@ -154,6 +154,32 @@ describe('runDemoLoad (P5: up to DEMO_PARALLEL batches at once)', () => {
     expect(progress.at(-1)).toEqual({ kind: 'progress', loaded: TOTAL, total: TOTAL });
   });
 
+  it('starts the last batch alone, after every other batch ended, so its requests get the highest keys', async () => {
+    // Jira numbers requests as they are created; the dataset puts the main demo request last,
+    // and the judge guide names it by key (CORV-418).
+    const service = fakeService();
+    await runDemoLoad(from(), service.ports);
+    const startLast = service.log.indexOf(`start ${BATCHES}`);
+    for (const b of ALL.slice(0, -1)) {
+      expect(service.log.indexOf(`end ${b}`)).toBeLessThan(startLast);
+    }
+    expect(service.log.at(-1)).toBe(`end ${BATCHES}`);
+  });
+
+  it('on a resume, still runs the last batch only after the gaps before it', async () => {
+    const service = fakeService();
+    await runDemoLoad(from([1, 2, 3, 19]), service.ports);
+    const startLast = service.log.indexOf(`start ${BATCHES}`);
+    expect(service.log.indexOf('end 20')).toBeLessThan(startLast);
+    expect(service.log.indexOf('end 4')).toBeLessThan(startLast);
+  });
+
+  it('a failure before the last batch stops the load without starting it', async () => {
+    const service = fakeService({ 20: [new Error('Jira said no')] });
+    await expect(runDemoLoad(from(), service.ports)).rejects.toThrow('Jira said no');
+    expect(batchCalls(service.calls)).not.toContain(`batch ${BATCHES}`);
+  });
+
   it('runs only the batches without a done mark, gaps included', async () => {
     const service = fakeService();
     await runDemoLoad(from([1, 2, 4, 7]), service.ports);
@@ -187,13 +213,13 @@ describe('runDemoLoad (P5: up to DEMO_PARALLEL batches at once)', () => {
 describe('runDemoLoad (retryAfter and errors)', () => {
   it('a slow-down on one batch waits and retries that batch while the others go on', async () => {
     const service = fakeService({ 3: [3] });
-    // The countdown holds until every other batch is done.
+    // The countdown holds until every other batch before the last is done.
     let release!: () => void;
     const others = new Promise<void>((resolve) => {
       release = resolve;
     });
     service.afterBatch = () => {
-      if (service.done.size === BATCHES - 1) release();
+      if (service.done.size === BATCHES - 2) release();
     };
     service.ports.sleep = async (ms: number) => {
       service.slept.push(ms);
@@ -202,8 +228,9 @@ describe('runDemoLoad (retryAfter and errors)', () => {
     await runDemoLoad(from(), service.ports);
     const calls = batchCalls(service.calls);
     expect(calls.filter((c) => c === 'batch 3')).toHaveLength(2);
-    // Every other batch ran while batch 3 waited; batch 3's retry is the last call.
-    expect(calls.at(-1)).toBe('batch 3');
+    // Every other batch before the last ran while batch 3 waited; then batch 3's retry, then the
+    // last batch alone.
+    expect(calls.slice(-2)).toEqual(['batch 3', `batch ${BATCHES}`]);
     expect(new Set(calls)).toEqual(new Set(ALL.map((b) => `batch ${b}`)));
     expect(service.slept).toEqual([1000, 1000, 1000]);
     expect(service.events.filter((e) => e.kind === 'slowdown')).toEqual([

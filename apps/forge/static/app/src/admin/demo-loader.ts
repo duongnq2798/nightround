@@ -63,7 +63,7 @@ export class SlowdownWaits {
 
 /**
  * Loads the batches that have no done mark in `from.doneBatches`, up to `parallel` at once, then
- * finishes the load. Progress counts the requests in done batches. A reply with `retryAfter` makes
+ * the last batch alone, then finishes the load. Progress counts the requests in done batches. A reply with `retryAfter` makes
  * only that batch wait that many seconds, counting down, and call again; the others go on. The
  * first error stops new batches; the calls in flight settle; then the error is thrown as the
  * service said it.
@@ -119,8 +119,16 @@ export async function runDemoLoad(
   }
 
   progress();
+  // Jira numbers requests as they are created, and the dataset ends with the open requests and
+  // the main demo request, which the judge guide names by key. So the last batch runs alone,
+  // after every other batch ended, and its requests get the highest keys.
+  const last = left.at(-1) === batches ? left.pop() : undefined;
   const workers = Math.max(1, Math.min(parallel, left.length));
   await Promise.all(Array.from({ length: workers }, worker));
+  if (last !== undefined && !failure) {
+    left.push(last);
+    await worker();
+  }
   if (failure) throw (failure as { error: unknown }).error;
   ports.onEvent({ kind: 'finishing' });
   return ports.finish();

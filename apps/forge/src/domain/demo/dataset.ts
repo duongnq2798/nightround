@@ -204,7 +204,9 @@ function spread<T>(rng: Rng, others: readonly T[], hidden: readonly T[]): T[] {
  * creates them: the hand-written traps and routine requests shuffled in among the generated ones,
  * with the hidden complaints spread through, then the two determined complaints (day 0 at 9 and 4
  * days before the load). The open requests come last, the main demo request at the very end.
- * Closed story ages fall from 95 to 10 days along the list, so the keys follow the story dates.
+ * Closed story ages fall from 95 to 10 days along the list. The wizard loads up to three batches
+ * at once, so the keys of closed requests follow the story dates only roughly; it loads the last
+ * batch alone, after the others, so the main demo request always gets the highest key.
  */
 export function corvaneDataset(): DemoTicket[] {
   const rng = mulberry32(DEMO_SEED);
