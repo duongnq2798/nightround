@@ -362,7 +362,7 @@ describe('setup wizard and lot line source (Task 9 code audit, design:accessibil
   });
 
   it('links the lot line with router.navigate when the route exists, else plain text (R16)', () => {
-    expect(suggestion).toMatch(/nightRoundPath\(context\)/);
+    expect(suggestion).toMatch(/nightRoundPath\(context, 'lots'\)/);
     expect(suggestion).toMatch(/router\.navigate\(route\.path\)/);
     expect(suggestion).toMatch(/<span className="nr-sr-only">\{LOT_LINK_HINT\}<\/span>/);
     expect(suggestion).toMatch(/route \? \(/);

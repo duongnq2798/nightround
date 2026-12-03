@@ -6,6 +6,7 @@ import type { FindingsPage, NightRoundState, ReopenResult } from '../../../../sr
 import type { ScanProgress } from '../../../../src/ports';
 import { call, messageOf } from '../shared/api';
 import { LoadFailed } from '../shared/LoadFailed';
+import { type NightRoundTab, openTab } from '../shared/labels';
 import { Notice } from '../shared/Notice';
 import { Tabs } from '../shared/Tabs';
 import { Findings } from './Findings';
@@ -29,7 +30,7 @@ import { reopenInChunks } from './reopen-chunks';
 import { StartRound } from './Start';
 import { currentCounts } from './sweep';
 
-type Tab = 'findings' | 'lots';
+type Tab = NightRoundTab;
 const TABS: readonly Tab[] = ['findings', 'lots'];
 const TAB_LABELS: Record<Tab, string> = { findings: PAGE.tabs.findings, lots: PAGE.tabs.lots };
 
@@ -98,6 +99,13 @@ export function App() {
     view
       .getContext()
       .then((context) => setSiteUrl(context.siteUrl ?? null))
+      .catch(() => undefined);
+    // M-g: the panel's lot line links to the page's `/lots` route, which opens the Lots tab.
+    view
+      .createHistory()
+      .then((history) => {
+        if (openTab(history.location.pathname) === 'lots') setTab('lots');
+      })
       .catch(() => undefined);
   }, [load]);
 

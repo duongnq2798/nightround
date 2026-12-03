@@ -23,7 +23,7 @@ A customer asks "How do I refill the cartridge?". Further down the thread, a dis
 Nightround reads the whole ticket, comments included, and flags it with the exact sentence that makes it a complaint. In a protected project, nobody can resolve a request until someone has recorded "complaint" or "not a complaint": one click for a routine ticket, a designated reviewer for a flagged one. A **night round** goes back over the requests already closed, lists the possible missed complaints with their quotes, and reopens the ones a reviewer picks.
 
 > [!IMPORTANT]
-> **What exists today, 2 Dec 2026.** The screening engine, the UDI parser, the data contract, the CLI and the evaluation harness are built and tested in this repository (1,631 tests, the Forge app's included). The Forge app runs on a development site. Its determination gate has live triage with Forge LLM, the "Complaint determination" panel, the Resolve gate and the safety net ([Plan 3 handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md)). Its night round, setup wizard and Corvane demo data ran live on 2 Dec ([Plan 4 handoff](docs/superpowers/plans/2026-12-01-nightround-plan-4-handoff.md)). On the blind set the deployed app reached 100% recall at a 16.7% false alarm rate. The Rovo agent "Complaint Auditor", 8 read-only actions that are also MCP tools, 3 skills and an Automation action ran live on 2 Dec, from Rovo, from Claude Code and from an Automation rule ([Plan 5 evidence](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence)). The Health tab and the judge path are scheduled for 9 to 20 Dec (Plan 6), and this README marks them as planned.
+> **What exists today, 3 Dec 2026.** The screening engine, the UDI parser, the data contract, the CLI and the evaluation harness are built and tested in this repository (1,728 tests, the Forge app's included). The Forge app runs on a development site. Its determination gate has live triage with Forge LLM, the "Complaint determination" panel, the Resolve gate and the safety net ([Plan 3 handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md)). Its night round, setup wizard and Corvane demo data ran live on 2 Dec ([Plan 4 handoff](docs/superpowers/plans/2026-12-01-nightround-plan-4-handoff.md)). On the blind set the deployed app reached 100% recall at a 16.7% false alarm rate. The Rovo agent "Complaint Auditor", 8 read-only actions that are also MCP tools, 3 skills and an Automation action ran live on 2 Dec, from Rovo, from Claude Code and from an Automation rule ([Plan 5 evidence](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence)). On 3 Dec (Plan 6) the admin page gained a Health tab with the app's own figures, and one button, "Set up the demo", now takes a judge from an empty site to the demo; the CLI reports the deployed version eligible for Runs on Atlassian ([Plan 6 evidence](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/README.md)). The production deploy, its installation link and the video are still to come.
 >
 > Nightround is **decision support**. It is not validated software, it does not replace the person responsible for complaint handling, and it files nothing with any regulator.
 
@@ -70,7 +70,7 @@ Since 2 February 2026, the FDA's Quality Management System Regulation ([21 CFR P
 - **Job 2, the night round (Flow B).** A scan of the requests closed in the last 30, 90 or 365 days lists possible missed complaints, each with a quote and its source, harm signals first. A reviewer reopens the ones that need a determination.
 - **Device and lot context.** UDIs (GS1 and HIBCC) and lot numbers parsed from the ticket, looked up in Jira Assets, with complaint counts per lot and a "Consider CAPA" flag at 3 complaints in 30 days.
 - **One engine.** Rules first: the seven deficiency categories of ISO 13485 §3.4, harm signals, negation. Then Claude Haiku through Forge LLM. Every quote the model returns must be an exact substring of the ticket, and a safety floor keeps the model from clearing a ticket with a harm signal. The same packages run in the app, the CLI, the Rovo agent's actions, the MCP tools and the evaluation harness.
-- **Stays on Atlassian.** Forge LLM, Forge SQL and KVS: no external server, no external model and no egress. That is the design target; `forge eligibility` checks it for Runs on Atlassian in Plan 6.
+- **Stays on Atlassian.** Forge LLM, Forge SQL and KVS: no external server, no external model and no egress. `forge deploy` and `forge eligibility` report the deployed version eligible for Runs on Atlassian ([t9-eligibility](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/t9-eligibility.txt), [t11-deploy](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/t11-deploy.txt)).
 
 The demo is built around one moment (Plan 4): on the fictional Corvane Medical project, Night round reviews 412 closed requests and finds the 7 missed complaints hidden among them, each with a quote, plus 4 harm mentions held for a person. The model judged those 4 unrelated to the device, and the model never clears harm on its own. The first live round on 2 Dec returned exactly that. It is a demo result on data written for the demo, not a measure of accuracy ([numbers](#tested-in-numbers)).
 
@@ -139,7 +139,7 @@ Every figure was produced on 19 Nov, 30 Nov, 2 Dec or 3 Dec 2026 and none is rou
 
 | What | Figure | Source |
 |---|---|---|
-| Tests | **1,631 passing, 0 failing**: `forge` 849, `screening` 559, `cli` 120, `udi` 62, `contract` 41 | `npm test`, 3 Dec ([proof](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence/t15-tests.txt)) |
+| Tests | **1,728 passing, 0 failing**: `forge` 946, `screening` 559, `cli` 120, `udi` 62, `contract` 41 | `npm test`, 3 Dec ([proof](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/t12-tests.txt)) |
 | Blind set, rules only | Recall **66.7%** (12/18), false alarm **25.0%** (3/12), precision 80.0%, recall on harm cases 87.5%. **Target: recall ≥ 90% and false alarm ≤ 20%. Not met.** | `npm run eval:blind` |
 | Dev set, rules only (tuned on) | Recall 100% (10/10), false alarm 25.0% (2/8), precision 83.3% | `npm run eval:dev`; CI fails below 85% recall |
 | Second dev set, rules only (tuned on) | Recall 91.7% (22/24), false alarm 18.8% (3/16), precision 88.0% | `npm run eval:dev2`; CI fails below 85% recall |
@@ -182,7 +182,8 @@ What these numbers mean:
 | Determination gate: validator, safety net, issue panel, live triage | **Shipped** on the development site, 30 Nov | [Plan 3 handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md) |
 | Night round page, Realtime progress, Lots tab, CSV export, setup wizard, demo data | **Shipped** on the development site, 2 Dec (version 3.5.0). The page's load time is at its budget line, not passed | [Plan 4 handoff](docs/superpowers/plans/2026-12-01-nightround-plan-4-handoff.md) |
 | Rovo agent, 8 actions and MCP tools, 3 skills, Automation action, examples | **Shipped** on the development site, 2 Dec (version 3.9.0) | [Plan 5 evidence](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence) |
-| Health tab, user docs, CI deploy, Runs on Atlassian check, judge dry run, video | Planned: Plan 6, 9 to 20 Dec | |
+| Health tab, "Set up the demo" and the judge guide, Runs on Atlassian check | **Shipped** on the development site, 3 Dec (version 3.15.0). The judge path's time is measured again on 4 Dec | [Plan 6 evidence](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/README.md) |
+| Production deploy, installation link, video | Planned at the freeze, 13 to 20 Dec | |
 | npm publish, public repository, public docs site | Awaiting the builder's decision | |
 
 The manifest and its scopes freeze on 13 Dec. Submission is planned for 20 Dec; the deadline is 22 Dec 2026, 12:00 PT.
@@ -411,13 +412,11 @@ You need Node.js 24 or later and git. No Atlassian site, no account, no key.
    npm run eval:blind
    ```
    It prints the blind set's aggregates only (recall 66.7% on 19 Nov), never its cases.
-4. **Run everything CI runs:** lint, build, 1,631 tests and both dev-set gates. With 1,050 tests it took 33 s on the builder's Windows machine on 30 Nov.
+4. **Run everything CI runs:** lint, build, 1,728 tests and both dev-set gates. With 1,050 tests it took 33 s on the builder's Windows machine on 30 Nov.
    ```bash
    npm run check
    ```
 5. **Read the platform proof.** Open the [spike results](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md) and the two screenshots above.
-
-The Forge app gets its own judge path, an installation link and a walkthrough, once Plan 6 ships it. Its target is under 5 minutes from an empty site to the full demo.
 
 ## For judges
 
@@ -432,7 +431,8 @@ packages/screening/    the screening engine
 packages/cli/          the nightround command
 apps/forge/            the Forge app: triage, issue panel, Resolve gate, safety net, admin page (Plan 3);
                        night round page, setup wizard, Corvane demo data (Plan 4);
-                       Rovo agent, 8 actions and MCP tools, Automation action (Plan 5)
+                       Rovo agent, 8 actions and MCP tools, Automation action (Plan 5);
+                       Health tab, "Set up the demo" (Plan 6)
 apps/forge/skills/     the 3 skills, for Rovo and Claude Code
 eval/                  blind, dev and dev2 sets
 examples/              help desk export samples (Jira, Zendesk, Freshdesk), Automation recipes, the MCP config
@@ -466,7 +466,7 @@ CI runs `npm ci` and `npm run check` on Ubuntu with Node 24 on every push and pu
 
 ## Limits, stated plainly
 
-- **Not a finished app yet.** As of 2 Dec 2026 the determination gate, the night round, the setup wizard, the demo data, the Rovo agent, the MCP tools, the skills and the Automation action run on one development site. The Health tab and the judge path are Plan 6. Nothing is on the Atlassian Marketplace.
+- **Not a finished app yet.** As of 3 Dec 2026 the determination gate, the night round, the setup wizard and "Set up the demo", the demo data, the Health tab, the Rovo agent, the MCP tools, the skills and the Automation action run on one development site. The production deploy and its installation link come at the freeze. Nothing is on the Atlassian Marketplace.
 - **The night round page's load depends on Jira.** On 3 Dec its median was 1,503 ms against 1,800 ms, a pass, but single reloads lost up to 84 s before Jira itself started the app's frame, and one reload took 26 s while another process held the CPU ([t13-queue-perf](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence/t13-queue-perf.txt)). The budget measures from the frame's start.
 - **Rules alone are below target on the blind set.** They reach 66.7% recall at a 25.0% false alarm rate, against a target of at least 90% and at most 20%. Live triage always calls Forge LLM, and with it the deployed app met the target (100% recall, 16.7% false alarms), in one run of 30 synthetic cases. With the LLM switched off or its daily limit reached, triage falls back to the rules alone and the panel says so.
 - **Small, synthetic test sets.** 88 cases in all, written by AI subagents and modeled on public warning letters. They are not real support tickets, and 18 blind complaints make every percentage coarse.

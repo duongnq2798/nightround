@@ -1,4 +1,4 @@
-# Plan 6: where to resume (3 Dec 2026, about 03:45 UTC)
+# Plan 6: where to resume (3 Dec 2026, about 07:20 UTC)
 
 This file lets any session, on any account or machine, pick up Plan 6 where it stopped. Trust git over this file when they disagree. Task 12 folds this file into the Plan 6 handoff and deletes it.
 
@@ -28,7 +28,13 @@ Elsewhere: `git fetch origin && git switch plan-6-health-judge`.
   - I4 is the re-timed run below.
   - A scoped re-review found nothing new.
 - Duplicate Health landmarks are fixed (ad5f419).
-- `npm run check` passes: 108 files, 1,724 tests.
+- M-g is fixed and verified live on 3.15.0 (`t11-lots-link`). The panel's lot line opens the Lots tab through the page's `/lots` route, and the round window keeps the last round's value. Spec §21 item 8 records it.
+- Task 12 drafts are written:
+  - the README, with the counts, Health, the judge path and Runs on Atlassian;
+  - the handoff `2026-12-03-nightround-plan-6-handoff.md`, whose rows marked PENDING wait for the run below;
+  - the evidence README;
+  - `t12-tests` and `t12-bundle`.
+- `npm run check` passes: 108 files, 1,728 tests.
 
 ## What is next, in order
 
@@ -55,11 +61,9 @@ Run it after 00:00 UTC on 4 Dec. The Night round cap of 3 per day, site-wide, is
 
 ### 3. Task 12: docs, PR and merge
 
-1. Update `README.md`: the test count (1,724 or the final count), Health, the judge path and Runs on Atlassian. Remove the stale "What exists today, 2 Dec", "Plan 6 … planned" and "once Plan 6 ships it" lines.
-2. Write the handoff `docs/superpowers/plans/2026-12-03-nightround-plan-6-handoff.md`: the done-means item by item, deviations, rulings, and the open items below. Fold this file into it and delete this file.
-3. Write the evidence README.
-4. Run `npm run check` and save the `t12-tests` and `t12-bundle` proof.
-5. Push, open the PR against `main` and wait for CI to pass. Merge only if no permission check refuses it; if one does, ask the user.
+1. In the handoff and the README, replace the PENDING rows with the measured times. Delete this file.
+2. If code changed after `t12-tests`, run `npm run check` again and append the result to `t12-tests`.
+3. Push, open the PR against `main` and wait for CI to pass. Merge only if no permission check refuses it; if one does, ask the user.
 
 ### 4. Task 13: the freeze
 
@@ -84,11 +88,7 @@ Run it after 00:00 UTC on 4 Dec. The Night round cap of 3 per day, site-wide, is
 - **M-b.** A setup failure at the final check can be titled with one step and explained with another (`Wizard.tsx`).
 - **M-c.** A partly gated project shows the guide card on any page load (`setup-demo.ts`). This is acceptable for the demo.
 - **M-d.** "Triage runs" counts attempts: each `llm-error` retry counts again.
-- **M-e.** The stale README line "once Plan 6 ships it". Fix it in Task 12.
 - **M-f.** `projectForCaller` leaves out a project that has no requests at all. This is harmless.
-- **M-g.** Two things to fix before the video if time allows:
-  - the window radio resets to 90 days after a 365-day round;
-  - the panel's lot link opens Findings instead of Lots.
 - The panel can stay on its skeleton while Jira's gateway is slow. This is on Jira's side, and no app errors were logged.
 - The gate card's Read and Remove are not blocked while a setup run is in progress.
 - Commit fed7ca0, already pushed, still has a home path in its plan text. Ruling: no history rewrite.

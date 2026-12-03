@@ -45,6 +45,21 @@ export const PAGE = {
 /** domain/settings.ts SCAN_WINDOWS, without zod at run time; the test keeps the two in step. */
 export const WINDOWS = [30, 90, 365] as const;
 
+/**
+ * The window Start offers: the last round's, so the choice does not fall back to the settings
+ * default after a 365-day round (M-g); the settings default before any round, or when the last
+ * round's window is no longer offered.
+ */
+export function startWindow(state: {
+  windowDays: number;
+  scan: { windowDays: number } | null;
+}): number {
+  const last = state.scan?.windowDays;
+  return last !== undefined && (WINDOWS as readonly number[]).includes(last)
+    ? last
+    : state.windowDays;
+}
+
 /** One sentence on why the page exists; the letter's facts as the README states them. */
 export const INTRO_WHY =
   'Complaints can arrive as ordinary support questions and be closed without evaluation: the FDA’s January 2026 warning letter to Beta Bionics cites an event handled as a case and confirmed as a complaint a year later.';

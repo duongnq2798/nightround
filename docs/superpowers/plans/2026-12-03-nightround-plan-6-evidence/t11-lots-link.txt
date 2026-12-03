@@ -1,0 +1,15 @@
+=== 2026-12-03T07:16:07Z
+# M-g: the lot line opens the Lots tab, and the window keeps the last round's
+Version 3.15.0 on the development site, 3 Dec, Claude in Chrome, zoomed captures of the app frames.
+
+1. CORV-415 (the main demo request in the current data; the load before fix F11-2 put it on 415), Nightround panel:
+   lot line "Lot 2406A: 3 complaints in 30 days · Consider CAPA", shown as a link.
+2. Clicked the lot line. The browser went to the project's Night round queue page with the route ending in /lots
+   (<demo-site>/jira/servicedesk/projects/CORV/queues/apps/<app-id>/<env-id>/lots). Jira served the queue page.
+3. After the page loaded (slow: the machine's CPU sat at 100% from other processes), the Lots tab was selected:
+   "Lots with complaints in the last 30 days": 2406A, Corvane Tidal, Complaints 30 days 3, Open findings 2, Consider CAPA.
+4. The window radio read "365 days", the window of Night round #1 ("Requests closed in the last 365 days"),
+   where 3.14.0 showed "90 days" on the same page earlier the same day.
+
+Result: both M-g minors are fixed live.
+
