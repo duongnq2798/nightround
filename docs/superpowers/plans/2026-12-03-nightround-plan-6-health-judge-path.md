@@ -14,7 +14,7 @@
 
 - Every committed file is in English only. Never write the site hostname, any `*.atlassian.net` URL, cloud IDs, account IDs, emails or the user's name into the repo; write `<demo-site>` and "the demo user".
 - Every live step leaves masked proof in `docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/`, written with `PROOF_DIR=<that folder> bash apps/forge/scripts/proof.sh <name> <command>` or `save-proof.sh`.
-- Run Atlassian's CLI as `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh <name> forge <args>`; the `forge` on PATH is Foundry's.
+- Run Atlassian's CLI as `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh <name> forge <args>`; the `forge` on PATH is Foundry's.
 - Never tune data, rules or thresholds, and never loosen a budget or cap: `MAX_SCANS_PER_DAY = 3` site-wide, the daily LLM cap, 10 s and 60,000 characters per action, 200 KB gzip per Custom UI build, 1,800 ms median page load, 120 s and 30 LLM calls for a full scan.
 - Health data carries no ticket text: counts, mode and fallback names, error class names, HTTP status codes and handler names only (spec §4.5, §14.2 "no patient data").
 - No new scope and no new egress. Every development deploy is a minor version of major 3 (3.12.0 onwards); `install --upgrade` is not needed and is not run.
