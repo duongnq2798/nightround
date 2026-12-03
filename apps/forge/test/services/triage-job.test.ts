@@ -208,10 +208,17 @@ describe('runTriageJob', () => {
     const capped = await runTriageJob(job(), f.deps);
     expect(capped).toMatchObject({ mode: 'rules-only', fallbackReason: 'no-llm', llmCalls: 0 });
     expect(f.triageCache.rows.size).toBe(0);
+    // Health names the budget that withheld the LLM (spec §14.2).
+    expect((await f.health.countsSince('2026-11-30')).map((r) => r.metric)).toContain(
+      'triage.live.fallback.cap',
+    );
     const g = setup();
     g.llm.flagValue = 'false';
     expect(await runTriageJob(job(), g.deps)).toMatchObject({ fallbackReason: 'no-llm' });
     expect(g.llm.created).toHaveLength(0);
+    expect((await g.health.countsSince('2026-11-30')).map((r) => r.metric)).toContain(
+      'triage.live.fallback.kill-switch',
+    );
   });
 
   it('writes a rules-only triage on an LLM error and asks for a retry, three times at most', async () => {

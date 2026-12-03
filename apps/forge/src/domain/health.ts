@@ -2,13 +2,28 @@
 export const TRIAGE_SOURCES = ['live', 'night-round'] as const;
 export type TriageSource = (typeof TRIAGE_SOURCES)[number];
 
-/** P2: the closed list of metric names a triage can count; never ticket text. */
+/** Screening reasons that mean "no LLM answer"; when the app's budget caused one, it is named. */
+const WITHHELD = new Set(['no-llm', 'llm-error']);
+
+/**
+ * P2: the closed list of metric names a triage can count; never ticket text. `budget` is the
+ * app's own refusal (domain/budget.ts llmAllowed): when it withheld or stopped the LLM, Health
+ * counts 'cap' or 'kill-switch' rather than the screening package's 'no-llm' or 'llm-error'.
+ */
 export function triageMetrics(
   source: TriageSource,
-  r: { mode: 'hybrid' | 'rules-only'; fallbackReason: string | null; cached: boolean },
+  r: {
+    mode: 'hybrid' | 'rules-only';
+    fallbackReason: string | null;
+    cached: boolean;
+    budget?: 'cap' | 'kill-switch' | null;
+  },
 ): string[] {
   const out = [`triage.${source}`, `triage.${source}.mode.${r.mode}`];
-  if (r.fallbackReason !== null) out.push(`triage.${source}.fallback.${r.fallbackReason}`);
+  if (r.fallbackReason !== null) {
+    const reason = r.budget && WITHHELD.has(r.fallbackReason) ? r.budget : r.fallbackReason;
+    out.push(`triage.${source}.fallback.${reason}`);
+  }
   if (r.cached) out.push(`triage.${source}.cached`);
   return out;
 }

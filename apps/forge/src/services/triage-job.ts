@@ -109,6 +109,7 @@ export async function runTriageJob(
   let result = hit && withSegmentTimes(hit, segments);
   const cached = result !== null;
   let llm: CountingLlm | null = null;
+  let budget: 'cap' | 'kill-switch' | null = null;
   if (!result) {
     const day = utcDay(started);
     const allowed = llmAllowed({
@@ -116,6 +117,7 @@ export async function runTriageJob(
       usedToday: await deps.usage.callsOn(day),
       cap: settings.dailyLlmCap,
     });
+    budget = allowed.reason;
     llm = allowed.allowed ? await createLlm(deps, issue.key) : null;
     result = await triage(segments, { llm, llmPolicy: 'always', maxLlmChars: MAX_LLM_CHARS });
     if (llm && llm.calls > 0) {
@@ -139,6 +141,7 @@ export async function runTriageJob(
     mode: result.mode,
     fallbackReason: result.fallbackReason,
     cached,
+    budget,
   });
   const retry = result.fallbackReason === 'llm-error' && retryCount < MAX_LLM_RETRIES;
   if (!retry) await clearPending(deps, issue.key, started);

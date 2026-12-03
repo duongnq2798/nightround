@@ -13,7 +13,12 @@ export const ERROR_DAYS = 30;
 export async function noteTriage(
   deps: Pick<Deps, 'health' | 'clock' | 'log'>,
   source: TriageSource,
-  result: { mode: 'hybrid' | 'rules-only'; fallbackReason: string | null; cached: boolean },
+  result: {
+    mode: 'hybrid' | 'rules-only';
+    fallbackReason: string | null;
+    cached: boolean;
+    budget?: 'cap' | 'kill-switch' | null;
+  },
 ): Promise<void> {
   await noteTriageCounts(
     deps,

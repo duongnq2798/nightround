@@ -173,6 +173,9 @@ describe('runScanJob', () => {
     expect(flagged).toHaveLength(3);
     expect(flagged.filter((r) => r.mode === 'rules-only')).toHaveLength(2);
     expect(await f.usage.callsOn('2026-11-30')).toBe(cap);
+    const metrics = (await f.health.countsSince('2026-11-30')).map((r) => r.metric);
+    expect(metrics).toContain('triage.night-round.fallback.cap');
+    expect(metrics).not.toContain('triage.night-round.fallback.llm-error');
   });
 
   it('does not call the LLM when the kill switch is off', async () => {
@@ -182,6 +185,9 @@ describe('runScanJob', () => {
     expect(f.llm.created).toHaveLength(0);
     expect((await f.findings.list(scan.id)).map((r) => r.issueKey).sort()).toEqual(
       [...FLAGGED_KEYS].sort(),
+    );
+    expect((await f.health.countsSince('2026-11-30')).map((r) => r.metric)).toContain(
+      'triage.night-round.fallback.kill-switch',
     );
   });
 

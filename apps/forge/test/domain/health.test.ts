@@ -18,6 +18,16 @@ describe('triageMetrics', () => {
     ]);
     expect(TRIAGE_SOURCES).toEqual(['live', 'night-round']);
   });
+  it('names the budget, not the screening reason, when the app withheld or stopped the LLM', () => {
+    const rulesOnly = (fallbackReason: string, budget: 'cap' | 'kill-switch' | null) =>
+      triageMetrics('live', { mode: 'rules-only', fallbackReason, cached: false, budget }).at(-1);
+    expect(rulesOnly('no-llm', 'cap')).toBe('triage.live.fallback.cap');
+    expect(rulesOnly('no-llm', 'kill-switch')).toBe('triage.live.fallback.kill-switch');
+    expect(rulesOnly('llm-error', 'cap')).toBe('triage.live.fallback.cap');
+    expect(rulesOnly('no-llm', null)).toBe('triage.live.fallback.no-llm');
+    // The rules needed no LLM: the budget did not decide anything.
+    expect(rulesOnly('not-needed', 'cap')).toBe('triage.live.fallback.not-needed');
+  });
 });
 
 describe('errorKind', () => {
