@@ -10,6 +10,7 @@ import type {
   FindingRow,
   FindingStatus,
   FindingStore,
+  HealthPort,
   LotIndexPort,
   LotIndexRow,
   ScanRow,
@@ -174,6 +175,25 @@ export const MIGRATIONS: readonly (readonly [string, string])[] = [
   ['v010_add_finding_content_hash', 'ALTER TABLE finding ADD COLUMN content_hash CHAR(64) NULL'],
   ['v011_add_finding_carried_from', 'ALTER TABLE finding ADD COLUMN carried_from INT NULL'],
   ['v012_add_scan_skipped', 'ALTER TABLE scan ADD COLUMN skipped INT NULL'],
+  [
+    'v013_create_health_count',
+    `CREATE TABLE IF NOT EXISTS health_count (
+      usage_day VARCHAR(10) NOT NULL,
+      metric VARCHAR(64) NOT NULL,
+      n INT NOT NULL DEFAULT 0,
+      PRIMARY KEY (usage_day, metric)
+    )`,
+  ],
+  [
+    'v014_create_app_error',
+    `CREATE TABLE IF NOT EXISTS app_error (
+      id VARCHAR(64) NOT NULL PRIMARY KEY,
+      at VARCHAR(32) NOT NULL,
+      source VARCHAR(64) NOT NULL,
+      kind VARCHAR(64) NOT NULL,
+      KEY idx_app_error_at (at)
+    )`,
+  ],
 ];
 
 /** At most this many records are read for one project (R7); the newest come first. */
@@ -324,6 +344,60 @@ export class SqlTriageCache implements TriageCachePort {
         new Date().toISOString(),
       ],
     );
+  }
+}
+
+export class SqlHealth implements HealthPort {
+  constructor(
+    private readonly db: SqlRunner,
+    private readonly ready: Ready,
+  ) {}
+
+  async count(day: string, metrics: string[]): Promise<void> {
+    if (metrics.length === 0) return;
+    await this.ready();
+    for (const metric of metrics) {
+      await this.db.run(
+        'INSERT INTO health_count (usage_day, metric, n) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE n = n + 1',
+        [day, metric],
+      );
+    }
+  }
+
+  async countsSince(day: string) {
+    await this.ready();
+    const rows = await this.db.rows(
+      'SELECT usage_day, metric, n FROM health_count WHERE usage_day >= ? ORDER BY usage_day, metric',
+      [day],
+    );
+    return rows.map((r) => ({
+      day: String(r.usage_day),
+      metric: String(r.metric),
+      n: Number(r.n) || 0,
+    }));
+  }
+
+  async recordError(row: { id: string; at: string; source: string; kind: string }) {
+    await this.ready();
+    await this.db.run('INSERT INTO app_error (id, at, source, kind) VALUES (?, ?, ?, ?)', [
+      row.id,
+      row.at,
+      row.source.slice(0, 64),
+      row.kind.slice(0, 64),
+    ]);
+  }
+
+  async recentErrors(limit: number) {
+    await this.ready();
+    const rows = await this.db.rows(
+      `SELECT at, source, kind FROM app_error ORDER BY at DESC LIMIT ${Math.max(1, Math.min(100, Math.floor(limit)))}`,
+    );
+    return rows.map((r) => ({ at: String(r.at), source: String(r.source), kind: String(r.kind) }));
+  }
+
+  async pruneErrors(before: string) {
+    await this.ready();
+    return this.db.run('DELETE FROM app_error WHERE at < ?', [before]);
   }
 }
 

@@ -9,6 +9,7 @@ import type { TriageJob } from '../domain/jobs';
 import { isProtected, seedingActiveFor } from '../domain/settings';
 import { buildTriageProperty, trustedTriage } from '../domain/triage-property';
 import type { CountingLlm, Deps } from '../ports';
+import { noteTriage } from './health';
 import { isTrustedSeed } from './marks';
 
 /** Spec §9: an LLM error is retried up to three times. */
@@ -134,6 +135,11 @@ export async function runTriageJob(
   const property = buildTriageProperty(result, ids, hash, deps.clock().toISOString());
   await deps.issues.setTriage(issue.key, property);
   await deps.marks.setTriageHash(issue.key, hashRecord(property));
+  await noteTriage(deps, 'live', {
+    mode: result.mode,
+    fallbackReason: result.fallbackReason,
+    cached,
+  });
   const retry = result.fallbackReason === 'llm-error' && retryCount < MAX_LLM_RETRIES;
   if (!retry) await clearPending(deps, issue.key, started);
   const llmCalls = llm?.calls ?? 0;

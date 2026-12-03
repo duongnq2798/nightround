@@ -1,6 +1,7 @@
 import type { AsyncEvent } from '@forge/events';
 import { ScanJobSchema, TriageJobSchema } from '../domain/jobs';
 import { forgeDeps } from '../infra/deps';
+import { noteError } from '../services/health';
 import { markScanPartial, runScanJob } from '../services/night-round';
 import { runTriageJob } from '../services/triage-job';
 import { toInvocationError } from './invocation';
@@ -21,6 +22,7 @@ export async function triageConsumer(event: AsyncEvent) {
     return toInvocationError(triageRetry(outcome));
   } catch (error) {
     const decision = retryDecision(error, retryCount);
+    await noteError(deps, 'triageConsumer', error);
     deps.log.warn('triage failed', {
       issueKey,
       reason,
@@ -53,6 +55,7 @@ export async function scanConsumer(event: AsyncEvent) {
     return undefined;
   } catch (error) {
     const decision = retryDecision(error, retryCount);
+    await noteError(deps, 'scanConsumer', error);
     deps.log.warn('scan part failed', {
       scanId,
       part,

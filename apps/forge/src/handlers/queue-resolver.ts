@@ -2,6 +2,7 @@ import Resolver from '@forge/resolver';
 import { forgeDeps } from '../infra/deps';
 import type { Deps } from '../ports';
 import { respond } from '../services/errors';
+import { noteError } from '../services/health';
 import { startScan } from '../services/night-round';
 import {
   dismissFinding,
@@ -23,7 +24,12 @@ function run<T>(
   call: (ctx: QueueContext, deps: Deps) => Promise<T>,
 ) {
   const deps = forgeDeps();
-  return respond(deps.log, what, () => call(queueContext(context), deps));
+  return respond(
+    deps.log,
+    what,
+    () => call(queueContext(context), deps),
+    (error) => noteError(deps, what, error),
+  );
 }
 
 resolver.define('getNightRound', ({ payload, context }) =>

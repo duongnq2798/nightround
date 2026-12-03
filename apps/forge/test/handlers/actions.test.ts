@@ -69,6 +69,9 @@ describe('runAction (R1)', () => {
       (l) => l.message === 'get-determination-status failed',
     );
     expect(String(line?.data?.error)).toHaveLength(300);
+    expect(holder.current.health.errors).toMatchObject([
+      { source: 'get-determination-status', kind: 'Error' },
+    ]);
     expect(ACTION_FAILED).toBe(
       'Nightround could not answer. Try again; if it keeps failing, an admin can check the app logs.',
     );

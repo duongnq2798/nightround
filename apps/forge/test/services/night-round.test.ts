@@ -107,6 +107,8 @@ describe('runScanJob', () => {
     expect(row?.llmCalls).toBe(4);
     expect(await f.usage.callsOn('2026-11-30')).toBe(4);
     expect(f.search.jqls[0]).toContain('project = "CORV"');
+    const counts = await f.health.countsSince('2026-11-30');
+    expect(counts.find((r) => r.metric === 'triage.night-round')?.n).toBe(119);
   });
 
   it('caps a scan at 500 requests', async () => {

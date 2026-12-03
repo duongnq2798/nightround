@@ -90,6 +90,16 @@ export interface UsagePort {
   ): Promise<void>;
 }
 
+/** Forge SQL `health_count` and `app_error`: what the admin Health tab shows (Plan 6). */
+export interface HealthPort {
+  count(day: string, metrics: string[]): Promise<void>;
+  countsSince(day: string): Promise<{ day: string; metric: string; n: number }[]>;
+  recordError(row: { id: string; at: string; source: string; kind: string }): Promise<void>;
+  recentErrors(limit: number): Promise<{ at: string; source: string; kind: string }[]>;
+  /** P3: deletes errors older than `before` (ISO). */
+  pruneErrors(before: string): Promise<number>;
+}
+
 export type ScanStatus = 'running' | 'done' | 'partial' | 'failed';
 
 /** Forge SQL `scan`: one Night round run (spec §6.2). */
@@ -419,6 +429,7 @@ export interface Deps {
   determinations: DeterminationStore;
   triageCache: TriageCachePort;
   usage: UsagePort;
+  health: HealthPort;
   llm: LlmPort;
   settings: SettingsPort;
   pending: PendingPort;

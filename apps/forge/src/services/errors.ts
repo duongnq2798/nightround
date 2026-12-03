@@ -31,11 +31,12 @@ export function userParse<T>(schema: z.ZodType<T>, value: unknown): T {
 const message = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).slice(0, 300);
 
-/** Runs a resolver call and turns errors into a message the UI can show. */
+/** Runs a resolver call, tells `onError` of an unexpected error, and turns errors into a message the UI can show. */
 export async function respond<T>(
   log: Logger,
   what: string,
   run: () => Promise<T>,
+  onError?: (error: unknown) => Promise<void>,
 ): Promise<Result<T>> {
   try {
     return { ok: true, data: await run() };
@@ -45,6 +46,11 @@ export async function respond<T>(
       return { ok: false, error: 'Jira is busy. Try again in a minute.' };
     }
     log.warn(`${what} failed`, { error: message(error) });
+    try {
+      await onError?.(error);
+    } catch {
+      // A Health write never changes the answer.
+    }
     return {
       ok: false,
       error:

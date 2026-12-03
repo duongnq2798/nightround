@@ -9,6 +9,7 @@ import { complaintFile, findUnevaluated } from '../services/actions/requests';
 import { lotSummary, nightRoundResults } from '../services/actions/rounds';
 import { parseUdiText, screenText } from '../services/actions/text';
 import { RateLimitError, UserError } from '../services/errors';
+import { noteError } from '../services/health';
 
 const ERROR_CHARS = 300;
 export const ACTION_FAILED =
@@ -55,6 +56,7 @@ export async function runAction<T>(
     (deps?.log ?? consoleLog).warn(`${what} failed`, {
       error: (error instanceof Error ? error.message : String(error)).slice(0, ERROR_CHARS),
     });
+    if (deps) await noteError(deps, what, error);
     throw new Error(ACTION_FAILED);
   }
 }

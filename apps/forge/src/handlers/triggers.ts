@@ -9,6 +9,7 @@ import {
   onIssueCreated,
   onIssueUpdated,
 } from '../services/events';
+import { noteError } from '../services/health';
 import { toInvocationError } from './invocation';
 import { errorMessage, retryDecision } from './retry';
 
@@ -30,6 +31,7 @@ async function handle(
     return undefined;
   } catch (error) {
     const decision = retryDecision(error, retryCount);
+    await noteError(deps, name, error);
     deps.log.warn(`${name} failed`, {
       issueKey,
       retryCount,

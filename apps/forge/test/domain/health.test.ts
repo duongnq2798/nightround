@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { errorKind, TRIAGE_SOURCES, triageMetrics } from '../../src/domain/health';
+
+describe('triageMetrics', () => {
+  it('names the triage metrics of a fallback', () => {
+    expect(
+      triageMetrics('live', { mode: 'rules-only', fallbackReason: 'cap', cached: false }),
+    ).toEqual(['triage.live', 'triage.live.mode.rules-only', 'triage.live.fallback.cap']);
+  });
+  it('names a cached hybrid answer of the night round', () => {
+    expect(
+      triageMetrics('night-round', { mode: 'hybrid', fallbackReason: null, cached: true }),
+    ).toEqual([
+      'triage.night-round',
+      'triage.night-round.mode.hybrid',
+      'triage.night-round.cached',
+    ]);
+    expect(TRIAGE_SOURCES).toEqual(['live', 'night-round']);
+  });
+});
+
+describe('errorKind', () => {
+  it('Review Focus 3: an error kind never carries the message', () => {
+    expect(errorKind(new Error('patient fell, CORV-1 summary'))).toBe('Error');
+    expect(errorKind(Object.assign(new Error('x'), { reply: { status: 429 } }))).toBe('Error 429');
+  });
+  it('names a subclass by its name, even when a bundler mangles the class name', () => {
+    class SearchRefused extends Error {}
+    const named = Object.assign(new SearchRefused('secret'), { name: 'SearchRefused' });
+    expect(errorKind(named)).toBe('SearchRefused');
+    class a extends Error {}
+    expect(errorKind(new a('secret'))).toBe('a');
+  });
+  it('reads a plain status, and names a non-Error by its type', () => {
+    expect(errorKind(Object.assign(new Error('x'), { status: 503 }))).toBe('Error 503');
+    expect(errorKind('boom with ticket text')).toBe('string');
+    expect(errorKind(undefined)).toBe('undefined');
+  });
+});

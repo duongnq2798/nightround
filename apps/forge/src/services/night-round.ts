@@ -21,6 +21,7 @@ import {
 import { isProtected, SCAN_WINDOWS } from '../domain/settings';
 import type { CountingLlm, Deps, ScanRow } from '../ports';
 import { UserError } from './errors';
+import { noteTriage } from './health';
 import { createLlm, MAX_LLM_CHARS } from './triage-job';
 
 const ERROR_CHARS = 300;
@@ -255,6 +256,11 @@ export async function runScanJob(
                 }
               }
             }
+            await noteTriage(deps, 'night-round', {
+              mode: result.mode,
+              fallbackReason: result.fallbackReason,
+              cached: hit !== null,
+            });
             if (result.verdict !== 'unlikely') {
               const found = contractIdentifiers(
                 fullText(segments),

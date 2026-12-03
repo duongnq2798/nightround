@@ -33,6 +33,7 @@ import type {
   FindingStatus,
   FindingStore,
   GatePort,
+  HealthPort,
   Identity,
   IssuePort,
   LlmPort,
@@ -229,6 +230,44 @@ export class FakeUsage implements UsagePort {
       inputTokens: now.inputTokens + usage.inputTokens,
       outputTokens: now.outputTokens + usage.outputTokens,
     });
+  }
+}
+
+export class FakeHealth implements HealthPort {
+  counts = new Map<string, number>();
+  errors: { id: string; at: string; source: string; kind: string }[] = [];
+  prunedBefore: string | null = null;
+  async count(day: string, metrics: string[]) {
+    for (const metric of metrics) {
+      const key = `${day}|${metric}`;
+      this.counts.set(key, (this.counts.get(key) ?? 0) + 1);
+    }
+  }
+  async countsSince(day: string) {
+    return [...this.counts]
+      .map(([key, n]) => ({
+        day: key.split('|')[0] as string,
+        metric: key.split('|')[1] as string,
+        n,
+      }))
+      .filter((r) => r.day >= day)
+      .sort((a, b) => (a.day + a.metric).localeCompare(b.day + b.metric));
+  }
+  async recordError(row: { id: string; at: string; source: string; kind: string }) {
+    this.errors.push(row);
+  }
+  async recentErrors(limit: number) {
+    return this.errors
+      .map(({ at, source, kind }) => ({ at, source, kind }))
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .slice(0, limit);
+  }
+  async pruneErrors(before: string) {
+    this.prunedBefore = before;
+    const kept = this.errors.filter((e) => e.at >= before);
+    const removed = this.errors.length - kept.length;
+    this.errors = kept;
+    return removed;
   }
 }
 
@@ -902,6 +941,7 @@ export function fakeDeps() {
     determinations: new FakeDeterminations(),
     triageCache: new FakeCache(),
     usage: new FakeUsage(),
+    health: new FakeHealth(),
     llm: new FakeLlmPort(),
     settings: new FakeSettings(),
     pending: new FakePending(),
@@ -925,6 +965,7 @@ export function fakeDeps() {
     determinations: fakes.determinations,
     triageCache: fakes.triageCache,
     usage: fakes.usage,
+    health: fakes.health,
     llm: fakes.llm,
     settings: fakes.settings,
     pending: fakes.pending,

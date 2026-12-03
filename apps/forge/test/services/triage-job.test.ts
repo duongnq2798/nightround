@@ -35,6 +35,10 @@ describe('runTriageJob', () => {
     expect(f.triageCache.rows.size).toBe(1);
     expect(await f.pending.get('NRT-1')).toBeNull();
     expect(f.issues.reads[0]?.as).toBe('app');
+    expect(await f.health.countsSince('2026-11-30')).toEqual([
+      { day: '2026-11-30', metric: 'triage.live', n: 1 },
+      { day: '2026-11-30', metric: 'triage.live.mode.hybrid', n: 1 },
+    ]);
   });
 
   it('triages another protected project during a demo load, and skips the demo project', async () => {
@@ -147,6 +151,9 @@ describe('runTriageJob', () => {
     const outcome = await runTriageJob(job('updated'), f.deps);
     expect(outcome).toEqual({ status: 'current' });
     expect(f.llm.calls).toBe(1);
+    expect(
+      (await f.health.countsSince('2026-11-30')).find((r) => r.metric === 'triage.live')?.n,
+    ).toBe(1);
   });
 
   it('reuses a cached row without calling the LLM', async () => {
@@ -156,6 +163,9 @@ describe('runTriageJob', () => {
     const outcome = await runTriageJob(job(), f.deps);
     expect(outcome).toMatchObject({ status: 'written', cached: true, llmCalls: 0 });
     expect(f.llm.calls).toBe(0);
+    expect((await f.health.countsSince('2026-11-30')).map((r) => r.metric)).toContain(
+      'triage.live.cached',
+    );
   });
 
   it("F13-1: a cached row shared with another request keeps this request's quote times", async () => {
