@@ -40,6 +40,12 @@ function skill(folder: string) {
 }
 
 describe('the skills (R10, spec §14.4)', () => {
+  it('M4: night-round-review sends a person to the page and the CSV for a cut list, not to a narrower question', () => {
+    const { body } = skill('night-round-review');
+    expect(body).not.toContain('narrower question');
+    expect(body).toContain('the full list is on the Night round page and in its CSV export');
+  });
+
   it('declares one rovo:skill per folder, from that folder, and the agent lists them all', () => {
     expect(modules.map((m) => m.key).sort()).toEqual(folders);
     for (const m of modules) expect(m.source.dir).toBe(`skills/${m.key}`);

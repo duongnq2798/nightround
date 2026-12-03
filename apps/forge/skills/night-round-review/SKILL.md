@@ -15,7 +15,7 @@ The tools come from the Nightround app. In Rovo they are actions. In Claude Code
 1. Call `get-night-round-results`. Leave `scanId` out for the latest round. Report the round number, its window, how many requests it reviewed, and how many it could not read.
 2. List the open findings, those with a harm signal first. For each, give the request key, the quote and its source. "Open findings" never includes the held ones: those are step 3.
 3. List the harm mentions held for a person apart from the rest, and say a person reads each one. Never call a held mention a complaint.
-4. When `more` is above zero, say that many findings were left out of a cut list and that the person can ask for a narrower question. When `notVisible` is above zero, say that many findings are on requests the caller cannot view, and that Nightround left them out.
+4. When `more` is above zero, say that many findings were left out of a cut list and that the full list is on the Night round page and in its CSV export. When `notVisible` is above zero, say that many findings are on requests the caller cannot view, and that Nightround left them out.
 5. Say which dismissed findings were carried from an earlier round (`carriedFrom`), with the reason given then.
 6. When asked about requests the round did not flag, call `find-unevaluated-complaints` for the closed requests that no one evaluated.
 7. For any request the person wants to look at, call `get-complaint-file`.
