@@ -24,6 +24,8 @@ import {
 } from './input';
 import type { ComplaintFileAnswer, FindUnevaluatedAnswer, UnevaluatedItem } from './types';
 
+/** M3: the reviewer's rationale can carry ticket text, so it is cut like a quote. */
+export const MAX_RATIONALE_CHARS = 300;
 /** Other complaints on the same lots that a file lists. */
 export const MAX_SAME_LOT = 20;
 /** R1: each growing list gets its share of the 60,000 characters; the rest of the file needs about 20,000. */
@@ -231,7 +233,8 @@ export async function complaintFile(payload: unknown, deps: Deps): Promise<Compl
       dayZeroSource: current.dayZeroSource,
       daysSinceDayZero: daysSince(current.dayZero, today(deps)),
       reportabilityNeeded: current.reportabilityFlag,
-      rationale: current.rationale,
+      rationale:
+        current.rationale === null ? null : current.rationale.slice(0, MAX_RATIONALE_CHARS),
     },
     revisions: revisions.items,
     revisionsMore: revisions.more,

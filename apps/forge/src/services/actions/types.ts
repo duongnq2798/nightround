@@ -34,7 +34,9 @@ export interface UdiItem {
 }
 export interface UdiAnswer {
   udis: UdiItem[];
+  udisMore: number;
   lots: string[];
+  lotsMore: number;
   note: string;
 }
 
