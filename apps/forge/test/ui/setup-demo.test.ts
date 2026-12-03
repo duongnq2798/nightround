@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { WizardState } from '../../src/api-types';
-import { type SetupPorts, type SetupStep, setupDemo } from '../../static/app/src/admin/setup-demo';
+import {
+  demoReady,
+  type SetupPorts,
+  type SetupStep,
+  setupDemo,
+} from '../../static/app/src/admin/setup-demo';
 
 const ALL = Array.from({ length: 21 }, (_, i) => i + 1);
 
@@ -36,7 +41,11 @@ const withDevices = (s: WizardState): WizardState => ({
 const withGate = (s: WizardState): WizardState => ({ ...s, gate: 'gated' });
 
 /** Fake ports over one site: each step moves the site on, and every call is logged. */
-function fake(start: WizardState, failAt?: { step: SetupStep; error: Error }) {
+function fake(
+  start: WizardState,
+  failAt?: { step: SetupStep; error: Error },
+  results: Partial<Record<SetupStep, (s: WizardState) => WizardState>> = {},
+) {
   let site = start;
   let clock = 0;
   const calls: string[] = [];
@@ -46,7 +55,7 @@ function fake(start: WizardState, failAt?: { step: SetupStep; error: Error }) {
     calls.push(name);
     clock += 1000;
     if (failAt?.step === name) throw failAt.error;
-    site = next(site);
+    site = (results[name] ?? next)(site);
     return site;
   };
   const ports: SetupPorts = {
@@ -105,10 +114,45 @@ describe('setupDemo', () => {
     ]);
   });
 
-  it('counts a partly-gated project as the gate step done', async () => {
-    const f = fake({ ...withDevices(withData(withProject(state()))), gate: 'partly-gated' });
+  it('runs the gate step on a partly-gated project, and counts the result as ready', async () => {
+    const partly = (x: WizardState): WizardState => ({ ...x, gate: 'partly-gated' });
+    const f = fake(
+      { ...withDevices(withData(withProject(state()))), gate: 'partly-gated' },
+      undefined,
+      {
+        gate: partly,
+      },
+    );
+    const result = await setupDemo(f.ports);
+    // Only 'gated' skips: attach is idempotent. The card still reads Incomplete; the demo is ready.
+    expect(f.calls).toEqual(['gate']);
+    expect(demoReady(result.state)).toBe(true);
+  });
+
+  it('does not skip an existing project that is not protected, and stops with the refusal', async () => {
+    const unprotected: WizardState = {
+      ...state(),
+      demoProject: { key: 'CORV', exists: true, protected: false },
+    };
+    const refusal =
+      'A project with key CORV already exists. Pick it under Protected projects, or remove it first.';
+    const f = fake(unprotected, { step: 'project', error: new Error(refusal) });
+    await expect(setupDemo(f.ports)).rejects.toThrow(refusal);
+    expect(f.calls).toEqual(['project']);
+  });
+
+  it('skips a project that exists and is protected', async () => {
+    const f = fake(withProject(state()));
     await setupDemo(f.ports);
-    expect(f.calls).toEqual([]);
+    expect(f.marks[0]).toEqual(['project', 'skipped', 0]);
+  });
+
+  it('fails on the first step that is not done when the run ends without a ready demo', async () => {
+    const f = fake(state(), undefined, { gate: (x) => ({ ...x, gate: 'not-gated' }) });
+    await expect(setupDemo(f.ports)).rejects.toThrow(
+      'Attach the gate so Resolve on CORV waits for a determination.',
+    );
+    expect(f.marks.at(-1)).toEqual(['gate', 'failed', 0]);
   });
 
   it('stops at the first failure with that step’s message', async () => {

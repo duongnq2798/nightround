@@ -16,7 +16,7 @@ import {
 } from './demo-loader';
 import { GateCard } from './Gate';
 import { JudgePath } from './JudgePath';
-import { type SetupPorts, type SetupStep, setupDemo } from './setup-demo';
+import { demoReady, type SetupPorts, type SetupStep, setupDemo } from './setup-demo';
 import {
   DEMO_COPY,
   DEVICES_COPY,
@@ -359,6 +359,7 @@ export function Wizard({
 
   /** "Set up the demo": steps 1 to 4 through the same calls the step buttons make. */
   async function setUpDemo() {
+    if (setupActive.current) return;
     const key = state.demoProject.key;
     setupActive.current = true;
     setSetupRun({ running: true, line: '', tookMs: null, failed: null });
@@ -429,7 +430,8 @@ export function Wizard({
   const exists = state.demoProject.exists;
   const canLoad = exists && demo.status === 'not-started';
   const canResume = demo.status === 'failed' || demo.status === 'incomplete';
-  const allDone = [project, demo, devices, gate].every((view) => view.status === 'done');
+  // One definition of ready (setup-demo.ts): the guide card and "Demo ready" both follow it.
+  const allDone = demoReady(state);
   const anyRunning =
     loading ||
     settingUp ||
@@ -566,6 +568,9 @@ export function Wizard({
         <Step index={4} view={gate} lineId={gateLine} lineRef={lineRef(4)}>
           {exists && (
             <GateCard
+              // A gate attached by "Set up the demo" changes the record; remount so the card does not
+              // keep an older status of its own.
+              key={gateRecord ? `${gateRecord.state}-${gateRecord.checkedAt}` : 'none'}
               projectKey={state.demoProject.key}
               record={gateRecord}
               embedded
