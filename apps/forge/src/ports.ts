@@ -84,6 +84,10 @@ export interface UsagePort {
   /** Counts one Night round scan on the day (spec §5.3: 3 a day). */
   addScan(day: string): Promise<void>;
   scansOn(day: string): Promise<number>;
+  /** The days from `day` on that have a row (plan 6 Health tab); a day with no row is absent. */
+  daysSince(
+    day: string,
+  ): Promise<{ day: string; llmCalls: number; inputTokens: number; outputTokens: number }[]>;
   add(
     day: string,
     usage: { calls: number; inputTokens: number; outputTokens: number },
@@ -134,6 +138,8 @@ export interface ScanStore {
   create(row: Omit<ScanRow, 'seq'>): Promise<ScanRow>;
   get(id: string): Promise<ScanRow | null>;
   latest(projectKey: string): Promise<ScanRow | null>;
+  /** The newest scans over every project, newest first (the Health tab). */
+  recent(limit: number): Promise<ScanRow[]>;
   update(id: string, patch: Partial<Omit<ScanRow, 'id' | 'seq'>>): Promise<void>;
   /** Remove demo data: deletes the project's scans; returns the rows removed. */
   deleteProject(projectKey: string): Promise<number>;

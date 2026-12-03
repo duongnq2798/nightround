@@ -42,6 +42,40 @@
       /* src/admin/App.tsx: on a wide screen the text keeps a readable line and the fields stop
          short of the full page width. */
       .nr-page { max-width: 45rem; }
+      /* The Health tab holds a ten-column table, so the page takes the width the queue page has. */
+      .nr-page[data-view="health"] { max-width: 64rem; }
+
+      /* src/shared/Tabs.tsx: two tabs in the ADS look, a 2px line under the selected one (the
+         same rules as the Night round page). */
+      .nr-tabs { display: flex; flex-wrap: wrap; gap: var(--ds-space-100, 8px); border-block-end: 2px solid var(--ds-border, #0b120e24); }
+      .nr-tab {
+        appearance: none; background: none; border: 0; margin: 0 0 -2px; cursor: pointer;
+        min-height: 32px; padding: var(--ds-space-050, 4px) var(--ds-space-100, 8px);
+        font: var(--ds-font-body, 400 0.875rem/1.25rem sans-serif); font-weight: 653;
+        color: var(--ds-text-subtle, #505258); border-block-end: 2px solid transparent;
+      }
+      .nr-tab:hover { color: var(--ds-text, #292a2e); }
+      .nr-tab[aria-selected="true"] { color: var(--ds-text-selected, #1868db); border-block-end-color: var(--ds-border-selected, #1868db); }
+      .nr-tab:focus-visible { outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: -2px; border-radius: var(--ds-radius-small, 4px); }
+      .nr-panel:focus { outline: none; }
+      .nr-panel:focus-visible { outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: 4px; }
+
+      /* src/admin/Health.tsx: plain tables, counts right-aligned in equal-width digits, the same
+         rules as the Lots table. */
+      .nr-table { width: 100%; border-collapse: collapse; font: var(--ds-font-body, 400 0.875rem/1.25rem sans-serif); }
+      .nr-table th, .nr-table td {
+        padding: var(--ds-space-100, 8px); text-align: start; vertical-align: top;
+        border-block-end: 1px solid var(--ds-border, #0b120e24);
+      }
+      .nr-table th { color: var(--ds-text-subtle, #505258); font-weight: 653; }
+      .nr-table tbody th { color: var(--ds-text, #292a2e); }
+      .nr-table .nr-count { text-align: end; font-variant-numeric: tabular-nums; }
+      .nr-mono {
+        font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+        font-variant-numeric: tabular-nums;
+      }
+      .nr-scroll { overflow-x: auto; }
+      .nr-scroll:focus-visible { outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: 2px; }
       /* Regions that take focus after an action (the Remove demo data answer): no ring on a
          programmatic focus, a clear one on keyboard focus. */
       .nr-focus:focus { outline: none; }

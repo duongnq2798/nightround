@@ -1,6 +1,9 @@
+import type { HealthState } from '../api-types';
 import { utcDay } from '../domain/budget';
 import { errorKind, type TriageSource, triageMetrics } from '../domain/health';
+import { MAX_SCANS_PER_DAY } from '../domain/night-round';
 import type { Deps } from '../ports';
+import { requireAdmin } from './admin';
 import { RateLimitError, UserError } from './errors';
 
 /** P3: an error row older than this is deleted on the next write. */
@@ -50,4 +53,82 @@ export async function noteError(
   } catch (failure) {
     deps.log.warn('health not recorded', { what: 'error', kind: errorKind(failure) });
   }
+}
+
+const HEALTH_DAYS = 7;
+const DAY_MS = 86_400_000;
+const FALLBACK_RE = /^triage\.(live|night-round)\.fallback\.(.+)$/;
+
+/** The admin Health tab: the last 7 UTC days, the newest scans and errors. Counts and kinds only. */
+export async function getHealth(deps: Deps): Promise<HealthState> {
+  await requireAdmin(deps);
+  const now = deps.clock();
+  const today = utcDay(now);
+  const from = utcDay(new Date(now.getTime() - (HEALTH_DAYS - 1) * DAY_MS));
+  const [usage, counts, scans, errors, llmCalls, rounds, settings] = await Promise.all([
+    deps.usage.daysSince(from),
+    deps.health.countsSince(from),
+    deps.scans.recent(10),
+    deps.health.recentErrors(20),
+    deps.usage.callsOn(today),
+    deps.usage.scansOn(today),
+    deps.settings.settings(),
+  ]);
+  const usageByDay = new Map(usage.map((u) => [u.day, u]));
+  const metric = (day: string, name: string) =>
+    counts.find((c) => c.day === day && c.metric === name)?.n ?? 0;
+  const days = Array.from({ length: HEALTH_DAYS }, (_, i) => {
+    const day = utcDay(new Date(now.getTime() - (HEALTH_DAYS - 1 - i) * DAY_MS));
+    const used = usageByDay.get(day);
+    return {
+      day,
+      llmCalls: used?.llmCalls ?? 0,
+      inputTokens: used?.inputTokens ?? 0,
+      outputTokens: used?.outputTokens ?? 0,
+      triage: metric(day, 'triage.live') + metric(day, 'triage.night-round'),
+      rulesOnly:
+        metric(day, 'triage.live.mode.rules-only') +
+        metric(day, 'triage.night-round.mode.rules-only'),
+    };
+  });
+  const byReason = new Map<string, { live: number; nightRound: number }>();
+  for (const { metric: name, n } of counts) {
+    const match = FALLBACK_RE.exec(name);
+    if (!match || match[2] === 'none') continue;
+    const entry = byReason.get(match[2] as string) ?? { live: 0, nightRound: 0 };
+    if (match[1] === 'live') entry.live += n;
+    else entry.nightRound += n;
+    byReason.set(match[2] as string, entry);
+  }
+  const fallbacks = [...byReason]
+    .map(([reason, v]) => ({ reason, ...v }))
+    .sort(
+      (a, b) => b.live + b.nightRound - (a.live + a.nightRound) || a.reason.localeCompare(b.reason),
+    );
+  return {
+    today: {
+      day: today,
+      llmCalls,
+      llmCap: settings.dailyLlmCap,
+      rounds,
+      roundCap: MAX_SCANS_PER_DAY,
+    },
+    days,
+    fallbacks,
+    scans: scans.map((s) => ({
+      seq: s.seq,
+      projectKey: s.projectKey,
+      status: s.status,
+      startedAt: s.startedAt,
+      seconds: s.finishedAt
+        ? Math.round((Date.parse(s.finishedAt) - Date.parse(s.startedAt)) / 100) / 10
+        : null,
+      reviewed: s.reviewed,
+      skipped: s.skipped,
+      candidates: s.candidates,
+      held: s.held,
+      llmCalls: s.llmCalls,
+    })),
+    errors,
+  };
 }

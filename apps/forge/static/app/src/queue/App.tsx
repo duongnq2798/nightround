@@ -1,12 +1,13 @@
 import { Box, Stack, Text } from '@atlaskit/primitives/compiled';
 import Spinner from '@atlaskit/spinner';
 import { realtime, view } from '@forge/bridge';
-import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FindingsPage, NightRoundState, ReopenResult } from '../../../../src/api-types';
 import type { ScanProgress } from '../../../../src/ports';
 import { call, messageOf } from '../shared/api';
 import { LoadFailed } from '../shared/LoadFailed';
 import { Notice } from '../shared/Notice';
+import { Tabs } from '../shared/Tabs';
 import { Findings } from './Findings';
 import { withFindings } from './findings-page';
 import { Lots } from './Lots';
@@ -30,51 +31,7 @@ import { currentCounts } from './sweep';
 
 type Tab = 'findings' | 'lots';
 const TABS: readonly Tab[] = ['findings', 'lots'];
-
-/** Two tabs with the ARIA tabs pattern: arrows, Home and End move between them. */
-function Tabs({ tab, onSelect }: { tab: Tab; onSelect: (tab: Tab) => void }) {
-  const refs = useRef<Record<Tab, HTMLButtonElement | null>>({ findings: null, lots: null });
-  const move = (event: KeyboardEvent) => {
-    const at = TABS.indexOf(tab);
-    const next =
-      event.key === 'ArrowRight'
-        ? TABS[(at + 1) % TABS.length]
-        : event.key === 'ArrowLeft'
-          ? TABS[(at - 1 + TABS.length) % TABS.length]
-          : event.key === 'Home'
-            ? TABS[0]
-            : event.key === 'End'
-              ? TABS[TABS.length - 1]
-              : undefined;
-    if (!next) return;
-    event.preventDefault();
-    onSelect(next);
-    refs.current[next]?.focus();
-  };
-  return (
-    <div className="nr-tabs" role="tablist" aria-label={PAGE.tabs.label}>
-      {TABS.map((name) => (
-        <button
-          key={name}
-          ref={(node) => {
-            refs.current[name] = node;
-          }}
-          type="button"
-          role="tab"
-          className="nr-tab"
-          id={`nr-tab-${name}`}
-          aria-selected={tab === name}
-          aria-controls={`nr-panel-${name}`}
-          tabIndex={tab === name ? 0 : -1}
-          onClick={() => onSelect(name)}
-          onKeyDown={move}
-        >
-          {PAGE.tabs[name]}
-        </button>
-      ))}
-    </div>
-  );
-}
+const TAB_LABELS: Record<Tab, string> = { findings: PAGE.tabs.findings, lots: PAGE.tabs.lots };
 
 export function App() {
   const [state, setState] = useState<NightRoundState | null>(null);
@@ -276,7 +233,14 @@ export function App() {
             />
           )}
           <Stack space="space.200">
-            <Tabs tab={tab} onSelect={setTab} />
+            <Tabs
+              tabs={TABS}
+              labels={TAB_LABELS}
+              label={PAGE.tabs.label}
+              tab={tab}
+              onSelect={setTab}
+              idPrefix="nr-tab"
+            />
             <div
               role="tabpanel"
               className="nr-panel"

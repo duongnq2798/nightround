@@ -140,6 +140,36 @@ export interface AdminState {
   gates: Record<string, { state: GateState; notGatedIssueTypeIds: string[]; checkedAt: string }>;
 }
 
+/** What the admin Health tab shows: the app's own figures, with no ticket text. */
+export interface HealthState {
+  today: { day: string; llmCalls: number; llmCap: number; rounds: number; roundCap: number };
+  /** The last 7 UTC days, oldest first, every day present. */
+  days: {
+    day: string;
+    llmCalls: number;
+    inputTokens: number;
+    outputTokens: number;
+    triage: number;
+    rulesOnly: number;
+  }[];
+  /** Fallback reason → count over the 7 days, live and night round together; 'none' is not listed. */
+  fallbacks: { reason: string; live: number; nightRound: number }[];
+  /** The 10 newest scans over every project. */
+  scans: {
+    seq: number;
+    projectKey: string;
+    status: string;
+    startedAt: string;
+    seconds: number | null;
+    reviewed: number;
+    skipped: number;
+    candidates: number;
+    held: number;
+    llmCalls: number;
+  }[];
+  errors: { at: string; source: string; kind: string }[];
+}
+
 export interface EvalReport {
   runId: string;
   set: 'dev' | 'dev2' | 'blind';

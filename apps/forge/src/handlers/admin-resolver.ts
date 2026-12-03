@@ -12,7 +12,7 @@ import {
   startEval,
 } from '../services/admin';
 import { respond } from '../services/errors';
-import { noteError } from '../services/health';
+import { getHealth, noteError } from '../services/health';
 import {
   createDemoProject,
   finishDemoLoad,
@@ -36,6 +36,7 @@ function run<T>(what: string, call: (deps: Deps) => Promise<T>) {
 }
 
 resolver.define('getAdmin', () => run('getAdmin', (deps) => getAdminState(deps)));
+resolver.define('getHealth', () => run('getHealth', (deps) => getHealth(deps)));
 resolver.define('saveSettings', ({ payload, context }) =>
   run('saveSettings', (deps) => saveSettings(adminContext(context), payload, deps)),
 );

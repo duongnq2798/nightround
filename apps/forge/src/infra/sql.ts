@@ -412,6 +412,20 @@ export class SqlUsage implements UsagePort {
     return row ? Number(row.llm_calls) || 0 : 0;
   }
 
+  async daysSince(day: string) {
+    await this.ready();
+    const rows = await this.db.rows(
+      'SELECT usage_day, llm_calls, input_tokens, output_tokens FROM llm_usage WHERE usage_day >= ?',
+      [day],
+    );
+    return rows.map((r) => ({
+      day: String(r.usage_day).slice(0, 10),
+      llmCalls: Number(r.llm_calls) || 0,
+      inputTokens: Number(r.input_tokens) || 0,
+      outputTokens: Number(r.output_tokens) || 0,
+    }));
+  }
+
   async addScan(day: string): Promise<void> {
     await this.ready();
     await this.db.run(
@@ -552,6 +566,14 @@ export class SqlScans implements ScanStore {
       [projectKey],
     );
     return row ? scanFromRow(row) : null;
+  }
+
+  async recent(limit: number): Promise<ScanRow[]> {
+    await this.ready();
+    const rows = await this.db.rows(
+      `SELECT * FROM scan ORDER BY started_at DESC, seq DESC LIMIT ${Math.max(1, Math.min(100, Math.floor(Number.isFinite(limit) ? limit : 10)))}`,
+    );
+    return rows.map(scanFromRow);
   }
 
   async update(id: string, patch: Partial<Omit<ScanRow, 'id' | 'seq'>>): Promise<void> {

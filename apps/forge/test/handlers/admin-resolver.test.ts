@@ -80,3 +80,13 @@ describe('adminResolver wizard calls', () => {
     }
   });
 });
+
+describe('adminResolver getHealth', () => {
+  it('answers an admin with the seven days, and refuses anyone else', async () => {
+    const ok = await call<{ days: unknown[] }>('getHealth');
+    expect(ok).toMatchObject({ ok: true });
+    expect(ok.ok && ok.data.days).toHaveLength(7);
+    holder.current.gates.admin = false;
+    expect(await call('getHealth')).toMatchObject({ ok: false });
+  });
+});

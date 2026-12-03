@@ -217,6 +217,16 @@ export class FakeUsage implements UsagePort {
   async callsOn(day: string) {
     return this.days.get(day)?.calls ?? 0;
   }
+  async daysSince(day: string) {
+    return [...this.days]
+      .filter(([d]) => d >= day)
+      .map(([d, u]) => ({
+        day: d,
+        llmCalls: u.calls,
+        inputTokens: u.inputTokens,
+        outputTokens: u.outputTokens,
+      }));
+  }
   async addScan(day: string) {
     this.scans.set(day, (this.scans.get(day) ?? 0) + 1);
   }
@@ -479,6 +489,14 @@ export class FakeScans implements ScanStore {
         a.startedAt === b.startedAt ? b.seq - a.seq : b.startedAt.localeCompare(a.startedAt),
       );
     return rows[0] ? structuredClone(rows[0]) : null;
+  }
+  async recent(limit: number) {
+    return [...this.rows.values()]
+      .sort((a, b) =>
+        a.startedAt === b.startedAt ? b.seq - a.seq : b.startedAt.localeCompare(a.startedAt),
+      )
+      .slice(0, limit)
+      .map((r) => structuredClone(r));
   }
   async update(id: string, patch: Partial<Omit<ScanRow, 'id' | 'seq'>>) {
     const row = this.rows.get(id);

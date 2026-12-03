@@ -115,6 +115,40 @@ describe('admin page source (Task 11 live review)', () => {
   });
 });
 
+describe('Health tab source (Plan 6 Task 6)', () => {
+  const read = (name: string) =>
+    sources.find(({ file }) => file.replaceAll('\\', '/') === name)?.body ?? '';
+
+  it('renders the admin tabs through the shared Tabs and mounts Health on first use', () => {
+    const app = read('admin/App.tsx');
+    expect(app).toMatch(/<Tabs\b[\s\S]*?idPrefix="nr-admin-tab"/);
+    expect(read('shared/Tabs.tsx')).toContain('role="tablist"');
+    expect(app).toMatch(/<Health\b/);
+    expect(app).toMatch(/role="tabpanel"/);
+  });
+
+  it('gives every Health table a hidden caption and column-scoped headers (1.3.1)', () => {
+    const health = read('admin/Health.tsx');
+    // One Table component draws all four tables; it owns the caption and the headers.
+    expect(health.match(/<table\b/g) ?? []).toHaveLength(1);
+    expect(
+      health.match(/<caption className="nr-sr-only">\{caption\}<\/caption>/g) ?? [],
+    ).toHaveLength(1);
+    expect(health.match(/<Table\b/g) ?? []).toHaveLength(4);
+    expect(health.match(/\bcaption=\{HEALTH\.captions\./g) ?? []).toHaveLength(4);
+    expect(health).toMatch(/<th\b[^>]*scope="col"/);
+    expect(health).toMatch(/<th scope="row"/);
+    expect(health).not.toMatch(/<th>/);
+    expect(health).not.toMatch(/as="h1"/);
+  });
+
+  it('keeps its copy in health-labels.ts', () => {
+    const health = read('admin/Health.tsx');
+    expect(health).not.toMatch(/(?<!=)>\s*[A-Za-z][A-Za-z ,.'’:;!?-]*\s*</);
+    expect(health).not.toMatch(/\b(?:label|aria-label|title)="[^"]*[A-Za-z]/);
+  });
+});
+
 describe('Night round page source (Task 8 code audit, design:accessibility-review)', () => {
   const queue = sources.filter(({ file }) => /^queue[\\/]/.test(file));
   const body = (name: string) => queue.find(({ file }) => file.endsWith(name))?.body ?? '';
@@ -179,7 +213,10 @@ describe('Night round page source (Task 8 code audit, design:accessibility-revie
   });
 
   it('builds the tabs with the ARIA tabs pattern and arrow keys (2.1.1, 4.1.2)', () => {
-    const app = body('App.tsx');
+    // The tablist lives in shared/Tabs.tsx since Plan 6 Task 6; the page keeps the panels.
+    const shared = sources.find(({ file }) => /shared.Tabs\.tsx$/.test(file))?.body ?? '';
+    expect(body('App.tsx')).toMatch(/<Tabs\b[^>]*idPrefix="nr-tab"/);
+    const app = body('App.tsx') + shared;
     for (const part of [
       'role="tablist"',
       'role="tab"',
