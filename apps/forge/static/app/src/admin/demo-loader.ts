@@ -1,7 +1,7 @@
-// The wizard's demo load as a loop over the service's batches (rulings 1 to 3). No DOM and no
+// The wizard's demo load as a pool over the service's batches (rulings 1 to 3, P5). No DOM and no
 // bridge: the page passes its calls in, so Vitest drives it with a fake service.
 import type { WizardState } from '../../../../src/api-types';
-import { DEMO_BATCH_SIZE, RESUME_DELAY_MS } from './wizard-labels';
+import { DEMO_BATCH_SIZE, DEMO_PARALLEL, RESUME_DELAY_MS } from './wizard-labels';
 
 /** The loadDemoBatch reply (services/wizard.ts DemoBatchResult). */
 export interface BatchReply {
@@ -31,48 +31,78 @@ export interface LoadPorts {
  */
 export const MAX_SLOWDOWNS = 10;
 
+/** Requests in a batch: DEMO_BATCH_SIZE, except the last, which holds what is left. */
+const batchSize = (batch: number, total: number) =>
+  Math.max(0, Math.min(DEMO_BATCH_SIZE, total - (batch - 1) * DEMO_BATCH_SIZE));
+
 /**
- * Loads the batches after `from.loaded`, one after another, then finishes the load. A reply with
- * `retryAfter` waits that many seconds, counting down, and calls the same batch again. The first
- * error stops the loop and is thrown as the service said it.
+ * Loads the batches that have no done mark in `from.doneBatches`, up to `parallel` at once, then
+ * finishes the load. Progress counts the requests in done batches. A reply with `retryAfter` makes
+ * only that batch wait that many seconds, counting down, and call again; the others go on. The
+ * first error stops new batches; the calls in flight settle; then the error is thrown as the
+ * service said it.
  */
 export async function runDemoLoad(
-  from: { loaded: number; total: number },
+  from: { total: number; doneBatches: number[] },
   ports: LoadPorts,
+  parallel: number = DEMO_PARALLEL,
 ): Promise<WizardState> {
-  let batches = Math.ceil(from.total / DEMO_BATCH_SIZE);
-  // The service counts whole batches, so the next one follows what is loaded; nothing is left
-  // when every request is in (the last batch is shorter than the others).
-  let batch =
-    from.loaded >= from.total ? batches + 1 : Math.floor(from.loaded / DEMO_BATCH_SIZE) + 1;
-  let slowdowns = 0;
-  ports.onEvent({ kind: 'progress', loaded: from.loaded, total: from.total });
-  while (batch <= batches) {
-    const reply = await ports.loadBatch(batch);
-    batches = reply.batches;
-    if (reply.retryAfter !== null) {
+  const { total } = from;
+  const batches = Math.ceil(total / DEMO_BATCH_SIZE);
+  const done = new Set(from.doneBatches.filter((b) => b >= 1 && b <= batches));
+  const left = Array.from({ length: batches }, (_, i) => i + 1).filter((b) => !done.has(b));
+  const progress = () => {
+    let loaded = 0;
+    for (const batch of done) loaded += batchSize(batch, total);
+    ports.onEvent({ kind: 'progress', loaded, total });
+  };
+  let failure: { error: unknown } | null = null;
+
+  /** Runs one batch to done; false when the load stopped while it waited. */
+  async function loadOne(batch: number): Promise<boolean> {
+    for (let slowdowns = 0; ; ) {
+      const reply = await ports.loadBatch(batch);
+      if (reply.retryAfter === null) return true;
       slowdowns += 1;
       if (slowdowns > MAX_SLOWDOWNS) {
         throw new Error('Jira kept asking us to slow down. Wait a few minutes, then resume.');
       }
-      for (let left = Math.max(1, Math.ceil(reply.retryAfter)); left > 0; left--) {
-        ports.onEvent({ kind: 'slowdown', seconds: left });
+      for (let wait = Math.max(1, Math.ceil(reply.retryAfter)); wait > 0; wait--) {
+        if (failure) return false;
+        ports.onEvent({ kind: 'slowdown', seconds: wait });
         await ports.sleep(1000);
       }
-      continue;
+      if (failure) return false;
     }
-    slowdowns = 0;
-    const loaded = Math.min(from.total, reply.batch * DEMO_BATCH_SIZE);
-    ports.onEvent({ kind: 'progress', loaded, total: from.total });
-    batch += 1;
   }
+
+  async function worker(): Promise<void> {
+    while (!failure) {
+      const batch = left.shift();
+      if (batch === undefined) return;
+      try {
+        if (!(await loadOne(batch))) return;
+      } catch (error) {
+        failure ??= { error };
+        return;
+      }
+      done.add(batch);
+      progress();
+    }
+  }
+
+  progress();
+  const workers = Math.max(1, Math.min(parallel, left.length));
+  await Promise.all(Array.from({ length: workers }, worker));
+  if (failure) throw (failure as { error: unknown }).error;
   ports.onEvent({ kind: 'finishing' });
   return ports.finish();
 }
 
 /**
  * Ruling 2: Resume waits first, because the service finds the requests a cut-off batch created
- * with a search that is eventually consistent. It then reads the true state and loads from there.
+ * with a search that is eventually consistent. It then reads the true state and loads the batches
+ * that have no done mark.
  */
 export async function resumeDemoLoad(
   ports: LoadPorts & { readState(): Promise<WizardState> },

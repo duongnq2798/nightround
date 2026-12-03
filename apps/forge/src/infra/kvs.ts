@@ -23,6 +23,7 @@ export const KVS_KEYS = {
   demoSeed: (seedId: string) => `demo-seed:${seedId}`,
   demoDone: (seedId: string) => `demo-done:${seedId}`,
   batchPending: (batch: number) => `demo-batch-pending:${batch}`,
+  batchDone: (batch: number) => `demo-batch-done:${batch}`,
   report: (runId: string) => `eval:${runId}`,
 } as const;
 
@@ -88,6 +89,21 @@ async function entriesWithPrefix(prefix: string): Promise<{ key: string; value: 
   return found;
 }
 
+/** Which of the keys exist, by batchGet in groups of 25; any failure but a missing key throws. */
+async function existingKeys(keys: string[], what: string): Promise<Set<string>> {
+  const found = new Set<string>();
+  for (const group of chunks(keys, KVS_BATCH)) {
+    const result = await kvs.batchGet<unknown>(group.map((key) => ({ key })));
+    const broken = result.failedKeys.filter((f) => !isNotFound(f));
+    if (broken.length > 0) {
+      const codes = [...new Set(broken.map((f) => f.error?.code ?? 'unknown'))].join(', ');
+      throw new Error(`kvs batchGet ${what} failed: ${codes}`);
+    }
+    for (const r of result.successfulKeys) found.add(r.key);
+  }
+  return found;
+}
+
 async function deleteKeys(keys: string[]): Promise<void> {
   for (const group of chunks(keys, KVS_BATCH)) {
     assertBatch(await kvs.batchDelete(group.map((key) => ({ key }))), 'kvs batchDelete');
@@ -139,20 +155,8 @@ export class KvsMarks implements MarksPort {
     }
   }
   async demoDone(seedIds: string[]): Promise<Set<string>> {
-    const done = new Set<string>();
-    for (const group of chunks(seedIds, KVS_BATCH)) {
-      const result = await kvs.batchGet<unknown>(
-        group.map((seedId) => ({ key: KVS_KEYS.demoDone(seedId) })),
-      );
-      const broken = result.failedKeys.filter((f) => !isNotFound(f));
-      if (broken.length > 0) {
-        const codes = [...new Set(broken.map((f) => f.error?.code ?? 'unknown'))].join(', ');
-        throw new Error(`kvs batchGet demo-done failed: ${codes}`);
-      }
-      const found = new Set(result.successfulKeys.map((r) => r.key));
-      for (const seedId of group) if (found.has(KVS_KEYS.demoDone(seedId))) done.add(seedId);
-    }
-    return done;
+    const found = await existingKeys(seedIds.map(KVS_KEYS.demoDone), 'demo-done');
+    return new Set(seedIds.filter((seedId) => found.has(KVS_KEYS.demoDone(seedId))));
   }
   async markDemoDone(seedIds: string[]): Promise<void> {
     for (const group of chunks(seedIds, KVS_BATCH)) {
@@ -170,6 +174,14 @@ export class KvsMarks implements MarksPort {
   async setBatchPending(batch: number, pending: boolean): Promise<void> {
     if (pending) await kvs.set(KVS_KEYS.batchPending(batch), true);
     else await kvs.delete(KVS_KEYS.batchPending(batch));
+  }
+  async batchesDone(batches: number): Promise<Set<number>> {
+    const numbers = Array.from({ length: batches }, (_, i) => i + 1);
+    const found = await existingKeys(numbers.map(KVS_KEYS.batchDone), 'demo-batch-done');
+    return new Set(numbers.filter((n) => found.has(KVS_KEYS.batchDone(n))));
+  }
+  async setBatchDone(batch: number): Promise<void> {
+    await kvs.set(KVS_KEYS.batchDone(batch), true);
   }
   async markSeeds(keys: string[]): Promise<void> {
     for (const group of chunks(keys, KVS_BATCH)) {
@@ -196,10 +208,11 @@ export class KvsMarks implements MarksPort {
       .filter((key) => key.startsWith(seedPrefix))
       .map((key) => KVS_KEYS.demoDone(key.slice(seedPrefix.length)));
     doomed.push(...marks);
-    // Pending markers are named by batch number, not by project; the demo project is the only user.
-    doomed.push(
-      ...(await entriesWithPrefix(KVS_KEYS.batchPending(0).replace(/0$/, ''))).map((e) => e.key),
-    );
+    // Pending and done markers are named by batch number, not by project; the demo project is the
+    // only user.
+    for (const named of [KVS_KEYS.batchPending, KVS_KEYS.batchDone]) {
+      doomed.push(...(await entriesWithPrefix(named(0).replace(/0$/, ''))).map((e) => e.key));
+    }
     await deleteKeys(doomed);
     return doomed.length;
   }

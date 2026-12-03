@@ -7,6 +7,11 @@ import { type Appearance, shortTime } from '../shared/labels';
 
 /** domain/demo-load.ts DEMO_BATCH: requests per loadDemoBatch call. */
 export const DEMO_BATCH_SIZE = 20;
+/**
+ * P5: demo batches loaded at once. The sequential load took 6.8 minutes and a judge's whole path
+ * must fit in 5. A live measurement may set this back to 1; the loader works the same at 1.
+ */
+export const DEMO_PARALLEL = 3;
 /** domain/demo/dataset.ts DEMO_PROJECT.name; the key comes with the wizard state. */
 export const DEMO_NAME = 'Corvane Support';
 const KEY = 'CORV';

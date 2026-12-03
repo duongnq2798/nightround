@@ -417,7 +417,7 @@ describe('loadDemoBatch', () => {
     expect(f.demo.issues.size).toBe(20);
   });
 
-  it('refuses a batch out of range, out of order, or before the project exists', async () => {
+  it('refuses a batch out of range, or before the project exists', async () => {
     const f = setup();
     await expect(loadDemoBatch(admin, { batch: 1 }, f.deps)).rejects.toThrow(
       'Create the demo project first.',
@@ -428,9 +428,6 @@ describe('loadDemoBatch', () => {
       'Pick a batch from 1 to 21.',
     );
     await expect(loadDemoBatch(admin, { batch: 'x' }, f.deps)).rejects.toThrow();
-    await expect(loadDemoBatch(admin, { batch: 3 }, f.deps)).rejects.toThrow(
-      'Load the batches in order. Next is batch 1.',
-    );
     expect(f.demo.bulkCalls).toEqual([]);
   });
 
@@ -459,6 +456,143 @@ describe('loadDemoBatch', () => {
     expect(Date.parse(f.settings.setupValue.seedingUntil ?? '')).toBe(
       Date.parse(first ?? '') + 60_000,
     );
+  });
+});
+
+describe('loadDemoBatch in parallel (P5)', () => {
+  it('P5: loads batch 3 before batch 2 without refusing', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    await loadDemoBatch(admin, { batch: 1 }, f.deps);
+    await expect(loadDemoBatch(admin, { batch: 3 }, f.deps)).resolves.toMatchObject({
+      batch: 3,
+      retryAfter: null,
+    });
+    expect((await wizardState(f.deps)).demo.loaded).toBe(40);
+    expect((await wizardState(f.deps)).demo.doneBatches).toEqual([1, 3]);
+  });
+
+  it('Review Focus 1: two batches that finish together both count', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    await Promise.all([
+      loadDemoBatch(admin, { batch: 1 }, f.deps),
+      loadDemoBatch(admin, { batch: 2 }, f.deps),
+    ]);
+    expect((await wizardState(f.deps)).demo.loaded).toBe(40);
+    expect(f.marks.doneBatches).toEqual(new Set([1, 2]));
+  });
+
+  it('Review Focus 1: a stale setup write that lands last loses no batch and no field', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    // Hold batch 1's last setup write (it counted only itself) until batch 2 has fully finished.
+    const save = f.settings.saveSetup.bind(f.settings);
+    let reached!: () => void;
+    const held = new Promise<void>((resolve) => {
+      reached = resolve;
+    });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let holding = true;
+    f.settings.saveSetup = async (value) => {
+      if (holding && value.demo?.loaded === 20) {
+        holding = false;
+        reached();
+        await gate;
+      }
+      return save(value);
+    };
+    const first = loadDemoBatch(admin, { batch: 1 }, f.deps);
+    await held;
+    f.time.tick(30_000);
+    await loadDemoBatch(admin, { batch: 2 }, f.deps);
+    release();
+    await first;
+
+    // The stored counter is stale, but the count comes from the batch-done marks.
+    expect(f.settings.setupValue.demo?.loaded).toBe(20);
+    const state = await wizardState(f.deps);
+    expect(state.demo).toMatchObject({ loaded: 40, total: 418, finishedAt: null, seeding: true });
+    expect(state.demo.doneBatches).toEqual([1, 2]);
+    expect(f.settings.setupValue).toMatchObject({
+      seedingInProgress: true,
+      demo: { projectKey: 'CORV', total: 418, finishedAt: null },
+    });
+  });
+
+  it('a batch never shortens a lease that a parallel batch already renewed', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    await loadDemoBatch(admin, { batch: 1 }, f.deps);
+    // A parallel batch that read the clock later has already pushed the lease further out.
+    const later = new Date(f.time.now.getTime() + SEEDING_LEASE_MS + 60_000).toISOString();
+    f.settings.setupValue = { ...f.settings.setupValue, seedingUntil: later };
+    await loadDemoBatch(admin, { batch: 2 }, f.deps);
+    expect(f.settings.setupValue.seedingUntil).toBe(later);
+  });
+
+  it('finishDemoLoad refuses until every batch is marked done, and names how many are loaded', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    for (const batch of [1, 2, 3]) await loadDemoBatch(admin, { batch }, f.deps);
+    await expect(finishDemoLoad(admin, f.deps)).rejects.toThrow(
+      'Only 60 of 418 requests are loaded. Load every batch first.',
+    );
+  });
+
+  it('finishDemoLoad goes by the marks, not by the stored counter', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    for (let batch = 1; batch <= 20; batch++) await loadDemoBatch(admin, { batch }, f.deps);
+    const demo = f.settings.setupValue.demo;
+    if (!demo) throw new Error('no demo record');
+    // A stored counter that says everything is in, while batch 21 has no done mark.
+    f.settings.setupValue = { ...f.settings.setupValue, demo: { ...demo, loaded: 418 } };
+    await expect(finishDemoLoad(admin, f.deps)).rejects.toThrow(
+      'Only 400 of 418 requests are loaded. Load every batch first.',
+    );
+    expect(f.queue.triage).toEqual([]);
+  });
+
+  it('counts the short last batch as 18', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    await loadDemoBatch(admin, { batch: 21 }, f.deps);
+    expect((await wizardState(f.deps)).demo).toMatchObject({ loaded: 18, doneBatches: [21] });
+    expect(f.settings.setupValue.demo?.loaded).toBe(18);
+  });
+
+  it('a batch that fails is not marked done', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    f.demo.bulkError = new Error('HTTP 500 Jira is down');
+    await expect(loadDemoBatch(admin, { batch: 2 }, f.deps)).rejects.toThrow('HTTP 500');
+    expect(f.marks.doneBatches.size).toBe(0);
+    f.demo.bulkError = new RateLimitError(4);
+    expect(await loadDemoBatch(admin, { batch: 2 }, f.deps)).toMatchObject({ retryAfter: 4 });
+    expect(f.marks.doneBatches.size).toBe(0);
+    expect((await wizardState(f.deps)).demo).toMatchObject({ loaded: 0, doneBatches: [] });
+  });
+
+  it('Remove demo data deletes the batch-done marks too', async () => {
+    const f = setup();
+    withGateProject(f);
+    await createDemoProject(admin, f.deps);
+    await loadDemoBatch(admin, { batch: 1 }, f.deps);
+    await loadDemoBatch(admin, { batch: 4 }, f.deps);
+    expect(f.marks.doneBatches.size).toBe(2);
+    const state = await removeDemoData(admin, f.deps);
+    expect(f.marks.doneBatches.size).toBe(0);
+    expect(state.demo).toMatchObject({ loaded: 0, doneBatches: [] });
+  });
+
+  it('a state with no demo record reports nothing loaded, whatever marks exist', async () => {
+    const f = setup();
+    await f.marks.setBatchDone(1);
+    expect((await wizardState(f.deps)).demo).toMatchObject({ loaded: 0, doneBatches: [] });
   });
 });
 

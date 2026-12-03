@@ -417,6 +417,13 @@ export class FakeMarks implements MarksPort {
     if (pending) this.pendingBatches.add(batch);
     else this.pendingBatches.delete(batch);
   }
+  doneBatches = new Set<number>();
+  async batchesDone(batches: number) {
+    return new Set([...this.doneBatches].filter((n) => n >= 1 && n <= batches));
+  }
+  async setBatchDone(batch: number) {
+    this.doneBatches.add(batch);
+  }
   /** Makes the next markSeeds / setDemoSeeds call reject once. */
   failMarkSeedsOnce = false;
   failSetDemoSeedsOnce = false;
@@ -449,8 +456,9 @@ export class FakeMarks implements MarksPort {
         count += Number(this.doneSeeds.delete(seedId));
       }
     }
-    count += this.pendingBatches.size;
+    count += this.pendingBatches.size + this.doneBatches.size;
     this.pendingBatches.clear();
+    this.doneBatches.clear();
     return count;
   }
 }

@@ -242,8 +242,9 @@ export interface SettingsPort {
   saveSettings(settings: Settings): Promise<void>;
   setup(): Promise<Setup>;
   /**
-   * Replaces the whole `setup` value. Every wizard step reads it, changes its part and saves it; the
-   * UI runs the steps and batches one after another, so no locking is needed.
+   * Replaces the whole `setup` value. Every wizard step reads it, changes its part and saves it,
+   * with no lock. Parallel demo batches may lose each other's writes, which is safe because they
+   * write only the lease and a counter nothing reads back (services/wizard.ts).
    */
   saveSetup(setup: Setup): Promise<void>;
   gates(): Promise<Record<string, GateRecord>>;
@@ -279,9 +280,13 @@ export interface MarksPort {
   /** KVS `demo-batch-pending:<batch>`: set just before a batch is bulk-created, cleared once its marks are written. */
   batchPending(batch: number): Promise<boolean>;
   setBatchPending(batch: number, pending: boolean): Promise<void>;
+  /** Which of batches 1 to `batches` have their KVS `demo-batch-done:<n>` mark (one batchGet). */
+  batchesDone(batches: number): Promise<Set<number>>;
+  /** Written only after every request of the batch got its done mark. */
+  setBatchDone(batch: number): Promise<void>;
   /** kvs.batchSet of `seed:<key>`, at most 25 keys a call. */
   markSeeds(keys: string[]): Promise<void>;
-  /** Remove demo data: deletes the `seed:`, `triage-hash:` and `demo-seed:`, `demo-done:` and `demo-batch-pending:` entries of the project; returns the count. */
+  /** Remove demo data: deletes the `seed:`, `triage-hash:` and `demo-seed:`, `demo-done:`, `demo-batch-pending:` and `demo-batch-done:` entries of the project; returns the count. */
   clearProject(projectKey: string): Promise<number>;
 }
 

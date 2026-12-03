@@ -10,13 +10,7 @@ import {
   DEMO_PROJECT,
   type DemoTicket,
 } from '../domain/demo/dataset';
-import {
-  batchSlice,
-  DEMO_BATCH,
-  demoBatches,
-  pickDoneTransition,
-  seededRecord,
-} from '../domain/demo-load';
+import { batchSlice, demoBatches, pickDoneTransition, seededRecord } from '../domain/demo-load';
 import { toProperty } from '../domain/determination';
 import { contractIdentifiers } from '../domain/identifiers';
 import { lotIndexRows } from '../domain/lots';
@@ -29,9 +23,11 @@ import { ProjectTaken, RateLimitError, UserError, userParse } from './errors';
 import { queueTriage } from './events';
 
 /**
- * The wizard's data-loading steps. Each step reads `setup`, changes its part and saves it. The UI runs
- * the steps and the batches one after another, so there is no lock; two admins loading at once would
- * overwrite each other's counts.
+ * The wizard's data-loading steps. Each step reads `setup`, changes its part and saves it; there is
+ * no lock. The UI runs up to three demo batches at once (P5), so those writes race: the only fields a
+ * batch writes are the seeding lease and `demo.loaded`, and every other field holds still while a
+ * load runs (the page keeps device setup and the load apart). So a lost write can only lose a lease
+ * renewal or a counter, and the count shown is always taken from the batch-done marks instead.
  */
 
 /** The issue type the demo load uses is never this one (it belongs to the Developer escalation flow). */
@@ -65,8 +61,18 @@ export function demoIssueType(project: ProjectInfo): { id: string; name: string 
   );
 }
 
+/** The batches with a done mark, and the requests in them (the last batch holds 18). */
+async function loadedCount(deps: Deps): Promise<{ loaded: number; doneBatches: number[] }> {
+  const all = demoDataset();
+  const done = await deps.marks.batchesDone(demoBatches(all.length));
+  const doneBatches = [...done].sort((a, b) => a - b);
+  const loaded = doneBatches.reduce((n, batch) => n + batchSlice(all, batch).length, 0);
+  return { loaded, doneBatches };
+}
+
 function stateOf(args: {
   setup: Setup;
+  count: { loaded: number; doneBatches: number[] };
   protectedProjects: string[];
   exists: boolean;
   gate: WizardState['gate'];
@@ -81,8 +87,10 @@ function stateOf(args: {
       protected: args.protectedProjects.includes(DEMO_PROJECT.key),
     },
     demo: {
-      loaded: setup.demo?.loaded ?? 0,
+      // Without a demo record the marks are not Nightround's load (Remove demo data clears them).
+      loaded: setup.demo ? args.count.loaded : 0,
       total: setup.demo?.total ?? demoDataset().length,
+      doneBatches: setup.demo ? args.count.doneBatches : [],
       finishedAt: setup.demo?.finishedAt ?? null,
       seeding: seedingActive(setup, args.now),
     },
@@ -99,14 +107,16 @@ function mcpOf(deps: Deps): WizardState['mcp'] {
 }
 
 async function readState(deps: Deps): Promise<WizardState> {
-  const [setup, settings, gates, project] = await Promise.all([
+  const [setup, settings, gates, project, count] = await Promise.all([
     deps.settings.setup(),
     deps.settings.settings(),
     deps.settings.gates(),
     deps.demo.project(DEMO_PROJECT.key),
+    loadedCount(deps),
   ]);
   return stateOf({
     setup,
+    count,
     protectedProjects: settings.protectedProjects,
     exists: project !== null,
     gate: gates[DEMO_PROJECT.key]?.state ?? null,
@@ -254,11 +264,28 @@ async function finishTicket(
 }
 
 /**
- * One batch of the demo load (1 to 21). It keeps the seeding flag alive for another lease first
- * (Review Focus 3), then sorts the requests: a `demo-done` mark means skip; a `demo-seed` entry
- * without it means resume that request; neither means create it, marking it as a seed before any
- * event can reach triage. Created and resumed requests are filled in; a request gets its done
+ * Renews the seeding lease. It reads setup just before it writes, to keep the window in which a
+ * parallel batch's write can be lost small, and never moves the lease earlier than a parallel batch
+ * already set it.
+ */
+async function renewLease(now: Date, deps: Deps): Promise<void> {
+  const setup = await deps.settings.setup();
+  const mine = now.getTime() + SEEDING_LEASE_MS;
+  const theirs = setup.seedingUntil === null ? 0 : Date.parse(setup.seedingUntil);
+  await deps.settings.saveSetup({
+    ...setup,
+    seedingInProgress: true,
+    seedingUntil: new Date(Math.max(mine, theirs)).toISOString(),
+  });
+}
+
+/**
+ * One batch of the demo load (1 to 21), in any order and up to three at once (P5). It keeps the
+ * seeding flag alive for another lease first (Review Focus 3), then sorts the requests: a
+ * `demo-done` mark means skip; a `demo-seed` entry without it means resume that request; neither
+ * means create it, marking it as a seed before any event can reach triage. Created and resumed requests are filled in; a request gets its done
  * mark only after its fill fully succeeded, so a 429 or an error mid-fill is repaired by a rerun.
+ * The batch gets its own done mark once every request in it has one.
  */
 export async function loadDemoBatch(
   ctx: { accountId: string },
@@ -273,11 +300,6 @@ export async function loadDemoBatch(
 
   const setup = await deps.settings.setup();
   if (!setup.demo) throw new UserError('Create the demo project first.');
-  if (setup.demo.loaded < (batch - 1) * DEMO_BATCH) {
-    throw new UserError(
-      `Load the batches in order. Next is batch ${setup.demo.loaded / DEMO_BATCH + 1}.`,
-    );
-  }
   const project = await deps.demo.project(setup.demo.projectKey);
   if (!project) throw new UserError('The demo project is missing. Create it first.');
   const issueType = demoIssueType(project);
@@ -285,11 +307,7 @@ export async function loadDemoBatch(
 
   const now = deps.clock();
   const slice = batchSlice(all, batch);
-  await deps.settings.saveSetup({
-    ...setup,
-    seedingInProgress: true,
-    seedingUntil: new Date(now.getTime() + SEEDING_LEASE_MS).toISOString(),
-  });
+  await renewLease(now, deps);
 
   const finished = await deps.marks.demoDone(slice.map((t) => t.seedId));
   const skipped = finished.size;
@@ -368,9 +386,12 @@ export async function loadDemoBatch(
     throw error;
   }
 
+  await deps.marks.setBatchDone(batch);
+  // The stored counter is kept for the record; a parallel batch may overwrite it with a lower one,
+  // which is why nothing reads it back.
+  const { loaded } = await loadedCount(deps);
   const current = await deps.settings.setup();
   if (current.demo) {
-    const loaded = Math.max(current.demo.loaded, (batch - 1) * DEMO_BATCH + slice.length);
     await deps.settings.saveSetup({ ...current, demo: { ...current.demo, loaded } });
   }
   deps.log.info('demo batch loaded', {
@@ -390,9 +411,10 @@ export async function finishDemoLoad(ctx: { accountId: string }, deps: Deps): Pr
   await requireAdmin(deps);
   const setup = await deps.settings.setup();
   if (!setup.demo) throw new UserError('Create the demo project first.');
-  if (setup.demo.loaded < setup.demo.total) {
+  const { loaded, doneBatches } = await loadedCount(deps);
+  if (doneBatches.length < demoBatches(demoDataset().length)) {
     throw new UserError(
-      `Only ${setup.demo.loaded} of ${setup.demo.total} requests are loaded. Load every batch first.`,
+      `Only ${loaded} of ${setup.demo.total} requests are loaded. Load every batch first.`,
     );
   }
   if (setup.demo.finishedAt === null) {

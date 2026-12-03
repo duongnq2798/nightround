@@ -32,10 +32,13 @@ import {
   WIZARD_TITLE,
 } from '../../static/app/src/admin/wizard-labels';
 
+const ALL_BATCHES = Array.from({ length: 21 }, (_, i) => i + 1);
+const FIRST_SEVEN = ALL_BATCHES.slice(0, 7);
+
 function wizard(overrides: Partial<WizardState> = {}): WizardState {
   return {
     demoProject: { key: 'CORV', exists: true, protected: true },
-    demo: { loaded: 0, total: 418, finishedAt: null, seeding: false },
+    demo: { loaded: 0, total: 418, doneBatches: [], finishedAt: null, seeding: false },
     devices: { registry: null, reason: null },
     gate: null,
     mcp: { appId: 'app-1', environment: 'development' },
@@ -45,7 +48,13 @@ function wizard(overrides: Partial<WizardState> = {}): WizardState {
 
 const empty = wizard({ demoProject: { key: 'CORV', exists: false, protected: false } });
 const loaded = wizard({
-  demo: { loaded: 418, total: 418, finishedAt: '2026-12-01T10:04:00.000Z', seeding: false },
+  demo: {
+    loaded: 418,
+    total: 418,
+    doneBatches: ALL_BATCHES,
+    finishedAt: '2026-12-01T10:04:00.000Z',
+    seeding: false,
+  },
 });
 
 describe('wizard copy constants', () => {
@@ -147,24 +156,30 @@ describe('step 2, the demo data', () => {
     });
   });
   it('failed: says where it stopped', () => {
-    const stopped = wizard({ demo: { loaded: 140, total: 418, finishedAt: null, seeding: true } });
+    const stopped = wizard({
+      demo: { loaded: 140, total: 418, doneBatches: FIRST_SEVEN, finishedAt: null, seeding: true },
+    });
     expect(demoStep(stopped, { phase: 'failed', error: 'Jira said no.' })).toEqual({
       status: 'failed',
       line: 'Stopped at 140 of 418 requests. Resume continues from the batch that stopped.',
     });
   });
   it('incomplete: a load that stopped earlier, and one that loaded everything but did not finish', () => {
-    const stopped = wizard({ demo: { loaded: 140, total: 418, finishedAt: null, seeding: false } });
+    const stopped = wizard({
+      demo: { loaded: 140, total: 418, doneBatches: FIRST_SEVEN, finishedAt: null, seeding: false },
+    });
     expect(demoStep(stopped, { phase: 'idle' })).toEqual({
       status: 'incomplete',
       line: 'Stopped at 140 of 418 requests. Resume to load the rest.',
     });
-    const busy = wizard({ demo: { loaded: 140, total: 418, finishedAt: null, seeding: true } });
+    const busy = wizard({
+      demo: { loaded: 140, total: 418, doneBatches: FIRST_SEVEN, finishedAt: null, seeding: true },
+    });
     expect(demoStep(busy, { phase: 'idle' }).line).toBe(
       'Stopped at 140 of 418 requests. Resume to load the rest. A load may still be running in another tab or window.',
     );
     const unfinished = wizard({
-      demo: { loaded: 418, total: 418, finishedAt: null, seeding: false },
+      demo: { loaded: 418, total: 418, doneBatches: ALL_BATCHES, finishedAt: null, seeding: false },
     });
     expect(demoStep(unfinished, { phase: 'idle' })).toEqual({
       status: 'incomplete',
