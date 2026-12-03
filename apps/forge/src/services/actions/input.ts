@@ -89,6 +89,31 @@ export function projectFor(requested: string | undefined, settings: Settings): s
   );
 }
 
+/** M2: the protected projects where a search as the caller finds a request. */
+async function viewableProjects(keys: string[], deps: Pick<Deps, 'search'>): Promise<string[]> {
+  const seen = await Promise.all(
+    keys.map(async (key) =>
+      (await deps.search.closedAsUser(`project = "${key}"`, 1)).length > 0 ? key : null,
+    ),
+  );
+  return seen.filter((key): key is string => key !== null);
+}
+
+/** M2: like `projectFor`, but a refusal lists only the protected projects the caller can view. */
+export async function projectForCaller(
+  requested: string | undefined,
+  settings: Settings,
+  deps: Pick<Deps, 'search'>,
+): Promise<string> {
+  if (requested || settings.protectedProjects.length <= 1) return projectFor(requested, settings);
+  const viewable = await viewableProjects(settings.protectedProjects, deps);
+  throw new UserError(
+    viewable.length > 0
+      ? `Name the project: Nightround protects ${viewable.join(', ')}.`
+      : 'Name the project. Nightround protects no project you can view.',
+  );
+}
+
 /** R1: an answer's one long list stays under this, leaving room for the rest of the answer. */
 export const MAX_LIST_CHARS = 55_000;
 

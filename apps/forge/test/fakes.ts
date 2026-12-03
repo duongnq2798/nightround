@@ -552,6 +552,8 @@ export class FakeSearch implements SearchPort {
   closerAccount: string | null = 'acc-closer';
   /** Requests the user cannot view. */
   hidden = new Set<string>();
+  /** Projects the caller cannot browse: a search as the caller there finds nothing. */
+  noBrowse = new Set<string>();
   userJqls: string[] = [];
   async closedIds(jql: string, limit: number) {
     this.jqls.push(jql);
@@ -579,6 +581,7 @@ export class FakeSearch implements SearchPort {
   }
   async closedAsUser(jql: string, limit: number): Promise<ClosedRequest[]> {
     this.userJqls.push(jql);
+    if ([...this.noBrowse].some((key) => jql.includes(`project = "${key}"`))) return [];
     return this.issues
       .filter((i) => !this.hidden.has(i.key))
       .slice(0, limit)

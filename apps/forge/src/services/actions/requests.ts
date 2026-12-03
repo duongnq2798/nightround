@@ -19,7 +19,7 @@ import {
   FindUnevaluatedInput,
   IssueKeyOnly,
   namesAsUser,
-  projectFor,
+  projectForCaller,
   today,
 } from './input';
 import type { ComplaintFileAnswer, FindUnevaluatedAnswer, UnevaluatedItem } from './types';
@@ -54,7 +54,7 @@ export async function findUnevaluated(
 ): Promise<FindUnevaluatedAnswer> {
   const input = userParse(FindUnevaluatedInput, payload ?? {});
   const settings = await deps.settings.settings();
-  const projectKey = projectFor(input.projectKey, settings);
+  const projectKey = await projectForCaller(input.projectKey, settings, deps);
   const days = input.days ?? settings.scanWindowDays;
   const found = await deps.search.closedAsUser(closedJql(projectKey, days), MAX_SCAN_ISSUES + 1);
   const listed = found.slice(0, MAX_SCAN_ISSUES);
