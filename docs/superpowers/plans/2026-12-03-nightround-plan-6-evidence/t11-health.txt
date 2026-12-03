@@ -42,3 +42,17 @@ Night rounds: 1, CORV, Finished, started 2026-12-03 02:53, time 41.7 s, reviewed
 possible 7, held 4, LLM calls 18. Possible now excludes the held harm mentions (before the fix it showed 11).
 Latest errors: "No errors in the last 30 days."
 
+=== 2026-12-03T03:38:54Z
+# Health tab after the 3.14.0 deploy
+Admin page, Health tab, read from the screen after the 3.14.0 deploy (2026-12-03, about 03:45 UTC).
+
+Why triage ran on the rules alone
+Reason                                              Live triage   Night round
+Not needed: the rules found nothing to check                  0           392
+
+Last 7 days, 2026-12-03: LLM calls 37, Tokens in 32,673, Tokens out 15,157, Triage runs 416, Rules only 392.
+Night rounds: 1 CORV Finished 2026-12-03 02:53, 41.7 s, Reviewed 412, Could not read 0, Possible 7, Held 4, LLM calls 18.
+Latest errors: No errors in the last 30 days.
+
+Check: the reason label now reads the 3.14.0 wording ("Not needed: the rules found nothing to check").
+
