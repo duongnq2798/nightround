@@ -72,8 +72,8 @@ export async function setupDemo(ports: SetupPorts): Promise<{ state: WizardState
     ports.onStep(step, 'done', ports.now() - start);
   }
 
-  // An existing CORV that is not protected is refused by createDemoProject; the run stops there
-  // with the project card's own line.
+  // createDemoProject refuses any existing CORV ("A project with key CORV already exists..."); an
+  // existing project that is not protected stops the run with that refusal.
   await run('project', state.demoProject.exists && state.demoProject.protected, () =>
     ports.createProject(),
   );
@@ -89,3 +89,13 @@ export async function setupDemo(ports: SetupPorts): Promise<{ state: WizardState
   }
   return { state, ms: ports.now() - began };
 }
+
+/**
+ * The key of the gate card. The card keeps its own rows and messages across its own actions, so
+ * the key changes only when the gate was changed from outside it: after a setup run attached it.
+ */
+export const gateCardKey = (
+  key: number,
+  step: SetupStep,
+  status: 'skipped' | 'running' | 'done' | 'failed',
+) => (step === 'gate' && status === 'done' ? key + 1 : key);

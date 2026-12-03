@@ -16,7 +16,7 @@ import {
 } from './demo-loader';
 import { GateCard } from './Gate';
 import { JudgePath } from './JudgePath';
-import { demoReady, type SetupPorts, type SetupStep, setupDemo } from './setup-demo';
+import { demoReady, gateCardKey, type SetupPorts, type SetupStep, setupDemo } from './setup-demo';
 import {
   DEMO_COPY,
   DEVICES_COPY,
@@ -184,6 +184,7 @@ export function Wizard({
     tookMs: number | null;
     failed: { step: SetupStep; message: string } | null;
   }>({ running: false, line: '', tookMs: null, failed: null });
+  const [gateEpoch, setGateEpoch] = useState(0);
   const setupActive = useRef(false);
   const waits = useRef(new SlowdownWaits());
   const setupLineId = useId();
@@ -388,6 +389,7 @@ export function Wizard({
       },
       now: () => Date.now(),
       onStep: (step, status) => {
+        setGateEpoch((n) => gateCardKey(n, step, status));
         if (status === 'running') {
           at = step;
           spokenTenth.current = -1;
@@ -568,9 +570,9 @@ export function Wizard({
         <Step index={4} view={gate} lineId={gateLine} lineRef={lineRef(4)}>
           {exists && (
             <GateCard
-              // A gate attached by "Set up the demo" changes the record; remount so the card does not
-              // keep an older status of its own.
-              key={gateRecord ? `${gateRecord.state}-${gateRecord.checkedAt}` : 'none'}
+              // Remounts only after "Set up the demo" attached the gate, so the card drops the
+              // status it cached; its own actions keep their rows and messages.
+              key={gateEpoch}
               projectKey={state.demoProject.key}
               record={gateRecord}
               embedded

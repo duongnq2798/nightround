@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { WizardState } from '../../src/api-types';
 import {
   demoReady,
+  gateCardKey,
   type SetupPorts,
   type SetupStep,
   setupDemo,
@@ -181,5 +183,25 @@ describe('setupDemo', () => {
     await setupDemo(f.ports);
     expect(f.calls[0]).toBe('load');
     expect(f.loadFrom[0]?.demo).toMatchObject({ loaded: 60, doneBatches: [1, 2, 3] });
+  });
+});
+
+describe('the gate card key', () => {
+  it('changes only after a setup run attached the gate, never from the card own actions', () => {
+    expect(gateCardKey(0, 'gate', 'running')).toBe(0);
+    expect(gateCardKey(0, 'gate', 'failed')).toBe(0);
+    expect(gateCardKey(0, 'gate', 'skipped')).toBe(0);
+    expect(gateCardKey(0, 'load', 'done')).toBe(0);
+    expect(gateCardKey(0, 'gate', 'done')).toBe(1);
+  });
+
+  it('is not built from the gate record, which every card action rewrites', () => {
+    const wizard = readFileSync(
+      new URL('../../static/app/src/admin/Wizard.tsx', import.meta.url),
+      'utf8',
+    );
+    const key = wizard.match(/<GateCard[\s\S]*?\skey=\{([^}]*)\}/)?.[1] ?? '';
+    expect(key).not.toBe('');
+    expect(key).not.toMatch(/checkedAt|state|gateRecord/);
   });
 });
