@@ -27,9 +27,9 @@ Written 3 Dec 2026 (UTC) at the end of [Plan 5](2026-12-02-nightround-plan-5-rov
 | Scopes and version (R14) | PASS: no scope added; 3.6.0 to 3.11.0, all minor | `t13-install`, `t14-deploy`, `t15-deploy` |
 | React 18.3.1 for the UI Kit form and Custom UI (R11) | PASS: the three pages render; the fallback workspace was not needed | `t13-smoke`, `t10-packages` |
 | A fresh demo reload (R19) | PASS: Remove demo data, the trash-held key named on Create, the trash deletion, 418 loaded in 6.8 min, devices, gate | `t13-reload` |
-| B1, a dismissal carries forward (R15) | PENDING-STEP5 | `t13-night-round` |
+| B1, a dismissal carries forward (R15) | PASS live: CORV-370 dismissed in round #1 with "Checked: a how-to question."; round #2 showed it dismissed with no checkbox and "Dismissed in night round #1 by <the demo user> on 2026-12-03: Checked: a how-to question."; in the export `carried_from` is 1 on that row only. Round #2: 12.0 s, 0 LLM calls, the same 7 + 4 | `t13-night-round` |
 | B2, `skipped` (R16) | PASS live: the 3 Dec round logged `reviewed 412, skipped 0`; a dropped request is pinned in tests | `t13-night-round` |
-| B3, the light first `getNightRound` (R17) | PENDING-STEP14 | `t13-queue-perf` |
+| B3, the light first `getNightRound` (R17) | PASS: the page's load fell from a warm median of 2,015 ms (Plan 4, 3.4.0) to 1,503 ms | `t13-queue-perf` |
 | B4, the agent-role hint on a failed load (R18) | PASS in tests (copy only) | |
 | B5, the trash-held key in the wizard (R19) | PASS live | `t13-reload` |
 | B6, the Lots window labels (R20) | PASS live: the Lots tab names its 30-day window | `t13-lots` |
@@ -37,9 +37,9 @@ Written 3 Dec 2026 (UTC) at the end of [Plan 5](2026-12-02-nightround-plan-5-rov
 | The main complaint and Consider CAPA | PASS: CORV-418 COMPLAINT; lot 2406A at 3 complaints in 30 days, "Consider CAPA" | `t13-lots` |
 | Each action ≤ 10 s and ≤ 60,000 characters | PASS: 16 calls, max 2,456 ms, max 7,568 characters; inputs arrive at the top level | `t13-logs` |
 | A full scan of the 412 demo requests ≤ 120 s, ≤ 30 LLM calls | PASS: 3 Dec, 412 reviewed, 2 already evaluated, 7 + 4 held, 84 s, 19 LLM calls. The 84 s includes one Forge SQL platform error that the queue retried | `t13-night-round` |
-| The Night round page's load ≤ 1,800 ms median | PENDING-STEP14 | `t13-queue-perf` |
+| The Night round page's load ≤ 1,800 ms median | PASS: 1,503 ms median over 5 warm reloads (max 1,859 ms); 1,648 ms over all 12 measured runs. Some runs lost time before Jira started the app's frame, or to another process holding the CPU; every attempt is recorded | `t13-queue-perf` |
 | Each Custom UI build ≤ 200 KB gzip | PASS: panel 128.2 KB, admin 129.7 KB, queue 132.7 KB | `t10-bundle`, `t15-bundle` |
-| Design review and accessibility, both themes | PENDING-T14 | `t14-design-critique`, `t14-a11y` |
+| Design review and accessibility, both themes | PASS with gaps: light pass fixed 4 findings (3.10.0); the screens with a round and the dark pass found nothing to change. 375 px NOT MEASURED; "Findings loaded." pinned in tests, not heard live | `t14-design-critique`, `t14-a11y` |
 | `npm run check` passes | PASS: lint, build, 1,631 tests, dev set 10/10 at 25.0% false alarm, second dev set 22/24 at 18.8% | `t15-tests` |
 | The PR is open | PASS: [PR #5](https://github.com/duongnq2798/nightround/pull/5), against `main` after PR #4 merged | |
 

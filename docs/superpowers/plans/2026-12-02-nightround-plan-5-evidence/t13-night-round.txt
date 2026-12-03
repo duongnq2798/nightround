@@ -59,3 +59,56 @@ stack lies wholly inside the Forge runtime wrapper (/mnt/wrapper/..., wipeResult
 Nightround frame. It followed the consumer asking the queue to retry the part; the retry ran and finished the round.
 Recorded as a platform error, not a Nightround defect.
 
+=== 2026-12-03T01:13:11Z
+# Step 5, the page after round #1, and one dismissal (read from zoomed screenshots, transcribed)
+Night round page on CORV, app 3.11.0, about 00:45 UTC on 3 Dec (the screenshots are not committed; they show the site and the demo user's name).
+
+Caps line: "2 of 3 night rounds left today. LLM: 19 of 300 calls used."
+Card: "Night round #1  Finished"
+      "Requests closed in the last 90 days · started 2026-12-03 00:04 UTC · finished 2026-12-03 00:06 UTC"
+      "412 closed requests reviewed  →  7 possible missed complaints  4 harm mentions held for a person"
+      "2 already evaluated, not reviewed again · 19 LLM calls"
+      Strip legend: "Possible missed complaint", "Harm mention held for a person", "Reviewed".
+Findings tab: "Select all 11 open findings"; "Possible missed complaints (7)".
+
+Dismissal: on CORV-370 ("How do I make the Tidal alarm quieter at night?", quote "The Tidal has given me an occlusion
+alarm four nights in a row now", from the description), Dismiss, the reason box "Reason (required, kept in the export)",
+typed "Checked: a how-to question.", "Dismiss finding". After about 5 s:
+  badge "Dismissed"; line "Dismissed by <the demo user> on 2026-12-03: Checked: a how-to question."
+  the select-all line now reads "Select all 10 open findings".
+
+=== 2026-12-03T01:15:40Z
+# Step 5, round #2, the carried dismissal and the CSV
+Correction to the block above: the dismissal was at 01:12:56 UTC (the export's handled_at), not about 00:45 UTC.
+
+Round #2: started from the page at 01:13 UTC, 90 days ("1 of 3 night rounds left today" afterwards). App log:
+  01:13:18.711Z scan started  (CORV, windowDays 90)
+  01:13:30.740Z scan finished total 412, reviewed 412, evaluated 2, candidates 11, held 4, skipped 0, llmCalls 0
+  01:13:30.741Z scan part     part 0, retryCount 0, status done, llmCalls 0
+  So 12.0 s, 0 LLM calls, no error. Expected 7 + 4 and 0 LLM calls: MATCH.
+Card (zoomed screenshot, transcribed): "Night round #2  Finished", "412 closed requests reviewed → 7 possible missed
+complaints  4 harm mentions held for a person", "2 already evaluated, not reviewed again · No LLM calls";
+"Select all 10 open findings".
+CORV-370 in round #2 (B1, R15): badge "Dismissed", no checkbox and no Dismiss or Reopen control, and the line
+  "Dismissed in night round #1 by <the demo user> on 2026-12-03: Checked: a how-to question."
+CORV-199 and the others: "Open", with a checkbox and Dismiss.
+
+Export CSV: the page said "nightround-CORV-2.csv is ready. If the download did not start, download it again or copy
+the text." and offered "Show the CSV as text"; the browser saved the file to the Downloads folder.
+The export of round #2, read from the downloaded file nightround-CORV-2 (1).csv (11 rows plus the header).
+Header: scan,key,summary,resolved,verdict,group,score,harm,categories,lots,quote,quote_source,mode,status,handled_by,reason,handled_at,carried_from
+Per row (scan, key, group, status, reason, handled_at, carried_from; handled_by masked):
+  2, CORV-370, complaint, dismissed, Checked: a how-to question., 2026-12-03T01:12:56.479Z, carried_from=1
+  2, CORV-199, complaint, open, -, -, carried_from=(empty)
+  2, CORV-151, complaint, open, -, -, carried_from=(empty)
+  2, CORV-18, complaint, open, -, -, carried_from=(empty)
+  2, CORV-326, complaint, open, -, -, carried_from=(empty)
+  2, CORV-273, complaint, open, -, -, carried_from=(empty)
+  2, CORV-78, complaint, open, -, -, carried_from=(empty)
+  2, CORV-357, harm-held, open, -, -, carried_from=(empty)
+  2, CORV-132, harm-held, open, -, -, carried_from=(empty)
+  2, CORV-110, harm-held, open, -, -, carried_from=(empty)
+  2, CORV-82, harm-held, open, -, -, carried_from=(empty)
+handled_by on the CORV-370 row is <the demo user>; it is empty on the open rows.
+Result: carried_from is 1 on the CORV-370 row only and empty on the other 10. B1 PASS.
+

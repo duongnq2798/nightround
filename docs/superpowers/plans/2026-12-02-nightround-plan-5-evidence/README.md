@@ -21,6 +21,7 @@ Raw output of every live step in Plan 5, kept as proof for the handoff file (`..
 - `t13-smoke.txt`: the panel, the admin page and the Night round page on React 18.3.1.
 - `t13-reload.txt`: Remove demo data, the refusal while a key sat in the Jira trash (R19), the trash deletion by the user, the reload, the devices and the gate.
 - `t13-night-round.txt`: the daily cap of night rounds holding after a reload, and the night rounds of 3 Dec (Step 5) from the app log and the page.
+- `t13-queue-perf.txt`: the Night round page's load on 3 Dec, every reload of three series, with the median against the 1,800 ms budget.
 - `t13-lots.txt`: the main complaint on CORV-418 and the Lots tab naming its 30-day window (R20).
 - `t13-wizard-mcp.txt`: wizard step 5 on the admin page (R13).
 - `t13-mcp.txt`: `claude mcp add`, the site admin's Enable tools, and the `/mcp` sign-in.
@@ -34,7 +35,7 @@ Raw output of every live step in Plan 5, kept as proof for the handoff file (`..
 ## Design and accessibility (Task 14)
 
 - `t14-deploy.txt`: the 3.10.0 deploy with the review's fixes.
-- `t14-design-critique.txt`: the three-lens review of the changed screens and the fate of each finding.
+- `t14-design-critique.txt`: the three-lens review of the changed screens and the fate of each finding, then the screens with a round and the dark theme pass.
 - `t14-a11y.txt`: keyboard, screen reader text and contrast, checked by hand.
 
 ## The end of the plan (Task 15)
