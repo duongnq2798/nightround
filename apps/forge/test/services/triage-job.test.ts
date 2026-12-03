@@ -90,6 +90,14 @@ describe('runTriageJob', () => {
   });
 
   // Final review C1: a seed property anyone can write must not switch triage off.
+  it('counts nothing for a skipped request', async () => {
+    const f = setup();
+    f.settings.value.protectedProjects = [];
+    const outcome = await runTriageJob(job(), f.deps);
+    expect(outcome.status).toBe('skipped');
+    expect(await f.health.countsSince('2026-11-30')).toEqual([]);
+  });
+
   it('triages a request whose seed property Nightround never marked', async () => {
     const f = fakeDeps();
     f.issues.add(

@@ -3,10 +3,13 @@ import type { Result } from '../api-types';
 import type { Logger } from '../ports';
 
 /** An error whose message the user may see. */
-export class UserError extends Error {}
+export class UserError extends Error {
+  override readonly name = 'UserError';
+}
 
 /** Jira answered 429; the job is retried after the Retry-After value (spec §9). */
 export class RateLimitError extends Error {
+  override readonly name = 'RateLimitError';
   constructor(readonly retryAfterSeconds: number) {
     super(`Jira rate limit; retry after ${retryAfterSeconds} s`);
   }
@@ -14,6 +17,7 @@ export class RateLimitError extends Error {
 
 /** Jira refused a new project because its key or its name is in use (R19). */
 export class ProjectTaken extends Error {
+  override readonly name = 'ProjectTaken';
   constructor(
     readonly field: 'key' | 'name',
     message: string,

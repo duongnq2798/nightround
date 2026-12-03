@@ -92,7 +92,8 @@ export interface UsagePort {
 
 /** Forge SQL `health_count` and `app_error`: what the admin Health tab shows (Plan 6). */
 export interface HealthPort {
-  count(day: string, metrics: string[]): Promise<void>;
+  /** Adds each increment to its (day, metric) row, in one statement. */
+  count(day: string, increments: Record<string, number>): Promise<void>;
   countsSince(day: string): Promise<{ day: string; metric: string; n: number }[]>;
   recordError(row: { id: string; at: string; source: string; kind: string }): Promise<void>;
   recentErrors(limit: number): Promise<{ at: string; source: string; kind: string }[]>;

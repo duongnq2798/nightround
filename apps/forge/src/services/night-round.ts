@@ -2,6 +2,7 @@ import { RULES_VERSION, type TriageResult, triage } from '@nightround/screening'
 import { llmAllowed, utcDay } from '../domain/budget';
 import { cachePoliciesFor, isCacheable } from '../domain/cache';
 import { contentHash, fullText, issueSegments, withSegmentTimes, yearOf } from '../domain/content';
+import { triageMetrics } from '../domain/health';
 import { contractIdentifiers } from '../domain/identifiers';
 import type { ScanJob } from '../domain/jobs';
 import {
@@ -21,7 +22,7 @@ import {
 import { isProtected, SCAN_WINDOWS } from '../domain/settings';
 import type { CountingLlm, Deps, ScanRow } from '../ports';
 import { UserError } from './errors';
-import { noteTriage } from './health';
+import { noteTriageCounts } from './health';
 import { createLlm, MAX_LLM_CHARS } from './triage-job';
 
 const ERROR_CHARS = 300;
@@ -200,6 +201,7 @@ export async function runScanJob(
     let batchCandidates = 0;
     let batchHeld = 0;
     let batchSkipped = 0;
+    const batchCounts: Record<string, number> = {};
     let done = 0;
     const budgetLeft = () =>
       llmAllowed({
@@ -256,11 +258,13 @@ export async function runScanJob(
                 }
               }
             }
-            await noteTriage(deps, 'night-round', {
+            for (const metric of triageMetrics('night-round', {
               mode: result.mode,
               fallbackReason: result.fallbackReason,
               cached: hit !== null,
-            });
+            })) {
+              batchCounts[metric] = (batchCounts[metric] ?? 0) + 1;
+            }
             if (result.verdict !== 'unlikely') {
               const found = contractIdentifiers(
                 fullText(segments),
@@ -312,6 +316,8 @@ export async function runScanJob(
     } finally {
       await spend();
     }
+    // Once per batch, and only after it succeeded: a batch that fails and reruns counts once.
+    await noteTriageCounts(deps, batchCounts);
     cursor = batchStart.cursor + keys.length;
     skipped = batchStart.skipped + batchSkipped;
     reviewed = cursor - skipped;

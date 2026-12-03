@@ -17,6 +17,20 @@ beforeEach(() => {
   holder.current = fakeDeps();
 });
 
+describe('adminResolver health wiring', () => {
+  it('records an unexpected error with the call name, not its message', async () => {
+    holder.current.demo.createProject = async () => {
+      throw new Error('ticket text');
+    };
+    const result = await call('createDemoProject');
+    expect(result.ok).toBe(false);
+    expect(holder.current.health.errors).toMatchObject([
+      { source: 'createDemoProject', kind: 'Error' },
+    ]);
+    expect(JSON.stringify(holder.current.health.errors)).not.toContain('ticket');
+  });
+});
+
 describe('adminResolver wizard calls', () => {
   it('runs the wizard steps as the calling admin', async () => {
     expect(await call<WizardState>('wizardState')).toMatchObject({

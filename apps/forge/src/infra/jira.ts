@@ -37,10 +37,24 @@ export function jiraAs(identity: Identity): Jira {
   };
 }
 
+/** Jira answered with a status that is not 2xx. The message is the caller's; `status` feeds Health. */
+export class JiraError extends Error {
+  override readonly name = 'JiraError';
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 /** The body of a 2xx reply. Otherwise throws with Jira's error text, never the body itself. */
 export function ok<T = unknown>(reply: Reply, what: string): T {
   if (reply.status < 200 || reply.status > 299) {
-    throw new Error(`${what}: HTTP ${reply.status} ${errorText(reply.body)}`.trim());
+    throw new JiraError(
+      `${what}: HTTP ${reply.status} ${errorText(reply.body)}`.trim(),
+      reply.status,
+    );
   }
   return reply.body as T;
 }

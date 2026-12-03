@@ -353,15 +353,14 @@ export class SqlHealth implements HealthPort {
     private readonly ready: Ready,
   ) {}
 
-  async count(day: string, metrics: string[]): Promise<void> {
-    if (metrics.length === 0) return;
+  async count(day: string, increments: Record<string, number>): Promise<void> {
+    const entries = Object.entries(increments).filter(([, n]) => n > 0);
+    if (entries.length === 0) return;
     await this.ready();
-    for (const metric of metrics) {
-      await this.db.run(
-        'INSERT INTO health_count (usage_day, metric, n) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE n = n + 1',
-        [day, metric],
-      );
-    }
+    await this.db.run(
+      `INSERT INTO health_count (usage_day, metric, n) VALUES ${entries.map(() => '(?, ?, ?)').join(', ')} ON DUPLICATE KEY UPDATE n = n + VALUES(n)`,
+      entries.flatMap(([metric, n]) => [day, metric, n]),
+    );
   }
 
   async countsSince(day: string) {
@@ -390,7 +389,7 @@ export class SqlHealth implements HealthPort {
   async recentErrors(limit: number) {
     await this.ready();
     const rows = await this.db.rows(
-      `SELECT at, source, kind FROM app_error ORDER BY at DESC LIMIT ${Math.max(1, Math.min(100, Math.floor(limit)))}`,
+      `SELECT at, source, kind FROM app_error ORDER BY at DESC LIMIT ${Math.max(1, Math.min(100, Math.floor(Number.isFinite(limit) ? limit : 20)))}`,
     );
     return rows.map((r) => ({ at: String(r.at), source: String(r.source), kind: String(r.kind) }));
   }

@@ -12,8 +12,19 @@ export async function noteTriage(
   source: TriageSource,
   result: { mode: 'hybrid' | 'rules-only'; fallbackReason: string | null; cached: boolean },
 ): Promise<void> {
+  await noteTriageCounts(
+    deps,
+    Object.fromEntries(triageMetrics(source, result).map((metric) => [metric, 1])),
+  );
+}
+
+/** The same, for increments summed over a batch (the Night round writes once per batch). */
+export async function noteTriageCounts(
+  deps: Pick<Deps, 'health' | 'clock' | 'log'>,
+  increments: Record<string, number>,
+): Promise<void> {
   try {
-    await deps.health.count(utcDay(deps.clock()), triageMetrics(source, result));
+    await deps.health.count(utcDay(deps.clock()), increments);
   } catch (error) {
     deps.log.warn('health not recorded', { what: 'triage', kind: errorKind(error) });
   }

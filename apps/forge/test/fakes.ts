@@ -237,10 +237,15 @@ export class FakeHealth implements HealthPort {
   counts = new Map<string, number>();
   errors: { id: string; at: string; source: string; kind: string }[] = [];
   prunedBefore: string | null = null;
-  async count(day: string, metrics: string[]) {
-    for (const metric of metrics) {
+  /** How many times count() was called with something to write. */
+  writes = 0;
+  async count(day: string, increments: Record<string, number>) {
+    const entries = Object.entries(increments);
+    if (entries.length === 0) return;
+    this.writes += 1;
+    for (const [metric, n] of entries) {
       const key = `${day}|${metric}`;
-      this.counts.set(key, (this.counts.get(key) ?? 0) + 1);
+      this.counts.set(key, (this.counts.get(key) ?? 0) + n);
     }
   }
   async countsSince(day: string) {

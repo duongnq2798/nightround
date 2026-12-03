@@ -778,20 +778,23 @@ describe('Plan 6 migrations and SqlHealth', () => {
     }
   });
 
-  it('upserts one row per metric', async () => {
+  it('upserts all the increments in one multi-row statement', async () => {
     const { db, ready } = setup();
-    await new SqlHealth(db, ready).count('2026-12-03', ['triage.live', 'triage.live.cached']);
-    const upsert =
-      'INSERT INTO health_count (usage_day, metric, n) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE n = n + 1';
+    await new SqlHealth(db, ready).count('2026-12-03', {
+      'triage.live': 1,
+      'triage.live.cached': 3,
+    });
     expect(db.statements.map((s) => [s.statement, s.params])).toEqual([
-      [upsert, ['2026-12-03', 'triage.live']],
-      [upsert, ['2026-12-03', 'triage.live.cached']],
+      [
+        'INSERT INTO health_count (usage_day, metric, n) VALUES (?, ?, ?), (?, ?, ?) ON DUPLICATE KEY UPDATE n = n + VALUES(n)',
+        ['2026-12-03', 'triage.live', 1, '2026-12-03', 'triage.live.cached', 3],
+      ],
     ]);
   });
 
   it('writes nothing for an empty list', async () => {
     const { db, ready } = setup();
-    await new SqlHealth(db, ready).count('2026-12-03', []);
+    await new SqlHealth(db, ready).count('2026-12-03', {});
     expect(db.statements).toEqual([]);
   });
 
@@ -807,6 +810,8 @@ describe('Plan 6 migrations and SqlHealth', () => {
     ]);
     expect(await health.recentErrors(1000)).toEqual([{ at: 'a', source: 's', kind: 'k' }]);
     expect(db.statements[1]?.statement).toContain('LIMIT 100');
+    await health.recentErrors(Number.NaN);
+    expect(db.statements[2]?.statement).toContain('LIMIT 20');
   });
 
   it('cuts source and kind to 64 characters, and prunes by time', async () => {

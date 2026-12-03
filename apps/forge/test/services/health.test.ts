@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RateLimitError, UserError } from '../../src/services/errors';
-import { noteError, noteTriage } from '../../src/services/health';
+import { noteError, noteTriage, noteTriageCounts } from '../../src/services/health';
 import { fakeDeps } from '../fakes';
 
 describe('noteTriage', () => {
@@ -23,6 +23,26 @@ describe('noteTriage', () => {
     ).resolves.toBeUndefined();
     expect(f.log.lines.map((l) => l.message)).toContain('health not recorded');
     expect(JSON.stringify(f.log.lines)).not.toContain('sql down');
+  });
+});
+
+describe('noteTriageCounts', () => {
+  it('writes the increments in one call and never throws', async () => {
+    const f = fakeDeps();
+    let calls = 0;
+    const count = f.health.count.bind(f.health);
+    f.health.count = async (day, increments) => {
+      calls += 1;
+      await count(day, increments);
+    };
+    await noteTriageCounts(f.deps, { 'triage.night-round': 3, 'triage.night-round.cached': 2 });
+    expect(calls).toBe(1);
+    expect((await f.health.countsSince('2026-11-30')).map((r) => r.n)).toEqual([3, 2]);
+    f.health.count = async () => {
+      throw new Error('sql down');
+    };
+    await expect(noteTriageCounts(f.deps, { a: 1 })).resolves.toBeUndefined();
+    await noteTriageCounts(f.deps, {});
   });
 });
 

@@ -45,6 +45,7 @@ const VISIBLE_FIELDS = ['summary', 'resolutiondate', 'status'];
 
 /** Jira refused a search; the reply says why. */
 class SearchRefused extends Error {
+  override readonly name = 'SearchRefused';
   constructor(
     what: string,
     readonly reply: Reply,

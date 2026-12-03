@@ -1,7 +1,7 @@
 import type { LlmRequest } from '@nightround/screening';
 import { describe, expect, it } from 'vitest';
 import { contentHash, issueSegments } from '../../src/domain/content';
-import { JOB_BUDGET_MS, STALE_SCAN_MS } from '../../src/domain/night-round';
+import { JOB_BUDGET_MS, SCAN_BATCH, STALE_SCAN_MS } from '../../src/domain/night-round';
 import type { ScanIssue } from '../../src/ports';
 import { UserError } from '../../src/services/errors';
 import { markScanPartial, runScanJob, startScan } from '../../src/services/night-round';
@@ -109,6 +109,8 @@ describe('runScanJob', () => {
     expect(f.search.jqls[0]).toContain('project = "CORV"');
     const counts = await f.health.countsSince('2026-11-30');
     expect(counts.find((r) => r.metric === 'triage.night-round')?.n).toBe(119);
+    // One Health write per batch, not one per request.
+    expect(f.health.writes).toBe(Math.ceil(120 / SCAN_BATCH));
   });
 
   it('caps a scan at 500 requests', async () => {

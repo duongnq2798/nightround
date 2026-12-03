@@ -4,7 +4,7 @@ import { field, list } from '../domain/json';
 import { mapLimit } from '../domain/night-round';
 import type { Setup } from '../domain/settings';
 import type { DeviceInfo, DeviceRegistry, Identity, Logger, SettingsPort } from '../ports';
-import { type Jira, jiraAs, type Reply, success } from './jira';
+import { type Jira, JiraError, jiraAs, type Reply, success } from './jira';
 import { errorText } from './jira-map';
 
 /**
@@ -51,8 +51,9 @@ function assetsOk(reply: Reply, what: string): unknown {
   if (success(reply)) return reply.body;
   const message = field(reply.body, 'message');
   const detail = errorText(reply.body) || (typeof message === 'string' ? message : '');
-  throw new Error(
+  throw new JiraError(
     `Jira Assets refused to ${what} (HTTP ${reply.status}).${detail ? ` ${detail}` : ''}`,
+    reply.status,
   );
 }
 

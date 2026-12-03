@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { errorKind, TRIAGE_SOURCES, triageMetrics } from '../../src/domain/health';
+import { JiraError, ok } from '../../src/infra/jira';
 
 describe('triageMetrics', () => {
   it('names the triage metrics of a fallback', () => {
@@ -30,6 +31,14 @@ describe('errorKind', () => {
     expect(errorKind(named)).toBe('SearchRefused');
     class a extends Error {}
     expect(errorKind(new a('secret'))).toBe('a');
+  });
+  it('names a failed Jira reply by class and status', () => {
+    expect(() => ok({ status: 403, body: { errorMessages: ['no'] } }, 'read')).toThrow(JiraError);
+    try {
+      ok({ status: 403, body: null }, 'read');
+    } catch (error) {
+      expect(errorKind(error)).toBe('JiraError 403');
+    }
   });
   it('reads a plain status, and names a non-Error by its type', () => {
     expect(errorKind(Object.assign(new Error('x'), { status: 503 }))).toBe('Error 503');
