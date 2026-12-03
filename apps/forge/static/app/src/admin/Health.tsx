@@ -146,7 +146,7 @@ function Figures({ health }: { health: HealthState }) {
                 <td className="nr-count">{durationText(s.seconds)}</td>
                 {count(s.reviewed)}
                 {count(s.skipped)}
-                {count(s.candidates)}
+                {count(s.possible)}
                 {count(s.held)}
                 {count(s.llmCalls)}
               </tr>

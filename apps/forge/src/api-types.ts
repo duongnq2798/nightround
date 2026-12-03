@@ -163,7 +163,8 @@ export interface HealthState {
     seconds: number | null;
     reviewed: number;
     skipped: number;
-    candidates: number;
+    /** Possible missed complaints: the scan's candidates less the held harm mentions. */
+    possible: number;
     held: number;
     llmCalls: number;
   }[];

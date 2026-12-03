@@ -182,6 +182,14 @@ describe('getHealth', () => {
     });
   });
 
+  it('F11-1: Possible leaves out the held harm mentions, which candidates include', async () => {
+    const f = day3();
+    await f.scans.create(scanRow(1, { candidates: 11, held: 4 }));
+    const health = await getHealth(f.deps);
+    expect(health.scans[0]).toMatchObject({ possible: 7, held: 4 });
+    expect(health.scans[0]).not.toHaveProperty('candidates');
+  });
+
   it('lists the 10 newest scans with their seconds, and 20 newest errors', async () => {
     const f = day3();
     for (let n = 0; n < 12; n += 1) await f.scans.create(scanRow(n));
@@ -205,7 +213,7 @@ describe('getHealth', () => {
       seconds: 46.5,
       reviewed: 9,
       skipped: 1,
-      candidates: 3,
+      possible: 2,
       held: 1,
       llmCalls: 5,
     });

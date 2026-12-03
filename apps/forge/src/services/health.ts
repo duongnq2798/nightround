@@ -125,7 +125,8 @@ export async function getHealth(deps: Deps): Promise<HealthState> {
         : null,
       reviewed: s.reviewed,
       skipped: s.skipped,
-      candidates: s.candidates,
+      // Candidates include the held harm mentions; possible complaints are the rest (R19).
+      possible: Math.max(0, s.candidates - s.held),
       held: s.held,
       llmCalls: s.llmCalls,
     })),
