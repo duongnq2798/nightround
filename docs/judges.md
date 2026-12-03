@@ -21,8 +21,8 @@ Every time below reads "not measured yet" until the live run is timed. Nothing h
 4. **Read the guide card.** When all four steps are done, the card "Your demo is ready" replaces the button and lists the next four screens, and the step cards below it each show Done. If a step stops, the page names the step and gives Jira's message; fix what it says and press the button again. It skips the steps that are done and resumes a stopped load. Time: not measured yet.
 5. **Open the Night round page.** In Corvane Support, open Queues, then Night round. Choose 365 days and press "Start night round". The demo data holds 412 closed requests, written to hide 7 complaints. Time: not measured yet.
 6. **Open the first finding.** Each finding shows the quote behind it: the sentence in the request that raised the flag. Time: not measured yet.
-7. **Open CORV-418.** Open the request itself. The Nightround panel shows the recorded determination and the lot. Time: not measured yet.
-8. **Open the Lots tab.** On the Night round page, choose Lots. Lot 2406A says "Consider CAPA". The flag prompts a person to look; it is not a CAPA decision. Time: not measured yet.
+7. **Open CORV-418 and record it.** Open the request itself: the main demo request, still open. The Nightround panel shows the triage suggestion, the quotes, the device and lot 2406A at 2 complaints in 30 days. Under "Record the determination", choose Complaint, check the prefilled answers, and save. Time: not measured yet.
+8. **Open the Lots tab.** On the Night round page, choose Lots. Lot 2406A now has 3 complaints in 30 days and says "Consider CAPA". The flag prompts a person to look; it is not a CAPA decision. Time: not measured yet.
 
 ## If a step says "Jira is busy"
 

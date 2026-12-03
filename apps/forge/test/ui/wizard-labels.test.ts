@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { WizardState } from '../../src/api-types';
 import { CORVANE_DEVICES, corvaneDataset, DEMO_PROJECT } from '../../src/domain/demo/dataset';
 import { DEMO_BATCH } from '../../src/domain/demo-load';
+import { SettingsSchema } from '../../src/domain/settings';
 import { ACTION_KEYS } from '../../src/keys';
 import {
   DEMO_BATCH_SIZE,
@@ -424,6 +425,19 @@ describe('the judge path copy', () => {
     expect(CORVANE_DEVICES.lots.map((l) => l.lot)).toContain(DEMO_FACTS.lot);
   });
 
+  it('reaches “Consider CAPA” on the guide’s lot only once the main demo request is recorded', () => {
+    const data = corvaneDataset();
+    const onLot = (t: unknown) => JSON.stringify(t).includes(DEMO_FACTS.lot);
+    const determined = data.filter((t) => t.role === 'determined' && onLot(t));
+    const main = data.find((t) => t.role === 'main-demo');
+    expect(main && onLot(main)).toBe(true);
+    expect(determined.every((t) => (t.determination?.dayZeroDaysAgo ?? 99) < 30)).toBe(true);
+    expect(determined.length + 1).toBe(DEMO_FACTS.lotAfter);
+    const threshold = SettingsSchema.parse({}).lotThreshold;
+    expect(determined.length).toBeLessThan(threshold);
+    expect(DEMO_FACTS.lotAfter).toBeGreaterThanOrEqual(threshold);
+  });
+
   it('gives the guide card four items, and no promise of a scan result', () => {
     expect(GUIDE_COPY.title).toBe('Your demo is ready');
     expect(GUIDE_COPY.items).toHaveLength(4);
@@ -434,8 +448,10 @@ describe('the judge path copy', () => {
       'Open the first finding: the quote is the sentence behind it.',
     );
     expect(GUIDE_COPY.items[2]).toBe(
-      'Open CORV-418: the panel shows the determination and the lot.',
+      'Open CORV-418 and record the determination as Complaint in the Nightround panel: the quote and the lot are already there.',
     );
-    expect(GUIDE_COPY.items[3]).toBe('Open the Lots tab: lot 2406A says “Consider CAPA”.');
+    expect(GUIDE_COPY.items[3]).toBe(
+      'Open the Lots tab: lot 2406A now has 3 complaints in 30 days and says “Consider CAPA”.',
+    );
   });
 });

@@ -318,6 +318,8 @@ export const DEMO_FACTS = {
   hidden: 7,
   request: 'CORV-418',
   lot: '2406A',
+  /** Lot complaints in 30 days once the judge records the main demo request as a complaint. */
+  lotAfter: 3,
   windowDays: 365,
 } as const;
 
@@ -330,7 +332,7 @@ export const GUIDE_COPY = {
   items: [
     `In ${DEMO_NAME}, open Queues, then Night round, and start a round over ${DEMO_FACTS.windowDays} days. The demo data holds ${DEMO_FACTS.closed} closed requests, written to hide ${DEMO_FACTS.hidden} complaints.`,
     'Open the first finding: the quote is the sentence behind it.',
-    `Open ${DEMO_FACTS.request}: the panel shows the determination and the lot.`,
-    `Open the Lots tab: lot ${DEMO_FACTS.lot} says “Consider CAPA”.`,
+    `Open ${DEMO_FACTS.request} and record the determination as Complaint in the Nightround panel: the quote and the lot are already there.`,
+    `Open the Lots tab: lot ${DEMO_FACTS.lot} now has ${DEMO_FACTS.lotAfter} complaints in 30 days and says “Consider CAPA”.`,
   ],
 } as const;
