@@ -1,0 +1,64 @@
+=== 2026-12-02T14:21:17Z | exit 0
+$ forge deploy -e development --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+Deploying your app to the development environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to development...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the development environment.
+
+ℹ The version of your app [3.9.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-12-02T14:33:12Z
+# Automation rule Nightround check in CORV (examples/automation/manual-check.md)
+Task 13 Step 13. Built in CORV, Space settings, Automation, Create flow, Create from scratch:
+Manual trigger from work item (all logged-in users, all work types), then Check complaint
+determination (Nightround), then Log action with the message of manual-check.md word for word.
+Connect: the step asked to "connect Atlassian Automation to Nightround"; the user clicked Connect
+twice (once per new flow; the second time after the 3.9.0 deploy). The step then shows
+"Logged in to Nightround as <the demo user>".
+
+Finding F13-4 (on 3.8.0): after Connect, the step's Next did nothing, also after a keystroke in
+the field (button enabled, no console error). Forge's Automation action docs: in UI Kit, Next
+submits the Form's onSubmit; the form had no Form. Fix 7dce27f (test first), deployed as 3.9.0
+(above). On 3.9.0, Next moved on with no typing ("2/65 added"): the mount save works.
+
+Flow saved and turned on as "Nightround check". Audit log (rule's own Audit log tab):
+  run on CORV-418, Success, 3.29 s, Log: "Nightround: COMPLAINT, reportability needed: true, 0 days
+    since day 0, path reviewer"
+  run on CORV-123 (no determination), Success, 1.26 s, Log: "Nightround: NONE, reportability
+    needed: false, days since day 0, path"
+  Both as expected (COMPLAINT, true, the day count, reviewer; NONE, false, empty values).
+Key changed in the form to CORV-99999 (field typed key by key; value read back "CORV-99999"),
+saved ("Flow updated"), run from CORV-418: status "Some errors", 2.83 s, Check complaint
+determination: "Action failed due to invalid input" / "You cannot view CORV-99999, or it does not
+exist." followed by Automation's own line about the app documentation. As expected.
+Key set back: selected, typed "{{issue.key}}" key by key; value read back "{{issue.key}}" (13 of 13
+characters kept, S11), saved, page reloaded, step reopened: the field shows "{{issue.key}}".
+Flow turned off: the rule list shows Nightround check as DISABLED.
+
+forge logs, the three runs: action done, check-complaint-determination, 1,146 ms / 128 chars,
+552 ms / 99 chars, 516 ms / 76 chars; inputs [contextToken, issueKey] at the top level.
+
+Rule actor: the step's connection is the demo user ("Logged in to Nightround as ..."), and the
+CORV-99999 refusal is the as-user view check. The demo user also triggered every run, so whether
+the action runs as the connecting admin or as the person who triggers the rule is still not
+separated (as in S11). A second user would settle it; not done here.
+Observation: reopening the step marks the flow as changed (the mount save resends the same key),
+so Save lights up with nothing to save. Harmless; noted for Task 14.
+

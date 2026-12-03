@@ -5,9 +5,8 @@ import type { MirrorState, PanelState } from '../../../../src/api-types';
 import { sourceLabel } from '../../../../src/domain/day-zero';
 import { LOT_WINDOW_DAYS } from '../../../../src/domain/lots';
 
-/** The README's positioning sentence, word for word (test/ui/labels.test.ts pins it). */
-export const DECISION_SUPPORT =
-  'Nightround is decision support. It is not validated software, it does not replace the person responsible for complaint handling, and it files nothing with any regulator.';
+/** The README's positioning sentence, word for word (test/ui/labels.test.ts pins it). Lives in copy.ts. */
+export { DECISION_SUPPORT } from '../../../../src/domain/copy';
 
 /** The appearances @atlaskit/lozenge accepts. */
 export type Appearance = 'default' | 'inprogress' | 'moved' | 'new' | 'removed' | 'success';

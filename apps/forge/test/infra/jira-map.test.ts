@@ -8,6 +8,7 @@ import {
   projectFrom,
   retryAfterSeconds,
   snapshotFrom,
+  takenField,
   transitionOptions,
   usageFrom,
   userOptions,
@@ -241,5 +242,30 @@ describe('retryAfterSeconds', () => {
     expect(retryAfterSeconds(null)).toBe(30);
     expect(retryAfterSeconds('soon')).toBe(30);
     expect(retryAfterSeconds('86400')).toBe(900);
+  });
+});
+
+describe('takenField (R19)', () => {
+  it('names the key first, then the name, from the field errors', () => {
+    const both = {
+      errorMessages: [],
+      errors: {
+        projectName: 'A project with that name already exists.',
+        projectKey: "Project 'Corvane Support' uses this project key.",
+      },
+    };
+    expect(takenField(both)).toBe('key');
+    expect(
+      takenField({ errors: { projectName: 'A project with that name already exists.' } }),
+    ).toBe('name');
+  });
+
+  it('falls back to the wording when the reply has no field names', () => {
+    expect(takenField({ errorMessages: ["Project 'X' uses this project key."] })).toBe('key');
+    expect(takenField({ errorMessages: ['A project with that name already exists.'] })).toBe(
+      'name',
+    );
+    expect(takenField({ errorMessages: ['You must specify a project type.'] })).toBeNull();
+    expect(takenField('not json')).toBeNull();
   });
 });

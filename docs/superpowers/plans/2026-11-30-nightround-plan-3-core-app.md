@@ -24,8 +24,8 @@
 - No egress and no web trigger (spec §13). Every call goes to Atlassian product APIs or Forge services.
 - Proof (user rule): every live step leaves masked output under `docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence/`, through `apps/forge/scripts/proof.sh` for commands or `apps/forge/scripts/save-proof.sh` for text read from a browser or a REST reply. Never commit a site hostname, cloud ID, account ID, email address or web trigger URL; the results and handoff files write the site as `<demo-site>`.
 - The controller never types credentials or tokens. The user runs `forge login` (if `forge whoami` fails) and `forge register`, and gives a yes in chat before the first `forge install`, before creating the test project, and before any step that creates an account or accepts a consent.
-- The `forge` on this machine's PATH is Foundry's Solidity tool. Run Atlassian's CLI through `proof.sh` (`bash apps/forge/scripts/proof.sh <name> forge <args>`) with `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node`, because `@forge/cli` 15 needs Node `^24.22.1`. The workspace build and tests run on the default Node 24.12.0.
-- After any dependency change, check the lockfile the way CI installs it: `/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node /c/Users/eric/AppData/Roaming/nvm/v24.22.2/node_modules/npm/bin/npm-cli.js ci --dry-run` must succeed (npm 11.19.1; Windows npm once dropped `@emnapi/*` entries and broke CI).
+- The `forge` on this machine's PATH is Foundry's Solidity tool. Run Atlassian's CLI through `proof.sh` (`bash apps/forge/scripts/proof.sh <name> forge <args>`) with `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node`, because `@forge/cli` 15 needs Node `^24.22.1`. The workspace build and tests run on the default Node 24.12.0.
+- After any dependency change, check the lockfile the way CI installs it: `<home>/AppData/Roaming/nvm/v24.22.2/node <home>/AppData/Roaming/nvm/v24.22.2/node_modules/npm/bin/npm-cli.js ci --dry-run` must succeed (npm 11.19.1; Windows npm once dropped `@emnapi/*` entries and broke CI).
 - `npm run check` stays green on every commit. Run `npm run format` before it.
 - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. The PR body ends with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - The repo stays private. Pushing to `plan-3-core-app` and opening the PR are part of this plan; merging waits for the user's word.
@@ -735,7 +735,7 @@ Expected: PASS.
 
 - [ ] **Step 7: Check the lockfile the CI way and the whole suite**
 
-Run: `/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node /c/Users/eric/AppData/Roaming/nvm/v24.22.2/node_modules/npm/bin/npm-cli.js ci --dry-run && npm run format && npm run check`
+Run: `<home>/AppData/Roaming/nvm/v24.22.2/node <home>/AppData/Roaming/nvm/v24.22.2/node_modules/npm/bin/npm-cli.js ci --dry-run && npm run format && npm run check`
 Expected: the dry run finishes without an `EUSAGE` or missing-package error; `check` passes and its build step type-checks `apps/forge`.
 
 - [ ] **Step 8: Commit**
@@ -7205,7 +7205,7 @@ Expected: PASS.
 Run: `npm run build -w @nightround/forge && npm run format && npm run check`
 Expected: `copied 3 eval sets to src/eval/data`, then `check` passes. `git status --short apps/forge/src/eval` shows nothing (the data folder is ignored).
 
-Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t8-lint forge lint`
+Run: `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t8-lint forge lint`
 Expected: exit 0 and no error lines (warnings are read and either fixed or noted in the commit message). If the CLI says the login has expired, stop and ask the user to run `forge login` in their own terminal, then run the step again.
 
 - [ ] **Step 12: Commit**
@@ -7261,7 +7261,7 @@ List the packages and versions below to the user in chat, with one line each on 
 Run: `npm install -w @nightround/forge --save-dev --save-exact @forge/bridge@7.3.0 react@19.3.1 react-dom@19.3.1 @types/react@19.3.0 @types/react-dom@19.3.0 vite@8.3.8 @vitejs/plugin-react@6.3.0 @atlaskit/button@25.8.1 @atlaskit/lozenge@17.0.8 @atlaskit/section-message@10.3.0 @atlaskit/textarea@10.3.1 @atlaskit/textfield@10.3.1 @atlaskit/checkbox@19.3.2 @atlaskit/radio@10.2.6 @atlaskit/spinner@20.4.4 @atlaskit/heading@8.0.0 @atlaskit/primitives@22.7.1`
 Expected: no `ERESOLVE` peer error. If npm reports one, stop and report the conflicting peer range rather than adding `--legacy-peer-deps`.
 
-Run: `/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node /c/Users/eric/AppData/Roaming/nvm/v24.22.2/node_modules/npm/bin/npm-cli.js ci --dry-run`
+Run: `<home>/AppData/Roaming/nvm/v24.22.2/node <home>/AppData/Roaming/nvm/v24.22.2/node_modules/npm/bin/npm-cli.js ci --dry-run`
 Expected: finishes without `EUSAGE` or a missing-package error.
 
 - [ ] **Step 2: Write the failing label tests** `apps/forge/test/ui/labels.test.ts`:
@@ -8485,7 +8485,7 @@ resources:
 Run: `npm run format && npm run check`
 Expected: PASS, including `manifest.test.ts`, which now also sees `panel-resolver-fn`.
 
-Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t9-lint forge lint`
+Run: `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t9-lint forge lint`
 Expected: exit 0 and no error lines. `forge lint` checks that `static/app/dist/panel` exists, so it runs after the build. If the login has expired, ask the user to run `forge login` in their own terminal.
 
 - [ ] **Step 7b: Accessibility audit of the code.** Invoke `design:accessibility-review` and audit the panel's components against WCAG 2.1 AA as far as code shows it: every input has a label tied to it (`Field` with `htmlFor`, `RadioGroup` and `Checkbox` labels); the tab order follows the reading order; the harm signal, the verdict, "Out of date", "Rules only" and the record mismatch are said in words, never by colour alone; status text uses ADS tokens, not hard-coded colours (the only literals are the `index.html` fallbacks); errors name the field and how to fix it; the spinner has a label; motion respects `prefers-reduced-motion`. Fix what fails, with a test where the fix is in a pure module, and save the checklist with each item's result:
@@ -9421,7 +9421,7 @@ and under `resources:`:
 Run: `npm run build -w @nightround/forge && npm run format && npm run check`
 Expected: PASS; `static/app/dist/admin/index.html` exists.
 
-Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t10-lint forge lint`
+Run: `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t10-lint forge lint`
 Expected: exit 0 and no error lines.
 
 Run: `echo "# budget (premium-product-ui, from Task 9 Step 0): <value>" | bash apps/forge/scripts/save-proof.sh t10-bundle "bundle budget"`, with the budget written in, then `bash apps/forge/scripts/proof.sh t10-bundle node scripts/bundle-size.mjs static/app/dist/admin`
@@ -9460,7 +9460,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 - [ ] **Step 1: Check the Forge login**
 
-Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t11-whoami forge whoami`
+Run: `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t11-whoami forge whoami`
 Expected: exit 0 and `Logged in as <email>` (masked). If it fails, stop and ask the user to run this in their own PowerShell terminal, then run the step again:
 
 ```powershell
@@ -9472,10 +9472,10 @@ Expected: exit 0 and `Logged in as <email>` (masked). If it fails, stop and ask 
 Run: `npm run build -w @nightround/forge`
 Expected: both Vite builds finish; `apps/forge/static/app/dist/panel/index.html` and `apps/forge/static/app/dist/admin/index.html` exist.
 
-Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t11-lint forge lint`
+Run: `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t11-lint forge lint`
 Expected: exit 0, no error lines.
 
-Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t11-deploy forge deploy -e development --non-interactive`
+Run: `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t11-deploy forge deploy -e development --non-interactive`
 Expected: exit 0 and a line saying the app was deployed to the development environment. This is the app's first deploy, so no `--approve MAJOR_VERSION_RULE` is needed; if the CLI asks for one, stop and ask the user.
 
 - [ ] **Step 3: First install (the user)**
@@ -9490,7 +9490,7 @@ Save the output the user pastes into a scratch file, then:
 Run: `bash apps/forge/scripts/save-proof.sh t11-install "first install, run by the user in their terminal" < <scratch file>`
 Expected: the file holds `Install in Jira complete!` and no hostname.
 
-Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t11-logs forge logs -e development -n 50`
+Run: `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t11-logs forge logs -e development -n 50`
 Expected: a `schema ready` line from `on-lifecycle-fn`. If the installed event has not run yet, there is no line; the SQL adapters run the migrations before their first query, so go on and look again after Step 5.
 
 - [ ] **Step 4: Create the test project NRT (the user's yes)**
@@ -9525,7 +9525,7 @@ Ask the user in chat for a yes: for each gated workflow the check creates a test
 Expected for each: "The gate holds", every attempt line ending `blocked by the gate`, "With a determination the request resolved.", and "The test request NRT-<n> was deleted.". If a request was not deleted, tell the user its key; do not delete it another way without their word.
 Run: `bash apps/forge/scripts/save-proof.sh t11-block-check "block check per gated workflow" < <scratch file>`
 
-Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t11-logs forge logs -e development -n 50`
+Run: `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t11-logs forge logs -e development -n 50`
 Expected: `settings saved`, `gate attach` with `errors: 0`, and one `gate check` line per workflow with `leaked: false`. The test requests are seeded with `historical: true`, so no `triage written` line for them.
 
 - [ ] **Step 8: Commit the evidence**
@@ -9563,7 +9563,7 @@ Create a request of an issue type on a gated workflow (for example the one the "
 - Summary: `Glucose went up to 320 after a cartridge change`
 - Description: `I changed the cartridge (01)09520000123451(17)271231(10)2406A this morning. Two hours later my glucose went up to 320 and the pump showed no alarm.`
 
-Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t12-logs forge logs -e development -n 30`
+Run: `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t12-logs forge logs -e development -n 30`
 Expected: `on-issue-created` and `triage written` for the new key with `reason: "created"`, `mode: "hybrid"`, `fallbackReason: null`, `llmCalls: 1`.
 
 Open `https://<demo-site>/rest/api/3/issue/<key>/properties/nightround-triage` and save the `value` object.
@@ -9653,20 +9653,20 @@ Run: `bash apps/forge/scripts/save-proof.sh t12-forged "forged property: panel, 
 
 - [ ] **Step 10: The kill switch gives a rules-only triage**
 
-Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t12-kill-switch forge variables set -e development NIGHTROUND_LLM_ENABLED false`
-Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t12-kill-switch forge deploy -e development --non-interactive`
+Run: `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t12-kill-switch forge variables set -e development NIGHTROUND_LLM_ENABLED false`
+Run: `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t12-kill-switch forge deploy -e development --non-interactive`
 
 Create a request on a gated issue type with summary `Kill switch check: the pump alarm sounds for no reason`. Expected: `triage written` with `mode: "rules-only"`, `fallbackReason: "no-llm"`, `llmCalls: 0`; the panel shows the "Rules only" lozenge and `Rules only: the LLM is switched off for this site.`; the admin page's LLM line starts with `LLM off (NIGHTROUND_LLM_ENABLED)`. Save those lines:
 Run: `bash apps/forge/scripts/save-proof.sh t12-kill-switch "rules-only triage with the LLM switched off" < <scratch file>`
 
 Then turn it back on:
-Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t12-kill-switch forge variables unset -e development NIGHTROUND_LLM_ENABLED`
-Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t12-kill-switch forge deploy -e development --non-interactive`
+Run: `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t12-kill-switch forge variables unset -e development NIGHTROUND_LLM_ENABLED`
+Run: `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t12-kill-switch forge deploy -e development --non-interactive`
 Expected: the admin page's LLM line starts with `LLM on` again.
 
 - [ ] **Step 11: Save the logs and commit**
 
-Run: `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t12-logs forge logs -e development -n 200`
+Run: `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node bash apps/forge/scripts/proof.sh t12-logs forge logs -e development -n 200`
 Expected: no `triage failed`, no `schema migration failed`, no `safety net could not comment`, and no ticket text in any line.
 
 ```bash

@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import type { FindingView, NightRoundState, ReopenResult, ScanView } from '../api-types';
+import type {
+  FindingsPage,
+  FindingView,
+  NightRoundState,
+  ReopenResult,
+  ScanView,
+} from '../api-types';
 import { llmEnabled, utcDay } from '../domain/budget';
 import { findingsCsv } from '../domain/csv-export';
 import { LOT_WINDOW_DAYS, type LotSummary, summarizeLots } from '../domain/lots';
@@ -13,7 +19,7 @@ import {
 import { reopenNote } from '../domain/note';
 import { pickReopenTransition } from '../domain/safety-net';
 import { ISSUE_KEY_RE, isProtected, isReviewer, projectKeyOf } from '../domain/settings';
-import type { Deps, FindingRow, ScanRow } from '../ports';
+import type { Deps, FindingRow, Identity, ScanRow } from '../ports';
 import { UserError, userParse } from './errors';
 import { queueTriage } from './events';
 
@@ -56,12 +62,13 @@ const DismissSchema = z.object({
     .max(MAX_REASON, `Keep the reason within ${MAX_REASON} characters.`),
 });
 
-const ExportSchema = z.object({ scanId: z.string().min(1).max(64) });
+/** The payload of getFindings and the CSV export: one night round. */
+const ScanIdSchema = z.object({ scanId: z.string().min(1).max(64) });
 
 const errorText = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).slice(0, ERROR_CHARS);
 
-function scanView(scan: ScanRow, now: Date): ScanView {
+export function scanView(scan: ScanRow, now: Date): ScanView {
   return {
     id: scan.id,
     seq: scan.seq,
@@ -72,6 +79,7 @@ function scanView(scan: ScanRow, now: Date): ScanView {
     total: scan.total,
     capped: scan.capped,
     reviewed: scan.reviewed,
+    skipped: scan.skipped,
     evaluated: scan.evaluated,
     candidates: scan.candidates,
     held: scan.held,
@@ -90,11 +98,13 @@ async function ownScan(ctx: QueueContext, scanId: string, deps: Deps): Promise<S
 /**
  * Review Focus 2: the findings as the caller may see them. The scan read as the app, so each key
  * is checked with a search as the user; a request that was deleted, moved or hidden is dropped
- * and counted. Summaries are read here and never stored.
+ * and counted. Summaries are read here and never stored. `as` names the identity of the name
+ * reads: the page reads them as the app, the actions as the user (R2).
  */
-async function visibleFindings(
+export async function visibleFindings(
   scan: ScanRow,
   deps: Deps,
+  as: Identity = 'app',
 ): Promise<{ views: FindingView[]; notVisible: number }> {
   const rows = orderFindings(await deps.findings.list(scan.id));
   const seen = await deps.search.visible(rows.map((row) => row.issueKey));
@@ -106,7 +116,7 @@ async function visibleFindings(
   ];
   const names = new Map<string, string | null>(
     await mapLimit(accounts, CONCURRENCY, async (id) => {
-      const name = await deps.issues.displayName(id).catch(() => null);
+      const name = await deps.issues.displayName(id, as).catch(() => null);
       return [id, name] as const;
     }),
   );
@@ -133,13 +143,22 @@ async function visibleFindings(
       reason: row.reason,
       updatedAt: row.updatedAt,
       position: row.position,
+      carriedFrom: row.carriedFrom,
     };
   });
   return { views, notVisible: rows.length - shown.length };
 }
 
-/** The latest Night round of the project and what the caller may do with it. */
-export async function getNightRound(ctx: QueueContext, deps: Deps): Promise<NightRoundState> {
+/**
+ * The latest Night round of the project and what the caller may do with it. With `light`, the
+ * page's first call (R17): the settings, the day's usage and the scan only, so the page paints
+ * before the findings' JQL search and name reads; getFindings brings those next.
+ */
+export async function getNightRound(
+  ctx: QueueContext,
+  deps: Deps,
+  options: { light?: boolean } = {},
+): Promise<NightRoundState> {
   const now = deps.clock();
   const today = utcDay(now);
   const [settings, usedToday, scansToday] = await Promise.all([
@@ -160,11 +179,34 @@ export async function getNightRound(ctx: QueueContext, deps: Deps): Promise<Nigh
     llm: { enabled: llmEnabled(deps.llm.flag()), usedToday, cap: settings.dailyLlmCap },
     today,
   };
-  if (!base.protectedProject) return { ...base, scan: null, findings: [], notVisible: 0 };
+  const none = { scan: null, findings: [], notVisible: 0, findingsLoaded: true };
+  if (!base.protectedProject) return { ...base, ...none };
   const scan = await deps.scans.latest(ctx.projectKey);
-  if (!scan) return { ...base, scan: null, findings: [], notVisible: 0 };
+  if (!scan) return { ...base, ...none };
+  if (options.light) {
+    return {
+      ...base,
+      scan: scanView(scan, now),
+      findings: [],
+      notVisible: 0,
+      findingsLoaded: false,
+    };
+  }
   const { views, notVisible } = await visibleFindings(scan, deps);
-  return { ...base, scan: scanView(scan, now), findings: views, notVisible };
+  return { ...base, scan: scanView(scan, now), findings: views, notVisible, findingsLoaded: true };
+}
+
+/** The findings of one round of the caller's project, as the full call shows them (R17). */
+export async function getFindings(
+  ctx: QueueContext,
+  payload: unknown,
+  deps: Deps,
+): Promise<FindingsPage> {
+  const input = userParse(ScanIdSchema, payload);
+  if (!isProtected(await deps.settings.settings(), ctx.projectKey)) throw new UserError(NOT_ACTIVE);
+  const scan = await ownScan(ctx, input.scanId, deps);
+  const { views, notVisible } = await visibleFindings(scan, deps);
+  return { scanId: scan.id, findings: views, notVisible };
 }
 
 async function reopenOne(
@@ -300,7 +342,7 @@ export async function exportFindings(
   payload: unknown,
   deps: Deps,
 ): Promise<{ filename: string; csv: string }> {
-  const input = userParse(ExportSchema, payload);
+  const input = userParse(ScanIdSchema, payload);
   if (!isProtected(await deps.settings.settings(), ctx.projectKey)) throw new UserError(NOT_ACTIVE);
   const scan = await ownScan(ctx, input.scanId, deps);
   const { views } = await visibleFindings(scan, deps);

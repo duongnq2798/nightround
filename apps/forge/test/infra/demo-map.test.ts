@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { adfDocument, documentText } from '../../src/domain/adf';
 import { ForgeDemo } from '../../src/infra/demo';
 import type { ProjectInfo } from '../../src/ports';
+import { ProjectTaken } from '../../src/services/errors';
 import { fakeJira, type JiraCall, okReply } from './fake-jira';
 
 const project: ProjectInfo = {
@@ -38,6 +39,26 @@ describe('adfDocument', () => {
 });
 
 describe('ForgeDemo', () => {
+  it('turns a 400 that names the key into ProjectTaken, and any other 400 into a plain error', async () => {
+    const taken = fakeJira(() => ({
+      status: 400,
+      body: { errors: { projectKey: "Project 'Corvane Support' uses this project key." } },
+    }));
+    const input = {
+      key: 'CORV',
+      name: 'Corvane Support',
+      template: 'com.atlassian.servicedesk:simplified-external-service-desk',
+      leadAccountId: 'acc-admin',
+    };
+    const error = await new ForgeDemo(noIssues, taken.as).createProject(input).catch((e) => e);
+    expect(error).toBeInstanceOf(ProjectTaken);
+    expect(error).toMatchObject({ field: 'key' });
+    const other = fakeJira(() => ({ status: 400, body: { errorMessages: ['Bad template.'] } }));
+    const plain = await new ForgeDemo(noIssues, other.as).createProject(input).catch((e) => e);
+    expect(plain).not.toBeInstanceOf(ProjectTaken);
+    expect(String(plain)).toContain('Bad template.');
+  });
+
   it('reads the project as the user, keeping subtask types flagged', async () => {
     const jira = fakeJira((call) =>
       call.path === '/rest/api/3/project/CORV'

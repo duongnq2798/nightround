@@ -1,0 +1,143 @@
+=== 2026-12-02T11:25:57Z
+# Claude Code, prompt 1: find unevaluated complaints
+init: 8 nightround tools: mcp__nightround__find-unevaluated-complaints_development, mcp__nightround__get-complaint-file_development, mcp__nightround__get-determination-status_development, mcp__nightround__get-night-round-results_development, mcp__nightround__list-reportability-pending_development, mcp__nightround__lot-complaint-summary_development, mcp__nightround__parse-udi_development, mcp__nightround__screen-text_development
+init: server nightround status connected
+tool_use ToolSearch {"query":"select:mcp__nightround__find-unevaluated-complaints_development","max_results":5}
+tool_result 98 chars ok
+tool_use mcp__nightround__find-unevaluated-complaints_development {"projectKey":"CORV","days":90}
+tool_result 8471 chars ok
+answer: In CORV over the last 90 days, 410 of 412 closed requests were never evaluated as complaints (only 2 were). The tool returned just the 50 newest and has no paging option, so the other 360 are not listed here.
+
+None of the 50 has a night round finding yet, and all were resolved today (2026-12-02) between 05:58 and 05:59 EST.
+
+| Key | Summary |
+|---|---|
+| CORV-410 | Certificates for the Pulse course |
+| CORV-409 | New card for auto-pay |
+| CORV-408 | Certificates for the Pulse course |
+| CORV-407 | Prior authorization form for my patches |
+| CORV-406 | One account for both of our locations |
+| CORV-405 | One standing order for our care home |
+| CORV-404 | Travel letter for airport security |
+| CORV-403 | Where do I upload my new insurance card? |
+| CORV-402 | Add my partner as a caregiver |
+| CORV-401 | New card for auto-pay |
+| CORV-400 | Payment plan for my deductible |
+| CORV-399 | Certificates for the Pulse course |
+| CORV-398 | Receipt for an HSA claim |
+| CORV-397 | Password reset link expired |
+| CORV-396 | Order my next boxes early |
+| CORV-395 | Temporary delivery address |
+| CORV-394 | Pulse rental finished |
+| CORV-393 | Paper copy of the Pulse guide |
+| CORV-392 | Give my sister access to my account=== 2026-12-02T11:26:01Z
+# Claude Code, prompt 2: the complaint file for CORV-418
+init: 8 nightround tools: mcp__nightround__find-unevaluated-complaints_development, mcp__nightround__get-complaint-file_development, mcp__nightround__get-determination-status_development, mcp__nightround__get-night-round-results_development, mcp__nightround__list-reportability-pending_development, mcp__nightround__lot-complaint-summary_development, mcp__nightround__parse-udi_development, mcp__nightround__screen-text_development
+init: server nightround status connected
+tool_use ToolSearch {"query":"select:mcp__nightround__get-complaint-file_development,mcp__nightround__get-determination-status_development","max_results":5}
+tool_result 183 chars ok
+tool_use mcp__nightround__get-complaint-file_development {"issueKey":"CORV-418"}
+tool_result 2693 chars ok
+answer: # Complaint file: CORV-418
+
+**Request:** "Occlusion alarm keeps going off, my patient's glucose went up to 320"
+**Status:** Waiting for support
+**Created:** 2026-12-02 05:59 (UTC−5)
+
+## Determination
+
+| Field | Value |
+|---|---|
+| Outcome | **COMPLAINT** (reviewer path) |
+| Decided by | the demo user |
+| Decided at | 2026-12-02 11:11:43 UTC |
+| Day 0 | 2026-12-02 (source: ticket created), 0 days elapsed |
+| Categories | Quality, reliability, safety, performance |
+| Death | No |
+| Serious injury | **Unknown** |
+| Malfunction | Yes |
+| Reportability assessment | **Needed** |
+
+**Allegation quote:** "had three occlusion alarms since Tuesday, each on a fresh patch from the same box"
+
+**Rationale:** Three occlusion alarms on fresh patches from one box of lot 2406A, with a glucose rise to 320 needing a correction dose. Device deficiency alleged.
+
+**Revisions:** One entry only, the original determination; it has not been revised.
+
+## Triage
+
+Verdict was "likely" with a score of 95, harm signal raised, hybrid mode, run at 2026-12-02 10:59:24 UTC.
+
+Quotes, all stamped 2026-12-01 21:38:10 (UTC−5):
+- Description: "had three occlusion alarms since Tuesday, each on a fresh patch from the same box"
+- Summary: "Occlusion alarm keeps going off, my patient's glucose went up to 320"
+- Description: "Should we stop using this box?"
+
+## Device and lot
+
+| Field | Value |
+|---|---|
+| Product | Corvane Tidal |
+| UDI-DI | 09520000123451 (GS1, valid) |
+| Lot | 2406A |
+| Expiry | 2027-06-30 |
+
+Device data comes from triage.
+
+## Other complaints on lot 2406A
+
+| Key | Received | Summary |
+|---|---|---|
+| CORV-412 | 2026-11-28 | Insulin leaking where the cartridge clips in |
+| CORV-411 | 2026-11-23 | Repeated occlusion alarms with a new box of Tidal patches |
+
+## Night round findings
+
+None on record.
+
+## Timeline
+
+| When | Event |
+|---|---|
+| 2026-12-02 05:59 (UTC−5) | Request created |
+| 2026-12-02 11:11 UTC (06:11 UTC−5) | Recorded COMPLAINT (reviewer path) |
+
+No list in the file was cut short.
+
+## Points to resolve before audit
+
+- **Reportability is open.** The assessment is flagged as needed and serious injury is still "Unknown". The glucose of 320 with a correction dose needs clinical follow-up to settle that field.
+- **Day 0 may be a day early or late.** The triage quotes are stamped 2026-12-01 21:38 (UTC−5), about eight hours before the ticket creation time that day 0 is based on. If the first contact was on 1 December local time, day 0 should be checked.
+- **Possible lot trend.** This is the third complaint on lot 2406A in ten days, and the second for repeated occlusion alarms (with CORV-411).
+- **Customer question unanswered.** The reporter asked "Should we stop using this box?" and the request is still waiting for support.
+
+Nightround is decision support only: it is not validated software, does not replace the person responsible for complaint handling, and files nothing with any regulator.
+
+I can put this into a shareable doc if you need to hand it to someone.
+
+=== 2026-12-02T11:26:04Z
+# Claude Code, prompt 3: lot clusters this month
+init: 8 nightround tools: mcp__nightround__find-unevaluated-complaints_development, mcp__nightround__get-complaint-file_development, mcp__nightround__get-determination-status_development, mcp__nightround__get-night-round-results_development, mcp__nightround__list-reportability-pending_development, mcp__nightround__lot-complaint-summary_development, mcp__nightround__parse-udi_development, mcp__nightround__screen-text_development
+init: server nightround status connected
+tool_use ToolSearch {"query":"select:mcp__nightround__lot-complaint-summary_development,mcp__nightround__get-night-round-results_development","max_results":5}
+tool_result 185 chars ok
+tool_use mcp__nightround__lot-complaint-summary_development {"days":30}
+tool_use mcp__nightround__lot-complaint-summary_development {"days":2}
+tool_result 619 chars ok
+tool_result 592 chars ok
+answer: One lot has a complaint cluster: **2406A** (Corvane Tidal, UDI-DI 09520000123451).
+
+- **Last 30 days:** 3 complaints (CORV-411, CORV-412, CORV-418), which meets the threshold of 3 in 30 days, so the "Consider CAPA" flag is on.
+- **December so far (1–2 Dec):** 1 of those, CORV-418, received today.
+- **Open night round findings:** none for this lot.
+
+No other lot has any recorded complaints in the window.
+
+The flag is a prompt for a person to look, not a CAPA decision, and Nightround is decision support rather than validated software.
+
+=== 2026-12-02T11:26:11Z
+# Finding F13-1 from prompt 2
+Note on prompt 2: the quotes' times (2026-12-01 21:38 -0500) come from a triage cache hit on
+the text of the CORV-418 loaded in Plan 4, not from today's request. Logged as finding F13-1
+and fixed test first (see the fix commit and t13-fix).
+

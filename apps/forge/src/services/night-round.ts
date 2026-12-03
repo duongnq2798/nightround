@@ -1,11 +1,12 @@
 import { RULES_VERSION, type TriageResult, triage } from '@nightround/screening';
 import { llmAllowed, utcDay } from '../domain/budget';
 import { cachePoliciesFor, isCacheable } from '../domain/cache';
-import { contentHash, fullText, issueSegments, yearOf } from '../domain/content';
+import { contentHash, fullText, issueSegments, withSegmentTimes, yearOf } from '../domain/content';
 import { contractIdentifiers } from '../domain/identifiers';
 import type { ScanJob } from '../domain/jobs';
 import {
   candidatePolicy,
+  carriedDismissal,
   effectiveStatus,
   findingFrom,
   JOB_BUDGET_MS,
@@ -70,6 +71,7 @@ export async function startScan(
     reviewed: 0,
     evaluated: 0,
     candidates: 0,
+    skipped: 0,
     held: 0,
     llmCalls: 0,
     error: null,
@@ -141,8 +143,9 @@ export async function runScanJob(
     });
   }
 
-  let { cursor, evaluated, candidates, held, llmCalls } = scan;
-  let reviewed = cursor;
+  let { cursor, evaluated, candidates, held, llmCalls, skipped } = scan;
+  // R16: a listed request the batch did not return is skipped, never reviewed.
+  let reviewed = cursor - skipped;
   const publish = async (status: ScanRow['status']) => {
     try {
       await deps.realtime.publish({
@@ -154,6 +157,7 @@ export async function runScanJob(
         evaluated,
         candidates,
         held,
+        skipped,
       });
     } catch (error) {
       deps.log.warn('scan progress not published', { scanId, error: errorText(error) });
@@ -188,12 +192,13 @@ export async function runScanJob(
       inputTokens: llmHolder.client?.inputTokens ?? 0,
       outputTokens: llmHolder.client?.outputTokens ?? 0,
     };
-    const batchStart = { cursor, evaluated, candidates, held };
+    const batchStart = { cursor, reviewed, skipped, evaluated, candidates, held };
     // Counted when a call starts, so requests running side by side share one cap.
     let started = 0;
     let batchEvaluated = 0;
     let batchCandidates = 0;
     let batchHeld = 0;
+    let batchSkipped = 0;
     let done = 0;
     const budgetLeft = () =>
       llmAllowed({
@@ -226,11 +231,8 @@ export async function runScanJob(
           } else {
             const segments = issueSegments(issue);
             const hash = contentHash(segments);
-            let result: TriageResult | null = await deps.triageCache.get(
-              hash,
-              cachePoliciesFor(policy),
-              RULES_VERSION,
-            );
+            const hit = await deps.triageCache.get(hash, cachePoliciesFor(policy), RULES_VERSION);
+            let result: TriageResult | null = hit && withSegmentTimes(hit, segments);
             if (!result) {
               const llm = llmOpen ? await getClient() : null;
               result = await triage(segments, {
@@ -266,18 +268,34 @@ export async function runScanJob(
                 result,
                 lots,
                 closedBy: await deps.search.closer(key),
+                contentHash: hash,
                 now: deps.clock().toISOString(),
               });
-              if (row) await deps.findings.insert(row);
+              if (row) {
+                const carried = carriedDismissal(await deps.findings.forIssue(key), seq, hash);
+                if (carried) {
+                  deps.log.info('dismissal carried', {
+                    scanId,
+                    issueKey: key,
+                    carriedFrom: carried.carriedFrom,
+                  });
+                }
+                await deps.findings.insert(carried ? { ...row, ...carried } : row);
+              }
               batchCandidates += 1;
               if (row?.held) batchHeld += 1;
             }
           }
+        } else {
+          // Deleted, moved, or no longer readable since the round listed it (R16).
+          batchSkipped += 1;
+          deps.log.warn('request not read', { scanId, issueKey: key });
         }
         done += 1;
         if (done % PROGRESS_EVERY === 0) {
           // Shown live only; the saved counters move with the cursor, after the batch.
-          reviewed = batchStart.cursor + done;
+          reviewed = batchStart.reviewed + done - batchSkipped;
+          skipped = batchStart.skipped + batchSkipped;
           evaluated = batchStart.evaluated + batchEvaluated;
           candidates = batchStart.candidates + batchCandidates;
           held = batchStart.held + batchHeld;
@@ -289,7 +307,8 @@ export async function runScanJob(
       await spend();
     }
     cursor = batchStart.cursor + keys.length;
-    reviewed = cursor;
+    skipped = batchStart.skipped + batchSkipped;
+    reviewed = cursor - skipped;
     evaluated = batchStart.evaluated + batchEvaluated;
     // Counted from the rows, so a batch that ran twice does not count its findings twice.
     const filed = await deps.findings.list(scanId);
@@ -301,6 +320,7 @@ export async function runScanJob(
       evaluated,
       candidates,
       held,
+      skipped,
       llmCalls,
       updatedAt: deps.clock().toISOString(),
     });
@@ -317,6 +337,7 @@ export async function runScanJob(
       evaluated,
       candidates,
       held,
+      skipped,
       llmCalls,
     });
     return { status: 'done', reviewed, llmCalls };

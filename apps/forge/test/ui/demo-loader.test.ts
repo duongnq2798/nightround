@@ -18,6 +18,7 @@ function finished(loaded = TOTAL): WizardState {
     demo: { loaded, total: TOTAL, finishedAt: '2026-12-01T10:04:00.000Z', seeding: false },
     devices: { registry: null, reason: null },
     gate: null,
+    mcp: { appId: 'app-1', environment: 'development' },
   };
 }
 

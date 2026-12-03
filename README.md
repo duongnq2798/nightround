@@ -23,7 +23,7 @@ A customer asks "How do I refill the cartridge?". Further down the thread, a dis
 Nightround reads the whole ticket, comments included, and flags it with the exact sentence that makes it a complaint. In a protected project, nobody can resolve a request until someone has recorded "complaint" or "not a complaint": one click for a routine ticket, a designated reviewer for a flagged one. A **night round** goes back over the requests already closed, lists the possible missed complaints with their quotes, and reopens the ones a reviewer picks.
 
 > [!IMPORTANT]
-> **What exists today, 2 Dec 2026.** The screening engine, the UDI parser, the data contract, the CLI and the evaluation harness are built and tested in this repository (1,496 tests, the Forge app's included). The Forge app runs on a development site. Its determination gate has live triage with Forge LLM, the "Complaint determination" panel, the Resolve gate and the safety net ([Plan 3 handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md)). Its night round, setup wizard and Corvane demo data ran live on 2 Dec ([Plan 4 handoff](docs/superpowers/plans/2026-12-01-nightround-plan-4-handoff.md)). On the blind set the deployed app reached 100% recall at a 16.7% false alarm rate. The Rovo agent, the MCP tools and the Health tab are scheduled for 9 to 20 Dec (Plans 5 and 6), and this README marks each of them as planned.
+> **What exists today, 2 Dec 2026.** The screening engine, the UDI parser, the data contract, the CLI and the evaluation harness are built and tested in this repository (1,631 tests, the Forge app's included). The Forge app runs on a development site. Its determination gate has live triage with Forge LLM, the "Complaint determination" panel, the Resolve gate and the safety net ([Plan 3 handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md)). Its night round, setup wizard and Corvane demo data ran live on 2 Dec ([Plan 4 handoff](docs/superpowers/plans/2026-12-01-nightround-plan-4-handoff.md)). On the blind set the deployed app reached 100% recall at a 16.7% false alarm rate. The Rovo agent "Complaint Auditor", 8 read-only actions that are also MCP tools, 3 skills and an Automation action ran live on 2 Dec, from Rovo, from Claude Code and from an Automation rule ([Plan 5 evidence](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence)). The Health tab and the judge path are scheduled for 9 to 20 Dec (Plan 6), and this README marks them as planned.
 >
 > Nightround is **decision support**. It is not validated software, it does not replace the person responsible for complaint handling, and it files nothing with any regulator.
 
@@ -134,11 +134,11 @@ Outputs above are from runs on 19 Nov 2026 (the scan's report path is shortened 
 
 ## Tested, in numbers
 
-Every figure was produced on 19 Nov, 30 Nov or 2 Dec 2026 and none is rounded up. The last column gives the command that reproduces it, or the proof file of a live run.
+Every figure was produced on 19 Nov, 30 Nov, 2 Dec or 3 Dec 2026 and none is rounded up. The last column gives the command that reproduces it, or the proof file of a live run.
 
 | What | Figure | Source |
 |---|---|---|
-| Tests | **1,496 passing, 0 failing**: `forge` 717, `screening` 559, `cli` 117, `udi` 62, `contract` 41 | `npm test`, 2 Dec |
+| Tests | **1,631 passing, 0 failing**: `forge` 849, `screening` 559, `cli` 120, `udi` 62, `contract` 41 | `npm test`, 3 Dec ([proof](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence/t15-tests.txt)) |
 | Blind set, rules only | Recall **66.7%** (12/18), false alarm **25.0%** (3/12), precision 80.0%, recall on harm cases 87.5%. **Target: recall ≥ 90% and false alarm ≤ 20%. Not met.** | `npm run eval:blind` |
 | Dev set, rules only (tuned on) | Recall 100% (10/10), false alarm 25.0% (2/8), precision 83.3% | `npm run eval:dev`; CI fails below 85% recall |
 | Second dev set, rules only (tuned on) | Recall 91.7% (22/24), false alarm 18.8% (3/16), precision 88.0% | `npm run eval:dev2`; CI fails below 85% recall |
@@ -150,8 +150,9 @@ Every figure was produced on 19 Nov, 30 Nov or 2 Dec 2026 and none is rounded up
 | Night round #1 on the Corvane demo data, 90 days (a demo result, not accuracy) | 412 closed requests reviewed, 2 already evaluated; 7 possible missed complaints (all 7 hidden complaints of the demo) plus 4 harm mentions held for a person (the 4 harm traps); 46.5 s (budget 120 s), 19 LLM calls (budget 30) | Queues, **Night round**, **Start night round**, then `forge logs -e development`; [t10-night-round](docs/superpowers/plans/2026-12-01-nightround-plan-4-evidence/t10-night-round.txt), 2 Dec |
 | Night round #2, same data and window | The same 11 findings; 12.8 s, 0 LLM calls (the triage cache answered every request) | The same steps; [t10-second-run](docs/superpowers/plans/2026-12-01-nightround-plan-4-evidence/t10-second-run.txt), 2 Dec |
 | Night round #3, 365 days, after 3 requests were reopened | 409 reviewed; 4 possible missed complaints plus 4 held harm mentions, 0 LLM calls; then the daily cap of 3 rounds showed and Start was disabled | Started by keyboard; [t11-a11y](docs/superpowers/plans/2026-12-01-nightround-plan-4-evidence/t11-a11y.txt), 2 Dec |
+| Night round on 3 Dec, 90 days, after the fresh demo reload of Plan 5 (app 3.11.0) | 412 reviewed, 0 skipped, 2 already evaluated; the same 7 plus 4 held; 84 s (budget 120 s), 19 LLM calls (budget 30). The 84 s includes one Forge SQL platform error that the queue retried | Queues, **Night round**, **Start night round**, then `forge logs -e development`; [t13-night-round](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence/t13-night-round.txt), 3 Dec |
 | Issue panel load, with the lot line (CORV-418) | Median **1,555 ms** over 5 warm reloads (max 1,809 ms). Budget: median ≤ 1,800 ms. **Passed** | Resource Timing in the Jira page; [t10-panel-perf](docs/superpowers/plans/2026-12-01-nightround-plan-4-evidence/t10-panel-perf.txt), 2 Dec |
-| Night round page load | Series B median 1,617 ms over 5 warm reloads; all 8 calm loads on 3.3.0, median 1,877 ms; on 3.4.0, warm median 2,015 ms. Budget: median ≤ 1,800 ms. **Not passed**: the page sits at the budget line, an open item | Same method; [t10-queue-perf](docs/superpowers/plans/2026-12-01-nightround-plan-4-evidence/t10-queue-perf.txt), 2 Dec |
+| Night round page load | Median **1,503 ms** over 5 warm reloads (max 1,859 ms), on 3.11.0 with the light first call (R17); 1,648 ms over all 12 measured runs of three series. Budget: median ≤ 1,800 ms. **Passed**. On 3.4.0 (Plan 4) the warm median was 2,015 ms | Resource Timing in the Jira page; [t13-queue-perf](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence/t13-queue-perf.txt), 3 Dec |
 | Forge LLM latency per ticket, async consumer | p50 3.5 s, p95 **5.2 s**, max 10.6 s; 59 tickets, 66 calls, 0 errors. Target: p95 under 10 s | [S7, run2](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md#s7-forge-llm-latency) |
 | Forge LLM cost, upper bound | About $0.0028 per call. If the 300-calls-a-day cap were hit every day from 19 Nov 2026 to 3 Feb 2027: about $64. Target: $50 to $80 | [S7, cost line](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md#s7-forge-llm-latency) |
 | Forge platform spikes | **11 of 11 PASS**, plus a fail-closed check after uninstall | [Spike results](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md) |
@@ -179,7 +180,7 @@ What these numbers mean:
 | Forge platform spikes S1 to S11 | **Done**, 19 Nov | [Results](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md) |
 | Determination gate: validator, safety net, issue panel, live triage | **Shipped** on the development site, 30 Nov | [Plan 3 handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md) |
 | Night round page, Realtime progress, Lots tab, CSV export, setup wizard, demo data | **Shipped** on the development site, 2 Dec (version 3.5.0). The page's load time is at its budget line, not passed | [Plan 4 handoff](docs/superpowers/plans/2026-12-01-nightround-plan-4-handoff.md) |
-| Rovo agent, 8 actions and MCP tools, 3 skills, Automation actions, examples | Planned: Plan 5, 9 to 13 Dec | Proven pieces: S6, S10, S11 |
+| Rovo agent, 8 actions and MCP tools, 3 skills, Automation action, examples | **Shipped** on the development site, 2 Dec (version 3.9.0) | [Plan 5 evidence](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence) |
 | Health tab, user docs, CI deploy, Runs on Atlassian check, judge dry run, video | Planned: Plan 6, 9 to 20 Dec | |
 | npm publish, public repository, public docs site | Awaiting the builder's decision | |
 
@@ -278,12 +279,12 @@ Each change to the lexicon or the prompt bumps `RULES_VERSION`, so cached result
 | `jira:adminPage` | Setup wizard, reviewer list, diagnostics, **Remove gate** | S5 ran from an admin page |
 | Jira Service Management templates | The wizard creates "Corvane Support" from `simplified-external-service-desk` | S1, S8; Plan 4, live |
 | Jira Assets (AQL) | Product and Lot objects, created by the wizard as the user | S5; Plan 4, live |
-| `rovo:agent` and actions | "Complaint Auditor" answers from determinations and findings, always with key and quote | S6 |
-| `rovo:skill` | 3 skills in the agentskills.io format; one SKILL.md serves Rovo and Claude Code | S10 |
-| `rovo:mcp` | 8 read-only tools for Claude, Cursor and other MCP clients, over OAuth | S6, S10 |
-| `automation:actionProvider` | Automation actions; rules read `{{issue.properties."nightround-determination".outcome}}` | S11 |
+| `rovo:agent` and actions | "Complaint Auditor" answers from determinations and findings, always with key and quote, through 8 `GET` actions that read Jira as the caller | S6; Plan 5, live |
+| `rovo:skill` | 3 skills in the agentskills.io format; one SKILL.md serves Rovo and Claude Code | S10; Plan 5, live |
+| `rovo:mcp` | 8 read-only tools for Claude, Cursor and other MCP clients, over OAuth | S6, S10; Plan 5, live |
+| `automation:actionProvider` | The action "Check complaint determination"; later steps read `{{fetchedNightroundComplaint.outcome}}`, and any rule can read `{{issue.properties."nightround-determination".outcome}}` | S11; Plan 5, live |
 
-Planned rows are named by the plan that builds them. A row with a spike number was run on the demo site on 19 Nov; "Plan 3, live" runs in the deployed app since 30 Nov ([evidence](docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence)), and "Plan 4, live" since 2 Dec ([evidence](docs/superpowers/plans/2026-12-01-nightround-plan-4-evidence/README.md)).
+Planned rows are named by the plan that builds them. A row with a spike number was run on the demo site on 19 Nov; "Plan 3, live" runs in the deployed app since 30 Nov ([evidence](docs/superpowers/plans/2026-11-30-nightround-plan-3-evidence)), "Plan 4, live" since 2 Dec ([evidence](docs/superpowers/plans/2026-12-01-nightround-plan-4-evidence/README.md)), and "Plan 5, live" since 2 Dec as well ([evidence](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence)).
 
 ## Proven on a live site: the Forge spikes
 
@@ -313,7 +314,7 @@ S6, the Rovo agent reading a determination through the probe's action:
 | Category | Fit |
 |---|---|
 | **Apps for Specialized Industries** (primary) | Built for one regulated industry and one clause: complaint handling under ISO 13485:2016 for medical device makers. The vocabulary, the gate message, the adverse event facts and the evaluation sets come from that domain |
-| **Best app with Atlassian MCP** (bonus) | `rovo:mcp` exposes 8 read-only tools, and 3 open skills in the agentskills.io format tell outside agents how to use them. S6 and S10 proved the path from Claude Code end to end; the tools are built in Plan 5 |
+| **Best app with Atlassian MCP** (bonus) | `rovo:mcp` exposes 8 read-only tools, and 3 open skills in the agentskills.io format tell outside agents how to use them. On 2 Dec, after a site admin turned the tools on and `/mcp` signed in, Claude Code listed all 8 tools, called `find-unevaluated-complaints`, `get-complaint-file` and `lot-complaint-summary` as the signed-in user, and ran a skill headless ([`t13-mcp-tools.txt`](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence/t13-mcp-tools.txt), [`t13-skills.txt`](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence/t13-skills.txt)) |
 | **Best Agents** (also eligible) | The Rovo agent "Complaint Auditor" answers "Which closed requests in the last 90 days were never evaluated as complaints?" with keys and quotes, and never concludes on reporting obligations |
 
 ## Safety, privacy and data
@@ -362,7 +363,7 @@ issue.property["nightround-triage"].verdict = likely
 
 Adding an optional field keeps `schemaVersion`; changing or removing one bumps it, and the app reads both versions for at least one release. The `hash` on a determination lets an outside tool detect a hand-edited property.
 
-**MCP tools** (Plan 5; all `GET`, all as the caller): `find-unevaluated-complaints`, `get-complaint-file`, `lot-complaint-summary`, `get-night-round-results`, `screen-text`, `parse-udi`, `get-determination-status`, `list-reportability-pending`. A client connects with:
+**MCP tools** (all `GET`, all as the caller): `find-unevaluated-complaints`, `get-complaint-file`, `lot-complaint-summary`, `get-night-round-results`, `screen-text`, `parse-udi`, `get-determination-status`, `list-reportability-pending`. A client connects with:
 
 ```bash
 claude mcp add --transport http nightround https://mcp.atlassian.com/forge/<appId>
@@ -370,7 +371,23 @@ claude mcp add --transport http nightround https://mcp.atlassian.com/forge/<appI
 
 The server name `nightround` matters: tool names carry the Forge environment (`mcp__nightround__<action>_<environment>`), so the skills pre-approve the server, `mcp__nightround`, rather than single tool names (S6, S10).
 
-**Skills** (Plan 5): `complaint-triage`, `night-round-review` and `lot-investigation`, in `apps/forge/skills/`, declared as `rovo:skill` for the agent and installable in Claude Code or any client that reads agentskills.io skills.
+**Skills**: `complaint-triage`, `night-round-review` and `lot-investigation`, in `apps/forge/skills/`, declared as `rovo:skill` for the agent and installable in Claude Code or any client that reads agentskills.io skills.
+
+## Use Nightround from Claude Code
+
+Three moves, the same ones the setup wizard's step 5 shows:
+
+1. A site admin turns the tools on: in Atlassian Administration, open Connected apps, then Nightround, then Details, and under Tools, next to "Expose tools to MCP-compatible apps", select **Enable tools**.
+2. Add the server, keeping the name `nightround`:
+
+   ```bash
+   claude mcp add --transport http nightround https://mcp.atlassian.com/forge/<appId>
+   ```
+
+   or copy [`examples/mcp/claude-code.mcp.json`](examples/mcp/claude-code.mcp.json) into your project's `.mcp.json`.
+3. In Claude Code, run `/mcp` and sign in to Atlassian. The tools then run as you, with your Jira permissions.
+
+For the skills, copy the folders in [`apps/forge/skills/`](apps/forge/skills) into `.claude/skills/`. They pre-approve the tools of a server named `nightround`. A headless run (`claude -p`) must also allow the Skill tool, for example `--allowedTools "mcp__nightround Skill"`; with `mcp__nightround` alone the skill is refused.
 
 ## How to evaluate Nightround in 5 minutes
 
@@ -392,7 +409,7 @@ You need Node.js 24 or later and git. No Atlassian site, no account, no key.
    npm run eval:blind
    ```
    It prints the blind set's aggregates only (recall 66.7% on 19 Nov), never its cases.
-4. **Run everything CI runs:** lint, build, 1,496 tests and both dev-set gates. With 1,050 tests it took 33 s on the builder's Windows machine on 30 Nov.
+4. **Run everything CI runs:** lint, build, 1,631 tests and both dev-set gates. With 1,050 tests it took 33 s on the builder's Windows machine on 30 Nov.
    ```bash
    npm run check
    ```
@@ -408,9 +425,11 @@ packages/contract/     issue property schemas, JSON Schema, hash
 packages/screening/    the screening engine
 packages/cli/          the nightround command
 apps/forge/            the Forge app: triage, issue panel, Resolve gate, safety net, admin page (Plan 3);
-                       night round page, setup wizard, Corvane demo data (Plan 4)
+                       night round page, setup wizard, Corvane demo data (Plan 4);
+                       Rovo agent, 8 actions and MCP tools, Automation action (Plan 5)
+apps/forge/skills/     the 3 skills, for Rovo and Claude Code
 eval/                  blind, dev and dev2 sets
-examples/              a sample Jira CSV export
+examples/              help desk export samples (Jira, Zendesk, Freshdesk), Automation recipes, the MCP config
 docs/superpowers/      design spec, plans, spike results and evidence
 ```
 
@@ -421,6 +440,7 @@ docs/superpowers/      design spec, plans, spike results and evidence
 | [Plan 2](docs/superpowers/plans/2026-11-18-nightround-plan-2-spikes.md) and its [results](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md) | Spikes S1 to S11 and what each decided |
 | [Plan 3](docs/superpowers/plans/2026-11-30-nightround-plan-3-core-app.md) and its [handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md) | The Forge app's determination gate, its live proof and the LLM measurement |
 | [Plan 4](docs/superpowers/plans/2026-12-01-nightround-plan-4-night-round.md) and its [handoff](docs/superpowers/plans/2026-12-01-nightround-plan-4-handoff.md) | The night round, the setup wizard and the Corvane demo data, with their live proof |
+| [Plan 5](docs/superpowers/plans/2026-12-02-nightround-plan-5-rovo-mcp.md) and its [evidence](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence) | The Rovo agent, the actions and MCP tools, the skills and the Automation action, with their live proof |
 
 ## Development
 
@@ -440,8 +460,8 @@ CI runs `npm ci` and `npm run check` on Ubuntu with Node 24 on every push and pu
 
 ## Limits, stated plainly
 
-- **Not a finished app yet.** As of 2 Dec 2026 the determination gate, the night round, the setup wizard and the demo data run on one development site. The Rovo agent, the MCP tools and the Health tab are Plans 5 and 6. Nothing is on the Atlassian Marketplace.
-- **The night round page loads at its budget line.** Its median load measured 1,617 ms in one series and 2,015 ms in another, against 1,800 ms; it is an open item, not a pass.
+- **Not a finished app yet.** As of 2 Dec 2026 the determination gate, the night round, the setup wizard, the demo data, the Rovo agent, the MCP tools, the skills and the Automation action run on one development site. The Health tab and the judge path are Plan 6. Nothing is on the Atlassian Marketplace.
+- **The night round page's load depends on Jira.** On 3 Dec its median was 1,503 ms against 1,800 ms, a pass, but single reloads lost up to 84 s before Jira itself started the app's frame, and one reload took 26 s while another process held the CPU ([t13-queue-perf](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence/t13-queue-perf.txt)). The budget measures from the frame's start.
 - **Rules alone are below target on the blind set.** They reach 66.7% recall at a 25.0% false alarm rate, against a target of at least 90% and at most 20%. Live triage always calls Forge LLM, and with it the deployed app met the target (100% recall, 16.7% false alarms), in one run of 30 synthetic cases. With the LLM switched off or its daily limit reached, triage falls back to the rules alone and the panel says so.
 - **Small, synthetic test sets.** 88 cases in all, written by AI subagents and modeled on public warning letters. They are not real support tickets, and 18 blind complaints make every percentage coarse.
 - **English only.** The lexicon and the prompt read English tickets.

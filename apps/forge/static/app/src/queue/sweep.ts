@@ -74,6 +74,7 @@ export function currentCounts(scan: ScanView, live: ScanProgress | null): Counts
   const saved: Counts = {
     total: scan.total,
     reviewed: scan.reviewed,
+    skipped: scan.skipped,
     evaluated: scan.evaluated,
     candidates: scan.candidates,
     held: scan.held,
@@ -83,6 +84,7 @@ export function currentCounts(scan: ScanView, live: ScanProgress | null): Counts
   return {
     total: live.total ?? scan.total,
     reviewed: live.reviewed,
+    skipped: live.skipped,
     evaluated: live.evaluated,
     candidates: live.candidates,
     held: live.held,

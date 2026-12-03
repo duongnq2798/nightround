@@ -331,3 +331,23 @@ describe('setup wizard and lot line source (Task 9 code audit, design:accessibil
     expect(suggestion).toMatch(/route \? \(/);
   });
 });
+
+describe('wizard step 5 (Plan 5 Task 14, keyboard)', () => {
+  const wizard =
+    sources.find(({ file }) => file.replace(/\\/g, '/') === 'admin/Wizard.tsx')?.body ?? '';
+
+  it('puts the MCP command in a read-only text area a keyboard reaches and selects (2.1.1)', () => {
+    const area = wizard.match(/<textarea\b(?:=>|[^>])*>/)?.[0] ?? '';
+    expect(area).toMatch(/\bclassName="nr-command"/);
+    expect(area).toMatch(/\breadOnly\b/);
+    expect(area).toMatch(/\baria-label=\{MCP_COPY\.commandLabel\}/);
+    expect(area).toMatch(/\bonFocus=\{\(event\) => event\.currentTarget\.select\(\)\}/);
+    expect(area).toMatch(/\bvalue=\{mcpCommand\(state\.mcp\.appId\)\}/);
+    expect(wizard).not.toMatch(/<figure className="nr-command"/);
+  });
+
+  it('lets the text area wrap to its content instead of scrolling', () => {
+    expect(adminHtml).toMatch(/\.nr-command \{[^}]*field-sizing: content;/);
+    expect(adminHtml).toMatch(/\.nr-command \{[^}]*resize: none;/);
+  });
+});

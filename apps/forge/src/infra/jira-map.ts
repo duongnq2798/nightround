@@ -24,6 +24,23 @@ export function errorText(body: unknown): string {
   return [...messages, ...fieldErrors].join(' | ');
 }
 
+/**
+ * Which part of a new project Jira says is taken (R19). Plan 4's live reply named both: "A project
+ * with that name already exists. | Project 'Corvane Support' uses this project key." The field
+ * names come first; the wording is the fallback for a reply without them.
+ */
+export function takenField(body: unknown): 'key' | 'name' | null {
+  const errors = field(body, 'errors');
+  if (errors && typeof errors === 'object') {
+    if ('projectKey' in errors) return 'key';
+    if ('projectName' in errors) return 'name';
+  }
+  const text = errorText(body).toLowerCase();
+  if (text.includes('uses this project key')) return 'key';
+  if (text.includes('name already exists')) return 'name';
+  return null;
+}
+
 /** Spec §9: wait as long as Retry-After says; 30 s when it says nothing usable; 15 min at most. */
 export function retryAfterSeconds(header: string | null | undefined): number {
   const seconds = Number(header);

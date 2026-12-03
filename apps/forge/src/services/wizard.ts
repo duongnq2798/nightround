@@ -25,7 +25,7 @@ import { SEEDING_LEASE_MS, type Setup, seedingActive } from '../domain/settings'
 import { buildTriageProperty } from '../domain/triage-property';
 import type { Deps, ProjectInfo } from '../ports';
 import { changeGate, gateStatus, requireAdmin } from './admin';
-import { RateLimitError, UserError, userParse } from './errors';
+import { ProjectTaken, RateLimitError, UserError, userParse } from './errors';
 import { queueTriage } from './events';
 
 /**
@@ -70,6 +70,7 @@ function stateOf(args: {
   protectedProjects: string[];
   exists: boolean;
   gate: WizardState['gate'];
+  mcp: WizardState['mcp'];
   now: Date;
 }): WizardState {
   const { setup } = args;
@@ -87,7 +88,14 @@ function stateOf(args: {
     },
     devices: { registry: setup.devices?.registry ?? null, reason: setup.devices?.reason ?? null },
     gate: args.exists ? args.gate : null,
+    mcp: args.mcp,
   };
+}
+
+/** Spec §6.3 step 5: the MCP server URL takes the app ID; tool names end in the environment. */
+function mcpOf(deps: Deps): WizardState['mcp'] {
+  const { appId, environmentType } = deps.app.info();
+  return { appId, environment: environmentType.toLowerCase() };
 }
 
 async function readState(deps: Deps): Promise<WizardState> {
@@ -102,6 +110,7 @@ async function readState(deps: Deps): Promise<WizardState> {
     protectedProjects: settings.protectedProjects,
     exists: project !== null,
     gate: gates[DEMO_PROJECT.key]?.state ?? null,
+    mcp: mcpOf(deps),
     now: deps.clock(),
   });
 }
@@ -110,6 +119,10 @@ export async function wizardState(deps: Deps): Promise<WizardState> {
   await requireAdmin(deps);
   return readState(deps);
 }
+
+/** R19: the wizard found no live CORV, so a key conflict is most likely the trash. */
+export const KEY_IN_TRASH = `Jira says the key ${DEMO_PROJECT.key} is still in use, most likely by a project in the Jira trash (Remove demo data puts the demo project there). A Jira admin can free it: in Jira, open Settings, then Spaces, then Trash, find ${DEMO_PROJECT.name} and choose Delete now. That deletes it for good. Then create the project again.`;
+export const NAME_TAKEN = `A project named ${DEMO_PROJECT.name} already exists. Rename or remove it in Jira, then create the project again.`;
 
 export async function createDemoProject(
   ctx: { accountId: string },
@@ -121,12 +134,20 @@ export async function createDemoProject(
       `A project with key ${DEMO_PROJECT.key} already exists. Pick it under Protected projects, or remove it first.`,
     );
   }
-  await deps.demo.createProject({
-    key: DEMO_PROJECT.key,
-    name: DEMO_PROJECT.name,
-    template: DEMO_PROJECT.template,
-    leadAccountId: ctx.accountId,
-  });
+  try {
+    await deps.demo.createProject({
+      key: DEMO_PROJECT.key,
+      name: DEMO_PROJECT.name,
+      template: DEMO_PROJECT.template,
+      leadAccountId: ctx.accountId,
+    });
+  } catch (error) {
+    if (error instanceof ProjectTaken) {
+      deps.log.warn('demo project refused', { field: error.field });
+      throw new UserError(error.field === 'key' ? KEY_IN_TRASH : NAME_TAKEN);
+    }
+    throw error;
+  }
   const settings = await deps.settings.settings();
   if (!settings.protectedProjects.includes(DEMO_PROJECT.key)) {
     await deps.settings.saveSettings({

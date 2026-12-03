@@ -154,8 +154,8 @@ export class ForgeIssues implements IssuePort {
     );
   }
 
-  async displayName(accountId: string): Promise<string | null> {
-    const reply = await jiraAs('app').request(route`/rest/api/3/user?accountId=${accountId}`);
+  async displayName(accountId: string, as: Identity = 'app'): Promise<string | null> {
+    const reply = await jiraAs(as).request(route`/rest/api/3/user?accountId=${accountId}`);
     const name = success(reply) ? field(reply.body, 'displayName') : null;
     return typeof name === 'string' ? name : null;
   }

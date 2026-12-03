@@ -36,6 +36,7 @@ async function runningScan() {
     evaluated: 0,
     candidates: 0,
     held: 0,
+    skipped: 0,
     llmCalls: 0,
     error: null,
     updatedAt: stamp,

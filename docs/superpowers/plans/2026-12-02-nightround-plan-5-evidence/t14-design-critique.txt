@@ -1,0 +1,69 @@
+=== 2026-12-02T16:01:37Z
+# Task 14: design review, light theme, part 1
+Task 14, light theme, part 1: the screens that do not need a night round (app 3.9.0, then 3.10.0).
+Method: premium-product-ui's three lenses (spec, hardening, design) and its accessibility section, applied by hand,
+because the design:design-critique and design:accessibility-review skills are not installed on this account.
+Live captures in Claude in Chrome at desktop width, zoomed on the Forge iframes. They stay out of the repo because
+they show the site and the demo user's name; this file transcribes them.
+375 px: not captured. The browser window did not take the 375 px size (it stayed at the desktop frame), so the
+narrow pass is left for the same session as Step 5, with the user resizing the window if needed.
+
+Captured:
+- CORV Night round page: intro, window radios, the disabled Start with "No night rounds left today; the next can
+  start after 00:00 UTC. LLM: 65 of 300 calls used.", Findings tab "No night round has run in this project yet.",
+  Lots tab (2406A, Corvane Tidal, 3 complaints in 30 days, "Consider CAPA").
+- NRT Night round page: the same empty state.
+- Admin page: the wizard (steps 1 to 3 Done, step 4 Incomplete "Partly gated", step 5 "MCP tools" Optional), Settings.
+Not captured yet, because they need a round and the site-wide cap of 3 a day is spent until 00:00 UTC on 3 Dec
+(CORV and NRT show no round on the site now): the first load with the Findings spinner, the round card
+without the sweep, round 2 with the carried dismissal line, "could not be read", the reopen failure. The Automation
+form was reviewed from the Task 13 captures (t13-automation): reopening the disabled rule's step would mark it changed.
+
+Findings and their fate:
+1. FIXED (state honesty). Before a project's first night round the Lots tab showed "0" under Open findings, which
+   reads as a round that found nothing. It now says "No round yet" there. Test first: queue-labels "the Lots tab
+   before any night round". Checked live on CORV (3.10.0): "2406A | Corvane Tidal | 3 | No round yet | Consider CAPA".
+2. FIXED (keyboard, see t14-a11y item 1). Step 5's command sat in a figure no keyboard could reach or select.
+3. FIXED (copy). Step 5 named two Atlassian controls inline with no marks ("next to Expose tools to MCP-compatible
+   apps, select Enable tools"), which read as one run-on clause. They are now quoted: next to "Expose tools to
+   MCP-compatible apps", select "Enable tools". The label test and spec section 6.3 step 5 changed with it.
+4. FIXED (announcement, see t14-a11y item 3). Nothing said when the findings replaced the spinner.
+5. NO CHANGE. The command wraps inside the app ID ("7d76671e-" then "1b94-..."). It is a soft wrap: copying gives one
+   line, and the text area now selects it whole on focus.
+6. NO CHANGE. "/mcp" and "nightround" in step 5's last line are in the body voice, not code. The command block is the
+   one thing to copy; marking two words as code inside a sentence adds noise for little gain.
+7. NO CHANGE. With the cap spent and no round, the Findings tab says "No night round has run in this project yet."
+   and Start is disabled with its reason and the time it frees. Honest; the action is named next to the button.
+8. NO CHANGE. Step 4 "Incomplete" with "Partly gated" (Plan 4 Task 11 item 7) still reads honestly.
+
+=== 2026-12-03T01:29:39Z
+# Task 14 part 2: the screens with a round, light and dark (3 Dec, app 3.11.0, read from zoomed screenshots)
+Screens seen live at 1,920 px on 3 Dec, 01:13 to 01:35 UTC. Screenshots are not committed (they show the site and the
+demo user's name); this transcribes them.
+
+Light theme
+- Running: "Night round #2  Running", "Requests closed in the last 90 days · started 2026-12-03 01:13 UTC", a spinner
+  with "Finding closed requests...", and under Findings "Findings appear here as the round finds them." The caps line
+  and Start button stay above. Verdict: the state names what is happening; nothing empty or stale shows. Keep.
+- Finished: the card of round #2 with 412 → 7, 4 held, "2 already evaluated, not reviewed again · No LLM calls", the
+  strip and its legend. Verdict: "No LLM calls" reads as a fact, not an error. Keep.
+- The carried dismissal (R15): CORV-370 shows the "Dismissed" badge, no checkbox, no Dismiss control, and "Dismissed in
+  night round #1 by <the demo user> on 2026-12-03: Checked: a how-to question." Verdict: who, when, which round and
+  why are on one line; the select-all count (10) leaves it out. Keep.
+- Export CSV: "nightround-CORV-2.csv is ready. If the download did not start, download it again or copy the text.",
+  a link to download again and "Show the CSV as text", which opens a labelled "CSV text" box. Keep.
+
+Dark theme (Jira theme switched to Dark by Claude, then back to Light)
+- Night round page: intro, caps line, the card (dark surface), the strip's red and purple marks, the legend, the tabs,
+  the findings cards with red "Complaint likely" and "Harm signal" badges, the quote rule, the "Dismissed" and "Open"
+  badges, and the carried-dismissal line: all legible, no white boxes, no text lost against its surface.
+- Lots tab: the window line, "Consider CAPA" note, the table (2406A, Corvane Tidal, 3, 1, the amber "Consider CAPA"
+  flag): legible. The open count 1 matches the export (CORV-326 open; CORV-370 dismissed).
+- Admin page: the five steps, the badges (Done, Incomplete, Optional), and step 5's command box (read-only textarea on
+  its own grey surface, monospace, wrapped over two lines, no border, no resize handle): legible.
+- Issue panel on CORV-418: the brown "Reportability assessment needed" band, the determination, the triage card and its
+  quotes: legible.
+Findings of this pass: none needing a change. Contrast was judged by eye on screenshots, not measured with a tool.
+
+Not covered: 375 px (NOT MEASURED; the browser tool cannot narrow the viewport, see part 1).
+

@@ -34,11 +34,12 @@
     "@atlaskit/textfield": "10.3.1",
     "@forge/bridge": "7.3.0",
     "@forge/cli": "15.1.0",
-    "@types/react": "19.3.0",
-    "@types/react-dom": "19.3.0",
+    "@forge/react": "12.5.0",
+    "@types/react": "18.3.32",
+    "@types/react-dom": "18.3.7",
     "@vitejs/plugin-react": "6.3.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
     "vite": "8.3.8"
   }
 }

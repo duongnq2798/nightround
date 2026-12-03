@@ -40,6 +40,7 @@ const progress = (over: Partial<ScanProgress> = {}): ScanProgress => ({
   evaluated: 0,
   candidates: 0,
   held: 0,
+  skipped: 0,
   ...over,
 });
 
@@ -198,5 +199,21 @@ describe('parseProgress', () => {
     expect(parseProgress('not json')).toBeNull();
     expect(parseProgress({ scanId: 'scan-1' })).toBeNull();
     expect(parseProgress(null)).toBeNull();
+  });
+
+  it('reads skipped, and an event from before Plan 5 without it as 0 (R16)', () => {
+    const base = {
+      scanId: 's1',
+      seq: 3,
+      status: 'running',
+      total: 412,
+      reviewed: 180,
+      evaluated: 2,
+      candidates: 5,
+      held: 1,
+    };
+    expect(parseProgress({ ...base, skipped: 2 })?.skipped).toBe(2);
+    expect(parseProgress(base)?.skipped).toBe(0);
+    expect(parseProgress({ ...base, skipped: 'two' })).toBeNull();
   });
 });

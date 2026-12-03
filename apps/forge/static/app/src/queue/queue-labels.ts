@@ -8,7 +8,7 @@ import type {
 } from '../../../../src/api-types';
 import { reopenNote } from '../../../../src/domain/note';
 import type { ScanStatus } from '../../../../src/ports';
-import { DECISION_SUPPORT, shortTime } from '../shared/labels';
+import { DECISION_SUPPORT, LOAD_FAILED, shortTime } from '../shared/labels';
 
 export { DECISION_SUPPORT };
 
@@ -16,10 +16,14 @@ export { DECISION_SUPPORT };
 export interface Counts {
   total: number | null;
   reviewed: number;
+  skipped: number;
   evaluated: number;
   candidates: number;
   held: number;
 }
+
+/** R16: requests the round listed but could not read. */
+export const skippedText = (n: number) => `${n} could not be read`;
 
 const word = (n: number, one: string, many: string) => (n === 1 ? one : many);
 const plural = (n: number, one: string, many: string) => `${n} ${word(n, one, many)}`;
@@ -31,6 +35,9 @@ export const complaintCount = (counts: Pick<Counts, 'candidates' | 'held'>) =>
 
 export const PAGE = {
   loading: 'Loading',
+  loadingFindings: 'Loading findings',
+  /** Task 14: said in the status region when the spinner gives way to the findings. */
+  findingsLoaded: 'Findings loaded.',
   tabs: { label: 'Night round views', findings: 'Findings', lots: 'Lots' },
   answerFailed: 'Nightround did not answer just now. If this stays, reload the page.',
 } as const;
@@ -84,6 +91,7 @@ export function progressLine(counts: Counts): string {
   const parts = [
     `Reviewed ${counts.reviewed} / ${plural(counts.total, 'closed request', 'closed requests')}`,
   ];
+  if (counts.skipped > 0) parts.push(skippedText(counts.skipped));
   if (counts.evaluated > 0) parts.push(`${counts.evaluated} already evaluated`);
   if (complaints > 0) {
     parts.push(plural(complaints, 'possible missed complaint', 'possible missed complaints'));
@@ -130,8 +138,15 @@ export function summaryFigures(counts: Pick<Counts, 'reviewed' | 'candidates' | 
 }
 
 /** What the figures leave out: already evaluated requests, LLM calls and the 500 cap. */
-export function doneDetail(scan: Pick<ScanView, 'evaluated' | 'llmCalls' | 'capped'>): string {
+export function doneDetail(
+  scan: Pick<ScanView, 'evaluated' | 'llmCalls' | 'capped' | 'skipped'>,
+): string {
   const parts: string[] = [];
+  if (scan.skipped > 0) {
+    parts.push(
+      `${skippedText(scan.skipped)} (deleted, moved or hidden since the round listed them)`,
+    );
+  }
   if (scan.evaluated > 0) parts.push(`${scan.evaluated} already evaluated, not reviewed again`);
   parts.push(scan.llmCalls === 0 ? 'No LLM calls' : plural(scan.llmCalls, 'LLM call', 'LLM calls'));
   if (scan.capped) {
@@ -189,7 +204,7 @@ export function failedNotice(scan: Pick<ScanView, 'error'>): ScanNotice {
 
 /** A finished round with no finding at all. */
 export function emptyResult(
-  scan: Pick<ScanView, 'status' | 'total' | 'reviewed' | 'windowDays' | 'error'>,
+  scan: Pick<ScanView, 'status' | 'total' | 'reviewed' | 'skipped' | 'windowDays' | 'error'>,
   notVisible = 0,
 ): {
   title: string;
@@ -203,6 +218,13 @@ export function emptyResult(
     return {
       title: 'No findings you can view',
       body: 'This night round found findings, but none are on requests you can view.',
+    };
+  }
+  // R16: a request the round could not read was never reviewed, so this is not an all-clear.
+  if (scan.skipped > 0) {
+    return {
+      title: 'Not every request could be read',
+      body: `Nightround found none among the ${plural(scan.reviewed, 'closed request', 'closed requests')} it read, but ${skippedText(scan.skipped)}, so this is not an all-clear. Start a new night round to try them again.`,
     };
   }
   return {
@@ -248,7 +270,7 @@ export function sweepLabel(counts: Counts): string {
   const total = counts.total ?? 0;
   const lit = [complaintsText(complaintCount(counts))];
   if (counts.held > 0) lit.push(plural(counts.held, 'harm mention held', 'harm mentions held'));
-  return `${plural(total, 'mark', 'marks')}, one per closed request in review order, ${counts.reviewed} reviewed; marked: ${lit.join(' and ')}.`;
+  return `${plural(total, 'mark', 'marks')}, one per closed request in review order, ${counts.reviewed} reviewed${counts.skipped > 0 ? `, ${skippedText(counts.skipped)}` : ''}; marked: ${lit.join(' and ')}.`;
 }
 
 /** "Closed 2026-11-14 by Dana Lee" */
@@ -275,11 +297,15 @@ export const STATUS_TEXT = { open: 'Open', reopened: 'Reopened', dismissed: 'Dis
 
 /** The status of a finding: open, reopened by X on D, dismissed by X on D: reason. */
 export function statusLine(
-  finding: Pick<FindingView, 'status' | 'actorName' | 'reason' | 'updatedAt'>,
+  finding: Pick<FindingView, 'status' | 'actorName' | 'reason' | 'updatedAt' | 'carriedFrom'>,
 ): string {
   if (finding.status === 'open') return STATUS_TEXT.open;
   const by = finding.actorName ? ` by ${finding.actorName}` : '';
-  const line = `${STATUS_TEXT[finding.status]}${by} on ${day(finding.updatedAt)}`;
+  const from =
+    finding.status === 'dismissed' && finding.carriedFrom !== null
+      ? ` in night round #${finding.carriedFrom}`
+      : '';
+  const line = `${STATUS_TEXT[finding.status]}${from}${by} on ${day(finding.updatedAt)}`;
   return finding.status === 'dismissed' && finding.reason ? `${line}: ${finding.reason}` : line;
 }
 
@@ -298,6 +324,7 @@ export const REOPEN = {
   none: 'Select the requests to reopen.',
   tooMany: `Reopen at most ${MAX_REOPEN} requests at a time.`,
   cancel: 'Cancel',
+  chunkFailed: (message: string): string => `${message} Reload the page and try again.`,
 } as const;
 
 export function reopenConfirm(
@@ -357,24 +384,29 @@ export const EXPORT = {
   textLabel: 'CSV text',
 } as const;
 
+/** R18: copy only. The app cannot tell this cause from the others, so it is a likely cause. */
+export const QUEUE_LOAD_HINT = `${LOAD_FAILED.hint} A likely cause: Night round opens only for agents of this service project. If you are not one, ask a project admin to add you.`;
+
 export const LOTS = {
-  intro:
-    'Complaints recorded on each lot in this project in the last 30 days, with the open findings of the latest night round that name the lot.',
+  intro: (days: number): string =>
+    `Complaints recorded on each lot in this project in the last ${days} days, with the open findings of the latest night round that name the lot.`,
   threshold: (n: number, days: number): string =>
     `“Consider CAPA” appears when a lot has ${n} or more ${n === 1 ? 'complaint' : 'complaints'} in ${days} days.`,
-  caption: 'Lots with complaints in the last 30 days',
+  caption: (days: number): string => `Lots with complaints in the last ${days} days`,
   columns: {
     lot: 'Lot',
     product: 'Product',
-    complaints: 'Complaints, 30 days',
+    complaints: (days: number): string => `Complaints, ${days} days`,
     openFindings: 'Open findings',
     flag: 'Flag',
   },
   flag: 'Consider CAPA',
   noFlag: 'None',
+  /** Task 14: before the first round there are no findings to count, so the cell says so. */
+  noRound: 'No round yet',
   unknownProduct: 'Not in the device registry',
-  empty:
-    'No complaints on any lot in the last 30 days. A lot appears here once a reviewer records a complaint that names it.',
+  empty: (days: number): string =>
+    `No complaints on any lot in the last ${days} days. A lot appears here once a reviewer records a complaint that names it.`,
   loading: 'Loading lots',
   failed: 'Lots did not load',
   retry: 'Try again',

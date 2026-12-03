@@ -1,0 +1,32 @@
+=== 2026-12-02T17:42:58Z
+# Final review I2, checked against live Jira
+Final review I2 said a user who cannot browse project X would make Jira refuse the search `project = "X"`
+with HTTP 400, so get-night-round-results and find-unevaluated-complaints would answer "Nightround could not
+answer" instead of R4a's refusal. The reviewer marked it likely, not proven.
+
+Checked on the dev site, 2 Dec ~17:40 UTC, as the demo user, with POST /rest/api/3/search/jql (the endpoint
+closedAsUser calls), for a project key that does not exist. A project the caller cannot browse was not tried:
+the site has one user, who can browse every project. Jira's search is built not to tell an unknown project from
+one the caller cannot see, so the two are expected to answer alike; a second user would confirm it:
+  {"jql":"project = \"ZZQX\" AND statusCategory = Done","maxResults":1}   -> 200 {"issues":[],"isLast":true}
+  {"jql":"project = \"ZZQX\""}                                            -> 200 {"issues":[],"isLast":true}
+  {"jql":"project = ZZQX AND resolved >= -90d"}                          -> 200 {"issues":[],"isLast":true}
+  {"jql":"key = \"ZZQX-1\""}                                              -> 200 {"issues":[],"isLast":true}
+
+So the search returns no request rather than a 400, requireBrowse sees an empty list, and R4a's refusal
+("You cannot view project X, or Nightround has no round there.") reaches the caller. Ruling: I2 not a defect on
+this evidence; no change. The fake's behaviour (an empty list) matches live Jira.
+
+=== 2026-12-02T17:48:18Z
+# Final review I1, fixed and checked live on 3.11.0
+Final review I1: get-complaint-file sorted its timeline as text, while Jira gives `created` in the caller's offset
+(+0700 for the demo user) and Nightround records its times in UTC, so events could show out of order. Fixed test
+first: each time becomes a UTC instant before the sort (utcInstant in services/actions/requests.ts; test
+"orders the timeline by instant across UTC offsets"). npm run check green, 1,631 tests; deployed as 3.11.0
+(t15-deploy).
+
+Live, 2 Dec ~17:50 UTC, Claude Code headless in the MCP test folder:
+$ claude -p "Call the mcp__nightround__get-complaint-file_development tool with issueKey CORV-418. Print only the tool's timeline array ..." --allowedTools mcp__nightround
+[{"at":"2026-12-02T10:59:01.729Z","event":"Request created"},{"at":"2026-12-02T11:11:43.127Z","event":"Recorded COMPLAINT (reviewer path)"}]
+Both times in UTC, in order (created 10:59 UTC, the determination 11:11 UTC, as in t13-lots).
+

@@ -1,0 +1,15 @@
+=== 2026-12-02T10:02:25Z | exit 0
+$ forge install list
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+
+Showing all the current installations and connections for your app.
+┌──────────────────────────────────────┬─────────────┬──────────────┬────────────────────────────────────┬─────────┬────────────┐
+│ Installation ID                      │ Environment │ Installed in │ Connected to                       │ Version │ Status     │
+├──────────────────────────────────────┼─────────────┼──────────────┼────────────────────────────────────┼─────────┼────────────┤
+│ 0bf3e571-3127-418d-8454-9cc3a59aa511 │ development │ Site         │ <demo-site>: Jira │ 3       │ Up-to-date │
+└──────────────────────────────────────┴─────────────┴──────────────┴────────────────────────────────────┴─────────┴────────────┘
+
+View the full list in the developer console: https://developer.atlassian.com/console/myapps/7d76671e-1b94-44a5-a0b5-78e5950f669b/monitoring/installations
+

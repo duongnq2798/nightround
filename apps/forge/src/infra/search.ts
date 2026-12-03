@@ -4,7 +4,7 @@ import { field, type Json } from '../domain/json';
 import { mapLimit, SCAN_BATCH, SCAN_CONCURRENCY } from '../domain/night-round';
 import { collectPages } from '../domain/pages';
 import { ISSUE_KEY_RE } from '../domain/settings';
-import type { Identity, IssuePort, Logger, ScanIssue, SearchPort } from '../ports';
+import type { ClosedRequest, Identity, IssuePort, Logger, ScanIssue, SearchPort } from '../ports';
 import { type Jira, jiraAs, ok, type Reply } from './jira';
 import {
   changelogPage,
@@ -23,6 +23,8 @@ export const READ_CHUNK = SCAN_BATCH;
 export const VISIBLE_CHUNK = 100;
 /** IDs a page while listing a scan's requests; only keys are asked for, so pages can be large. */
 const ID_PAGE = 500;
+/** Requests a page while listing closed requests as the user. */
+const USER_PAGE = 100;
 const CHANGELOG_PAGE = 100;
 /** Histories read per changelog; the newest is the last, so the whole changelog is read. */
 const MAX_HISTORIES = 10_000;
@@ -151,6 +153,20 @@ export class ForgeSearch implements SearchPort {
       'check which requests you can view',
     );
     return new Map(found.map(visibleFrom));
+  }
+
+  async closedAsUser(jql: string, limit: number): Promise<ClosedRequest[]> {
+    const found = await searchAll(
+      this.as('user'),
+      { jql, fields: VISIBLE_FIELDS, maxResults: USER_PAGE },
+      'list closed requests',
+      limit,
+    );
+    return found
+      .map(visibleFrom)
+      .filter(([key]) => ISSUE_KEY_RE.test(key))
+      .slice(0, limit)
+      .map(([key, value]) => ({ key, ...value }));
   }
 
   /**

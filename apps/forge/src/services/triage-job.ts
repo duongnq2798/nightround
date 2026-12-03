@@ -2,7 +2,7 @@ import { hashRecord } from '@nightround/contract/hash';
 import { RULES_VERSION, type TriageResult, triage } from '@nightround/screening';
 import { llmAllowed, utcDay } from '../domain/budget';
 import { cachePoliciesFor, isCacheable } from '../domain/cache';
-import { contentHash, fullText, issueSegments, yearOf } from '../domain/content';
+import { contentHash, fullText, issueSegments, withSegmentTimes, yearOf } from '../domain/content';
 import { isTriageCurrent } from '../domain/determination';
 import { contractIdentifiers } from '../domain/identifiers';
 import type { TriageJob } from '../domain/jobs';
@@ -102,9 +102,10 @@ export async function runTriageJob(
     return { status: 'current' };
   }
 
-  let result = force
+  const hit = force
     ? null
     : await deps.triageCache.get(hash, cachePoliciesFor('always'), RULES_VERSION);
+  let result = hit && withSegmentTimes(hit, segments);
   const cached = result !== null;
   let llm: CountingLlm | null = null;
   if (!result) {

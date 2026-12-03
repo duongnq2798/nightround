@@ -178,6 +178,8 @@ export interface FindingView {
   reason: string | null;
   updatedAt: string;
   position: number;
+  /** The round whose dismissal this finding carries (R15), else null. */
+  carriedFrom: number | null;
 }
 
 export interface ScanView {
@@ -190,6 +192,7 @@ export interface ScanView {
   total: number | null;
   capped: boolean;
   reviewed: number;
+  skipped: number;
   evaluated: number;
   candidates: number;
   held: number;
@@ -214,6 +217,14 @@ export interface NightRoundState {
   /** Findings whose request the caller cannot view, or that no longer exists. */
   notVisible: number;
   today: string;
+  /** False after the light first call (R17): the findings come from getFindings. */
+  findingsLoaded: boolean;
+}
+
+export interface FindingsPage {
+  scanId: string;
+  findings: FindingView[];
+  notVisible: number;
 }
 
 export interface ReopenResult {
@@ -230,6 +241,8 @@ export interface WizardState {
   demo: { loaded: number; total: number; finishedAt: string | null; seeding: boolean };
   devices: { registry: 'assets' | 'sql' | null; reason: string | null };
   gate: GateState | null;
+  /** Step 5: what the MCP command needs. `environment` is the Forge environment type, lower-cased. */
+  mcp: { appId: string; environment: string };
   /** A line to show after a step, e.g. what Remove demo data left in Assets. */
   note?: string;
 }

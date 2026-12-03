@@ -49,6 +49,7 @@ export function parseProgress(payload: unknown): ScanProgress | null {
   for (const key of ['seq', 'reviewed', 'evaluated', 'candidates', 'held']) {
     if (!isCount(p[key])) return null;
   }
+  if (p.skipped !== undefined && !isCount(p.skipped)) return null;
   return {
     scanId: p.scanId,
     seq: p.seq as number,
@@ -58,6 +59,7 @@ export function parseProgress(payload: unknown): ScanProgress | null {
     evaluated: p.evaluated as number,
     candidates: p.candidates as number,
     held: p.held as number,
+    skipped: (p.skipped as number | undefined) ?? 0,
   };
 }
 

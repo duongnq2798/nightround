@@ -6,6 +6,7 @@ import { field, list } from '../domain/json';
 import type { TransitionOption } from '../domain/safety-net';
 import { PROJECT_KEY_RE } from '../domain/settings';
 import type { DemoPort, Identity, IssuePort, Logger, ProjectInfo } from '../ports';
+import { ProjectTaken } from '../services/errors';
 import { installAssets } from './assets';
 import { type Jira, jiraAs, ok } from './jira';
 import {
@@ -14,6 +15,7 @@ import {
   progressFrom,
   projectFrom,
   seedIdOf,
+  takenField,
   transitionOptions,
 } from './jira-map';
 import { searchAll } from './search';
@@ -69,19 +71,21 @@ export class ForgeDemo implements DemoPort {
     template: string;
     leadAccountId: string;
   }): Promise<ProjectInfo> {
-    ok(
-      await this.user.request(route`/rest/api/3/project`, {
-        method: 'POST',
-        body: {
-          key: input.key,
-          name: input.name,
-          projectTypeKey: 'service_desk',
-          projectTemplateKey: input.template,
-          leadAccountId: input.leadAccountId,
-        },
-      }),
-      `create project ${input.key}`,
-    );
+    const reply = await this.user.request(route`/rest/api/3/project`, {
+      method: 'POST',
+      body: {
+        key: input.key,
+        name: input.name,
+        projectTypeKey: 'service_desk',
+        projectTemplateKey: input.template,
+        leadAccountId: input.leadAccountId,
+      },
+    });
+    if (reply.status === 400) {
+      const taken = takenField(reply.body);
+      if (taken) throw new ProjectTaken(taken, errorText(reply.body));
+    }
+    ok(reply, `create project ${input.key}`);
     const created = await this.project(input.key);
     if (!created) throw new Error(`Project ${input.key} was created but cannot be read.`);
     return created;

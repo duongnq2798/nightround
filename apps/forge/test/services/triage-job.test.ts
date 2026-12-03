@@ -158,6 +158,22 @@ describe('runTriageJob', () => {
     expect(f.llm.calls).toBe(0);
   });
 
+  it("F13-1: a cached row shared with another request keeps this request's quote times", async () => {
+    const f = setup();
+    const hash = contentHash(issueSegments(snapshot()));
+    const foreign = '2026-01-05T00:00:00.000+0000';
+    await f.triageCache.put(
+      hash,
+      'always',
+      triageResult({
+        evidence: [{ quote: 'alarm went off three times', source: 'description', at: foreign }],
+      }),
+    );
+    expect(await runTriageJob(job(), f.deps)).toMatchObject({ cached: true });
+    const written = f.issues.triageWrites[0]?.value;
+    expect(written?.evidence[0]?.at).toBe(snapshot().created);
+  });
+
   it('Re-run triage ignores the cache and overwrites the row', async () => {
     const f = setup();
     const hash = contentHash(issueSegments(snapshot()));

@@ -125,11 +125,14 @@ export function ScanCard({
 }: {
   scan: ScanView;
   counts: Counts;
-  findings: FindingView[];
+  findings: FindingView[] | null;
   cardRef: Ref<HTMLElement>;
 }) {
   const running = scan.status === 'running';
-  const states = markStates(counts.total, counts.reviewed, findings);
+  // No sweep until the findings arrive, so no mark is drawn in the wrong state (R17).
+  const states = findings
+    ? markStates(counts.total, counts.reviewed + counts.skipped, findings)
+    : [];
   const notice =
     scan.status === 'partial'
       ? { tone: 'warning' as const, ...partialNotice(scan) }

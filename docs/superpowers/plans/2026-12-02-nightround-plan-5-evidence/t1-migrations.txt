@@ -1,0 +1,7 @@
+=== 2026-12-02T07:51:59Z | exit 0
+$ forge logs -e development --since 15m
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+INFO    2026-12-02T07:51:39.307Z 41007441-0ca0-42c9-8539-ab799f887dc7 {"level":"info","message":"migrations applied","names":["v010_add_finding_content_hash","v011_add_finding_carried_from","v012_add_scan_skipped"]}
+

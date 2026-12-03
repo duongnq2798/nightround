@@ -22,6 +22,7 @@ import {
 } from '../src/domain/settings';
 import type {
   ApplyResult,
+  ClosedRequest,
   CountingLlm,
   DemoPort,
   Deps,
@@ -67,6 +68,7 @@ export class FakeIssues implements IssuePort {
   comments: { key: string; id: string; text: string; public: boolean }[] = [];
   deletedComments: { key: string; id: string }[] = [];
   names = new Map<string, string>();
+  nameReads: { accountId: string; as: Identity }[] = [];
 
   add(issue: IssueSnapshot) {
     this.issues.set(issue.key, structuredClone(issue));
@@ -133,7 +135,8 @@ export class FakeIssues implements IssuePort {
   async deleteCommentAsUser(key: string, id: string) {
     this.userDeletedComments.push({ key, id });
   }
-  async displayName(accountId: string) {
+  async displayName(accountId: string, as: Identity = 'app') {
+    this.nameReads.push({ accountId, as });
     return this.names.get(accountId) ?? null;
   }
   async findUsers(query: string): Promise<UserOption[]> {
@@ -167,6 +170,24 @@ export class FakeDeterminations implements DeterminationStore {
       if (record) latest.set(key, record);
     }
     return latest;
+  }
+  async historyFor(issueKey: string) {
+    return structuredClone(
+      this.rows
+        .map((r) => r.record)
+        .filter((r) => r.issueKey === issueKey)
+        .sort((a, b) =>
+          a.decidedAt === b.decidedAt
+            ? a.id.localeCompare(b.id)
+            : a.decidedAt.localeCompare(b.decidedAt),
+        ),
+    );
+  }
+  async latestForProject(projectKey: string) {
+    const keys = new Set(
+      this.rows.map((r) => r.record.issueKey).filter((k) => k.startsWith(`${projectKey}-`)),
+    );
+    return this.latestForKeys([...keys]);
   }
   async deleteProject(projectKey: string) {
     const before = this.rows.length;
@@ -428,6 +449,7 @@ export class FakeScans implements ScanStore {
 
 export class FakeFindings implements FindingStore {
   rows: FindingRow[] = [];
+  constructor(private readonly scans?: FakeScans) {}
   async insert(row: FindingRow) {
     const exists = this.rows.some((r) => r.scanId === row.scanId && r.issueKey === row.issueKey);
     if (!exists) this.rows.push(structuredClone(row));
@@ -438,6 +460,15 @@ export class FakeFindings implements FindingStore {
         .filter((r) => r.scanId === scanId)
         .sort((a, b) => a.position - b.position || a.issueKey.localeCompare(b.issueKey)),
     );
+  }
+  async forIssue(issueKey: string) {
+    return this.rows
+      .filter((r) => r.issueKey === issueKey)
+      .map((row) => ({
+        row: structuredClone(row),
+        seq: this.scans?.rows.get(row.scanId)?.seq ?? 0,
+      }))
+      .sort((a, b) => b.seq - a.seq);
   }
   async setStatus(
     scanId: string,
@@ -519,6 +550,9 @@ export class FakeSearch implements SearchPort {
   issues: ScanIssue[] = [];
   jqls: string[] = [];
   closerAccount: string | null = 'acc-closer';
+  /** Requests the user cannot view. */
+  hidden = new Set<string>();
+  userJqls: string[] = [];
   async closedIds(jql: string, limit: number) {
     this.jqls.push(jql);
     return this.issues.slice(0, limit).map((i) => i.key);
@@ -533,7 +567,7 @@ export class FakeSearch implements SearchPort {
   async visible(keys: string[]) {
     const seen = new Map<string, { summary: string; resolved: string | null; status: string }>();
     for (const issue of this.issues) {
-      if (keys.includes(issue.key)) {
+      if (keys.includes(issue.key) && !this.hidden.has(issue.key)) {
         seen.set(issue.key, {
           summary: issue.summary,
           resolved: issue.resolved,
@@ -542,6 +576,18 @@ export class FakeSearch implements SearchPort {
       }
     }
     return seen;
+  }
+  async closedAsUser(jql: string, limit: number): Promise<ClosedRequest[]> {
+    this.userJqls.push(jql);
+    return this.issues
+      .filter((i) => !this.hidden.has(i.key))
+      .slice(0, limit)
+      .map((i) => ({
+        key: i.key,
+        summary: i.summary,
+        resolved: i.resolved,
+        status: i.status.name,
+      }));
   }
 }
 
@@ -706,6 +752,8 @@ export class FakeDemo implements DemoPort {
   commentFailAt: { call: number; error: Error } | null = null;
   /** The same for transition(). */
   transitionFailAt: { call: number; error: Error } | null = null;
+  /** Rejects createProject while set (a ProjectTaken, as Jira's 400). */
+  createError: Error | null = null;
   private commentCalls = 0;
   private transitionCalls = 0;
   issueTypes = structuredClone(DEMO_ISSUE_TYPES);
@@ -729,6 +777,7 @@ export class FakeDemo implements DemoPort {
     template: string;
     leadAccountId: string;
   }) {
+    if (this.createError) throw this.createError;
     this.createdProjects.push(structuredClone(input));
     const project: ProjectInfo = {
       id: String(10100 + this.projects.size),
@@ -844,6 +893,7 @@ export class FakeClock {
 }
 
 export function fakeDeps() {
+  const scans = new FakeScans();
   const fakes = {
     issues: new FakeIssues(),
     determinations: new FakeDeterminations(),
@@ -856,8 +906,8 @@ export function fakeDeps() {
     queue: new FakeQueue(),
     reports: new FakeReports(),
     gates: new FakeGates(),
-    scans: new FakeScans(),
-    findings: new FakeFindings(),
+    scans,
+    findings: new FakeFindings(scans),
     lotIndex: new FakeLotIndex(),
     devices: new FakeDevices(),
     search: new FakeSearch(),

@@ -372,3 +372,40 @@ describe('ForgeSearch.visible', () => {
     expect(jira.calls).toHaveLength(0);
   });
 });
+
+describe('ForgeSearch.closedAsUser', () => {
+  it('searches as the user with the visible fields, follows the page token and stops at the limit', async () => {
+    const page = (from: number, count: number, next: string | null) =>
+      okReply({
+        issues: Array.from({ length: count }, (_, i) => ({
+          key: `CORV-${from + i}`,
+          fields: {
+            summary: `S${from + i}`,
+            resolutiondate: '2026-11-01T10:00:00.000+0000',
+            status: { name: 'Resolved' },
+          },
+        })),
+        ...(next ? { nextPageToken: next } : { isLast: true }),
+      });
+    const jira = fakeJira((call) =>
+      (call.body as { nextPageToken?: string }).nextPageToken
+        ? page(100, 100, null)
+        : page(0, 100, 'p2'),
+    );
+    const found = await new ForgeSearch(noReads, jira.as).closedAsUser('project = "CORV"', 150);
+    expect(found).toHaveLength(150);
+    expect(found[0]).toEqual({
+      key: 'CORV-0',
+      summary: 'S0',
+      resolved: '2026-11-01T10:00:00.000+0000',
+      status: 'Resolved',
+    });
+    expect(searches(jira.calls, 'app')).toHaveLength(0);
+    expect(searches(jira.calls, 'user')).toHaveLength(2);
+    expect(jira.calls[0]?.body).toEqual({
+      jql: 'project = "CORV"',
+      fields: ['summary', 'resolutiondate', 'status'],
+      maxResults: 100,
+    });
+  });
+});

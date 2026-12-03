@@ -64,8 +64,44 @@ describe('queueResolver', () => {
     expect(scans.map((s) => [s.projectKey, s.startedBy])).toEqual([['CORV', 'acc-agent']]);
   });
 
+  it('sends a light first call only when the payload asks for it', async () => {
+    await holder.current.scans.create({
+      id: 'scan-1',
+      projectKey: 'CORV',
+      windowDays: 90,
+      startedBy: 'acc-agent',
+      startedAt: '2026-11-30T01:00:00.000Z',
+      finishedAt: '2026-11-30T01:05:00.000Z',
+      status: 'done',
+      issueIds: null,
+      cursor: 0,
+      total: 0,
+      capped: false,
+      reviewed: 0,
+      skipped: 0,
+      evaluated: 0,
+      candidates: 0,
+      held: 0,
+      llmCalls: 0,
+      error: null,
+      updatedAt: '2026-11-30T01:05:00.000Z',
+    });
+    const light = await call<NightRoundState>('getNightRound', { light: true }, queuePage('CORV'));
+    expect(light).toMatchObject({ ok: true, data: { findingsLoaded: false } });
+    const full = await call<NightRoundState>('getNightRound', { light: 'yes' }, queuePage('CORV'));
+    expect(full).toMatchObject({ ok: true, data: { findingsLoaded: true } });
+  });
+
   it('answers every function with the plain message when the page has no project', async () => {
-    const functions = ['getNightRound', 'startScan', 'reopen', 'dismiss', 'exportCsv', 'getLots'];
+    const functions = [
+      'getNightRound',
+      'getFindings',
+      'startScan',
+      'reopen',
+      'dismiss',
+      'exportCsv',
+      'getLots',
+    ];
     for (const functionKey of functions) {
       expect(await call(functionKey, { projectKey: 'CORV' }, { extension: {} })).toEqual({
         ok: false,

@@ -5,12 +5,13 @@ import type { Json } from '../../src/domain/json';
 import { SEEDING_LEASE_MS, seedingActive } from '../../src/domain/settings';
 import type { FindingRow, ScanRow } from '../../src/ports';
 import { changeGate } from '../../src/services/admin';
-import { RateLimitError } from '../../src/services/errors';
+import { ProjectTaken, RateLimitError, UserError } from '../../src/services/errors';
 import { queueTriage } from '../../src/services/events';
 import {
   createDemoProject,
   demoIssueType,
   finishDemoLoad,
+  KEY_IN_TRASH,
   loadDemoBatch,
   removeDemoData,
   setupDevices,
@@ -51,6 +52,32 @@ describe('admin only', () => {
 });
 
 describe('createDemoProject', () => {
+  it('says the key is most likely held by the trash, and how to free it (R19)', async () => {
+    const f = setup();
+    f.demo.createError = new ProjectTaken(
+      'key',
+      "Project 'Corvane Support' uses this project key.",
+    );
+    await expect(createDemoProject(admin, f.deps)).rejects.toThrow(new UserError(KEY_IN_TRASH));
+    expect(KEY_IN_TRASH).toBe(
+      'Jira says the key CORV is still in use, most likely by a project in the Jira trash (Remove demo data puts the demo project there). A Jira admin can free it: in Jira, open Settings, then Spaces, then Trash, find Corvane Support and choose Delete now. That deletes it for good. Then create the project again.',
+    );
+    expect(f.settings.value.protectedProjects).not.toContain('CORV');
+    expect(f.log.lines).toContainEqual({
+      level: 'warn',
+      message: 'demo project refused',
+      data: { field: 'key' },
+    });
+  });
+
+  it('says a project of that name exists when only the name is taken', async () => {
+    const f = setup();
+    f.demo.createError = new ProjectTaken('name', 'A project with that name already exists.');
+    await expect(createDemoProject(admin, f.deps)).rejects.toThrow(
+      'A project named Corvane Support already exists. Rename or remove it in Jira, then create the project again.',
+    );
+  });
+
   it('creates CORV as the user, protects it and records the plan', async () => {
     const f = setup();
     const state = await createDemoProject(admin, f.deps);
@@ -73,7 +100,13 @@ describe('createDemoProject', () => {
       demoProject: { key: 'CORV', exists: true, protected: true },
       demo: { loaded: 0, total: 418, finishedAt: null, seeding: false },
       devices: { registry: null, reason: null },
+      mcp: { appId: 'app-1', environment: 'development' },
     });
+  });
+
+  it('gives step 5 the app ID and the environment the MCP command needs (spec §6.3)', async () => {
+    const f = setup();
+    expect((await wizardState(f.deps)).mcp).toEqual({ appId: 'app-1', environment: 'development' });
   });
 
   it('refuses the second time, and when the key is taken by another project', async () => {
@@ -578,6 +611,7 @@ const scan = (id: string, projectKey: string): Omit<ScanRow, 'seq'> => ({
   evaluated: 0,
   candidates: 0,
   held: 0,
+  skipped: 0,
   llmCalls: 0,
   error: null,
   updatedAt: '2026-11-30T03:00:00.000Z',
@@ -601,6 +635,8 @@ const finding = (scanId: string, issueKey: string): FindingRow => ({
   actor: null,
   reason: null,
   updatedAt: '2026-11-30T03:00:00.000Z',
+  contentHash: null,
+  carriedFrom: null,
 });
 
 describe('removeDemoData', () => {

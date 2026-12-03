@@ -1,0 +1,108 @@
+=== 2026-12-02T11:45:50Z | exit 0
+$ forge logs -e development --since 2h -n 1000
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+INFO    2026-12-02T10:19:26.464Z c0464a5c-e244-440d-9265-a838ccfc3f1e {"level":"info","message":"gate remove","projectKey":"CORV","workflows":2,"errors":0}
+INFO    2026-12-02T10:19:31.797Z c0464a5c-e244-440d-9265-a838ccfc3f1e {"level":"info","message":"demo data removed","projectKey":"CORV","projectDeleted":true,"scans":3,"findings":30,"lots":3,"determinations":3,"keys":1260}
+WARN    2026-12-02T10:19:53.019Z dabb9e2a-6a6e-4c00-82c7-9de0c669c8f5 {"level":"warn","message":"demo project refused","field":"key"}
+WARN    2026-12-02T10:44:56.933Z 420e9c82-c1b1-40d4-81a6-c5ef0694910a {"level":"warn","message":"demo project refused","field":"key"}
+INFO    2026-12-02T10:52:15.293Z 10b53a08-7865-469c-a449-415fd564901e {"level":"info","message":"demo project created","projectKey":"CORV"}
+INFO    2026-12-02T10:52:52.671Z de4ad7a4-7c4b-40d1-8b92-ee07c5dfe3f4 {"level":"info","message":"demo batch loaded","batch":1,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:53:09.523Z ca839268-aa63-4867-a120-8263364bc3e7 {"level":"info","message":"demo batch loaded","batch":2,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:53:26.249Z 1c9a6f11-c94d-49c8-838f-a42ab78899b5 {"level":"info","message":"demo batch loaded","batch":3,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:53:46.227Z f2dead07-7754-43b6-a0f4-9d112371fb7a {"level":"info","message":"demo batch loaded","batch":4,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:54:04.065Z 036abbd6-e5e1-4dec-94a9-35676da83c99 {"level":"info","message":"demo batch loaded","batch":5,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:54:22.565Z c15387ee-7afa-4da9-8a2c-587617345e37 {"level":"info","message":"demo batch loaded","batch":6,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:54:41.015Z 151d0578-18cf-4bab-859d-25a28a2b1810 {"level":"info","message":"demo batch loaded","batch":7,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:55:02.984Z 53f6a8d9-55c3-4ddb-a4cb-277b66d85f49 {"level":"info","message":"demo batch loaded","batch":8,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:55:27.147Z a4dcdb4b-9156-4a00-a605-81640abf21b8 {"level":"info","message":"demo batch loaded","batch":9,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:55:49.945Z e4919a3a-3b1b-43b8-bf99-f8b82d62fe10 {"level":"info","message":"demo batch loaded","batch":10,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:56:09.144Z ad8edd26-7967-4c23-85f5-ccc35069fa63 {"level":"info","message":"demo batch loaded","batch":11,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:56:27.412Z 1250b3d2-ef98-4a22-b3cf-a84aaf025124 {"level":"info","message":"demo batch loaded","batch":12,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:56:45.277Z 6bd0ca4e-477d-41db-9d75-b6e3a32a6365 {"level":"info","message":"demo batch loaded","batch":13,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:57:04.034Z 65db6552-c14f-49ae-be48-e57296fc5ec6 {"level":"info","message":"demo batch loaded","batch":14,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:57:20.375Z 73f17f9d-7446-4199-99e6-3e4d6ce93ee4 {"level":"info","message":"demo batch loaded","batch":15,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:57:38.183Z c8ae40d6-9ef3-465f-9639-b9e61b192e3c {"level":"info","message":"demo batch loaded","batch":16,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:57:55.335Z 9dff6ec2-5b5a-4700-bc9f-44d87640d705 {"level":"info","message":"demo batch loaded","batch":17,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:58:12.291Z 79853091-7d76-4aee-ab9c-49b13a486d2c {"level":"info","message":"demo batch loaded","batch":18,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:58:32.895Z 75597cf8-ac0b-4019-94b7-c3261089a408 {"level":"info","message":"demo batch loaded","batch":19,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:58:52.331Z ba1b50a3-9a73-4359-984d-097a2d315183 {"level":"info","message":"demo batch loaded","batch":20,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:59:08.038Z f7326f12-6705-41aa-9344-0722507ccf97 {"level":"info","message":"demo batch loaded","batch":21,"created":18,"resumed":0,"skipped":0}
+INFO    2026-12-02T10:59:22.597Z 0d29924a-f1f9-456e-b0fc-3bf68e4f33a0 {"level":"info","message":"demo load finished","queued":6}
+INFO    2026-12-02T10:59:23.920Z abf5969a-615d-4fe1-b556-64761d28a88b {"level":"info","message":"triage written","issueKey":"CORV-413","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-02T10:59:23.921Z abf5969a-615d-4fe1-b556-64761d28a88b {"level":"info","message":"triage","issueKey":"CORV-413","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}}
+INFO    2026-12-02T10:59:23.979Z 75cd2ada-4fd0-4c4d-8647-12b39622d42e {"level":"info","message":"triage written","issueKey":"CORV-414","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-02T10:59:23.980Z 75cd2ada-4fd0-4c4d-8647-12b39622d42e {"level":"info","message":"triage","issueKey":"CORV-414","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}}
+INFO    2026-12-02T10:59:24.302Z 685f1552-cecd-479b-bfbb-4e3d06835260 {"level":"info","message":"triage written","issueKey":"CORV-415","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-02T10:59:24.303Z 685f1552-cecd-479b-bfbb-4e3d06835260 {"level":"info","message":"triage","issueKey":"CORV-415","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}}
+INFO    2026-12-02T10:59:24.504Z aae64d6e-6040-4a72-b34b-8024d164cfaa {"level":"info","message":"triage written","issueKey":"CORV-416","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-02T10:59:24.505Z aae64d6e-6040-4a72-b34b-8024d164cfaa {"level":"info","message":"triage","issueKey":"CORV-416","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}}
+INFO    2026-12-02T10:59:24.983Z 186723e6-d185-40d6-ad22-882771a3af53 {"level":"info","message":"triage written","issueKey":"CORV-417","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-02T10:59:24.984Z 186723e6-d185-40d6-ad22-882771a3af53 {"level":"info","message":"triage","issueKey":"CORV-417","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}}
+INFO    2026-12-02T10:59:25.255Z f2a00a90-595c-4900-bece-2880e48b6ce8 {"level":"info","message":"triage written","issueKey":"CORV-418","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-02T10:59:25.256Z f2a00a90-595c-4900-bece-2880e48b6ce8 {"level":"info","message":"triage","issueKey":"CORV-418","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}}
+INFO    2026-12-02T11:00:01.634Z 1bcbab7e-0ce8-424c-8f00-81df3442cd49 {"level":"info","message":"devices set up","registry":"assets"}
+INFO    2026-12-02T11:02:08.054Z d367bfcf-01d6-4ce0-a6ea-550f557d08f0 {"level":"info","message":"gate attach","projectKey":"CORV","workflows":2,"errors":0}
+INFO    2026-12-02T11:11:43.567Z bacda759-3635-418e-a60f-05363d83cfb3 {"level":"info","message":"determination recorded","issueKey":"CORV-418","outcome":"COMPLAINT","path":"reviewer","triageMode":"hybrid"}
+INFO    2026-12-02T11:23:10.352Z 7041f9eb-3610-4e2a-bfed-ce2fa02926c2 {"level":"info","message":"action done","action":"find-unevaluated-complaints","ms":2231,"chars":7568,"inputs":["contextToken","days","projectKey"],"moreInputs":0}
+INFO    2026-12-02T11:23:54.457Z d9444669-3e54-4943-9345-3a53a6181c5d {"level":"info","message":"action done","action":"get-complaint-file","ms":2408,"chars":2419,"inputs":["contextToken","issueKey"],"moreInputs":0}
+INFO    2026-12-02T11:24:36.624Z e7cbc8b4-1eee-47ad-9147-19a144bec1ae {"level":"info","message":"action done","action":"lot-complaint-summary","ms":1340,"chars":582,"inputs":["contextToken","days"],"moreInputs":0}
+INFO    2026-12-02T11:24:36.713Z 720cb39e-76ef-4378-88fe-9b5f529822ff {"level":"info","message":"action done","action":"lot-complaint-summary","ms":1641,"chars":559,"inputs":["contextToken","days"],"moreInputs":0}
+INFO    2026-12-02T11:26:58.312Z 00312621-ba49-486c-a97a-d19f2e2e2f6c {"level":"info","message":"action done","action":"lot-complaint-summary","ms":1461,"chars":582,"inputs":["contextToken","days"],"moreInputs":0}
+INFO    2026-12-02T11:27:04.973Z 642b9982-64fe-47f3-bd27-b511c3074960 {"level":"info","message":"action done","action":"get-complaint-file","ms":1940,"chars":2419,"inputs":["contextToken","issueKey"],"moreInputs":0}
+INFO    2026-12-02T11:27:06.601Z 5ebde02e-ea38-4bdb-88e9-cdff600aa89b {"level":"info","message":"action done","action":"get-complaint-file","ms":2015,"chars":1857,"inputs":["contextToken","issueKey"],"moreInputs":0}
+INFO    2026-12-02T11:27:06.936Z ddd22192-c624-4dec-8b96-c3b28c0e4455 {"level":"info","message":"action done","action":"get-complaint-file","ms":1907,"chars":1905,"inputs":["contextToken","issueKey"],"moreInputs":0}
+INFO    2026-12-02T11:27:40.318Z b7591d31-2df3-420d-a284-248f7d5265a9 {"level":"info","message":"action done","action":"lot-complaint-summary","ms":1347,"chars":582,"inputs":["contextToken","days"],"moreInputs":0}
+INFO    2026-12-02T11:29:22.781Z 8861ff3c-ad5a-45ea-a712-ae8f1cfb0468 {"level":"info","message":"action done","action":"get-complaint-file","ms":2110,"chars":2419,"inputs":["contextToken","issueKey","orgId"],"moreInputs":0}
+INFO    2026-12-02T11:32:30.579Z 94357d63-9224-427c-9155-b1156c9c0263 {"level":"info","message":"action done","action":"get-complaint-file","ms":688,"chars":581,"inputs":["contextToken","issueKey","orgId"],"moreInputs":0}
+INFO    2026-12-02T11:33:34.605Z 70dd40b3-8a00-4863-b4c2-60814d866845 {"level":"info","message":"action done","action":"find-unevaluated-complaints","ms":1977,"chars":7568,"inputs":["contextToken","days","orgId","projectKey"],"moreInputs":0}
+INFO    2026-12-02T11:34:28.642Z ec4170b7-a8f2-4bc5-a862-60d42af8f0bc {"level":"info","message":"action done","action":"lot-complaint-summary","ms":1215,"chars":582,"inputs":["contextToken","days","orgId"],"moreInputs":0}
+INFO    2026-12-02T11:35:18.564Z b4d1e5a0-1ccc-4dc1-9d39-1688a2b86fca {"level":"info","message":"action done","action":"get-complaint-file","ms":1873,"chars":2419,"inputs":["contextToken","issueKey","orgId"],"moreInputs":0}
+INFO    2026-12-02T11:41:27.612Z 02efa9fd-9db6-4db1-a077-912f098d4c06 {"level":"info","message":"issue created","issueKey":"NRT-8","retryCount":0,"result":true}
+INFO    2026-12-02T11:41:30.852Z 3b618150-18f9-4c1b-848c-135634b3c089 {"level":"info","message":"triage written","issueKey":"NRT-8","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-02T11:41:30.853Z 3b618150-18f9-4c1b-848c-135634b3c089 {"level":"info","message":"triage","issueKey":"NRT-8","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}}
+INFO    2026-12-02T11:42:19.998Z a1d22543-fc06-4861-8441-1f0f2894f01c {"level":"info","message":"issue updated","issueKey":"CORV-418","retryCount":0,"result":{"safetyNet":null,"queued":false}}
+INFO    2026-12-02T11:42:20.133Z 55c65b1d-2fe3-4bb6-b131-46dd5adc1258 {"level":"info","message":"issue updated","issueKey":"CORV-418","retryCount":0,"result":{"safetyNet":null,"queued":false}}
+INFO    2026-12-02T11:42:20.150Z 25ea70f1-b018-4fd5-b03d-61f841205573 {"level":"info","message":"issue updated","issueKey":"CORV-418","retryCount":0,"result":{"safetyNet":null,"queued":false}}
+INFO    2026-12-02T11:42:20.219Z a790ccfd-5cad-48ea-8f2f-aa798cc739d8 {"level":"info","message":"issue updated","issueKey":"CORV-418","retryCount":0,"result":{"safetyNet":null,"queued":false}}
+INFO    2026-12-02T11:42:20.290Z fd494c96-ffef-451e-87bd-95c921b2e8d6 {"level":"info","message":"issue updated","issueKey":"CORV-418","retryCount":0,"result":{"safetyNet":null,"queued":false}}
+INFO    2026-12-02T11:42:20.319Z 5d9af764-01f5-4dbf-b690-65e2ed266155 {"level":"info","message":"issue updated","issueKey":"CORV-418","retryCount":0,"result":{"safetyNet":null,"queued":false}}
+INFO    2026-12-02T11:42:20.328Z 70cbeff0-22d2-4906-99a8-5c9450d7f507 {"level":"info","message":"issue updated","issueKey":"CORV-418","retryCount":0,"result":{"safetyNet":null,"queued":false}}
+INFO    2026-12-02T11:42:20.338Z c0642050-45be-438b-aef9-eb5eecb932c8 {"level":"info","message":"issue updated","issueKey":"CORV-418","retryCount":0,"result":{"safetyNet":null,"queued":false}}
+INFO    2026-12-02T11:42:20.398Z 91339248-0e0f-43ba-be8e-24e122ca33e6 {"level":"info","message":"issue updated","issueKey":"CORV-418","retryCount":0,"result":{"safetyNet":null,"queued":false}}
+INFO    2026-12-02T11:42:20.551Z 2096c864-d276-4163-a862-475582de0869 {"level":"info","message":"issue updated","issueKey":"CORV-418","retryCount":0,"result":{"safetyNet":null,"queued":false}}
+INFO    2026-12-02T11:42:20.782Z 0926eb91-6a34-4802-8228-21dc115c28af {"level":"info","message":"issue updated","issueKey":"CORV-418","retryCount":0,"result":{"safetyNet":null,"queued":false}}
+INFO    2026-12-02T11:42:20.827Z 9d90d671-8428-40f7-b239-2833f3e75a6b {"level":"info","message":"issue updated","issueKey":"CORV-418","retryCount":0,"result":{"safetyNet":null,"queued":false}}
+INFO    2026-12-02T11:44:13.573Z 095628b0-da0e-4bd4-9f3f-3d329da45799 {"level":"info","message":"action done","action":"get-complaint-file","ms":2456,"chars":2419,"inputs":["contextToken","issueKey","orgId"],"moreInputs":0}
+INFO    2026-12-02T11:44:56.682Z d01326f3-b47a-4e3a-a4b3-3404e4f9d2b0 {"level":"info","message":"action done","action":"get-complaint-file","ms":610,"chars":581,"inputs":["contextToken","issueKey","orgId"],"moreInputs":0}
+
+=== 2026-12-02T11:46:09Z
+# Actions: time, size and input keys
+Task 13 Step 15. From the 'action done' lines of forge logs -e development --since 2h (raw log above).
+No 'action failed' or 'action refused' line in the window.
+
+11:23:10Z  find-unevaluated-complaints   2231 ms   7568 chars  inputs [contextToken, days, projectKey] +0
+11:23:54Z  get-complaint-file            2408 ms   2419 chars  inputs [contextToken, issueKey] +0
+11:24:36Z  lot-complaint-summary         1340 ms    582 chars  inputs [contextToken, days] +0
+11:24:36Z  lot-complaint-summary         1641 ms    559 chars  inputs [contextToken, days] +0
+11:26:58Z  lot-complaint-summary         1461 ms    582 chars  inputs [contextToken, days] +0
+11:27:04Z  get-complaint-file            1940 ms   2419 chars  inputs [contextToken, issueKey] +0
+11:27:06Z  get-complaint-file            2015 ms   1857 chars  inputs [contextToken, issueKey] +0
+11:27:06Z  get-complaint-file            1907 ms   1905 chars  inputs [contextToken, issueKey] +0
+11:27:40Z  lot-complaint-summary         1347 ms    582 chars  inputs [contextToken, days] +0
+11:29:22Z  get-complaint-file            2110 ms   2419 chars  inputs [contextToken, issueKey, orgId] +0
+11:32:30Z  get-complaint-file             688 ms    581 chars  inputs [contextToken, issueKey, orgId] +0
+11:33:34Z  find-unevaluated-complaints   1977 ms   7568 chars  inputs [contextToken, days, orgId, projectKey] +0
+11:34:28Z  lot-complaint-summary         1215 ms    582 chars  inputs [contextToken, days, orgId] +0
+11:35:18Z  get-complaint-file            1873 ms   2419 chars  inputs [contextToken, issueKey, orgId] +0
+11:44:13Z  get-complaint-file            2456 ms   2419 chars  inputs [contextToken, issueKey, orgId] +0
+11:44:56Z  get-complaint-file             610 ms    581 chars  inputs [contextToken, issueKey, orgId] +0
+
+16 calls. Max 2,456 ms (budget 10,000 ms); max 7,568 characters (budget 60,000). Both budgets held.
+Inputs: every payload carries its inputs at the top level (R3 reads them there), so no Critical
+finding. Both callers add `contextToken`. The calls from 11:29Z on (the Rovo chats of Steps 11,
+12 and the F13 re-check) also carry `orgId`; the calls from 11:23Z to 11:27Z (Claude Code over MCP,
+Steps 10 and 11) do not. Matched by time against the runs, not by a caller field: the log line
+has none. The action schemas ignore unknown keys, so neither extra key is an input.
+

@@ -4,7 +4,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
-dir="${PROOF_DIR:-$root/docs/superpowers/plans/2026-12-01-nightround-plan-4-evidence}"
+dir="${PROOF_DIR:-$root/docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence}"
 name="${1:?usage: save-proof.sh <name> \"<what>\" < file}"
 what="${2:-}"
 mkdir -p "$dir"

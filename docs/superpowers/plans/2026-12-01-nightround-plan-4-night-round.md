@@ -40,8 +40,8 @@
   - **The repository is public** (checked 1 Dec, `gh repo view`), so a leak is published at push time. Run the mask test before every push.
 - **Credentials.** The controller never types credentials or tokens. The user runs `forge login` if `forge whoami` fails.
 - **Standing approval** (since 1 Dec): package installs after reading them, commits, pushes, the PR, dev-site deploys, installs and upgrades, and live checks. Ask first before merging to `main`, before anything public, and before any delete on the dev site other than the test requests this plan creates and deletes itself. "Remove demo data" is tested live only on the user's word.
-- **Running Atlassian's CLI.** The `forge` on PATH is Foundry's tool. Run Atlassian's CLI through `proof.sh` with `FORGE_NODE=/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node`. The workspace build and tests run on the default Node 24.12.0.
-- **Lockfile.** After any dependency change, `/c/Users/eric/AppData/Roaming/nvm/v24.22.2/node /c/Users/eric/AppData/Roaming/nvm/v24.22.2/node_modules/npm/bin/npm-cli.js ci --dry-run` must succeed.
+- **Running Atlassian's CLI.** The `forge` on PATH is Foundry's tool. Run Atlassian's CLI through `proof.sh` with `FORGE_NODE=<home>/AppData/Roaming/nvm/v24.22.2/node`. The workspace build and tests run on the default Node 24.12.0.
+- **Lockfile.** After any dependency change, `<home>/AppData/Roaming/nvm/v24.22.2/node <home>/AppData/Roaming/nvm/v24.22.2/node_modules/npm/bin/npm-cli.js ci --dry-run` must succeed.
 - **Checks before commit.** `npm run format`, then `npm run check`, must be green on every commit.
 - **Commit and PR trailers.** Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. The PR body ends with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - **Branch.** `plan-4-night-round`, in the worktree `.claude/worktrees/plan-4-night-round`. Push it and open the PR against `main`; merge only on the user's word.

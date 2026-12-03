@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { FindingView, ReopenResult, ScanView } from '../../src/api-types';
 import { SCAN_WINDOWS } from '../../src/domain/settings';
@@ -13,21 +14,27 @@ import {
   LOTS,
   NOT_ACTIVE,
   notVisibleLine,
+  PAGE,
   partialNotice,
   progressAnnouncement,
   progressLine,
+  QUEUE_LOAD_HINT,
+  REOPEN,
   reopenConfirm,
   reopenResultLine,
   reopenSummary,
   statusLine,
   summaryFigures,
   summarySentence,
+  sweepLabel,
   WINDOWS,
 } from '../../static/app/src/queue/queue-labels';
+import { LOAD_FAILED } from '../../static/app/src/shared/labels';
 
 const counts = (over: Partial<Parameters<typeof progressLine>[0]> = {}) => ({
   total: 412,
   reviewed: 180,
+  skipped: 0,
   evaluated: 2,
   candidates: 6,
   held: 1,
@@ -44,6 +51,7 @@ const scan = (over: Partial<ScanView> = {}): ScanView => ({
   total: 412,
   capped: false,
   reviewed: 412,
+  skipped: 0,
   evaluated: 2,
   candidates: 11,
   held: 4,
@@ -72,6 +80,7 @@ const finding = (over: Partial<FindingView> = {}): FindingView => ({
   reason: null,
   updatedAt: '2026-12-01T14:01:00.000Z',
   position: 17,
+  carriedFrom: null,
   ...over,
 });
 
@@ -101,13 +110,24 @@ describe('the progress line (spec §6.2, ruling 2)', () => {
   });
 
   it('uses the singular for 1 in every part', () => {
-    expect(progressLine({ total: 1, reviewed: 1, evaluated: 1, candidates: 2, held: 1 })).toBe(
+    expect(
+      progressLine({ total: 1, reviewed: 1, skipped: 0, evaluated: 1, candidates: 2, held: 1 }),
+    ).toBe(
       'Reviewed 1 / 1 closed request · 1 already evaluated · 1 possible missed complaint · 1 harm mention held',
     );
   });
 
   it('uses the plural for many in every part', () => {
-    expect(progressLine({ total: 412, reviewed: 412, evaluated: 3, candidates: 11, held: 4 })).toBe(
+    expect(
+      progressLine({
+        total: 412,
+        reviewed: 412,
+        skipped: 0,
+        evaluated: 3,
+        candidates: 11,
+        held: 4,
+      }),
+    ).toBe(
       'Reviewed 412 / 412 closed requests · 3 already evaluated · 7 possible missed complaints · 4 harm mentions held',
     );
   });
@@ -431,5 +451,118 @@ describe('status messages (WCAG 4.1.3)', () => {
 describe('WINDOWS', () => {
   it('offers exactly the windows the service accepts (the page cannot import zod)', () => {
     expect([...WINDOWS]).toEqual([...SCAN_WINDOWS]);
+  });
+});
+
+describe('skipped requests (R16)', () => {
+  it('says how many could not be read in the live line, right after the reviewed count', () => {
+    expect(progressLine(counts({ skipped: 2 }))).toBe(
+      'Reviewed 180 / 412 closed requests · 2 could not be read · 2 already evaluated · 5 possible missed complaints · 1 harm mention held',
+    );
+    expect(progressLine(counts())).not.toContain('could not be read');
+  });
+
+  it('leads the done detail with them, and why', () => {
+    expect(doneDetail(scan({ skipped: 1 }))).toBe(
+      '1 could not be read (deleted, moved or hidden since the round listed them) · 2 already evaluated, not reviewed again · 23 LLM calls',
+    );
+  });
+
+  it('never titles a round with skipped requests and no finding as an all-clear', () => {
+    expect(emptyResult(scan({ candidates: 0, held: 0, reviewed: 409, skipped: 3 }))).toEqual({
+      title: 'Not every request could be read',
+      body: 'Nightround found none among the 409 closed requests it read, but 3 could not be read, so this is not an all-clear. Start a new night round to try them again.',
+    });
+    expect(emptyResult(scan({ candidates: 0, held: 0, skipped: 0 })).title).toBe(
+      'No possible missed complaints',
+    );
+  });
+
+  it('names them in the sweep’s text alternative', () => {
+    expect(sweepLabel(counts({ skipped: 2 }))).toBe(
+      '412 marks, one per closed request in review order, 180 reviewed, 2 could not be read; marked: 5 possible missed complaints and 1 harm mention held.',
+    );
+  });
+});
+
+describe('carried dismissals (R15)', () => {
+  it('names the round the dismissal came from', () => {
+    expect(
+      statusLine(
+        finding({
+          status: 'dismissed',
+          actorName: 'Rae Reviewer',
+          reason: 'Asked about a spare patch',
+          updatedAt: '2026-11-30T09:00:00.000Z',
+          carriedFrom: 11,
+        }),
+      ),
+    ).toBe('Dismissed in night round #11 by Rae Reviewer on 2026-11-30: Asked about a spare patch');
+  });
+
+  it('keeps the plain line for a dismissal made in this round', () => {
+    expect(
+      statusLine(
+        finding({
+          status: 'dismissed',
+          actorName: 'Rae Reviewer',
+          reason: 'Duplicate',
+          updatedAt: '2026-11-30T09:00:00.000Z',
+        }),
+      ),
+    ).toBe('Dismissed by Rae Reviewer on 2026-11-30: Duplicate');
+  });
+});
+
+describe('the queue page’s load-failure hint (R18)', () => {
+  it('adds the agent role as a likely cause, after the generic hint', () => {
+    expect(QUEUE_LOAD_HINT).toBe(
+      `${LOAD_FAILED.hint} A likely cause: Night round opens only for agents of this service project. If you are not one, ask a project admin to add you.`,
+    );
+  });
+});
+
+describe('the Lots tab reads its window (R20)', () => {
+  it('says the configured number of days in every line that names the window', () => {
+    expect(LOTS.intro(30)).toBe(
+      'Complaints recorded on each lot in this project in the last 30 days, with the open findings of the latest night round that name the lot.',
+    );
+    expect(LOTS.caption(45)).toBe('Lots with complaints in the last 45 days');
+    expect(LOTS.columns.complaints(45)).toBe('Complaints, 45 days');
+    expect(LOTS.empty(45)).toBe(
+      'No complaints on any lot in the last 45 days. A lot appears here once a reviewer records a complaint that names it.',
+    );
+  });
+});
+
+describe('the Lots tab before any night round (Task 14)', () => {
+  const read = (file: string) =>
+    readFileSync(new URL(`../../static/app/src/queue/${file}`, import.meta.url), 'utf8');
+
+  it('says no round has run instead of counting 0 open findings', () => {
+    expect(LOTS.noRound).toBe('No round yet');
+    expect(read('Lots.tsx')).toContain('{hasRound ? lot.openFindings : LOTS.noRound}');
+    expect(read('App.tsx')).toMatch(/<Lots\b[^>]*\bhasRound=\{scan !== null\}/);
+  });
+});
+
+describe('the findings of the light first load arrive (Task 14, WCAG 4.1.3)', () => {
+  it('says so in the status region when the spinner gives way', () => {
+    expect(PAGE.findingsLoaded).toBe('Findings loaded.');
+    const app = readFileSync(
+      new URL('../../static/app/src/queue/App.tsx', import.meta.url),
+      'utf8',
+    );
+    expect(app).toMatch(
+      /setState\(\(current\) => withFindings\(current, page\)\);\s*setStatus\(PAGE\.findingsLoaded\);/,
+    );
+  });
+});
+
+describe('a failed reopen chunk (R21)', () => {
+  it('tells the user to reload', () => {
+    expect(REOPEN.chunkFailed('The request timed out.')).toBe(
+      'The request timed out. Reload the page and try again.',
+    );
   });
 });

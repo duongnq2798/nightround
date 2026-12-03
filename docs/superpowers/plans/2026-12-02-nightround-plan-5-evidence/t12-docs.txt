@@ -1,0 +1,5 @@
+=== 2026-12-02T09:45:02Z
+# export columns of Zendesk and Freshdesk, from their help centres
+Zendesk help centre, "Exporting ticket, user or organization data from your account": the CSV export columns include ID, Subject, Created at, Updated at, Solved at, Status, Requester, Assignee, Group, Tags. The page says the CSV leaves out deleted tickets, ticket comments and ticket descriptions (multi-line text fields too). JSON and XML exports and the API carry comments.
+Freshdesk help centre, ticket export article: an admin opens Tickets, clicks Export, picks CSV or Excel and the fields; under "Show multiline text fields" the Description can be chosen. The export does not give the full conversation. The page did not list header names. Community posts and the Freshdesk export-properties page speak of resolved time and closed time; the exact CSV header strings (Ticket ID, Resolved time) were not confirmed from a vendor page, so the sample uses the brief names.
+

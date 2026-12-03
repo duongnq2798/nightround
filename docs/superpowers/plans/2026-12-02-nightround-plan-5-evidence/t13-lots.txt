@@ -1,0 +1,32 @@
+=== 2026-12-02T11:12:50Z
+# The main complaint and the Lots tab (R20)
+Task 13 Step 6: the main complaint on the reloaded CORV.
+
+Main demo request: CORV-418 ("Occlusion alarm keeps going off, my patient's glucose went up to 320").
+Panel before (opened from the issue's Complaint determination button): "Determination required";
+triage Complaint likely, Harm signal, Rules + LLM; "Device: GS1 DI 09520000123451 - lot 2406A -
+expires 2027-06-30"; lot line "Lot 2406A: 2 complaints in 30 days"; "Triage found a harm signal. A
+reviewer must decide."
+Recorded through the panel: outcome Complaint; allegation prefilled from the quote; categories
+Quality, Reliability, Safety, Performance (prefilled); adverse event answers as prefilled (Death
+no, Serious injury unknown, Malfunction yes); Day 0 2026-12-02 (Ticket created: the request was
+created by today's reload); rationale typed after checking the box had focus: "Three occlusion
+alarms on fresh patches from one box of lot 2406A, with a glucose rise to 320 needing a correction
+dose. Device deficiency alleged."; banner "Reportability assessment needed: FDA 21 CFR 803 / EU
+MDR Art. 87, 0 days since day 0"; Record determination.
+Panel after: "Complaint, recorded by <the demo user> (reviewer path) on 2026-12-02 11:11 UTC.";
+Record ID shown in full; lot line "Lot 2406A: 3 complaints in 30 days - Consider CAPA".
+
+The lot line opened the Night round page of CORV in the same tab (R16, router.navigate).
+Lots tab (transcribed):
+  Intro: "Complaints recorded on each lot in this project in the last 30 days, with the open
+  findings of the latest night round that name the lot."
+  Threshold: "'Consider CAPA' appears when a lot has 3 or more complaints in 30 days."
+  Caption: "Lots with complaints in the last 30 days"
+  Columns: Lot | Product | Complaints, 30 days | Open findings | Flag
+  Row: 2406A | Corvane Tidal | 3 | 0 | Consider CAPA
+Open findings is 0: no night round has run on the reloaded project yet (Step 5 waits for the
+daily cap). The empty text names the window too ("No complaints on any lot in the last 30 days.
+..."), from queue-labels.ts LOTS.empty; not shown live, since the tab has a row.
+R20 holds: the intro, the caption and the column name the 30-day window.
+

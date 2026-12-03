@@ -19,13 +19,22 @@ export const SCAN_CONCURRENCY = 4;
 const MAX_EVIDENCE = 3;
 const MAX_QUOTE = 300;
 
-/** The closed requests of a project inside the window, newest first. */
+/** The closed requests of a project resolved in the last 1 to 365 days, newest first (R4). */
+export function closedJql(projectKey: string, days: number): string {
+  if (!PROJECT_KEY_RE.test(projectKey)) throw new Error('Not a project key.');
+  if (!Number.isInteger(days) || days < 1 || days > 365) {
+    throw new Error('The window must be 1 to 365 days.');
+  }
+  return `project = "${projectKey}" AND statusCategory = Done AND resolved >= -${days}d ORDER BY resolved DESC`;
+}
+
+/** A scan's query: the same, for the three windows a round offers. */
 export function scanJql(projectKey: string, windowDays: number): string {
   if (!PROJECT_KEY_RE.test(projectKey)) throw new Error('Not a project key.');
   if (!(SCAN_WINDOWS as readonly number[]).includes(windowDays)) {
     throw new Error('The window must be 30, 90 or 365 days.');
   }
-  return `project = "${projectKey}" AND statusCategory = Done AND resolved >= -${windowDays}d ORDER BY resolved DESC`;
+  return closedJql(projectKey, windowDays);
 }
 
 /**
@@ -59,6 +68,8 @@ export function findingFrom(input: {
   result: TriageResult;
   lots: string[];
   closedBy: string | null;
+  /** The triage content hash of the request as this scan read it (R15). */
+  contentHash: string;
   now: string;
 }): FindingRow | null {
   const { result, issue } = input;
@@ -85,6 +96,42 @@ export function findingFrom(input: {
     actor: null,
     reason: null,
     updatedAt: input.now,
+    contentHash: input.contentHash,
+    carriedFrom: null,
+  };
+}
+
+/** A finding of the request in some round, as FindingStore.forIssue returns it. */
+export interface PriorFinding {
+  row: FindingRow;
+  seq: number;
+}
+
+export type CarriedDismissal = Pick<
+  FindingRow,
+  'status' | 'actor' | 'reason' | 'updatedAt' | 'carriedFrom'
+>;
+
+/**
+ * R15: the newest finding of the request from an earlier round decides. It carries only when it
+ * was dismissed, it stored a hash, and that hash equals the one this round read. Anything else
+ * (changed text, a Plan 4 row, a reopen) leaves the new finding open. The round number is the
+ * first round's, however often the dismissal was carried.
+ */
+export function carriedDismissal(
+  history: PriorFinding[],
+  currentSeq: number,
+  hash: string,
+): CarriedDismissal | null {
+  const prior = history.filter((h) => h.seq < currentSeq).sort((a, b) => b.seq - a.seq)[0];
+  if (prior?.row.status !== 'dismissed') return null;
+  if (prior.row.contentHash === null || prior.row.contentHash !== hash) return null;
+  return {
+    status: 'dismissed',
+    actor: prior.row.actor,
+    reason: prior.row.reason,
+    updatedAt: prior.row.updatedAt,
+    carriedFrom: prior.row.carriedFrom ?? prior.seq,
   };
 }
 

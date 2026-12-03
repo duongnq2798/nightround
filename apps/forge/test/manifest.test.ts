@@ -57,6 +57,7 @@ describe('manifest.yml', () => {
     expect(manifest).toContain('  - key: queue\n    path: static/app/dist/queue\n');
     for (const name of [
       'getNightRound',
+      'getFindings',
       'startScan',
       'reopen',
       'dismiss',

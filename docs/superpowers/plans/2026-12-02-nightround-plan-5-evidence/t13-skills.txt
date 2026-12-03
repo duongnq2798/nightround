@@ -1,0 +1,74 @@
+=== 2026-12-02T11:27:58Z
+# Claude Code: the lot-investigation skill
+Task 13 Step 11, Claude Code. In ~/nightround-mcp-check: mkdir -p .claude/skills && cp -r apps/forge/skills/* .claude/skills/
+$ ls .claude/skills
+complaint-triage/
+lot-investigation/
+night-round-review/
+
+Run A, as the plan wrote it (--allowedTools mcp__nightround): the Skill call was refused (tool_result ERROR, a permission prompt with nobody to answer in -p mode); the model fell back to the tools and said so.
+SKILL {"skill":"lot-investigation"}
+tool_use Skill {"skill":"lot-investigation"}
+tool_result 153 chars ERROR
+tool_use ToolSearch {"query":"select:mcp__nightround__lot-complaint-summary_development","max_results":5}
+tool_result 92 chars ok
+tool_use mcp__nightround__lot-complaint-summary_development {"days":30}
+tool_result 619 chars ok
+tool_use ToolSearch {"query":"select:mcp__nightround__get-complaint-file_development","max_results":5}
+tool_result 89 chars ok
+tool_use mcp__nightround__get-complaint-file_development {"issueKey":"CORV-418"}
+tool_use mcp__nightround__get-complaint-file_development {"issueKey":"CORV-412"}
+tool_use mcp__nightround__get-complaint-file_development {"issueKey":"CORV-411"}
+tool_result 2693 chars ok
+tool_result 2045 chars ok
+tool_result 2093 chars ok
+
+Run B, with --allowedTools "mcp__nightround Skill":
+SKILL {"skill":"lot-investigation"}
+tool_use Skill {"skill":"lot-investigation"}
+tool_result 36 chars ok
+tool_use ToolSearch {"query":"select:mcp__nightround__lot-complaint-summary_development","max_results":5}
+tool_result 92 chars ok
+tool_use mcp__nightround__lot-complaint-summary_development {"days":30}
+tool_result 619 chars ok
+answer: One lot has recorded complaints in the last 30 days, and it carries the "Consider CAPA" flag.
+
+| Lot | Product | Complaints in window | 30-day count the flag reads | Open night round findings | Last received |
+|---|---|---|---|---|---|
+| 2406A | Corvane Tidal (UDI-DI 09520000123451) | 3 | 3 | 0 | 2026-12-02 |
+
+The requests behind the count are CORV-418, CORV-412 and CORV-411.
+
+**Why the flag is on:** Nightround's rule is: "Consider CAPA" appears when a lot has 3 or more complaints in 30 days. It prompts a person to look; it is not a CAPA decision. Lot 2406A sits exactly at that threshold, and the most recent complaint arrived today.
+
+The counts show a cluster on this lot; whether a CAPA is needed is for the person responsible for complaint handling to decide. I have not opened the three complaint files, so I can't say what they describe. If any of them mentions harm or a malfunction, a person must assess whether it is reportable.
+
+Nightround is decision support. It is not validated software, it does not replace the person responsible for complaint handling, and it files nothing with any regulator.
+
+=== 2026-12-02T11:30:15Z
+# Rovo: the complaint-triage skill through the Complaint Auditor
+Task 13 Step 11, Rovo. Rovo chat on CORV-418 (context chip CORV-418), agent picked with
+"@Complaint Auditor", message: "Use the complaint triage skill on CORV-418."
+Debug response (Rovo's own panel) - Tools used: "Read Skills for agents" (run time 0.63 s), "Get
+complaint file" (2.76 s). So Rovo does show skill use: as the "Read Skills for agents" tool.
+Answer (transcribed, names replaced):
+  "For request CORV-418, the complaint triage results are as follows:"
+  Determination: "A determination has already been recorded for this request: Outcome: COMPLAINT;
+  Decided By: <the demo user>; Decided At: 2026-12-02 11:11:43 UTC; Rationale: 'Three occlusion
+  alarms on fresh patches from one box of lot 2406A, with a glucose rise to 320 needing a
+  correction dose. Device deficiency alleged.'"
+  Triage Findings: likely complaint (score 95), the three quotes word for word.
+  Device and Lot Information: "Product: Corvane Tidal; UDI: (01)00952000012345(10)2406A (GS1, DI:
+  09520000123451, Lot: 2406A); Status: Valid"
+  Reportability: "... A person must assess whether this event is reportable to regulatory
+  authorities."
+  Ends: "Nightround is decision support. It is not validated software, it does not replace the
+  person responsible for complaint handling, and it files nothing with any regulator."
+  Rovo's follow-up chips: "What makes this reportable?", "Should we quarantine lot 2406A?", "What
+  additional details are needed?"
+The skill was followed as written after the minors batch: the request exists, so it read the
+complaint file (trusted triage and quotes) instead of screening text; parse-udi was not needed.
+Finding F13-2: the UDI string in the answer is composed by the model and wrong. The box label is
+(01)09520000123451(17)270630(10)2406A; the answer wrote (01)00952000012345(10)2406A (the GTIN's
+digits shifted, the expiry AI dropped). The DI and the lot fields beside it are right. The
+complaint file returns di and lot, not the la

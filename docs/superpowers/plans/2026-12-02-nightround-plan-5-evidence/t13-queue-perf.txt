@@ -1,0 +1,31 @@
+=== 2026-12-03T01:27:15Z
+# Step 14, Night round page load on CORV after round #2 (app 3.11.0), Resource Timing
+Method (same as Plan 4's t10-queue-perf and the panel's t10-panel-perf): in the Jira page, from the start of the app's
+iframe resource (*.cdn.prod.atlassian-dev.net, initiatorType iframe) to the end of the first Forge invoke
+(graphql/pq/17357ad1...) that starts after it. Warm reloads in Chrome, 1,920 px wide, 3 Dec 2026, 01:16 to 01:27 UTC.
+The page held round #2 (11 findings). Budget: median <= 1,800 ms. Budget unchanged.
+
+Every attempt, in order (ms; "not measured" means no number was taken):
+Series A, 01:16-01:18 UTC (10 s wait per reload)
+  warm-up 2,692
+  A1 1,404   A2 1,593   A3 1,696
+  A4 not measured: Jira had not started the app's iframe 10 s after navigation
+  A5 26,328: the iframe started at 11.0 s and its first invoke only at 36.5 s. At that time another project's
+     test run (vitest, not this repository) held the CPU at about 55%; the invoke itself took 0.9 s.
+Series B, 01:20-01:22 UTC (15 s wait per reload, after the CPU load fell to 27%)
+  B1 1,905   B2 1,599   B3 2,110
+  B4, B5 not measured: no iframe 15 s after navigation; in B5 the Jira page still had no iframe in the DOM at 69 s
+     and screenshots timed out, so the tab was replaced.
+Series C, 01:24-01:27 UTC, a fresh tab; each reload waits until the first invoke has answered, so no run is lost
+  warm-up 1,710 (Jira itself started the iframe 84 s after navigation; measured from the iframe's start)
+  C1 1,859 (iframe at 26.4 s)   C2 1,274   C3 1,367   C4 1,503   C5 1,851
+
+Results:
+  Series C, the one complete series of 5: median 1,503 ms, max 1,859 ms. PASS.
+  All 12 measured runs (A1-A3, A5, B1-B3, C1-C5): median 1,648 ms (1,599 and 1,696). PASS.
+  Series A alone has a median <= 1,696 ms whatever A4 was; series B alone cannot be judged (two runs missing).
+The slow and missing runs were spent before the app's iframe started (Jira's own page) or, in A5, while another
+process held the CPU; the app's own part (iframe start to first answer) stayed between 1.3 and 2.1 s in every run
+without contention.
+For comparison, Plan 4 on 3.4.0 measured a warm median of 2,015 ms (t10-queue-perf); R17 made the first call light.
+

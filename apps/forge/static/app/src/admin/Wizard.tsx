@@ -18,6 +18,9 @@ import {
   gateStep,
   type LoadRun,
   loadProgress,
+  MCP_COPY,
+  mcpCommand,
+  mcpStep,
   PROJECT_COPY,
   progressTenth,
   projectStep,
@@ -294,6 +297,7 @@ export function Wizard({
   const demo = demoStep(state, loadRun);
   const devices = devicesStep(state, devicesRun);
   const gate = gateStep(state, gateRun);
+  const mcp = mcpStep(state);
   const counts = progress ?? { loaded: state.demo.loaded, total: state.demo.total };
   const showBar = loading || demo.status === 'failed' || demo.status === 'incomplete';
   const exists = state.demoProject.exists;
@@ -408,6 +412,23 @@ export function Wizard({
               onActivity={onGate}
             />
           )}
+        </Step>
+
+        <Step index={5} view={mcp} lineRef={lineRef(5)}>
+          <Text>{MCP_COPY.enable}</Text>
+          <Text>{MCP_COPY.add}</Text>
+          {/* Task 14: a read-only text area, so a keyboard user can reach the command, and focus
+              selects it whole for copying. */}
+          <textarea
+            className="nr-command"
+            readOnly
+            rows={2}
+            spellCheck={false}
+            aria-label={MCP_COPY.commandLabel}
+            onFocus={(event) => event.currentTarget.select()}
+            value={mcpCommand(state.mcp.appId)}
+          />
+          <Text>{MCP_COPY.signIn}</Text>
         </Step>
       </ol>
     </Stack>
