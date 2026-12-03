@@ -17,6 +17,7 @@ import {
   gateStep,
   JUDGE_PATH_MINUTES,
   loadProgress,
+  loadProgressUpdate,
   MCP_COPY,
   MCP_SERVER_NAME,
   mcpCommand,
@@ -335,6 +336,25 @@ describe('the wizard frame', () => {
     expect(progressTenth(140, 418)).toBe(3);
     expect(progressTenth(418, 418)).toBe(10);
     expect(progressTenth(0, 0)).toBe(0);
+  });
+  it('moves the visible line with every batch and announces only a new tenth', () => {
+    const counts = { loaded: 360, total: 418 };
+    // 340 and 360 are both in the 8th tenth: the line still moves, nothing new is said.
+    expect(loadProgressUpdate(counts, 8, true)).toEqual({
+      line: 'Step 2 of 4: Loading demo data, 360 of 418',
+      say: null,
+      tenth: 8,
+    });
+    expect(loadProgressUpdate(counts, 7, true)).toEqual({
+      line: 'Step 2 of 4: Loading demo data, 360 of 418',
+      say: 'Step 2 of 4: Loading demo data, 360 of 418.',
+      tenth: 8,
+    });
+    expect(loadProgressUpdate(counts, 7, false)).toEqual({
+      line: null,
+      say: 'Loaded 360 of 418 requests.',
+      tenth: 8,
+    });
   });
   it('says why Load and Resume wait while devices are being set up', () => {
     expect(DEMO_COPY.blocked).toBe('The demo load can start again when the device setup finishes.');

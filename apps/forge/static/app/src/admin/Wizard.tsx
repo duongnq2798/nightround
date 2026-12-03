@@ -26,11 +26,11 @@ import {
   gateStep,
   type LoadRun,
   loadProgress,
+  loadProgressUpdate,
   MCP_COPY,
   mcpCommand,
   mcpStep,
   PROJECT_COPY,
-  progressTenth,
   projectStep,
   REMOVE_COPY,
   type Run,
@@ -282,16 +282,11 @@ export function Wizard({
             ? { ...run, ...counts }
             : { phase: 'loading', ...counts },
         );
-        const tenth = progressTenth(event.loaded, event.total);
-        if (tenth !== spokenTenth.current) {
-          spokenTenth.current = tenth;
-          if (setupActive.current) {
-            setSaid(`${setupStepLine('load', counts)}.`);
-            setSetupRun((run) => ({ ...run, line: setupStepLine('load', counts) }));
-          } else {
-            setSaid(`${loadProgress(event.loaded, event.total)}.`);
-          }
-        }
+        const update = loadProgressUpdate(counts, spokenTenth.current, setupActive.current);
+        spokenTenth.current = update.tenth;
+        const { line, say } = update;
+        if (line !== null) setSetupRun((run) => ({ ...run, line }));
+        if (say !== null) setSaid(say);
         return;
       }
       case 'slowdown':

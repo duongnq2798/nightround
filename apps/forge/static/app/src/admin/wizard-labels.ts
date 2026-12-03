@@ -301,6 +301,21 @@ const setupPosition = (step: SetupStepName) => `${SETUP_STEPS.indexOf(step) + 1}
 export const setupStepLine = (step: SetupStepName, counts?: { loaded: number; total: number }) =>
   `Step ${setupPosition(step)}: ${SETUP_DOING[step]}${counts ? `, ${counts.loaded} of ${counts.total}` : ''}`;
 
+/**
+ * One progress event of the demo load. The visible step line of a setup run follows every batch;
+ * the live region speaks only when a new tenth is reached, so a screen reader is not flooded.
+ */
+export function loadProgressUpdate(
+  counts: { loaded: number; total: number },
+  spokenTenth: number,
+  inSetup: boolean,
+): { line: string | null; say: string | null; tenth: number } {
+  const tenth = progressTenth(counts.loaded, counts.total);
+  const line = inSetup ? setupStepLine('load', counts) : null;
+  const said = inSetup ? `${line}.` : `${loadProgress(counts.loaded, counts.total)}.`;
+  return { line, say: tenth === spokenTenth ? null : said, tenth };
+}
+
 export function setupDoneLine(ms: number) {
   const total = Math.round(ms / 1000);
   const minutes = Math.floor(total / 60);
