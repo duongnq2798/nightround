@@ -16,17 +16,20 @@ import {
 } from './health-labels';
 import { UsageMeter } from './UsageMeter';
 
-/** A titled block of the tab: an h2, then one table or line. */
+/**
+ * A titled block of the tab: an h2, then one table or line. A plain block, not a section: each
+ * table's scroll box is the region named by this heading, and two regions with one name repeat.
+ */
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id}>
+    <div>
       <Stack space="space.100">
         <Heading size="small" as="h2" id={id}>
           {title}
         </Heading>
         {children}
       </Stack>
-    </section>
+    </div>
   );
 }
 
