@@ -1,0 +1,18 @@
+=== 2026-12-03T03:17:22Z
+# Task 10: design review of the admin Setup and Health tabs from live captures on 3.12.0/3.13.0 (premium-product-ui three-lens review; no design:* skills in this environment)
+Captures (browser zoom of the Forge frame, 2026-12-03): Setup tab while "Set up the demo" runs
+(step 1, then step 2 at 300/340/360 of 418), the guide card with the four step cards, step 4
+"Incomplete", Health with data (7 days, fallbacks, one night round, no errors).
+
+| # | Screen | Finding | Verdict | Fix |
+|---|--------|---------|---------|-----|
+| D1 | Setup, running | Step line "Step 2 of 4: Loading demo data, 340 of 418" beside "Loaded 360 of 418 requests": two numbers for one fact on one screen | Real (copy: nothing on a screen contradicts it) | 5d88a9f: the line follows every batch; only the live region keeps one announcement per tenth (loadProgressUpdate, tested) |
+| D2 | Health | Reason column shows the raw id "not-needed"; the empty line says runs that needed no LLM are not counted, which the table contradicts | Real | 53c4b1f: a label for every screening reason (not-needed, llm-unparseable, llm-unverified added), empty line "Every triage in the last 7 days used the LLM." |
+| D3 | Setup, guide card | Card promised "Consider CAPA" after only opening CORV-418 | Real (found in Task 11) | 3c2c124: the card has the judge record the determination first |
+| D4 | Setup, ready | Step 4 badge "Incomplete" under "Your demo is ready" | No change: ruled in Task 8 (JSM system workflow cannot carry the gate; the card's own line explains the safety net) |
+| D5 | Setup, running | The other step cards' buttons (for example "Use an existing project") stay clickable during a setup run | Minor, deferred with the Task 8 minor on the gate card buttons |
+| D6 | Setup | Hierarchy: page title, intro, proof line (decision support), LLM meter, tabs, then the step list | No finding |
+| D7 | Health | Days in mono, numbers right-aligned with grouping, UTC stated once under the tab, captions on every table, "Kinds only" note on errors | No finding |
+| D8 | Health | Empty states: "No night round yet.", "No errors in the last 30 days."; the all-empty Health was not captured live (a site with no data needs a fresh install); covered by the label tests | No finding live; not captured |
+| D9 | Health | "LLM calls 37 of 300" repeats the header meter | No change: the header is on both tabs; Health is the place that lists the figures |
+
