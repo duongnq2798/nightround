@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import type { WizardState } from '../../src/api-types';
-import { CORVANE_DEVICES, DEMO_PROJECT } from '../../src/domain/demo/dataset';
+import { CORVANE_DEVICES, corvaneDataset, DEMO_PROJECT } from '../../src/domain/demo/dataset';
 import { DEMO_BATCH } from '../../src/domain/demo-load';
 import { ACTION_KEYS } from '../../src/keys';
 import {
   DEMO_BATCH_SIZE,
   DEMO_COPY,
+  DEMO_FACTS,
   DEMO_NAME,
   DEVICE_COUNTS,
   DEVICES_COPY,
   demoStep,
   devicesStep,
+  GUIDE_COPY,
   gateStep,
+  JUDGE_PATH_MINUTES,
   loadProgress,
   MCP_COPY,
   MCP_SERVER_NAME,
@@ -23,8 +26,13 @@ import {
   projectStep,
   REMOVE_COPY,
   removeConfirm,
+  SETUP_COPY,
   STEP_STATUS_TEXT,
   STEP_TITLES,
+  setupDoneLine,
+  setupFailedTitle,
+  setupHelp,
+  setupStepLine,
   slowDownLine,
   stepAppearance,
   stepPosition,
@@ -161,7 +169,7 @@ describe('step 2, the demo data', () => {
     });
     expect(demoStep(stopped, { phase: 'failed', error: 'Jira said no.' })).toEqual({
       status: 'failed',
-      line: 'Stopped at 140 of 418 requests. Resume continues from the batch that stopped.',
+      line: 'Stopped at 140 of 418 requests. Resume loads the batches that are left.',
     });
   });
   it('incomplete: a load that stopped earlier, and one that loaded everything but did not finish', () => {
@@ -375,5 +383,59 @@ describe('step 5, MCP tools (spec §6.3)', () => {
       signIn:
         'In Claude Code, run /mcp and sign in to Atlassian. Keep the name nightround: the Nightround skills pre-approve the tools of a server with that name.',
     });
+  });
+});
+
+describe('the judge path copy', () => {
+  it('names the button and its help line, with the time only once it is measured', () => {
+    expect(SETUP_COPY.button).toBe('Set up the demo');
+    expect(setupHelp(null)).toBe('Runs steps 1 to 4 in a row.');
+    expect(setupHelp(5)).toBe('Runs steps 1 to 4 in a row. It takes about 5 minutes.');
+    expect(setupHelp(1)).toBe('Runs steps 1 to 4 in a row. It takes about 1 minute.');
+    // Task 11 measures it; until then no time is promised.
+    expect(JUDGE_PATH_MINUTES).toBeNull();
+  });
+
+  it('says which step is running, with the load counts', () => {
+    expect(setupStepLine('project')).toBe('Step 1 of 4: Creating the project');
+    expect(setupStepLine('load', { loaded: 120, total: 418 })).toBe(
+      'Step 2 of 4: Loading demo data, 120 of 418',
+    );
+    expect(setupStepLine('load')).toBe('Step 2 of 4: Loading demo data');
+    expect(setupStepLine('devices')).toBe('Step 3 of 4: Setting up devices');
+    expect(setupStepLine('gate')).toBe('Step 4 of 4: Attaching the gate');
+  });
+
+  it('says the time taken in minutes and seconds', () => {
+    expect(setupDoneLine(192_000)).toBe('Demo ready in 3 min 12 s.');
+    expect(setupDoneLine(180_000)).toBe('Demo ready in 3 min.');
+    expect(setupDoneLine(42_400)).toBe('Demo ready in 42 s.');
+  });
+
+  it('names the step it stopped at', () => {
+    expect(setupFailedTitle('devices')).toBe('Set up the demo stopped at step 3 of 4');
+  });
+
+  it('keeps the guide card’s counts equal to what the demo data was written to show', () => {
+    const data = corvaneDataset();
+    expect(DEMO_FACTS.closed).toBe(data.filter((t) => t.closed).length);
+    expect(DEMO_FACTS.hidden).toBe(data.filter((t) => t.role === 'hidden-complaint').length);
+    expect(`CORV-${data.findIndex((t) => t.role === 'main-demo') + 1}`).toBe(DEMO_FACTS.request);
+    expect(CORVANE_DEVICES.lots.map((l) => l.lot)).toContain(DEMO_FACTS.lot);
+  });
+
+  it('gives the guide card four items, and no promise of a scan result', () => {
+    expect(GUIDE_COPY.title).toBe('Your demo is ready');
+    expect(GUIDE_COPY.items).toHaveLength(4);
+    expect(GUIDE_COPY.items[0]).toBe(
+      'In Corvane Support, open Queues, then Night round, and start a round over 365 days. The demo data holds 412 closed requests, written to hide 7 complaints.',
+    );
+    expect(GUIDE_COPY.items[1]).toBe(
+      'Open the first finding: the quote is the sentence behind it.',
+    );
+    expect(GUIDE_COPY.items[2]).toBe(
+      'Open CORV-418: the panel shows the determination and the lot.',
+    );
+    expect(GUIDE_COPY.items[3]).toBe('Open the Lots tab: lot 2406A says “Consider CAPA”.');
   });
 });

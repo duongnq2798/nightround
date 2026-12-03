@@ -6,6 +6,7 @@ import {
   MAX_SLOWDOWNS,
   resumeDemoLoad,
   runDemoLoad,
+  SlowdownWaits,
 } from '../../static/app/src/admin/demo-loader';
 import { DEMO_PARALLEL, RESUME_DELAY_MS } from '../../static/app/src/admin/wizard-labels';
 
@@ -206,9 +207,12 @@ describe('runDemoLoad (retryAfter and errors)', () => {
     expect(new Set(calls)).toEqual(new Set(ALL.map((b) => `batch ${b}`)));
     expect(service.slept).toEqual([1000, 1000, 1000]);
     expect(service.events.filter((e) => e.kind === 'slowdown')).toEqual([
-      { kind: 'slowdown', seconds: 3 },
-      { kind: 'slowdown', seconds: 2 },
-      { kind: 'slowdown', seconds: 1 },
+      { kind: 'slowdown', batch: 3, seconds: 3 },
+      { kind: 'slowdown', batch: 3, seconds: 2 },
+      { kind: 'slowdown', batch: 3, seconds: 1 },
+    ]);
+    expect(service.events.filter((e) => e.kind === 'retrying')).toEqual([
+      { kind: 'retrying', batch: 3 },
     ]);
     expect(service.calls.at(-1)).toBe('finish');
   });
@@ -292,3 +296,37 @@ describe('resumeDemoLoad (ruling 2: Resume waits, then reruns the batches left)'
     expect(result.demo.finishedAt).not.toBeNull();
   });
 });
+
+describe('SlowdownWaits (two batches slowing down at once)', () => {
+  it('shows the longest remaining wait, not the last event, and says the first entry once', () => {
+    const waits = new SlowdownWaits();
+    expect(waits.apply({ kind: 'slowdown', batch: 2, seconds: 5 })).toEqual({
+      seconds: 5,
+      entered: true,
+    });
+    // Batch 7 starts a shorter countdown: the line keeps the longer wait and does not re-announce.
+    expect(waits.apply({ kind: 'slowdown', batch: 7, seconds: 3 })).toEqual({
+      seconds: 5,
+      entered: false,
+    });
+    expect(waits.apply({ kind: 'slowdown', batch: 2, seconds: 4 })).toEqual({
+      seconds: 4,
+      entered: false,
+    });
+    expect(waits.apply({ kind: 'slowdown', batch: 7, seconds: 2 })).toEqual({
+      seconds: 4,
+      entered: false,
+    });
+    expect(waiting(waits.apply({ kind: 'retrying', batch: 2 }))).toBe(2);
+    expect(waits.active).toBe(true);
+    expect(waiting(waits.apply({ kind: 'retrying', batch: 7 }))).toBeNull();
+    expect(waits.active).toBe(false);
+    // A later slow-down is a new entry.
+    expect(waits.apply({ kind: 'slowdown', batch: 9, seconds: 1 })).toEqual({
+      seconds: 1,
+      entered: true,
+    });
+  });
+});
+
+const waiting = (r: { seconds: number } | null) => (r ? r.seconds : null);

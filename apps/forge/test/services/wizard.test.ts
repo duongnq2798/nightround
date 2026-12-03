@@ -557,6 +557,19 @@ describe('loadDemoBatch in parallel (P5)', () => {
     expect(f.queue.triage).toEqual([]);
   });
 
+  it('a finished load reports every request as loaded, even with no batch-done marks (sites loaded before the marks)', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    const demo = f.settings.setupValue.demo;
+    if (!demo) throw new Error('no demo record');
+    f.settings.setupValue = {
+      ...f.settings.setupValue,
+      demo: { ...demo, loaded: 418, finishedAt: '2026-12-01T10:04:00.000Z' },
+    };
+    expect(f.marks.doneBatches.size).toBe(0);
+    expect((await wizardState(f.deps)).demo).toMatchObject({ loaded: 418, total: 418 });
+  });
+
   it('counts the short last batch as 18', async () => {
     const f = setup();
     await createDemoProject(admin, f.deps);

@@ -141,7 +141,7 @@ export function demoStep(w: WizardState, run: LoadRun): StepView {
     case 'failed':
       return {
         status: 'failed',
-        line: `Stopped at ${loaded} of ${total} requests. Resume continues from the batch that stopped.`,
+        line: `Stopped at ${loaded} of ${total} requests. Resume loads the batches that are left.`,
       };
   }
   if (!w.demoProject.exists) return { status: 'not-started', line: PROJECT_FIRST };
@@ -273,3 +273,64 @@ export function mcpStep(w: WizardState): StepView {
     line: `Lets Claude Code and other MCP clients call the ${ACTION_KEYS.length} Nightround tools as the signed-in user. Tool names end in _${w.mcp.environment}.`,
   };
 }
+
+/**
+ * Minutes the judge path takes, from the live measurement (Task 11). Null until it is measured:
+ * the help line then promises no time.
+ */
+export const JUDGE_PATH_MINUTES: number | null = null;
+
+export const SETUP_COPY = { button: 'Set up the demo' } as const;
+
+export const setupHelp = (minutes: number | null = JUDGE_PATH_MINUTES) =>
+  minutes === null
+    ? 'Runs steps 1 to 4 in a row.'
+    : `Runs steps 1 to 4 in a row. It takes about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+
+const SETUP_STEPS = ['project', 'load', 'devices', 'gate'] as const;
+type SetupStepName = (typeof SETUP_STEPS)[number];
+const SETUP_DOING: Record<SetupStepName, string> = {
+  project: 'Creating the project',
+  load: 'Loading demo data',
+  devices: 'Setting up devices',
+  gate: 'Attaching the gate',
+};
+
+const setupPosition = (step: SetupStepName) => `${SETUP_STEPS.indexOf(step) + 1} of 4`;
+
+export const setupStepLine = (step: SetupStepName, counts?: { loaded: number; total: number }) =>
+  `Step ${setupPosition(step)}: ${SETUP_DOING[step]}${counts ? `, ${counts.loaded} of ${counts.total}` : ''}`;
+
+export function setupDoneLine(ms: number) {
+  const total = Math.round(ms / 1000);
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  if (minutes === 0) return `Demo ready in ${seconds} s.`;
+  return `Demo ready in ${minutes} min${seconds > 0 ? ` ${seconds} s` : ''}.`;
+}
+
+export const setupFailedTitle = (step: SetupStepName) =>
+  `Set up the demo stopped at step ${setupPosition(step)}`;
+
+/** What the demo data was written to show (domain/demo/dataset.ts); a test keeps them equal. */
+export const DEMO_FACTS = {
+  closed: 412,
+  hidden: 7,
+  request: 'CORV-418',
+  lot: '2406A',
+  windowDays: 365,
+} as const;
+
+/**
+ * The guide card. Counts are what the demo data was written to hold, never a promise of what a
+ * scan returns.
+ */
+export const GUIDE_COPY = {
+  title: 'Your demo is ready',
+  items: [
+    `In ${DEMO_NAME}, open Queues, then Night round, and start a round over ${DEMO_FACTS.windowDays} days. The demo data holds ${DEMO_FACTS.closed} closed requests, written to hide ${DEMO_FACTS.hidden} complaints.`,
+    'Open the first finding: the quote is the sentence behind it.',
+    `Open ${DEMO_FACTS.request}: the panel shows the determination and the lot.`,
+    `Open the Lots tab: lot ${DEMO_FACTS.lot} says “Consider CAPA”.`,
+  ],
+} as const;

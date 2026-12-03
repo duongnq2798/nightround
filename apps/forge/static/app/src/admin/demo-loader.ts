@@ -14,7 +14,8 @@ export interface BatchReply {
 
 export type LoadEvent =
   | { kind: 'progress'; loaded: number; total: number }
-  | { kind: 'slowdown'; seconds: number }
+  | { kind: 'slowdown'; batch: number; seconds: number }
+  | { kind: 'retrying'; batch: number }
   | { kind: 'resuming' }
   | { kind: 'finishing' };
 
@@ -34,6 +35,31 @@ export const MAX_SLOWDOWNS = 10;
 /** Requests in a batch: DEMO_BATCH_SIZE, except the last, which holds what is left. */
 const batchSize = (batch: number, total: number) =>
   Math.max(0, Math.min(DEMO_BATCH_SIZE, total - (batch - 1) * DEMO_BATCH_SIZE));
+
+/**
+ * The batches now waiting on a slow-down. With several at once the page shows the longest
+ * remaining wait, and announces only the entry into a slow-down, not every batch's countdown.
+ */
+export class SlowdownWaits {
+  private readonly waits = new Map<number, number>();
+
+  get active(): boolean {
+    return this.waits.size > 0;
+  }
+
+  /** Takes a `slowdown` or `retrying` event; null when no batch waits any more. */
+  apply(event: LoadEvent): { seconds: number; entered: boolean } | null {
+    const wasActive = this.active;
+    if (event.kind === 'slowdown') this.waits.set(event.batch, event.seconds);
+    else if (event.kind === 'retrying') this.waits.delete(event.batch);
+    if (!this.active) return null;
+    return { seconds: Math.max(...this.waits.values()), entered: !wasActive };
+  }
+
+  clear(): void {
+    this.waits.clear();
+  }
+}
 
 /**
  * Loads the batches that have no done mark in `from.doneBatches`, up to `parallel` at once, then
@@ -69,10 +95,11 @@ export async function runDemoLoad(
       }
       for (let wait = Math.max(1, Math.ceil(reply.retryAfter)); wait > 0; wait--) {
         if (failure) return false;
-        ports.onEvent({ kind: 'slowdown', seconds: wait });
+        ports.onEvent({ kind: 'slowdown', batch, seconds: wait });
         await ports.sleep(1000);
       }
       if (failure) return false;
+      ports.onEvent({ kind: 'retrying', batch });
     }
   }
 

@@ -3,12 +3,20 @@ import Heading from '@atlaskit/heading';
 import Lozenge from '@atlaskit/lozenge';
 import { Inline, Stack, Text } from '@atlaskit/primitives/compiled';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import type { AdminState, WizardState } from '../../../../src/api-types';
+import type { AdminState, GateChange, WizardState } from '../../../../src/api-types';
 import { call, messageOf } from '../shared/api';
 import { Notice } from '../shared/Notice';
 import { cssVar, meterTokens } from './admin-labels';
-import { type BatchReply, type LoadEvent, resumeDemoLoad, runDemoLoad } from './demo-loader';
+import {
+  type BatchReply,
+  type LoadEvent,
+  resumeDemoLoad,
+  runDemoLoad,
+  SlowdownWaits,
+} from './demo-loader';
 import { GateCard } from './Gate';
+import { JudgePath } from './JudgePath';
+import { type SetupPorts, type SetupStep, setupDemo } from './setup-demo';
 import {
   DEMO_COPY,
   DEVICES_COPY,
@@ -27,9 +35,14 @@ import {
   REMOVE_COPY,
   type Run,
   removeConfirm,
+  SETUP_COPY,
   STEP_STATUS_TEXT,
   STEP_TITLES,
   type StepView,
+  setupDoneLine,
+  setupFailedTitle,
+  setupHelp,
+  setupStepLine,
   slowDownLine,
   stepAppearance,
   stepPosition,
@@ -164,6 +177,16 @@ export function Wizard({
     demo: null,
     devices: null,
   });
+  // "Set up the demo": the step it is on and what it showed last, and how it ended.
+  const [setupRun, setSetupRun] = useState<{
+    running: boolean;
+    line: string;
+    tookMs: number | null;
+    failed: { step: SetupStep; message: string } | null;
+  }>({ running: false, line: '', tookMs: null, failed: null });
+  const setupActive = useRef(false);
+  const waits = useRef(new SlowdownWaits());
+  const setupLineId = useId();
   // WCAG 4.1.3: what finished or moved on, said without moving focus.
   const [said, setSaid] = useState('');
   const spokenTenth = useRef(-1);
@@ -188,29 +211,30 @@ export function Wizard({
   // A load batch and a device setup both rewrite the setup record, so neither starts during the
   // other (review minor 1).
   const settingUp = devicesRun === 'running';
+  const setupBusy = setupRun.running;
 
-  useEffect(() => onLoading(loading), [loading, onLoading]);
+  useEffect(() => onLoading(loading || setupBusy), [loading, setupBusy, onLoading]);
 
   // Ruling 3: closing or reloading the page mid-load leaves a half-filled batch behind.
   useEffect(() => {
-    if (!loading) return;
+    if (!loading && !setupBusy) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = '';
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [loading]);
+  }, [loading, setupBusy]);
 
   const fail = (step: 'project' | 'demo' | 'devices', error: unknown) =>
     setErrors((current) => ({ ...current, [step]: messageOf(error) }));
   const clear = (step: 'project' | 'demo' | 'devices') =>
     setErrors((current) => ({ ...current, [step]: null }));
 
-  /** Runs one step's call; whatever happens, the state shown afterwards is read again. */
-  async function act(
+  /** Runs one step's call and shows its state on the card; a failure shows there and is thrown. */
+  async function perform(
     step: 'project' | 'devices',
-    index: 1 | 3,
+    index: 1 | 3 | null,
     setRun: (run: Run) => void,
     request: () => Promise<WizardState>,
   ) {
@@ -219,13 +243,25 @@ export function Wizard({
     try {
       const next = await request();
       // The focused line is read out, so the status region stays quiet here.
-      focusStep.current = index;
+      if (index !== null) focusStep.current = index;
       onState(next);
       setRun('idle');
+      return next;
     } catch (error) {
       fail(step, error);
       setRun('failed');
+      throw error;
     }
+  }
+
+  /** A step button: whatever happens, the state shown afterwards is read again. */
+  async function act(
+    step: 'project' | 'devices',
+    index: 1 | 3,
+    setRun: (run: Run) => void,
+    request: () => Promise<WizardState>,
+  ) {
+    await perform(step, index, setRun, request).catch(() => undefined);
     await refresh().catch(() => undefined);
   }
 
@@ -237,22 +273,41 @@ export function Wizard({
   const onEvent = (event: LoadEvent) => {
     switch (event.kind) {
       case 'progress': {
-        setProgress({ loaded: event.loaded, total: event.total });
-        setLoadRun({ phase: 'loading', loaded: event.loaded, total: event.total });
+        const counts = { loaded: event.loaded, total: event.total };
+        setProgress(counts);
+        // A batch still waiting keeps the slow-down line on screen.
+        setLoadRun((run) =>
+          run.phase === 'slowdown' && waits.current.active
+            ? { ...run, ...counts }
+            : { phase: 'loading', ...counts },
+        );
         const tenth = progressTenth(event.loaded, event.total);
         if (tenth !== spokenTenth.current) {
           spokenTenth.current = tenth;
-          setSaid(`${loadProgress(event.loaded, event.total)}.`);
+          if (setupActive.current) {
+            setSaid(`${setupStepLine('load', counts)}.`);
+            setSetupRun((run) => ({ ...run, line: setupStepLine('load', counts) }));
+          } else {
+            setSaid(`${loadProgress(event.loaded, event.total)}.`);
+          }
         }
         return;
       }
       case 'slowdown':
+      case 'retrying': {
+        // Several batches can wait at once: show the longest wait, and say it once on entry.
+        const wait = waits.current.apply(event);
         setLoadRun((run) => {
           const counts = 'loaded' in run ? run : { loaded: 0, total: state.demo.total };
-          if (run.phase !== 'slowdown') setSaid(`${slowDownLine(event.seconds)}.`);
-          return { phase: 'slowdown', ...counts, seconds: event.seconds };
+          return wait
+            ? { phase: 'slowdown', ...counts, seconds: wait.seconds }
+            : run.phase === 'slowdown'
+              ? { phase: 'loading', ...counts }
+              : run;
         });
+        if (wait?.entered) setSaid(`${slowDownLine(wait.seconds)}.`);
         return;
+      }
       case 'resuming':
         setLoadRun({ phase: 'resuming' });
         return;
@@ -270,21 +325,92 @@ export function Wizard({
     onEvent,
   };
 
-  async function load(resume: boolean) {
+  /** Step 2's call: a fresh load from `from`, or a resume. A failure shows on the card and is thrown. */
+  async function runLoad(from: WizardState, resume: boolean) {
     clear('demo');
     spokenTenth.current = -1;
-    focusStep.current = 2;
-    setLoadRun(resume ? { phase: 'resuming' } : { phase: 'loading', ...state.demo });
+    waits.current.clear();
+    setLoadRun(resume ? { phase: 'resuming' } : { phase: 'loading', ...from.demo });
     try {
-      const next = resume ? await resumeDemoLoad(ports) : await runDemoLoad(state.demo, ports);
+      const next = resume ? await resumeDemoLoad(ports) : await runDemoLoad(from.demo, ports);
       onState(next);
       setLoadRun({ phase: 'idle' });
-      setSaid(demoStep(next, { phase: 'idle' }).line);
+      return next;
     } catch (error) {
       fail('demo', error);
       setLoadRun({ phase: 'failed', error: messageOf(error) });
+      throw error;
+    } finally {
+      waits.current.clear();
+      setProgress(null);
     }
-    setProgress(null);
+  }
+
+  async function load(resume: boolean) {
+    focusStep.current = 2;
+    try {
+      const next = await runLoad(state, resume);
+      setSaid(demoStep(next, { phase: 'idle' }).line);
+    } catch {
+      // The card shows the failure.
+    }
+    await refresh().catch(() => undefined);
+  }
+
+  /** "Set up the demo": steps 1 to 4 through the same calls the step buttons make. */
+  async function setUpDemo() {
+    const key = state.demoProject.key;
+    setupActive.current = true;
+    setSetupRun({ running: true, line: '', tookMs: null, failed: null });
+    let at: SetupStep = 'project';
+    const setupPorts: SetupPorts = {
+      state: () => call<WizardState>('wizardState'),
+      createProject: () =>
+        perform('project', null, setProjectRun, () => call<WizardState>('createDemoProject')),
+      // A load with batches already in resumes, as the Resume button does.
+      load: (from) => runLoad(from, from.demo.loaded > 0),
+      devices: () =>
+        perform('devices', null, setDevicesRun, () => call<WizardState>('setupDevices')),
+      gate: async () => {
+        setGateRun('attach');
+        try {
+          const change = await call<GateChange>('attachGate', { projectKey: key });
+          if (change.errors.length > 0) throw new Error(change.errors.join(' '));
+          const next = await call<WizardState>('wizardState');
+          onState(next);
+          setGateRun('idle');
+          return next;
+        } catch (error) {
+          setGateRun('failed');
+          throw error;
+        }
+      },
+      now: () => Date.now(),
+      onStep: (step, status) => {
+        if (status === 'running') {
+          at = step;
+          spokenTenth.current = -1;
+          const line = setupStepLine(step);
+          setSetupRun((run) => ({ ...run, line }));
+          setSaid(`${line}.`);
+        }
+      },
+    };
+    try {
+      const { state: next, ms } = await setupDemo(setupPorts);
+      onState(next);
+      setSetupRun({ running: false, line: '', tookMs: ms, failed: null });
+      setSaid(setupDoneLine(ms));
+    } catch (error) {
+      setSetupRun({
+        running: false,
+        line: '',
+        tookMs: null,
+        failed: { step: at, message: messageOf(error) },
+      });
+      setSaid(`${setupFailedTitle(at)}.`);
+    }
+    setupActive.current = false;
     await refresh().catch(() => undefined);
   }
 
@@ -303,6 +429,12 @@ export function Wizard({
   const exists = state.demoProject.exists;
   const canLoad = exists && demo.status === 'not-started';
   const canResume = demo.status === 'failed' || demo.status === 'incomplete';
+  const allDone = [project, demo, devices, gate].every((view) => view.status === 'done');
+  const anyRunning =
+    loading ||
+    settingUp ||
+    projectRun === 'running' ||
+    ['read', 'attach', 'remove'].includes(gateRun);
 
   return (
     <Stack space="space.200">
@@ -313,6 +445,35 @@ export function Wizard({
         {WIZARD_TITLE}
       </Heading>
       <Text>{WIZARD_INTRO}</Text>
+      {allDone ? (
+        <JudgePath took={setupRun.tookMs === null ? null : setupDoneLine(setupRun.tookMs)} />
+      ) : (
+        <Stack space="space.100">
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            <Button
+              appearance="primary"
+              isDisabled={setupBusy || anyRunning}
+              aria-describedby={setupBusy ? setupLineId : undefined}
+              onClick={() => void setUpDemo()}
+            >
+              {SETUP_COPY.button}
+            </Button>
+            <Text size="small" color="color.text.subtle">
+              {setupHelp()}
+            </Text>
+          </Inline>
+          {setupBusy && (
+            <Text id={setupLineId}>
+              <span className="nr-tabular">{setupRun.line}</span>
+            </Text>
+          )}
+          {setupRun.failed && (
+            <Notice tone="error" title={setupFailedTitle(setupRun.failed.step)} headingLevel="h3">
+              <Text>{setupRun.failed.message}</Text>
+            </Notice>
+          )}
+        </Stack>
+      )}
       <ol className="nr-steps">
         <Step index={1} view={project} lineRef={lineRef(1)}>
           {!exists && (
@@ -408,7 +569,9 @@ export function Wizard({
               projectKey={state.demoProject.key}
               record={gateRecord}
               embedded
-              attachBlockedBy={state.demo.finishedAt ? undefined : gateLine}
+              attachBlockedBy={
+                setupBusy ? setupLineId : state.demo.finishedAt ? undefined : gateLine
+              }
               onActivity={onGate}
             />
           )}

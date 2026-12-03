@@ -42,6 +42,7 @@ Nightround reads the whole ticket, comments included, and flags it with the exac
 - [Evaluation method](#evaluation-method)
 - [For developers: one core, many surfaces](#for-developers-one-core-many-surfaces)
 - [How to evaluate Nightround in 5 minutes](#how-to-evaluate-nightround-in-5-minutes)
+- [For judges](#for-judges)
 - [Where things are in this repository](#where-things-are-in-this-repository)
 - [Development](#development)
 - [Limits, stated plainly](#limits-stated-plainly)
@@ -416,6 +417,10 @@ You need Node.js 24 or later and git. No Atlassian site, no account, no key.
 5. **Read the platform proof.** Open the [spike results](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md) and the two screenshots above.
 
 The Forge app gets its own judge path, an installation link and a walkthrough, once Plan 6 ships it. Its target is under 5 minutes from an empty site to the full demo.
+
+## For judges
+
+The Forge app on a Jira Service Management site: one button, "Set up the demo", creates the demo project and loads the data, then a guide card shows the four screens to open. The step-by-step path, from the installation link to the Lots tab, is in [docs/judges.md](docs/judges.md).
 
 ## Where things are in this repository
 

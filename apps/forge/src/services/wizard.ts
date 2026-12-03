@@ -88,7 +88,9 @@ function stateOf(args: {
     },
     demo: {
       // Without a demo record the marks are not Nightround's load (Remove demo data clears them).
-      loaded: setup.demo ? args.count.loaded : 0,
+      // A finished load had every batch in (finish refuses otherwise), so a site loaded before
+      // batch-done marks existed still reads as fully loaded.
+      loaded: setup.demo ? (setup.demo.finishedAt ? setup.demo.total : args.count.loaded) : 0,
       total: setup.demo?.total ?? demoDataset().length,
       doneBatches: setup.demo ? args.count.doneBatches : [],
       finishedAt: setup.demo?.finishedAt ?? null,
