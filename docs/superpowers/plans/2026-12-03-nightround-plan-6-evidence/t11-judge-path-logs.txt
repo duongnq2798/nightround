@@ -1,0 +1,44 @@
+=== 2026-12-03T02:53:58Z | exit 0
+$ forge logs -e development --since 6m -n 400
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.0.0.
+
+INFO    2026-12-03T02:50:41.977Z 788004f8-ce3d-4765-8dcb-f5fa3cebfd65 {"level":"info","message":"demo project created","projectKey":"CORV"}
+INFO    2026-12-03T02:51:00.950Z 68a197e4-ce01-4d2e-99e5-a0cc76eea3b4 {"level":"info","message":"demo batch loaded","batch":3,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:51:01.356Z 73cd37e1-aaa7-4715-aa2b-d3efc51b05b8 {"level":"info","message":"demo batch loaded","batch":1,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:51:01.932Z c6dd9c5a-eb02-4c4e-9e7f-799cd991aa3d {"level":"info","message":"demo batch loaded","batch":2,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:51:19.102Z 31405e4c-eb1f-4394-b261-73a3e66dc717 {"level":"info","message":"demo batch loaded","batch":5,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:51:19.332Z 7710cd93-f48a-48d2-b8d7-b7519f042b83 {"level":"info","message":"demo batch loaded","batch":4,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:51:19.832Z 121ac48c-0b92-4011-85f9-3a67a222c508 {"level":"info","message":"demo batch loaded","batch":6,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:51:37.179Z 82698642-d0ff-4de6-9ddc-1a743597f506 {"level":"info","message":"demo batch loaded","batch":7,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:51:37.876Z 113ead7d-6c86-4192-bd43-af859aef4287 {"level":"info","message":"demo batch loaded","batch":8,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:51:38.725Z 1d14c418-c69c-4fd0-a390-4e1d0a081f42 {"level":"info","message":"demo batch loaded","batch":9,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:51:54.735Z b23cf1e3-a372-47c2-bed5-2cc5cef990b6 {"level":"info","message":"demo batch loaded","batch":10,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:51:55.113Z e6a8fd4e-c0ac-4b5a-b1c2-3c6db4f8775f {"level":"info","message":"demo batch loaded","batch":12,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:51:55.735Z 9269a686-1ae1-482f-bbdc-bf7248cb8f30 {"level":"info","message":"demo batch loaded","batch":11,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:52:12.897Z 65f0084f-ba26-4213-9ad1-3b3f94e6e1a0 {"level":"info","message":"demo batch loaded","batch":13,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:52:13.299Z 9cb54b3f-f260-4c59-8f34-10f38b0e9570 {"level":"info","message":"demo batch loaded","batch":15,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:52:15.324Z bade803d-cf97-4e88-9f71-a746a103fabd {"level":"info","message":"demo batch loaded","batch":14,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:52:31.657Z 234d0bfa-578a-41ec-8556-4c3eb5a3247c {"level":"info","message":"demo batch loaded","batch":17,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:52:31.951Z 39789971-31b1-4a87-aee6-1a781154220d {"level":"info","message":"demo batch loaded","batch":16,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:52:32.607Z 466f8133-1525-4804-a4f8-5f79bdbc1d8f {"level":"info","message":"demo batch loaded","batch":18,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:52:48.579Z c2760bf9-ca8e-4050-940c-cdd3308f761b {"level":"info","message":"demo batch loaded","batch":21,"created":18,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:52:48.863Z 0e5f0bcc-841e-46ec-be95-c59e1c87400e {"level":"info","message":"demo batch loaded","batch":19,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:52:50.138Z b540222d-c900-46fc-acc6-11b07f6336a5 {"level":"info","message":"demo batch loaded","batch":20,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-03T02:52:52.613Z 2a68d873-7845-4494-be61-be93a9616c22 {"level":"info","message":"demo load finished","queued":6}
+INFO    2026-12-03T02:52:53.495Z 961f5911-3db2-4210-957b-ace8043a160b {"level":"info","message":"triage written","issueKey":"CORV-400","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-03T02:52:53.496Z 961f5911-3db2-4210-957b-ace8043a160b {"level":"info","message":"triage","issueKey":"CORV-400","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}}
+INFO    2026-12-03T02:52:53.932Z 6671ecb7-5b94-4255-bbeb-d3e9a02066d9 {"level":"info","message":"triage written","issueKey":"CORV-403","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-03T02:52:53.933Z 6671ecb7-5b94-4255-bbeb-d3e9a02066d9 {"level":"info","message":"triage","issueKey":"CORV-403","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}}
+INFO    2026-12-03T02:52:54.077Z dea73d80-b63b-4101-bf19-2b17b7c668e9 {"level":"info","message":"triage written","issueKey":"CORV-406","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-03T02:52:54.078Z dea73d80-b63b-4101-bf19-2b17b7c668e9 {"level":"info","message":"triage","issueKey":"CORV-406","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}}
+INFO    2026-12-03T02:52:54.590Z 2f912128-6146-400c-95d0-b04441241eb4 {"level":"info","message":"triage written","issueKey":"CORV-409","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-03T02:52:54.591Z 2f912128-6146-400c-95d0-b04441241eb4 {"level":"info","message":"triage","issueKey":"CORV-409","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}}
+INFO    2026-12-03T02:52:54.987Z 3f122860-73e1-42fe-af19-ac035827b52d {"level":"info","message":"devices set up","registry":"assets"}
+INFO    2026-12-03T02:52:55.089Z a4c964a1-0e01-4921-866d-28d6670e46af {"level":"info","message":"triage written","issueKey":"CORV-412","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-03T02:52:55.090Z a4c964a1-0e01-4921-866d-28d6670e46af {"level":"info","message":"triage","issueKey":"CORV-412","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}}
+INFO    2026-12-03T02:52:55.157Z 62cc5e36-3027-41ac-a3a5-2ef24f6a4605 {"level":"info","message":"triage written","issueKey":"CORV-415","reason":"created","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}
+INFO    2026-12-03T02:52:55.158Z 62cc5e36-3027-41ac-a3a5-2ef24f6a4605 {"level":"info","message":"triage","issueKey":"CORV-415","reason":"created","retryCount":0,"outcome":{"status":"written","mode":"hybrid","fallbackReason":null,"cached":true,"llmCalls":0,"retry":false}}
+INFO    2026-12-03T02:52:59.196Z 3c86ed2a-b6a3-4341-908e-e9e97ad8db69 {"level":"info","message":"gate attach","projectKey":"CORV","workflows":2,"errors":0}
+INFO    2026-12-03T02:53:37.798Z 309979e8-f701-4734-a6b6-4fb9cac29733 {"level":"info","message":"scan started","scanId":"acaa5d09-e0d0-4d9d-b8e2-e4743b79ee0a","projectKey":"CORV","windowDays":365}
+
