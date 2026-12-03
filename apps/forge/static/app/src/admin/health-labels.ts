@@ -45,7 +45,7 @@ export const HEALTH = {
     errors: ['Time (UTC)', 'Where', 'Kind'],
   },
   empty: {
-    fallbacks: 'Every triage in the last 7 days used the LLM, or needed none.',
+    fallbacks: 'Every triage in the last 7 days used the LLM.',
     scans: 'No night round yet.',
     errors: `No errors in the last ${ERROR_DAYS} days.`,
   },
@@ -58,6 +58,9 @@ const FALLBACKS: Record<string, string> = {
   'kill-switch': 'LLM turned off',
   'llm-error': 'LLM error',
   'no-llm': 'No LLM available',
+  'not-needed': 'Not needed: the rules found nothing to check',
+  'llm-unparseable': 'LLM answer could not be read',
+  'llm-unverified': 'LLM quotes not found in the request',
 };
 
 /** A reason the app does not know yet is shown as it is, so nothing is hidden. */

@@ -7,9 +7,7 @@ describe('health labels', () => {
     expect(HEALTH.tabs).toEqual({ label: 'Setup views', setup: 'Setup', health: 'Health' });
     expect(HEALTH.empty.errors).toBe('No errors in the last 30 days.');
     expect(HEALTH.empty.scans).toBe('No night round yet.');
-    expect(HEALTH.empty.fallbacks).toBe(
-      'Every triage in the last 7 days used the LLM, or needed none.',
-    );
+    expect(HEALTH.empty.fallbacks).toBe('Every triage in the last 7 days used the LLM.');
     expect(HEALTH.headings).toEqual({
       today: 'Today',
       days: 'Last 7 days',
@@ -52,6 +50,13 @@ describe('health labels', () => {
     expect(fallbackLabel('llm-error')).toBe('LLM error');
     expect(fallbackLabel('no-llm')).toBe('No LLM available');
     expect(fallbackLabel('something-new')).toBe('something-new');
+  });
+
+  it('names every reason the screening package gives, in words', () => {
+    // packages/screening FallbackReason; a raw id on the Health tab reads as a defect.
+    expect(fallbackLabel('not-needed')).toBe('Not needed: the rules found nothing to check');
+    expect(fallbackLabel('llm-unparseable')).toBe('LLM answer could not be read');
+    expect(fallbackLabel('llm-unverified')).toBe('LLM quotes not found in the request');
   });
 
   it('writes a duration in seconds, then in minutes', () => {
