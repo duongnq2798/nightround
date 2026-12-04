@@ -15,3 +15,17 @@ Left empty for the builder: country of residence, the installation link, the two
 the three eligibility statements, the video, and the Terms box and Submit on the Submit step.
 The Submit step was reached by "Save & continue"; nothing on it was clicked. Status: DRAFT, 2/5 steps.
 
+=== 2026-12-04T08:50:32Z
+# Task 14: the demo video URL pasted into the Devpost draft and saved, not submitted (the user said in chat to paste it)
+Project details, Demo video URL = https://youtu.be/gVqK5V0J7Xw (the demo video, 4:33, made from
+docs/submission/video-script.md and uploaded to YouTube by the builder).
+First try: Devpost refused it with "This video is unlisted. Set it to public on YouTube, then paste
+the link again." Nothing was saved. The builder set the video to Public on YouTube.
+Second try: the link was typed again and "Save & continue" was pressed. Devpost accepted it and
+moved to the Additional info step.
+Read back on project_details/edit: software[video_url] = https://youtu.be/gVqK5V0J7Xw, no unlisted
+error, a YouTube embed present. No other field was changed.
+Still left for the builder: country of residence, the installation link, the two self-ratings,
+the three eligibility statements, and the Terms box and Submit. Nothing on the Submit step was
+clicked. Status: DRAFT.
+
