@@ -95,3 +95,97 @@ Path time without the diagnosis pause: setup 2 min 30 s; Night round page to fin
 1 min 20 s; first finding about 20 s later. The panel, determination and Lots steps were not timed
 cleanly here; they are timed in the re-run after the fix is deployed.
 
+=== 2026-12-04T03:26:06Z
+# Task 11 Step 3 re-run (4 Dec), part 1: Remove demo data and the trash deletion (approved by the user in chat on 3 Dec for this run)
+Development site, app 3.15.0. Admin page, Setup tab, Remove demo data. The confirmation read the
+same as on 3 Dec ("Remove the Corvane demo?", gate off CORV, project to Jira's trash, Nightround's
+own CORV records deleted for good, the Assets schema stays). Remove demo data pressed at about
+03:24 UTC. Answer within about 20 s:
+  Demo data removed.
+  The Assets schema stays in Jira Assets. Delete it there if you do not want it.
+
+Jira admin settings, Spaces, Trash: one row, Corvane Support, CORV, Company-managed service space,
+marked for deletion Dec 04, 2026 by the demo user, "In 60 days". Row menu: Delete now; dialog
+'Delete "Corvane Support"' ("... This can't be undone."), Delete, at about 03:25 UTC. Toast
+"Space deleted"; the row reads "0% done - Deleting now".
+
+=== 2026-12-04T03:44:47Z
+# Task 11 Step 3 re-run (4 Dec), part 2: the timed judge path from an empty demo, app 3.15.0
+Driven through Claude in Chrome on the development site. Times are UTC, from the shell clock beside
+the browser and from forge logs (t11-judge-path-logs). The browser was driven by an agent, so the
+gaps between clicks (about 10-20 s each) are tool round trips, not app waits. During the run the
+machine's CPU read 100% (other local dev servers, not Nightround).
+
+Before the run: the key CORV was in use until 03:29:01 (projectvalidate/key answered "Project
+'Corvane Support' uses this project key" at 03:26 and 03:27, then no error at 03:29:01).
+A first browser tab froze (screenshots and script calls timed out); it was closed and a fresh tab
+used. The clock starts at the fresh tab's page load.
+
+Step 2, open Nightround setup:
+  03:31:05  navigation to the admin page started
+  ~03:31:17 wizard on screen: "Set up the Corvane demo", every step "Not started"
+Step 3, Set up the demo:
+  ~03:31:50 "Set up the demo" pressed; line "Step 1 of 4: Creating the project"
+  03:31:59.497  log "demo project created" CORV
+  03:32:18.589 .. 03:33:10.702  batches 1-6 loaded (20 each)
+  The load then stopped. Page, read at 03:35:03:
+    Set up the demo stopped at step 2 of 4
+    ACK timeout: no ACK received for "invoke" within 10000ms
+    Demo data Failed: "Stopped at 120 of 418 requests. Resume loads the batches that are left."
+    Card "The load stopped", same message.
+  This is the Forge bridge's 10 s acknowledgement timeout between the page and Jira; no app error was
+  logged (0 error lines in forge logs). It matches a page starved of CPU: in the same minutes the
+  extension's screenshots and script calls timed out ("Script injection timed out after 5000ms").
+  ~03:35:40 Resume pressed; "Loading. Keep this page open until it finishes."
+  03:36:30.792 .. 03:38:00.770  batches 7-21 loaded (batches 7-20 20 each, batch 21 alone with 18);
+            resumed 0, skipped 0 in every batch
+  03:38:04.390  log "demo load finished", queued 6
+  Page: Demo data Done "Loaded 418 of 418 requests. Finished 2026-12-04 03:38 UTC". Steps 3 and 4
+  stayed "Not started": Resume finishes the load only.
+  ~03:38:30 "Set up the demo" pressed again; it skipped steps 1 and 2.
+  03:38:33.063  log "devices set up", registry assets
+  03:38:41.795  log "gate attach", workflows 2, errors 0
+  ~03:38:55 guide card "Your demo is ready", "Demo ready in 19 s." (the second press only)
+  Setup wall clock 03:31:50 -> 03:38:55 = 7 min 05 s with the stop. Time spent loading or working:
+  1 min 20 s before the stop (03:31:50 -> 03:33:10), 2 min 24 s after Resume (03:35:40 -> 03:38:04),
+  and 25 s for steps 3 and 4 after the second press: about 4 min 10 s. On 3 Dec, with no stop, the
+  same setup read "Demo ready in 2 min 30 s".
+CORV-418 check (REST, as the demo user, 03:39:08): CORV-418 "Occlusion alarm keeps going off, my
+  patient's glucose went up to 320", Waiting for support. Fix F11-2 holds live: the main demo request
+  is CORV-418.
+Step 5, Night round:
+  ~03:40:00 Night round page opened from the Queues sidebar; on screen ~03:40:10, "3 of 3 night rounds
+  left today", 90 days selected (no round yet in this project)
+  ~03:40:40 365 days chosen, "Start night round" pressed
+  03:40:43.795  log "scan started", windowDays 365
+  03:41:25.782  log "scan finished": total 412, reviewed 412, evaluated 2, candidates 11, held 4,
+            skipped 0, llmCalls 18. Round time: 42 s.
+  Page: "Night round #1 Finished", started 03:40, finished 03:41 UTC; 412 closed requests reviewed
+  -> 7 possible missed complaints, 4 harm mentions held for a person; 2 already evaluated, 18 LLM
+  calls; "2 of 3 night rounds left today". The window radio stays on 365 days (M-g fix holds).
+Step 6, first finding:
+  ~03:41:40 on screen: CORV-377 "How do I make the Tidal alarm quieter at night?", Complaint likely,
+  Harm signal, quote "The Tidal has given me an occlusion alarm four nights in a row now, ..."
+  from the description, lot 2406A. "Select all 11 open findings".
+Step 7, CORV-418:
+  03:41:54  navigation to CORV-418; "Complaint determination" opened from the issue toolbar
+  ~03:42:15 panel on screen: Determination required; Triage suggestion Complaint likely, Harm signal,
+  Rules + LLM; three quotes; "Device: GS1 DI 09520000123451 - lot 2406A - expires 2027-06-30";
+  "Lot 2406A: 2 complaints in 30 days"
+  Recorded: Complaint, prefilled categories (Quality, Reliability, Safety, Performance), Death No,
+  Serious injury Unknown, Malfunction Yes, day 0 2026-12-03, no rationale; Record determination.
+  03:42:56.871  log "determination recorded" CORV-418 COMPLAINT, path reviewer, triageMode hybrid
+  Panel after: "Lot 2406A: 3 complaints in 30 days - Consider CAPA", "Revise the determination".
+Step 8, Lots tab:
+  ~03:43:05 the panel's lot link clicked; ~03:43:19 the Night round page on its /lots route with the
+  Lots tab selected: 2406A, Corvane Tidal, Complaints 30 days 3, Open findings 2, flag Consider CAPA.
+Counts (REST approximate-count, as the demo user, 03:43:25):
+  project = CORV -> 418; resolution IS NOT EMPTY -> 412; resolution IS EMPTY -> 6.
+
+Totals:
+  Wall clock from the setup page load to the Lots tab: 03:31:05 -> 03:43:19 = 12 min 14 s, with the
+  stop and the agent's own pace between clicks.
+  The app's own waits: setup about 4 min 10 s (2 min 30 s on 3 Dec), page loads about 15 + 10 + 20
+  + 14 s, the round 42 s: about 6 min on this run, about 4 min 20 s with the 3 Dec setup.
+  The 5-minute target is not met on this run. Install time on a judge's site is not measured.
+

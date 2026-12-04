@@ -42,3 +42,35 @@ INFO    2026-12-03T02:52:55.158Z 62cc5e36-3027-41ac-a3a5-2ef24f6a4605 {"level":"
 INFO    2026-12-03T02:52:59.196Z 3c86ed2a-b6a3-4341-908e-e9e97ad8db69 {"level":"info","message":"gate attach","projectKey":"CORV","workflows":2,"errors":0}
 INFO    2026-12-03T02:53:37.798Z 309979e8-f701-4734-a6b6-4fb9cac29733 {"level":"info","message":"scan started","scanId":"acaa5d09-e0d0-4d9d-b8e2-e4743b79ee0a","projectKey":"CORV","windowDays":365}
 
+=== 2026-12-04T03:44:47Z
+# Task 11 Step 3 re-run (4 Dec): forge logs -e development for the setup, the round and the determination
+INFO    2026-12-04T03:31:59.497Z e7ae37f7-dc2a-498a-b551-0bcc54789ca6 {"level":"info","message":"demo project created","projectKey":"CORV"}
+INFO    2026-12-04T03:32:18.589Z 64b9ad4b-a4ae-4556-9468-1df2c68da6cd {"level":"info","message":"demo batch loaded","batch":1,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:32:18.706Z 1bee3a4b-1992-4b34-8fb9-0356b6ac4754 {"level":"info","message":"demo batch loaded","batch":3,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:32:21.487Z 5c57e94b-be1c-43f7-8f91-0106392f386b {"level":"info","message":"demo batch loaded","batch":2,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:32:48.062Z 6c6e661c-cd97-4fc1-82e8-a88f447a4ca8 {"level":"info","message":"demo batch loaded","batch":4,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:33:07.091Z 7f3d25d5-509e-4340-a1a1-679834a79ccf {"level":"info","message":"demo batch loaded","batch":6,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:33:10.702Z 9b3f3c16-c2e9-4be9-9806-7d03d413cd44 {"level":"info","message":"demo batch loaded","batch":5,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:36:30.792Z 761e58f1-e457-406a-8543-79a7494676ec {"level":"info","message":"demo batch loaded","batch":7,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:36:31.894Z 080cbb4e-6c94-4bd4-9f6c-d6a7480db1f4 {"level":"info","message":"demo batch loaded","batch":9,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:36:31.965Z 423994b6-269b-471e-9d0a-364be5166361 {"level":"info","message":"demo batch loaded","batch":8,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:36:48.416Z 8337b387-bf25-4132-92d0-7eb355634b0a {"level":"info","message":"demo batch loaded","batch":10,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:36:48.712Z cc08eccb-b266-4dfa-9d12-aee6bb7475e2 {"level":"info","message":"demo batch loaded","batch":11,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:36:50.040Z b95e2129-78cf-485e-8060-e5b267fa76b6 {"level":"info","message":"demo batch loaded","batch":12,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:37:07.380Z 56fa41b4-70ad-4e19-b23b-ee7d96e27aa8 {"level":"info","message":"demo batch loaded","batch":13,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:37:09.002Z 4df45927-2572-4946-a1b8-3b352df44f31 {"level":"info","message":"demo batch loaded","batch":15,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:37:09.126Z c177bc32-a32b-465c-87fe-1f30ad9e18e3 {"level":"info","message":"demo batch loaded","batch":14,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:37:26.275Z 2bf0554a-c0c9-4f50-87aa-00602d14ba51 {"level":"info","message":"demo batch loaded","batch":16,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:37:27.683Z ade48edd-1ff6-4ba6-9981-6e8f4561e6a7 {"level":"info","message":"demo batch loaded","batch":17,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:37:28.163Z 30392895-2467-457f-a166-7bec0efdd237 {"level":"info","message":"demo batch loaded","batch":18,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:37:45.121Z a6f4d269-60fd-429f-a3d0-5899f9a47cf0 {"level":"info","message":"demo batch loaded","batch":19,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:37:45.960Z 199008ef-bab6-46c9-a7c4-94441910be37 {"level":"info","message":"demo batch loaded","batch":20,"created":20,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:38:00.770Z 77d5fb54-b8c9-4574-b009-cced8b7d2987 {"level":"info","message":"demo batch loaded","batch":21,"created":18,"resumed":0,"skipped":0}
+INFO    2026-12-04T03:38:04.390Z 8223ce3a-af73-4338-8cae-567dd96a78b4 {"level":"info","message":"demo load finished","queued":6}
+INFO    2026-12-04T03:38:33.063Z 224bb712-aa86-4bde-9613-9277aeee804a {"level":"info","message":"devices set up","registry":"assets"}
+INFO    2026-12-04T03:38:41.795Z 06669b58-6cd7-44c4-8546-c8df621a2795 {"level":"info","message":"gate attach","projectKey":"CORV","workflows":2,"errors":0}
+INFO    2026-12-04T03:40:43.795Z 2ec3a8b0-3da1-4ab4-b8fa-7f4e292882c1 {"level":"info","message":"scan started","scanId":"d50cc754-32ab-4fb1-a22b-c314ed64d0a6","projectKey":"CORV","windowDays":365}
+INFO    2026-12-04T03:41:25.782Z e18c8732-7998-4f64-a68f-a8fc72aafcd3 {"level":"info","message":"scan finished","scanId":"d50cc754-32ab-4fb1-a22b-c314ed64d0a6","total":412,"reviewed":412,"evaluated":2,"candidates":11,"held":4,"skipped":0,"llmCalls":18}
+INFO    2026-12-04T03:41:25.783Z e18c8732-7998-4f64-a68f-a8fc72aafcd3 {"level":"info","message":"scan part","scanId":"d50cc754-32ab-4fb1-a22b-c314ed64d0a6","part":0,"retryCount":0,"status":"done","reviewed":412,"llmCalls":18}
+INFO    2026-12-04T03:42:56.871Z 38f72691-4609-4ea2-b7a3-058fb089cad5 {"level":"info","message":"determination recorded","issueKey":"CORV-418","outcome":"COMPLAINT","path":"reviewer","triageMode":"hybrid"}
+

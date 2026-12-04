@@ -4,14 +4,14 @@
 
 Branch `plan-6-health-judge`, stacked on `main` at 62aa55a. It was developed on 3 Dec 2026 and deployed to the development site as minor versions of major 3, from 3.12.0 to 3.15.0.
 
-Rows marked **PENDING** wait for the re-timed judge path run after 00:00 UTC on 4 Dec. The Night round cap of 3 rounds a day was used up on 3 Dec, and it is never raised.
+The judge path was timed again on 4 Dec, after 00:00 UTC: the Night round cap of 3 rounds a day was used up on 3 Dec, and it is never raised. Rows marked **PENDING** wait for Tasks 13 and 14.
 
 ## Done means, item by item
 
 | Item | State | Proof |
 |---|---|---|
 | Health tab with the app's own figures: today, the last 7 days, the night rounds, why triage ran on the rules alone, and the latest error kinds, with no ticket text | Done, read live on 3.12.0 to 3.14.0 | `t11-health` |
-| A judge goes from an empty site to the full demo in under 5 minutes | Built: "Set up the demo", the guide card and `docs/judges.md`. The first timed run found F11-2 and F11-3, which are now fixed. **PENDING:** the re-timed run, then the times in `docs/judges.md` and `JUDGE_PATH_MINUTES` | `t11-judge-path` |
+| A judge goes from an empty site to the full demo in under 5 minutes | Built and timed. The first run found F11-2 and F11-3, both fixed. The re-timed run on 4 Dec (3.15.0) passed every check: CORV-418 is the main demo request, the round took 42 s over 412 requests (7 possible, 4 held), CORV-418 recorded as Complaint, the lot link opened the Lots tab with 2406A at 3 and "Consider CAPA", JQL 418 / 412 / 6. The app's own waits add up to about 4 min 20 s with the 3 Dec setup (2 min 30 s) and about 6 min on 4 Dec, when the load stopped once on a CPU-starved computer (F11-4). So the 5-minute target is met on a clean run only. `docs/judges.md` has the times; `JUDGE_PATH_MINUTES` is 5, the slower setup rounded up | `t11-judge-path`, `t11-judge-path-logs` |
 | The parallel demo load is faster, with every request loaded (P5, P6) | Done. 2 min 10 s against Plan 5's 6.8 min sequential; JQL counts 418 / 412 / 6. `DEMO_PARALLEL` stays at 3 | `t11-judge-path` |
 | Eligible for Runs on Atlassian | Done. `forge eligibility` and every deploy since 3.12.0 report it eligible; `runs-on-atlassian.test.ts` guards the manifest | `t9-eligibility`, `t11-deploy` |
 | Plan 5 Minors M1 to M6 | Done (Tasks 1 to 4) | the task reviews in the ledger |
@@ -28,7 +28,11 @@ Rows marked **PENDING** wait for the re-timed judge path run after 00:00 UTC on 
   - The panel's lot line now opens the Lots tab: Jira serves the queue page for its `/lots` route, and the page reads that route.
   - The round window keeps the last round's choice instead of falling back to 90 days.
 
+- **F11-4, 4 Dec.** The re-timed load stopped at 120 of 418 with "ACK timeout: no ACK received for "invoke" within 10000ms". That is the Forge bridge between the page and Jira, not an app error (none logged); the computer's CPU read 100% from other programs, and the browser tools timed out in the same minutes. Resume loaded the rest with nothing loaded twice. Resume finishes the load only, so "Set up the demo" was pressed again for steps 3 and 4 (19 s). `docs/judges.md` now names the message and says to press "Set up the demo" again. No code changed.
+
 ## Open items
+
+- **M-h.** Resume in the Demo data step finishes the load but not steps 3 and 4 of a setup run; the judge has to press "Set up the demo" again. `docs/judges.md` says so. Making Resume carry on with the setup is a small change for after the freeze, if at all.
 
 - **M-b.** A setup failure at the final check can be titled with one step and explained with another (`Wizard.tsx`).
 - **M-c.** A partly gated project shows the guide card on any page load (`setup-demo.ts`). This is acceptable for the demo.

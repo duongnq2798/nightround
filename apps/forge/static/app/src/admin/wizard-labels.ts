@@ -275,10 +275,11 @@ export function mcpStep(w: WizardState): StepView {
 }
 
 /**
- * Minutes the judge path takes, from the live measurement (Task 11). Null until it is measured:
- * the help line then promises no time.
+ * Minutes "Set up the demo" takes, from the live measurement (Task 11): 2 min 30 s on 3 Dec, and
+ * about 4 min 10 s of loading and setup work on 4 Dec, rounded up to the whole minute. Null would
+ * mean not measured: the help line then promises no time.
  */
-export const JUDGE_PATH_MINUTES: number | null = null;
+export const JUDGE_PATH_MINUTES: number | null = 5;
 
 export const SETUP_COPY = { button: 'Set up the demo' } as const;
 

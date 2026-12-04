@@ -413,8 +413,9 @@ describe('the judge path copy', () => {
     expect(setupHelp(null)).toBe('Runs steps 1 to 4 in a row.');
     expect(setupHelp(5)).toBe('Runs steps 1 to 4 in a row. It takes about 5 minutes.');
     expect(setupHelp(1)).toBe('Runs steps 1 to 4 in a row. It takes about 1 minute.');
-    // Task 11 measures it; until then no time is promised.
-    expect(JUDGE_PATH_MINUTES).toBeNull();
+    // Task 11 measured setup at 2 min 30 s (3 Dec) and about 4 min 10 s of work (4 Dec), rounded up.
+    expect(JUDGE_PATH_MINUTES).toBe(5);
+    expect(setupHelp()).toBe('Runs steps 1 to 4 in a row. It takes about 5 minutes.');
   });
 
   it('says which step is running, with the load counts', () => {
