@@ -51,3 +51,21 @@ Result: the page moved to the public project page with the banner "Project submi
 edit your project until the hackathon deadline: December 22, 2026 at 03:00pm EST." and the
 section "SUBMITTED TO". Status: SUBMITTED. Edits stay possible until the deadline.
 
+=== 2026-12-04T09:30:14Z
+# Task 14: the Devpost thumbnail and image gallery added after the submission (the user said in chat to do it)
+The builder asked in chat to check the Devpost page. The check found no thumbnail (the Devpost
+placeholder) and an empty image gallery; everything else was in place. The builder said "Do it".
+Images: made from the demo video's frames, reflowed to the 3:2 ratio Devpost recommends.
+The builder's name is blurred exactly as in the video, and no site hostname, email or account ID
+appears in them. Kept outside the repository, in the git-excluded video-output/devpost/.
+  Thumbnail: nightround-thumbnail.png, 1500x1000.
+  Gallery, 11 images at 1920x1280, in this order: night round, findings with quotes, complaint
+  determination, resolve gate, reopen or dismiss, lots, Rovo Complaint Auditor, MCP tools,
+  one-button setup, Health tab, Runs on Atlassian.
+Uploaded on devpost.com/software/nightround/edit and saved. Devpost then showed a Cloudflare
+"Just a moment" check in the browser; Claude did not touch it.
+Read back from the public page (fetched without a sign-in): HTTP 200; 11 gallery photos; the
+YouTube embed gVqK5V0J7Xw; all 7 story sections; Built With = the same 13 tags; "Try it out"
+present; submitted to Codegeist 2026. The builder's public Devpost profile shows the Nightround
+card with the new thumbnail. No other field was changed. Status: still SUBMITTED.
+
