@@ -1,6 +1,6 @@
 # Devpost submission draft: Nightround (Codegeist 2026)
 
-Working draft of the Devpost fields. Every figure links to its proof in the repository; nothing here is rounded up. Fields marked **Needs** are not ready yet.
+Working draft of the Devpost fields. The Devpost project "Nightround" holds these as a saved draft since 4 Dec 2026; it is not submitted. Every figure links to its proof in the repository; nothing here is rounded up. Fields marked **Needs** are not ready yet.
 
 ## Basics
 
@@ -77,3 +77,39 @@ The full guide, with the time each screen took on the development site, is [docs
 5. Click the panel's lot line: the **Lots** tab shows lot 2406A at 3 complaints in 30 days and "Consider CAPA".
 6. Ask the Complaint Auditor in Rovo: "Which complaints are not evaluated yet?"
 7. Optional: the admin page's **Health** tab shows the app's own figures, and wizard step 5 connects Claude Code to the MCP tools.
+
+## Additional info (for judges and organizers, not public)
+
+Saved in the Devpost draft on 4 Dec 2026. Left for the builder: country of residence, the installation link, the two self-ratings and the three eligibility statements.
+
+- **Submitter type:** Individual. **Organization:** N/A. **Started:** November 18, 2026 (first commit). **New or existing:** New.
+- **App ID:** `ari:cloud:ecosystem::app/7d76671e-1b94-44a5-a0b5-78e5950f669b`.
+- **Category:** Apps for Specialized Industries. **Bonus prize:** Best app with Atlassian MCP.
+
+### How the project meets the main technology requirement
+
+Nightround is a Forge app (Node.js 24 runtime, Custom UI and UI Kit) for Jira Service Management, Jira and Rovo. Nothing runs outside Atlassian: no egress, no remote, and production 2.0.0 is reported eligible for Runs on Atlassian.
+
+- Jira Service Management: a queue page (`jiraServiceManagement:queuePage`) hosts the Night round page, which reviews closed requests and reopens the ones a reviewer picks. The demo creates a service project with 418 requests.
+- Jira: an issue panel (`jira:issuePanel`) shows the triage suggestion with its quotes and records the determination; a workflow validator (`jira:workflowValidator`) blocks Resolve until a determination exists; issue triggers run triage and a safety net; entity properties index the results for JQL; an admin page (`jira:adminPage`) holds the setup wizard and the Health tab.
+- Rovo: an agent, Complaint Auditor (`rovo:agent`), with 8 read-only actions (`action`) and 3 skills (`rovo:skill`).
+- Atlassian MCP: the same actions are exposed through a Forge MCP server (`rovo:mcp`), so Claude Code and other MCP clients call them as the signed-in user, with that user's Jira permissions.
+- Jira Automation: an action provider (`automation:actionProvider`) lets a rule branch on a request's determination.
+- Jira Assets: device models and lots are written to and read from an Assets schema.
+- Forge platform: Forge LLM (Claude Haiku) reads the whole ticket, Forge SQL and the key-value store hold determinations and findings, async events run the night round, and Forge Realtime streams its progress to the page.
+
+### Why this category
+
+Nightround is built for one regulated industry: medical devices. Under ISO 13485:2016 (section 3.4) and FDA 21 CFR 820, every report of a device problem is a complaint that must be evaluated, and a complaint closed as an ordinary support ticket is a finding in an audit or an FDA warning letter (Beta Bionics, January 2026). The app encodes that domain knowledge: the seven deficiency categories of ISO 13485, harm signals, adverse-event questions, day 0 for reportability, UDI and lot parsing (GS1 and HIBCC), and a CAPA prompt per lot. Its users are complaint handlers, quality and regulatory staff, which is the Specialized Industries brief: expert context for experts.
+
+### Experience building with Forge
+
+What worked well: one TypeScript engine runs unchanged in the issue panel, the triggers, the Rovo actions, the MCP server and a local CLI, so every surface gives the same answer and one test suite covers them all. Forge SQL, the key-value store, Realtime and Forge LLM let the whole app stay on Atlassian with no server of our own, and the Rovo action modules became MCP tools with almost no extra code. `forge logs` and the developer console made every live step checkable.
+
+What we struggled with: we measured the platform's limits early, in 11 spikes, and designed around them: Forge LLM latency against the resolver time limit (triage runs in an async consumer), the 25-second resolver budget for a 412-request scan (it runs as a queue job that resumes from a cursor), and how an MCP server runs as the calling user. On Jira Service Management an app cannot attach a validator to the system workflow, so a safety-net trigger reopens a request resolved there without a determination. Bulk issue creation interleaves keys when calls run in parallel, and the Custom UI bridge can time out after 10 s on a busy browser.
+
+What we would improve: a documented way to gate JSM's system workflow, a longer or configurable bridge timeout, Forge LLM usage figures per app in the console, and a sandbox site that can be reset to empty in one step for repeatable demo timing.
+
+### AI tools used
+
+Claude Code (Anthropic) as the main pair programmer: design, plans, code, tests, reviews and the live checks on the development site, with every live step saved as proof in the repository. ChatGPT, Gemini and Grok for early research on the rules and the competition, which Claude then checked. Inside the app, Forge LLM (Claude Haiku) reads each ticket, behind rules that run first and a safety floor that keeps the model from clearing a harm signal on its own.

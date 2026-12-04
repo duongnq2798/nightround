@@ -1,0 +1,17 @@
+=== 2026-12-04T04:40:06Z
+# Task 14 Step 2: the Devpost form filled from the draft and saved, not submitted (the user said in chat to fill it)
+Codegeist 2026 on Devpost (codegeist2026.devpost.com; codegeist.devpost.com is the 2024 edition).
+The builder passed a Cloudflare check and a reCAPTCHA by hand; Claude did not touch either.
+Create project -> draft project "Nightround" (DRAFT).
+Project overview: name Nightround; the elevator pitch from the draft. Saved.
+Project details: About the project = the draft's sections Inspiration to What's next (7,743
+characters); Built with = 13 tags (forge, jira-service-management, rovo, mcp, forge-llm, forge-sql,
+forge-kvs, forge-realtime, jira-assets, jira-automation, typescript, react, node.js); Try it out =
+the GitHub repository. Demo video URL left empty. Saved; read back: 7,743 characters, 13 tags, 1 link.
+Additional info: Individual; Canada N/A; Organization N/A; started November 18, 2026; New; App ID;
+testing instructions; technology requirement; Apps for Specialized Industries; why this category;
+Best app with Atlassian MCP; Forge experience; AI tools. Saved; read back field by field.
+Left empty for the builder: country of residence, the installation link, the two self-ratings,
+the three eligibility statements, the video, and the Terms box and Submit on the Submit step.
+The Submit step was reached by "Save & continue"; nothing on it was clicked. Status: DRAFT, 2/5 steps.
+
