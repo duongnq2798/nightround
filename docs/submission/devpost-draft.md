@@ -9,7 +9,7 @@ Working draft of the Devpost fields. Every figure links to its proof in the repo
 - **Bonus prize:** Best app with Atlassian MCP
 - **Elevator pitch (under 200 characters):** Finds the medical device complaints a support desk closed as ordinary tickets, and stops new ones from closing unevaluated. Forge, Rovo agent, MCP tools, one tested engine.
 - **Built with:** forge, jira-service-management, rovo, mcp, forge-llm, forge-sql, forge-kvs, forge-realtime, jira-assets, jira-automation, typescript, react, node.js
-- **Try it out:** the GitHub repository (public, MIT); **Needs:** the Forge installation link (production environment, distribution link from the developer console).
+- **Try it out:** the GitHub repository (public, MIT), https://github.com/duongnq2798/nightround, and the Forge installation link for Jira: production environment, version 2.0.0, shared with anyone from the developer console's Distribution page on 4 Dec ([proof](https://github.com/duongnq2798/nightround/blob/main/docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/t13-console.txt)). The link carries a signature, so it is copied from the console into the Devpost field and not stored in the repository.
 - **Video:** **Needs:** a public YouTube video under 5 minutes.
 
 ## About the project
@@ -28,6 +28,8 @@ On 28 January 2026 the FDA sent a warning letter to Beta Bionics, Inc. (CMS #717
 - **Complaint Auditor, a Rovo agent.** It answers audit questions ("Which complaints are not evaluated yet?", "What do we know about lot 2406A?") from the recorded determinations and findings, always with request keys and quotes, and it leaves the reportability decision to a person.
 - **MCP tools and skills.** The same 8 read-only actions are MCP tools, so Claude Code and other MCP clients can call them as the signed-in user, with that user's Jira permissions. Three open skills in the agentskills.io format tell an outside agent how to use them.
 - **An Automation action.** "Check complaint determination" lets any Automation rule branch on the outcome.
+- **A Health tab.** The admin page shows the app's own figures: today's model calls and night rounds against their caps, the last 7 days, why triage ran on the rules alone, the latest night rounds and the latest error kinds. No ticket text.
+- **One button for the demo.** "Set up the demo" creates the fictional Corvane Support project, loads 418 requests, sets up the devices and attaches the gate, then a guide card lists the four screens to open.
 
 Nightround is decision support. It is not validated software, it does not replace the person responsible for complaint handling, and it files nothing with any regulator.
 
@@ -35,7 +37,7 @@ Nightround is decision support. It is not validated software, it does not replac
 
 One screening engine, in TypeScript packages, runs everywhere: in the Forge app, the CLI, the agent's actions, the MCP tools and the evaluation harness. Rules come first: the seven deficiency categories of ISO 13485 §3.4, harm signals and negation. Then Claude Haiku through Forge LLM reads the whole ticket. Every quote the model returns must be an exact substring of the ticket, and a safety floor keeps the model from clearing a ticket with a harm signal on its own.
 
-The app stays on Atlassian: Forge LLM, Forge SQL and KVS, Forge Realtime for the night round's progress, Jira Assets for devices, Rovo for the agent and the MCP server. No external server, no external model.
+The app stays on Atlassian: Forge LLM, Forge SQL and KVS, Forge Realtime for the night round's progress, Jira Assets for devices, Rovo for the agent and the MCP server. No external server, no external model, no egress. Every deploy since 3.12.0, and production 2.0.0, is reported eligible for Runs on Atlassian, and a test fails the build if the manifest ever declares egress, a remote or an endpoint ([proof](https://github.com/duongnq2798/nightround/blob/main/docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/t13-prod-eligibility.txt)).
 
 Every live step left a masked proof file in the repository, and every number in the README links to its source.
 
@@ -47,9 +49,11 @@ Every live step left a masked proof file in the repository, and every number in 
 
 ### Accomplishments that we're proud of
 
-- On the fictional Corvane Medical demo data, the first live night round reviewed 412 closed requests and listed the 7 hidden complaints, each with its quote, plus 4 harm mentions held for a person, in 46.5 s and 19 LLM calls. A demo result on data written for the demo, not a measure of accuracy.
+- On the fictional Corvane Medical demo data, a night round reviews 412 closed requests and lists the 7 hidden complaints, each with its quote, plus 4 harm mentions held for a person: 46.5 s and 19 LLM calls on the first live run, 42 s and 18 LLM calls on 4 Dec ([proof](https://github.com/duongnq2798/nightround/blob/main/docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/t11-judge-path.txt)). A demo result on data written for the demo, not a measure of accuracy.
+- A judge goes from an empty site to the Lots tab with about 4 min 20 s of waiting on a clean run: the demo setup takes 2 min 30 s (418 requests loaded 3 batches at a time, against 6.8 min one by one), the round 42 s, and each page loads in 10 to 20 s. On a computer starved of CPU the load stopped once and Resume finished it; that run is published too ([judge guide](https://github.com/duongnq2798/nightround/blob/main/docs/judges.md)).
+- A dismissed finding carries forward while the ticket's text is unchanged: the second round on 3 Dec took 12.0 s and 0 LLM calls, with the same 7 + 4 ([proof](https://github.com/duongnq2798/nightround/blob/main/docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence/t13-night-round.txt)).
 - From Claude Code, after a site admin turned the tools on and `/mcp` signed in, the MCP tools answered as the signed-in user, and a skill ran headless.
-- 1,631 tests, both dev-set gates in CI, and a blind set that is never tuned on.
+- 1,728 tests, both dev-set gates in CI, and a blind set that is never tuned on ([proof](https://github.com/duongnq2798/nightround/blob/main/docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/t12-tests.txt)).
 
 ### What we learned
 
@@ -57,15 +61,19 @@ Users and auditors trust a quote more than a score, so every finding carries the
 
 ### What's next for Nightround
 
-A Health tab with the app's own figures, a guided judge path from an empty site to the full demo in under 5 minutes, and a check against Runs on Atlassian.
+- **A pilot with a real complaint-handling team**, to measure recall and false alarms on their own closed tickets instead of written test sets, with the blind set kept as the guard.
+- **Personal data reporting and a Marketplace listing**, so a regulated company can install Nightround through its usual procurement.
+- **More intake channels:** the same engine already reads Zendesk and Freshdesk exports through the CLI; a night round over email and chat requests in Jira Service Management is next.
+- **Trend views per device and lot over time**, built on the counts the Lots tab already keeps, to support a CAPA decision without making it.
 
 ## Testing instructions for judges
 
-**Needs:** the installation link and the walkthrough from Plan 6. Draft:
+The full guide, with the time each screen took on the development site, is [docs/judges.md](https://github.com/duongnq2798/nightround/blob/main/docs/judges.md).
 
-1. Install Nightround from the installation link on a Jira Service Management site with Rovo.
-2. Open **Apps → Nightround setup** and run steps 1 to 4: create Corvane Support (CORV), load the demo data (about 7 minutes), set up devices, attach the gate.
-3. Open **CORV → Queues → Night round** and press **Start night round**.
-4. Open request CORV-418 to see the Complaint determination panel; record a determination.
-5. Ask the Complaint Auditor in Rovo: "Which complaints are not evaluated yet?"
-6. Optional: wizard step 5 connects Claude Code to the MCP tools.
+1. Open the installation link on a Jira Service Management site with Rovo, where you are a site admin, choose the site and install.
+2. Open **Apps, then Nightround setup**, and press **Set up the demo**. It creates Corvane Support (CORV), loads 418 demo requests, sets up the devices and attaches the gate: 2 min 30 s on a clean run. Keep the page open. Step 4 may read "Incomplete" on Jira Service Management; the demo is ready either way.
+3. In Corvane Support, open **Queues, then Night round**, choose **365 days** and press **Start night round** (about 42 s). It lists 7 possible missed complaints and 4 harm mentions held for a person, each with its quote.
+4. Open **CORV-418**, open **Complaint determination**, choose **Complaint**, check the prefilled answers and press **Record determination**.
+5. Click the panel's lot line: the **Lots** tab shows lot 2406A at 3 complaints in 30 days and "Consider CAPA".
+6. Ask the Complaint Auditor in Rovo: "Which complaints are not evaluated yet?"
+7. Optional: the admin page's **Health** tab shows the app's own figures, and wizard step 5 connects Claude Code to the MCP tools.

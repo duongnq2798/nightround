@@ -13,3 +13,24 @@ Developer console, app nightround, Manage, Distribution (read through Claude in 
   Marketplace: not listed.
 Nothing was edited. Turning sharing on waits for the user's word in chat.
 
+=== 2026-12-04T04:12:04Z
+# Task 13 Step 3: sharing turned on, at the user's word in chat on 4 Dec
+The user asked in chat for the form to be filled in for them, when asked whether to turn sharing on.
+Docs first: docs/privacy.md was written from the SQL schema and KVS keys and merged into main
+(PR #7) so the required Privacy policy field could point to it.
+Distribution, Edit, at about 04:10 UTC:
+  Distribution status: Sharing with anyone ("Anyone with the distribution link can install your app
+  on any Atlassian site.")
+  Company/Department: Nightround (independent developer)
+  Customer support contact: the repository's GitHub issues page
+  Privacy policy: docs/privacy.md on main in the public repository
+  Terms of service: not provided (optional)
+  Does your app store personal data? Yes. The app keeps Atlassian account IDs (who recorded a
+  determination, started a round, dismissed a finding; the designated reviewers) for longer than
+  24 hours, which is the console's own test for "Yes".
+  Save changes -> flag "Distribution controls updated".
+Install this app onto: Jira ticked -> flag "Congratulations, you are ready to share". The page shows
+an installation link of the form https://developer.atlassian.com/console/install/<app id>?signature=...
+with Copy and "Generate new link". The link is not stored here.
+Nothing was installed anywhere; production has no installation.
+
