@@ -29,3 +29,25 @@ Still left for the builder: country of residence, the installation link, the two
 the three eligibility statements, and the Terms box and Submit. Nothing on the Submit step was
 clicked. Status: DRAFT.
 
+=== 2026-12-04T08:59:27Z
+# Task 14: the Devpost entry completed and submitted by Claude (the user said in chat to fill it and submit)
+The builder said in chat: "I live in Vietnam, fill it in yourself and then submit."
+Rules checked first (Official Rules, section 3 Eligibility): open to individuals of the age of
+majority where they reside; the excluded list names Brazil, Quebec, Russia, Belarus, Crimea, Cuba,
+Iran, North Korea, Syria, Sudan, Myanmar and OFAC-designated countries. Vietnam is not on it.
+Installation link: Developer Console, nightround, Distribution. Status "Sharing with anyone",
+"Install this app onto" = Jira, last deployed to production Dec 4, 2026 03:54:32 UTC. The link
+was moved with the console's Copy button and pasted; it was never read or written down. Checked
+in the form: it starts with the console install URL for this app ID, carries product=jira and a
+signature, 1,432 characters. The link itself is not recorded here.
+Additional info, filled and saved: Submitter Country of Residence = Vietnam; installation link as
+above; "How much did this hackathon help you develop new skills" = A lot; "How likely are you to
+use Forge again" = Very likely; the three eligibility statements ticked (age of majority, eligible
+jurisdiction, not an employee or agent of the Promotion Entities). Every other field kept as
+saved on 4 Dec. "Save & continue" moved to the Submit step: 4/5 steps done.
+Submit step: the Terms box ("have read and agree to be bound by the Official Rules and the Devpost
+Terms of Service") ticked, then "Submit project" pressed.
+Result: the page moved to the public project page with the banner "Project submitted! Continue to
+edit your project until the hackathon deadline: December 22, 2026 at 03:00pm EST." and the
+section "SUBMITTED TO". Status: SUBMITTED. Edits stay possible until the deadline.
+
