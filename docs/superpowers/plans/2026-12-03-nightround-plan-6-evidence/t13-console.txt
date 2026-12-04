@@ -1,0 +1,15 @@
+=== 2026-12-04T03:55:44Z
+# Task 13 Step 3: the developer console's Distribution page, read before any change
+Developer console, app nightround, Manage, Distribution (read through Claude in Chrome, 4 Dec ~03:55 UTC).
+  Distribute via installation link: "To get a link, deploy your app to production, then select Edit
+  below and change the distribution status to Sharing."
+  Distribution status: Not sharing. "The distribution link is disabled. Only you and your app's
+  contributors can install this app."
+  App details: App owner <the demo user>; Company/Department, Customer support contact, Privacy
+  policy and Terms of Service "Not provided"; Stores personal data? No.
+  Installation link: "No link available. To start sharing this version of your app, complete the
+  details and select the correct Atlassian app(s)."
+  Last deployed to production: Dec 4, 2026 03:54:32 UTC.
+  Marketplace: not listed.
+Nothing was edited. Turning sharing on waits for the user's word in chat.
+
