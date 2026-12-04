@@ -2,7 +2,7 @@
 
 **Plan:** [2026-12-03-nightround-plan-6-health-judge-path.md](2026-12-03-nightround-plan-6-health-judge-path.md). **Spec:** [§21, the amendments from Plan 6](../specs/2026-11-18-nightround-design.md). **Evidence:** [2026-12-03-nightround-plan-6-evidence/](2026-12-03-nightround-plan-6-evidence/README.md).
 
-Branch `plan-6-health-judge`, stacked on `main` at 62aa55a. It was developed on 3 Dec 2026 and deployed to the development site as minor versions of major 3, from 3.12.0 to 3.15.0.
+Branch `plan-6-health-judge`, stacked on `main` at 62aa55a. It was developed on 3 Dec 2026 and deployed to the development site as minor versions of major 3, from 3.12.0 to 3.16.0 (4 Dec: the judge path times only).
 
 The judge path was timed again on 4 Dec, after 00:00 UTC: the Night round cap of 3 rounds a day was used up on 3 Dec, and it is never raised. Rows marked **PENDING** wait for Tasks 13 and 14.
 

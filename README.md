@@ -182,7 +182,7 @@ What these numbers mean:
 | Determination gate: validator, safety net, issue panel, live triage | **Shipped** on the development site, 30 Nov | [Plan 3 handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md) |
 | Night round page, Realtime progress, Lots tab, CSV export, setup wizard, demo data | **Shipped** on the development site, 2 Dec (version 3.5.0). The page's load time is at its budget line, not passed | [Plan 4 handoff](docs/superpowers/plans/2026-12-01-nightround-plan-4-handoff.md) |
 | Rovo agent, 8 actions and MCP tools, 3 skills, Automation action, examples | **Shipped** on the development site, 2 Dec (version 3.9.0) | [Plan 5 evidence](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence) |
-| Health tab, "Set up the demo" and the judge guide, Runs on Atlassian check | **Shipped** on the development site, 3 Dec (version 3.15.0). Timed on 4 Dec: the app's own waits add up to about 4 min 20 s on a clean run, about 6 min when the demo load stopped once | [Plan 6 evidence](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/README.md) |
+| Health tab, "Set up the demo" and the judge guide, Runs on Atlassian check | **Shipped** on the development site, 3 Dec; version 3.16.0 on 4 Dec. Timed on 4 Dec: the app's own waits add up to about 4 min 20 s on a clean run, about 6 min when the demo load stopped once | [Plan 6 evidence](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/README.md) |
 | Production deploy, installation link, video | Planned at the freeze, 13 to 20 Dec | |
 | npm publish, public repository, public docs site | Awaiting the builder's decision | |
 
