@@ -1,7 +1,11 @@
 import { hashRecord } from '@nightround/contract/hash';
 import { describe, expect, it } from 'vitest';
 import { DECISION_SUPPORT } from '../../../src/domain/copy';
-import { complaintFile, findUnevaluated } from '../../../src/services/actions/requests';
+import {
+  complaintFile,
+  findUnevaluated,
+  MAX_RATIONALE_CHARS,
+} from '../../../src/services/actions/requests';
 import { actionDeps, doneScan, findingRow } from '../../action-helpers';
 import { record, snapshot, triageProperty } from '../../factories';
 
@@ -214,6 +218,24 @@ describe('complaintFile (R5)', () => {
       'Closed',
       'Recorded COMPLAINT (reviewer path)',
     ]);
+  });
+
+  it('M3: cuts the rationale to 300 characters, like a quote', async () => {
+    const f = await seeded();
+    await f.determinations.insert(
+      record({
+        id: 'r3',
+        issueKey: 'CORV-2',
+        dayZero: '2026-11-18',
+        decidedAt: '2026-11-26T09:00:00.000Z',
+        supersedesId: 'r2',
+        rationale: 'x'.repeat(2000),
+      }),
+      'h3',
+    );
+    const file = await complaintFile({ issueKey: 'CORV-2' }, f.deps);
+    expect(MAX_RATIONALE_CHARS).toBe(300);
+    expect(file.determination?.rationale).toHaveLength(MAX_RATIONALE_CHARS);
   });
 
   it('orders the timeline by instant across UTC offsets, and gives each time in UTC (final review I1)', async () => {

@@ -1,0 +1,58 @@
+=== 2026-12-03T02:44:45Z
+# Task 11 Step 2: the Health tab live on 3.12.0 (Claude in Chrome, zoomed captures of the app frame)
+Apps, Nightround setup (development, app 3.12.0). The page shows two tabs, Setup and Health.
+
+Setup tab, read before any change: the guide card "Your demo is ready" with its 4 items; Project Done
+("Corvane Support (CORV) is ready, and Nightround protects it."); Demo data Done ("Loaded 418 of 418
+requests. Finished 2026-12-02 10:59 UTC." - the Task 8 fix for a load made before batch-done marks);
+Devices Done ("Jira Assets: schema Nightround Devices").
+
+Health tab (opened by a click; it loads on first selection):
+  "Figures by UTC day. They hold counts, names and kinds, never ticket text."  [Refresh]
+  Today: LLM calls 19 of 300 (meter); Night rounds 2 of 3
+  Last 7 days (Day | LLM calls | Tokens in | Tokens out | Triage runs | Rules only):
+    2026-11-27 0 0 0 0 0
+    2026-11-28 0 0 0 0 0
+    2026-11-29 0 0 0 0 0
+    2026-11-30 95 74,513 38,390 0 0
+    2026-12-01 0 0 0 0 0
+    2026-12-02 65 56,295 30,012 0 0
+    2026-12-03 19 16,771 7,559 0 0
+  Triage runs read 0 on every day: the counters (v013) exist only from 3.12.0, deployed after the
+  last triage. The LLM columns come from llm_usage, which Plan 3 started.
+  Why triage ran on the rules alone: "Every triage in the last 7 days used the LLM, or needed none."
+  Night rounds (# | Project | Status | Started (UTC) | Time | Reviewed | Could not read | Possible | Held | LLM calls):
+    2 CORV Finished 2026-12-03 01:13 12.3 s 412 0 11 4 0
+    1 CORV Finished 2026-12-03 00:04 1 min 24 s 412 0 11 4 19
+  Latest errors: "Kinds only. Messages stay in the app logs (forge logs), because they can quote a
+  ticket." / "No errors in the last 30 days."
+
+Finding F11-1: "Possible" shows the scan's candidates (11), which include the 4 held harm mentions.
+Plan 5's proof states the same rounds as 7 possible complaints plus 4 held. Read as columns, 11 + 4
+looks like 15 findings. To fix: Possible = candidates - held.
+The migrations v013 and v014 ran on first use: the Health reads answered without error.
+
+=== 2026-12-03T03:13:47Z
+# F11-1 check on 3.13.0: the Health tab after the timed run
+Admin page, Health tab, app 3.13.0 (commit c93f694 deployed):
+Today: LLM calls 37 of 300; Night rounds 3 of 3.
+Last 7 days, 2026-12-03: LLM calls 37, tokens in 32,673, tokens out 15,157, triage runs 416, rules only 392.
+Why triage ran on the rules alone: not-needed, live triage 0, night round 392.
+Night rounds: 1, CORV, Finished, started 2026-12-03 02:53, time 41.7 s, reviewed 412, could not read 0,
+possible 7, held 4, LLM calls 18. Possible now excludes the held harm mentions (before the fix it showed 11).
+Latest errors: "No errors in the last 30 days."
+
+=== 2026-12-03T03:38:54Z
+# Health tab after the 3.14.0 deploy
+Admin page, Health tab, read from the screen after the 3.14.0 deploy (2026-12-03, about 03:45 UTC).
+
+Why triage ran on the rules alone
+Reason                                              Live triage   Night round
+Not needed: the rules found nothing to check                  0           392
+
+Last 7 days, 2026-12-03: LLM calls 37, Tokens in 32,673, Tokens out 15,157, Triage runs 416, Rules only 392.
+Night rounds: 1 CORV Finished 2026-12-03 02:53, 41.7 s, Reviewed 412, Could not read 0, Possible 7, Held 4, LLM calls 18.
+Latest errors: No errors in the last 30 days.
+
+Check: the reason label now reads the 3.14.0 wording ("Not needed: the rules found nothing to check").
+

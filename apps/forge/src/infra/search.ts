@@ -21,6 +21,8 @@ import {
 export const READ_CHUNK = SCAN_BATCH;
 /** Keys checked per search of the user's visibility. */
 export const VISIBLE_CHUNK = 100;
+/** M5: visibility searches in flight at once. */
+export const VISIBLE_PARALLEL = 4;
 /** IDs a page while listing a scan's requests; only keys are asked for, so pages can be large. */
 const ID_PAGE = 500;
 /** Requests a page while listing closed requests as the user. */
@@ -43,6 +45,7 @@ const VISIBLE_FIELDS = ['summary', 'resolutiondate', 'status'];
 
 /** Jira refused a search; the reply says why. */
 class SearchRefused extends Error {
+  override readonly name = 'SearchRefused';
   constructor(
     what: string,
     readonly reply: Reply,
@@ -183,20 +186,16 @@ export class ForgeSearch implements SearchPort {
     what: string,
   ): Promise<unknown[]> {
     const jira = this.as(identity);
-    const found: unknown[] = [];
     const wanted = [...new Set(keys)].filter((key) => ISSUE_KEY_RE.test(key));
-    for (const chunk of chunks(wanted, size)) {
+    const searchChunk = async (chunk: string[]): Promise<unknown[]> => {
       let left = chunk;
       while (left.length > 0) {
         try {
-          found.push(
-            ...(await searchAll(
-              jira,
-              { ...body, jql: keyJql(clause, left), maxResults: size },
-              what,
-            )),
+          return await searchAll(
+            jira,
+            { ...body, jql: keyJql(clause, left), maxResults: size },
+            what,
           );
-          break;
         } catch (error) {
           const refused =
             error instanceof SearchRefused && error.reply.status === 400
@@ -211,8 +210,11 @@ export class ForgeSearch implements SearchPort {
           left = left.filter((key) => !refused.includes(key));
         }
       }
-    }
-    return found;
+      return [];
+    };
+    // M5: a few chunks at a time; the results keep the chunk order.
+    const parts = await mapLimit(chunks(wanted, size), VISIBLE_PARALLEL, searchChunk);
+    return parts.flat();
   }
 
   private categoryOf(statusId: string): Promise<string> {

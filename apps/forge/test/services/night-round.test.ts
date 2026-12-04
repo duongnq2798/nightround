@@ -1,7 +1,7 @@
 import type { LlmRequest } from '@nightround/screening';
 import { describe, expect, it } from 'vitest';
 import { contentHash, issueSegments } from '../../src/domain/content';
-import { JOB_BUDGET_MS, STALE_SCAN_MS } from '../../src/domain/night-round';
+import { JOB_BUDGET_MS, SCAN_BATCH, STALE_SCAN_MS } from '../../src/domain/night-round';
 import type { ScanIssue } from '../../src/ports';
 import { UserError } from '../../src/services/errors';
 import { markScanPartial, runScanJob, startScan } from '../../src/services/night-round';
@@ -107,6 +107,10 @@ describe('runScanJob', () => {
     expect(row?.llmCalls).toBe(4);
     expect(await f.usage.callsOn('2026-11-30')).toBe(4);
     expect(f.search.jqls[0]).toContain('project = "CORV"');
+    const counts = await f.health.countsSince('2026-11-30');
+    expect(counts.find((r) => r.metric === 'triage.night-round')?.n).toBe(119);
+    // One Health write per batch, not one per request.
+    expect(f.health.writes).toBe(Math.ceil(120 / SCAN_BATCH));
   });
 
   it('caps a scan at 500 requests', async () => {
@@ -169,6 +173,9 @@ describe('runScanJob', () => {
     expect(flagged).toHaveLength(3);
     expect(flagged.filter((r) => r.mode === 'rules-only')).toHaveLength(2);
     expect(await f.usage.callsOn('2026-11-30')).toBe(cap);
+    const metrics = (await f.health.countsSince('2026-11-30')).map((r) => r.metric);
+    expect(metrics).toContain('triage.night-round.fallback.cap');
+    expect(metrics).not.toContain('triage.night-round.fallback.llm-error');
   });
 
   it('does not call the LLM when the kill switch is off', async () => {
@@ -178,6 +185,9 @@ describe('runScanJob', () => {
     expect(f.llm.created).toHaveLength(0);
     expect((await f.findings.list(scan.id)).map((r) => r.issueKey).sort()).toEqual(
       [...FLAGGED_KEYS].sort(),
+    );
+    expect((await f.health.countsSince('2026-11-30')).map((r) => r.metric)).toContain(
+      'triage.night-round.fallback.kill-switch',
     );
   });
 

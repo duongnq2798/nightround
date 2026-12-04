@@ -140,6 +140,37 @@ export interface AdminState {
   gates: Record<string, { state: GateState; notGatedIssueTypeIds: string[]; checkedAt: string }>;
 }
 
+/** What the admin Health tab shows: the app's own figures, with no ticket text. */
+export interface HealthState {
+  today: { day: string; llmCalls: number; llmCap: number; rounds: number; roundCap: number };
+  /** The last 7 UTC days, oldest first, every day present. */
+  days: {
+    day: string;
+    llmCalls: number;
+    inputTokens: number;
+    outputTokens: number;
+    triage: number;
+    rulesOnly: number;
+  }[];
+  /** Fallback reason → count over the 7 days, live and night round together; 'none' is not listed. */
+  fallbacks: { reason: string; live: number; nightRound: number }[];
+  /** The 10 newest scans over every project. */
+  scans: {
+    seq: number;
+    projectKey: string;
+    status: string;
+    startedAt: string;
+    seconds: number | null;
+    reviewed: number;
+    skipped: number;
+    /** Possible missed complaints: the scan's candidates less the held harm mentions. */
+    possible: number;
+    held: number;
+    llmCalls: number;
+  }[];
+  errors: { at: string; source: string; kind: string }[];
+}
+
 export interface EvalReport {
   runId: string;
   set: 'dev' | 'dev2' | 'blind';
@@ -238,7 +269,17 @@ export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 /** The setup wizard's data-loading steps (Plan 4 Task 6). */
 export interface WizardState {
   demoProject: { key: 'CORV'; exists: boolean; protected: boolean };
-  demo: { loaded: number; total: number; finishedAt: string | null; seeding: boolean };
+  /**
+   * `loaded` counts the requests of the batches in `doneBatches` (numbered from 1, ascending): the
+   * batch-done marks, not a stored counter, so batches that finish together all count (P5).
+   */
+  demo: {
+    loaded: number;
+    total: number;
+    doneBatches: number[];
+    finishedAt: string | null;
+    seeding: boolean;
+  };
   devices: { registry: 'assets' | 'sql' | null; reason: string | null };
   gate: GateState | null;
   /** Step 5: what the MCP command needs. `environment` is the Forge environment type, lower-cased. */

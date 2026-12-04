@@ -4,10 +4,10 @@ import { Radio } from '@atlaskit/radio';
 import { useState } from 'react';
 import type { NightRoundState } from '../../../../src/api-types';
 import { Field } from '../shared/Field';
-import { capsLine, START, WINDOWS } from './queue-labels';
+import { capsLine, START, startWindow, WINDOWS } from './queue-labels';
 
 /**
- * Spec §6.2 initial state: the window (30, 90 or 365 days; the default comes from the settings),
+ * Spec §6.2 initial state: the window (30, 90 or 365 days; the last round's, else the settings),
  * Start night round, and the caps line, which also says why Start is off when no round is left.
  */
 export function StartRound({
@@ -19,7 +19,7 @@ export function StartRound({
   busy: boolean;
   onStart: (windowDays: number) => void;
 }) {
-  const [windowDays, setWindowDays] = useState(state.windowDays);
+  const [windowDays, setWindowDays] = useState(() => startWindow(state));
   const roundsLeft = state.maxScansPerDay - state.scansToday > 0;
   return (
     <Stack space="space.150">

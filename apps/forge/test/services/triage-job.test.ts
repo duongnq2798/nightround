@@ -35,6 +35,10 @@ describe('runTriageJob', () => {
     expect(f.triageCache.rows.size).toBe(1);
     expect(await f.pending.get('NRT-1')).toBeNull();
     expect(f.issues.reads[0]?.as).toBe('app');
+    expect(await f.health.countsSince('2026-11-30')).toEqual([
+      { day: '2026-11-30', metric: 'triage.live', n: 1 },
+      { day: '2026-11-30', metric: 'triage.live.mode.hybrid', n: 1 },
+    ]);
   });
 
   it('triages another protected project during a demo load, and skips the demo project', async () => {
@@ -86,6 +90,14 @@ describe('runTriageJob', () => {
   });
 
   // Final review C1: a seed property anyone can write must not switch triage off.
+  it('counts nothing for a skipped request', async () => {
+    const f = setup();
+    f.settings.value.protectedProjects = [];
+    const outcome = await runTriageJob(job(), f.deps);
+    expect(outcome.status).toBe('skipped');
+    expect(await f.health.countsSince('2026-11-30')).toEqual([]);
+  });
+
   it('triages a request whose seed property Nightround never marked', async () => {
     const f = fakeDeps();
     f.issues.add(
@@ -147,6 +159,9 @@ describe('runTriageJob', () => {
     const outcome = await runTriageJob(job('updated'), f.deps);
     expect(outcome).toEqual({ status: 'current' });
     expect(f.llm.calls).toBe(1);
+    expect(
+      (await f.health.countsSince('2026-11-30')).find((r) => r.metric === 'triage.live')?.n,
+    ).toBe(1);
   });
 
   it('reuses a cached row without calling the LLM', async () => {
@@ -156,6 +171,9 @@ describe('runTriageJob', () => {
     const outcome = await runTriageJob(job(), f.deps);
     expect(outcome).toMatchObject({ status: 'written', cached: true, llmCalls: 0 });
     expect(f.llm.calls).toBe(0);
+    expect((await f.health.countsSince('2026-11-30')).map((r) => r.metric)).toContain(
+      'triage.live.cached',
+    );
   });
 
   it("F13-1: a cached row shared with another request keeps this request's quote times", async () => {
@@ -190,10 +208,17 @@ describe('runTriageJob', () => {
     const capped = await runTriageJob(job(), f.deps);
     expect(capped).toMatchObject({ mode: 'rules-only', fallbackReason: 'no-llm', llmCalls: 0 });
     expect(f.triageCache.rows.size).toBe(0);
+    // Health names the budget that withheld the LLM (spec §14.2).
+    expect((await f.health.countsSince('2026-11-30')).map((r) => r.metric)).toContain(
+      'triage.live.fallback.cap',
+    );
     const g = setup();
     g.llm.flagValue = 'false';
     expect(await runTriageJob(job(), g.deps)).toMatchObject({ fallbackReason: 'no-llm' });
     expect(g.llm.created).toHaveLength(0);
+    expect((await g.health.countsSince('2026-11-30')).map((r) => r.metric)).toContain(
+      'triage.live.fallback.kill-switch',
+    );
   });
 
   it('writes a rules-only triage on an LLM error and asks for a retry, three times at most', async () => {

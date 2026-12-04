@@ -75,6 +75,8 @@ describe('scanConsumer', () => {
       retryOptions: { retryAfter: RETRY_AFTER_SECONDS },
     });
     expect(holder.current.scans.rows.get('scan-1')?.status).toBe('running');
+    // Health: the rate limit is not an error of the app; the plain failure is, by handler name.
+    expect(holder.current.health.errors).toMatchObject([{ source: 'scanConsumer', kind: 'Error' }]);
   });
 
   // Review Focus 1: after the last retry the scan never stays `running`.

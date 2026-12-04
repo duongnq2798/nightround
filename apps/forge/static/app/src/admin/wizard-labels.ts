@@ -7,6 +7,11 @@ import { type Appearance, shortTime } from '../shared/labels';
 
 /** domain/demo-load.ts DEMO_BATCH: requests per loadDemoBatch call. */
 export const DEMO_BATCH_SIZE = 20;
+/**
+ * P5: demo batches loaded at once. The sequential load took 6.8 minutes and a judge's whole path
+ * must fit in 5. A live measurement may set this back to 1; the loader works the same at 1.
+ */
+export const DEMO_PARALLEL = 3;
 /** domain/demo/dataset.ts DEMO_PROJECT.name; the key comes with the wizard state. */
 export const DEMO_NAME = 'Corvane Support';
 const KEY = 'CORV';
@@ -136,7 +141,7 @@ export function demoStep(w: WizardState, run: LoadRun): StepView {
     case 'failed':
       return {
         status: 'failed',
-        line: `Stopped at ${loaded} of ${total} requests. Resume continues from the batch that stopped.`,
+        line: `Stopped at ${loaded} of ${total} requests. Resume loads the batches that are left.`,
       };
   }
   if (!w.demoProject.exists) return { status: 'not-started', line: PROJECT_FIRST };
@@ -268,3 +273,82 @@ export function mcpStep(w: WizardState): StepView {
     line: `Lets Claude Code and other MCP clients call the ${ACTION_KEYS.length} Nightround tools as the signed-in user. Tool names end in _${w.mcp.environment}.`,
   };
 }
+
+/**
+ * Minutes "Set up the demo" takes, from the live measurement (Task 11): 2 min 30 s on 3 Dec, and
+ * about 4 min 10 s of loading and setup work on 4 Dec, rounded up to the whole minute. Null would
+ * mean not measured: the help line then promises no time.
+ */
+export const JUDGE_PATH_MINUTES: number | null = 5;
+
+export const SETUP_COPY = { button: 'Set up the demo' } as const;
+
+export const setupHelp = (minutes: number | null = JUDGE_PATH_MINUTES) =>
+  minutes === null
+    ? 'Runs steps 1 to 4 in a row.'
+    : `Runs steps 1 to 4 in a row. It takes about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+
+const SETUP_STEPS = ['project', 'load', 'devices', 'gate'] as const;
+type SetupStepName = (typeof SETUP_STEPS)[number];
+const SETUP_DOING: Record<SetupStepName, string> = {
+  project: 'Creating the project',
+  load: 'Loading demo data',
+  devices: 'Setting up devices',
+  gate: 'Attaching the gate',
+};
+
+const setupPosition = (step: SetupStepName) => `${SETUP_STEPS.indexOf(step) + 1} of 4`;
+
+export const setupStepLine = (step: SetupStepName, counts?: { loaded: number; total: number }) =>
+  `Step ${setupPosition(step)}: ${SETUP_DOING[step]}${counts ? `, ${counts.loaded} of ${counts.total}` : ''}`;
+
+/**
+ * One progress event of the demo load. The visible step line of a setup run follows every batch;
+ * the live region speaks only when a new tenth is reached, so a screen reader is not flooded.
+ */
+export function loadProgressUpdate(
+  counts: { loaded: number; total: number },
+  spokenTenth: number,
+  inSetup: boolean,
+): { line: string | null; say: string | null; tenth: number } {
+  const tenth = progressTenth(counts.loaded, counts.total);
+  const line = inSetup ? setupStepLine('load', counts) : null;
+  const said = inSetup ? `${line}.` : `${loadProgress(counts.loaded, counts.total)}.`;
+  return { line, say: tenth === spokenTenth ? null : said, tenth };
+}
+
+export function setupDoneLine(ms: number) {
+  const total = Math.round(ms / 1000);
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  if (minutes === 0) return `Demo ready in ${seconds} s.`;
+  return `Demo ready in ${minutes} min${seconds > 0 ? ` ${seconds} s` : ''}.`;
+}
+
+export const setupFailedTitle = (step: SetupStepName) =>
+  `Set up the demo stopped at step ${setupPosition(step)}`;
+
+/** What the demo data was written to show (domain/demo/dataset.ts); a test keeps them equal. */
+export const DEMO_FACTS = {
+  closed: 412,
+  hidden: 7,
+  request: 'CORV-418',
+  lot: '2406A',
+  /** Lot complaints in 30 days once the judge records the main demo request as a complaint. */
+  lotAfter: 3,
+  windowDays: 365,
+} as const;
+
+/**
+ * The guide card. Counts are what the demo data was written to hold, never a promise of what a
+ * scan returns.
+ */
+export const GUIDE_COPY = {
+  title: 'Your demo is ready',
+  items: [
+    `In ${DEMO_NAME}, open Queues, then Night round, and start a round over ${DEMO_FACTS.windowDays} days. The demo data holds ${DEMO_FACTS.closed} closed requests, written to hide ${DEMO_FACTS.hidden} complaints.`,
+    'Open the first finding: the quote is the sentence behind it.',
+    `Open ${DEMO_FACTS.request} and record the determination as Complaint in the Nightround panel: the quote and the lot are already there.`,
+    `Open the Lots tab: lot ${DEMO_FACTS.lot} now has ${DEMO_FACTS.lotAfter} complaints in 30 days and says “Consider CAPA”.`,
+  ],
+} as const;

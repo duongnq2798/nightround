@@ -1,0 +1,12 @@
+=== 2026-12-03T03:17:22Z
+# Task 10: keyboard and live-region pass on the admin page, 3.13.0
+| Check | Result |
+|-------|--------|
+| Tabs by arrows | Focus on Health, ArrowLeft selects Setup with a visible focus ring; ArrowRight selects Health. Pass |
+| Tab order on Health | Tab from the tab list enters the panel, next Tab reaches Refresh (visible ring), next leaves the frame; no trap. Pass |
+| Set up the demo button | Disabled with its reason line while a run is active (captured live: "Runs steps 1 to 4 in a row."); replaced by the guide card when ready, so it could not be pressed again in this state. Code: one setupActive guard against re-entry |
+| Live region | One role="status" region (nr-sr-only) speaks the step lines and load tenths; the visible step line is a plain span, so the per-batch update after D1 does not add announcements. Tested by loadProgressUpdate |
+| Progress bar | role progressbar with aria-valuenow and the label "Demo requests loaded" (existing tests) |
+| Colour as the only signal | Step states carry a badge word (Done, In progress, Not started, Incomplete, Optional) and a glyph; lot flag is a word. Pass |
+| Not checked | Screen-reader speech itself (no reader in this environment); axe on the Forge frame (the frame is cross-origin to the page tools) |
+

@@ -8,11 +8,13 @@ import {
   daysBetween,
   evidenceSource,
   LOAD_FAILED,
+  LOT_LINK_HINT,
   lotLine,
   lotsBeyondDevices,
   lotsWithComplaints,
   mirrorMessage,
   nightRoundPath,
+  openTab,
   reportabilityText,
   rulesOnlyNote,
   shortTime,
@@ -205,5 +207,24 @@ describe('nightRoundPath', () => {
     expect(nightRoundPath(rest)).toBe(
       `/jira/servicedesk/projects/CORV/queues/apps/${appId}/${envId}`,
     );
+  });
+  it('opens the Lots tab when asked: the lot line lands where the lot is counted (M-g)', () => {
+    expect(nightRoundPath(context, 'lots')).toBe(
+      `/jira/servicedesk/projects/CORV/queues/apps/${appId}/${envId}/lots`,
+    );
+    expect(LOT_LINK_HINT).toBe(', opens the Lots tab of the Night round page');
+  });
+});
+
+describe('openTab', () => {
+  it('reads the Lots tab from the page route, and Findings from anything else', () => {
+    expect(openTab('/lots')).toBe('lots');
+    expect(openTab('/lots/')).toBe('lots');
+    expect(openTab('lots')).toBe('lots');
+    expect(openTab('/')).toBe('findings');
+    expect(openTab('')).toBe('findings');
+    expect(openTab(undefined)).toBe('findings');
+    expect(openTab('/lotsx')).toBe('findings');
+    expect(openTab('/x/lots/y')).toBe('findings');
   });
 });

@@ -2,6 +2,7 @@ import { RULES_VERSION, type TriageResult, triage } from '@nightround/screening'
 import { llmAllowed, utcDay } from '../domain/budget';
 import { cachePoliciesFor, isCacheable } from '../domain/cache';
 import { contentHash, fullText, issueSegments, withSegmentTimes, yearOf } from '../domain/content';
+import { triageMetrics } from '../domain/health';
 import { contractIdentifiers } from '../domain/identifiers';
 import type { ScanJob } from '../domain/jobs';
 import {
@@ -21,6 +22,7 @@ import {
 import { isProtected, SCAN_WINDOWS } from '../domain/settings';
 import type { CountingLlm, Deps, ScanRow } from '../ports';
 import { UserError } from './errors';
+import { noteTriageCounts } from './health';
 import { createLlm, MAX_LLM_CHARS } from './triage-job';
 
 const ERROR_CHARS = 300;
@@ -199,13 +201,15 @@ export async function runScanJob(
     let batchCandidates = 0;
     let batchHeld = 0;
     let batchSkipped = 0;
+    const batchCounts: Record<string, number> = {};
     let done = 0;
-    const budgetLeft = () =>
+    const budgetNow = () =>
       llmAllowed({
         flag: deps.llm.flag(),
         usedToday: usedAtStart + started,
         cap: settings.dailyLlmCap,
-      }).allowed;
+      });
+    const budgetLeft = () => budgetNow().allowed;
     const llmOpen = budgetLeft();
 
     const spend = async () => {
@@ -233,13 +237,19 @@ export async function runScanJob(
             const hash = contentHash(segments);
             const hit = await deps.triageCache.get(hash, cachePoliciesFor(policy), RULES_VERSION);
             let result: TriageResult | null = hit && withSegmentTimes(hit, segments);
+            // The app's own refusal, when it withheld the LLM or stopped it at the cap (Health).
+            let budget: 'cap' | 'kill-switch' | null = null;
             if (!result) {
+              if (!llmOpen) budget = budgetNow().reason;
               const llm = llmOpen ? await getClient() : null;
               result = await triage(segments, {
                 llm: llm && {
                   model: llm.model,
                   complete: async (request) => {
-                    if (!budgetLeft()) throw new Error('The daily LLM cap is used up.');
+                    if (!budgetLeft()) {
+                      budget = budgetNow().reason;
+                      throw new Error('The daily LLM cap is used up.');
+                    }
                     started += 1;
                     return llm.complete(request);
                   },
@@ -254,6 +264,14 @@ export async function runScanJob(
                   await deps.triageCache.put(hash, 'always', result);
                 }
               }
+            }
+            for (const metric of triageMetrics('night-round', {
+              mode: result.mode,
+              fallbackReason: result.fallbackReason,
+              cached: hit !== null,
+              budget,
+            })) {
+              batchCounts[metric] = (batchCounts[metric] ?? 0) + 1;
             }
             if (result.verdict !== 'unlikely') {
               const found = contractIdentifiers(
@@ -306,6 +324,8 @@ export async function runScanJob(
     } finally {
       await spend();
     }
+    // Once per batch, and only after it succeeded: a batch that fails and reruns counts once.
+    await noteTriageCounts(deps, batchCounts);
     cursor = batchStart.cursor + keys.length;
     skipped = batchStart.skipped + batchSkipped;
     reviewed = cursor - skipped;

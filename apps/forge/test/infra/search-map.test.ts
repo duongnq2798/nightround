@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { IssueSnapshot } from '../../src/domain/content';
 import { reopenNote } from '../../src/domain/note';
 import { scanIssueFrom, statusMoves } from '../../src/infra/jira-map';
-import { ForgeSearch, READ_CHUNK, VISIBLE_CHUNK } from '../../src/infra/search';
+import { ForgeSearch, READ_CHUNK, VISIBLE_CHUNK, VISIBLE_PARALLEL } from '../../src/infra/search';
 import type { Identity } from '../../src/ports';
 import { snapshot } from '../factories';
 import { MemoryLog } from '../fakes';
@@ -364,6 +364,40 @@ describe('ForgeSearch.visible', () => {
       ['CORV-1', 'CORV-2', 'CORV-3'],
       ['CORV-1', 'CORV-3'],
     ]);
+  });
+
+  it('M5: checks chunks four at a time, not one after another', async () => {
+    const keys = Array.from({ length: 450 }, (_, i) => `CORV-${i + 1}`);
+    const answer = searchServer(Object.fromEntries(keys.map((k) => [k, visibleIssue(k)])));
+    let inFlight = 0;
+    let peak = 0;
+    const jira = fakeJira(async (call) => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      inFlight -= 1;
+      return answer(call);
+    });
+    const seen = await new ForgeSearch(noReads, jira.as).visible(keys);
+
+    expect(VISIBLE_PARALLEL).toBe(4);
+    expect(searches(jira.calls, 'user')).toHaveLength(5);
+    expect(peak).toBeLessThanOrEqual(4);
+    expect(peak).toBeGreaterThanOrEqual(2);
+    expect(seen.size).toBe(450);
+    expect([...seen.keys()]).toEqual(keys);
+  });
+
+  it('M5: a refusal retries only its own chunk while the others proceed', async () => {
+    const keys = Array.from({ length: 250 }, (_, i) => `CORV-${i + 1}`);
+    const jira = fakeJira(
+      searchServer(Object.fromEntries(keys.map((k) => [k, visibleIssue(k)])), ['CORV-150']),
+    );
+    const seen = await new ForgeSearch(noReads, jira.as).visible(keys);
+    expect(seen.size).toBe(249);
+    expect(seen.has('CORV-150')).toBe(false);
+    const sizes = searches(jira.calls, 'user').map((c) => keysIn(jqlOf(c)).length);
+    expect(sizes.sort((a, b) => a - b)).toEqual([50, 99, 100, 100]);
   });
 
   it('asks nothing for no keys', async () => {

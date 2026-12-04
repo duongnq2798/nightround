@@ -4,7 +4,14 @@ import { isProtected, projectKeyOf } from '../../domain/settings';
 import type { Deps, FindingRow, ScanRow } from '../../ports';
 import { UserError, userParse } from '../errors';
 import { scanView, visibleFindings } from '../night-round-view';
-import { ACTION_NOTE, capped, daysAgo, LotSummaryInput, projectFor, ResultsInput } from './input';
+import {
+  ACTION_NOTE,
+  capped,
+  daysAgo,
+  LotSummaryInput,
+  projectForCaller,
+  ResultsInput,
+} from './input';
 import type {
   LotItem,
   LotSummaryAnswer,
@@ -86,7 +93,7 @@ export async function nightRoundResults(
     if (!shown) throw new UserError(NO_ROUND);
     await requireBrowse((scan as ScanRow).projectKey, deps);
   } else {
-    const projectKey = projectFor(input.projectKey, settings);
+    const projectKey = await projectForCaller(input.projectKey, settings, deps);
     await requireBrowse(projectKey, deps);
     scan = await deps.scans.latest(projectKey);
     if (!scan) {

@@ -111,7 +111,7 @@ export function lotLine(lot: LotCount): string {
 }
 
 /** Said after the lot line's link text, for a screen reader (WCAG 2.4.4). */
-export const LOT_LINK_HINT = ', opens the Night round page';
+export const LOT_LINK_HINT = ', opens the Lots tab of the Night round page';
 
 /** The parts of the Forge context the Night round route needs (view.getContext()). */
 export interface RouteContext {
@@ -125,17 +125,33 @@ const EXTENSION_ARI = /^ari:cloud:ecosystem::extension\/([0-9a-f-]{8,})\/([0-9a-
 const ID = /^[0-9a-f-]{8,}$/i;
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]{1,9}$/;
 
+/** The Night round page's tabs. A route that ends in `/lots` opens the Lots tab. */
+export type NightRoundTab = 'findings' | 'lots';
+
 /**
- * The Night round queue page of the issue's project, for router.navigate; null when the context
- * does not name the app, the environment and the project, and the lot line stays plain text.
+ * The tab a Night round page route asks for (M-g). Jira serves the queue page for any route under
+ * it, and the page reads the rest of the route from view.createHistory(): `/lots` opens Lots.
  */
-export function nightRoundPath(context: RouteContext): string | null {
+export function openTab(pathname: string | undefined): NightRoundTab {
+  return /^\/?lots\/?$/.test(pathname ?? '') ? 'lots' : 'findings';
+}
+
+/**
+ * The Night round queue page of the issue's project, for router.navigate, on the given tab; null
+ * when the context does not name the app, the environment and the project, and the lot line stays
+ * plain text.
+ */
+export function nightRoundPath(
+  context: RouteContext,
+  tab: NightRoundTab = 'findings',
+): string | null {
   const ids = EXTENSION_ARI.exec(context.localId ?? '');
   const key = context.extension?.project?.key;
   const environment = context.environmentId ?? ids?.[2];
   if (!ids?.[1] || !environment || !ID.test(environment)) return null;
   if (typeof key !== 'string' || !PROJECT_KEY.test(key)) return null;
-  return `/jira/servicedesk/projects/${key}/queues/apps/${ids[1]}/${environment}`;
+  const page = `/jira/servicedesk/projects/${key}/queues/apps/${ids[1]}/${environment}`;
+  return tab === 'lots' ? `${page}/lots` : page;
 }
 
 export function udiLine(udi: UdiRef): string {

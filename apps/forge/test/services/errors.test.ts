@@ -28,6 +28,46 @@ describe('respond', () => {
     expect(JSON.stringify(result)).not.toContain('boom');
     expect(log.lines[0]).toMatchObject({ level: 'warn', message: 'submit failed' });
   });
+  it('tells onError of an unexpected error only, and survives onError throwing', async () => {
+    const seen: unknown[] = [];
+    const onError = async (error: unknown) => {
+      seen.push(error);
+      throw new Error('health down');
+    };
+    const log = new MemoryLog();
+    await respond(
+      log,
+      'x',
+      async () => {
+        throw new UserError('no');
+      },
+      onError,
+    );
+    await respond(
+      log,
+      'x',
+      async () => {
+        throw new RateLimitError(1);
+      },
+      onError,
+    );
+    expect(seen).toEqual([]);
+    const boom = new Error('boom');
+    const result = await respond(
+      log,
+      'getAdmin',
+      async () => {
+        throw boom;
+      },
+      onError,
+    );
+    expect(seen).toEqual([boom]);
+    expect(result).toEqual({
+      ok: false,
+      error:
+        'Something went wrong. Try again. If it keeps failing, an admin can check the app logs.',
+    });
+  });
 });
 
 describe('userParse', () => {

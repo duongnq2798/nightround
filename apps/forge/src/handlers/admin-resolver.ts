@@ -12,6 +12,7 @@ import {
   startEval,
 } from '../services/admin';
 import { respond } from '../services/errors';
+import { getHealth, noteError } from '../services/health';
 import {
   createDemoProject,
   finishDemoLoad,
@@ -26,10 +27,16 @@ const resolver = new Resolver();
 
 function run<T>(what: string, call: (deps: Deps) => Promise<T>) {
   const deps = forgeDeps();
-  return respond(deps.log, what, () => call(deps));
+  return respond(
+    deps.log,
+    what,
+    () => call(deps),
+    (error) => noteError(deps, what, error),
+  );
 }
 
 resolver.define('getAdmin', () => run('getAdmin', (deps) => getAdminState(deps)));
+resolver.define('getHealth', () => run('getHealth', (deps) => getHealth(deps)));
 resolver.define('saveSettings', ({ payload, context }) =>
   run('saveSettings', (deps) => saveSettings(adminContext(context), payload, deps)),
 );

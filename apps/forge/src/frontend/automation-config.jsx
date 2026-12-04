@@ -37,7 +37,9 @@ function KeyForm({ saved }) {
           {...keyProps}
           onChange={(event) => {
             onKeyChange(event);
-            view.submit({ issueKey: event.target.value });
+            // M6: a cleared field keeps the last saved key; the Form's required rule shows the message.
+            const value = event.target.value.trim();
+            if (value) view.submit({ issueKey: value });
           }}
         />
         {formState.errors.issueKey?.message ? (

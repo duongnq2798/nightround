@@ -8,7 +8,7 @@ import {
   IssueKeyOnly,
   namesAsUser,
   PendingInput,
-  projectFor,
+  projectForCaller,
   today,
 } from './input';
 import type {
@@ -89,7 +89,7 @@ export async function reportabilityPending(
   deps: Deps,
 ): Promise<ReportabilityPendingAnswer> {
   const input = userParse(PendingInput, payload ?? {});
-  const projectKey = projectFor(input.projectKey, await deps.settings.settings());
+  const projectKey = await projectForCaller(input.projectKey, await deps.settings.settings(), deps);
   const days = input.days ?? DEFAULT_PENDING_DAYS;
   const since = daysAgo(deps, days);
   const latest = await deps.determinations.latestForProject(projectKey);

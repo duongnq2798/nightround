@@ -1,0 +1,41 @@
+=== 2026-12-03T07:16:06Z
+# npm run check at the end of Plan 6
+$ npm run check   (lint, build, tests, eval:dev, eval:dev2; exit 0, 3 Dec, after the M-g fixes)
+ Test Files  108 passed (108)
+      Tests  1728 passed (1728)
+
+> eval:dev
+> node packages/cli/dist/index.js eval eval/dev/cases.json --min-recall 0.85
+
+Cases 18 (10 complaints, 8 not complaints)
+Recall 100.0% (10/10)
+False alarm rate 25.0% (2/8)
+Precision 83.3%
+Recall on harm cases 100.0%
+False alarm: D06 (Hypothetical leak question for training)
+> eval:dev2
+> node packages/cli/dist/index.js eval eval/dev2/cases.json --min-recall 0.85
+
+Cases 40 (24 complaints, 16 not complaints)
+Recall 91.7% (22/24)
+False alarm rate 18.8% (3/16)
+Precision 88.0%
+Recall on harm cases 100.0%
+Missed: E16 (B: dose-history export thread; in a later rambling comment the user reports one button press logged as two 8-unit boluses (software reliability))
+
+Per package (vitest JSON reporter): forge 946, screening 559, cli 120, udi 62, contract 41; 1,728 passed, 0 failed.
+
+=== 2026-12-04T03:51:16Z
+# npm run check, 4 Dec, after the judge path times
+npm run check after the Task 11 Step 5 change (JUDGE_PATH_MINUTES = 5), exit 0:
+ Test Files  108 passed (108)
+      Tests  1728 passed (1728)
+> node packages/cli/dist/index.js eval eval/dev/cases.json --min-recall 0.85
+> node packages/cli/dist/index.js eval eval/dev2/cases.json --min-recall 0.85
+Recall 91.7% (22/24)
+False alarm rate 18.8% (3/16)
+Recall on harm cases 100.0%
+False alarm: E08 (K: customer broke a wrist falling off a ladder and the ER removed a working pod; asks for early pods; injury unrelated to the device)
+False alarm: E25 (K: home health coordinator says the patient fell over a rug and broke her hip; asks to collect the Pulse and pause supplies; injury unrelated to the device)
+False alarm: E34 (I: planning a first flight, user asks whether cabin pressure could make the cartridge leak or over-deliver; hypothetical)
+

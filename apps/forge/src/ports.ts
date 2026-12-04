@@ -84,10 +84,25 @@ export interface UsagePort {
   /** Counts one Night round scan on the day (spec §5.3: 3 a day). */
   addScan(day: string): Promise<void>;
   scansOn(day: string): Promise<number>;
+  /** The days from `day` on that have a row (plan 6 Health tab); a day with no row is absent. */
+  daysSince(
+    day: string,
+  ): Promise<{ day: string; llmCalls: number; inputTokens: number; outputTokens: number }[]>;
   add(
     day: string,
     usage: { calls: number; inputTokens: number; outputTokens: number },
   ): Promise<void>;
+}
+
+/** Forge SQL `health_count` and `app_error`: what the admin Health tab shows (Plan 6). */
+export interface HealthPort {
+  /** Adds each increment to its (day, metric) row, in one statement. */
+  count(day: string, increments: Record<string, number>): Promise<void>;
+  countsSince(day: string): Promise<{ day: string; metric: string; n: number }[]>;
+  recordError(row: { id: string; at: string; source: string; kind: string }): Promise<void>;
+  recentErrors(limit: number): Promise<{ at: string; source: string; kind: string }[]>;
+  /** P3: deletes errors older than `before` (ISO). */
+  pruneErrors(before: string): Promise<number>;
 }
 
 export type ScanStatus = 'running' | 'done' | 'partial' | 'failed';
@@ -123,6 +138,8 @@ export interface ScanStore {
   create(row: Omit<ScanRow, 'seq'>): Promise<ScanRow>;
   get(id: string): Promise<ScanRow | null>;
   latest(projectKey: string): Promise<ScanRow | null>;
+  /** The newest scans over every project, newest first (the Health tab). */
+  recent(limit: number): Promise<ScanRow[]>;
   update(id: string, patch: Partial<Omit<ScanRow, 'id' | 'seq'>>): Promise<void>;
   /** Remove demo data: deletes the project's scans; returns the rows removed. */
   deleteProject(projectKey: string): Promise<number>;
@@ -225,8 +242,9 @@ export interface SettingsPort {
   saveSettings(settings: Settings): Promise<void>;
   setup(): Promise<Setup>;
   /**
-   * Replaces the whole `setup` value. Every wizard step reads it, changes its part and saves it; the
-   * UI runs the steps and batches one after another, so no locking is needed.
+   * Replaces the whole `setup` value. Every wizard step reads it, changes its part and saves it,
+   * with no lock. Parallel demo batches may lose each other's writes, which is safe because they
+   * write only the lease and a counter nothing reads back (services/wizard.ts).
    */
   saveSetup(setup: Setup): Promise<void>;
   gates(): Promise<Record<string, GateRecord>>;
@@ -262,9 +280,13 @@ export interface MarksPort {
   /** KVS `demo-batch-pending:<batch>`: set just before a batch is bulk-created, cleared once its marks are written. */
   batchPending(batch: number): Promise<boolean>;
   setBatchPending(batch: number, pending: boolean): Promise<void>;
+  /** Which of batches 1 to `batches` have their KVS `demo-batch-done:<n>` mark (one batchGet). */
+  batchesDone(batches: number): Promise<Set<number>>;
+  /** Written only after every request of the batch got its done mark. */
+  setBatchDone(batch: number): Promise<void>;
   /** kvs.batchSet of `seed:<key>`, at most 25 keys a call. */
   markSeeds(keys: string[]): Promise<void>;
-  /** Remove demo data: deletes the `seed:`, `triage-hash:` and `demo-seed:`, `demo-done:` and `demo-batch-pending:` entries of the project; returns the count. */
+  /** Remove demo data: deletes the `seed:`, `triage-hash:` and `demo-seed:`, `demo-done:`, `demo-batch-pending:` and `demo-batch-done:` entries of the project; returns the count. */
   clearProject(projectKey: string): Promise<number>;
 }
 
@@ -419,6 +441,7 @@ export interface Deps {
   determinations: DeterminationStore;
   triageCache: TriageCachePort;
   usage: UsagePort;
+  health: HealthPort;
   llm: LlmPort;
   settings: SettingsPort;
   pending: PendingPort;

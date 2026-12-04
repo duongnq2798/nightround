@@ -28,7 +28,7 @@ type Route = { path: string; href: string };
 
 /**
  * R16: one line per lot with complaints in the last 30 days, under the device line. It opens the
- * Night round page of this project with router.navigate (a modified click opens a new tab); when
+ * Lots tab of this project's Night round page with router.navigate (a modified click opens a new tab); when
  * the Forge context cannot name the route, the line is plain text.
  */
 function LotLines({ lots }: { lots: PanelState['lots'] }) {
@@ -40,7 +40,7 @@ function LotLines({ lots }: { lots: PanelState['lots'] }) {
     view
       .getContext()
       .then((context) => {
-        const path = nightRoundPath(context);
+        const path = nightRoundPath(context, 'lots');
         if (live && path) setRoute({ path, href: `${context.siteUrl ?? ''}${path}` });
       })
       .catch(() => undefined);

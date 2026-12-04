@@ -5,6 +5,7 @@ import {
   SqlDeterminations,
   SqlDeviceRegistry,
   SqlFindings,
+  SqlHealth,
   SqlLotIndex,
   type SqlRunner,
   SqlScans,
@@ -60,6 +61,8 @@ describe('MIGRATIONS', () => {
       'v010_add_finding_content_hash',
       'v011_add_finding_carried_from',
       'v012_add_scan_skipped',
+      'v013_create_health_count',
+      'v014_create_app_error',
     ]);
   });
   it('add one CREATE TABLE IF NOT EXISTS statement per Plan 4 table', () => {
@@ -662,7 +665,7 @@ describe('SqlDeviceRegistry install and clear', () => {
 
 describe('Plan 5 migrations (R22)', () => {
   it('add each column with one nullable ALTER TABLE, after the Plan 4 tables', () => {
-    expect(MIGRATIONS.slice(9)).toEqual([
+    expect(MIGRATIONS.slice(9, 12)).toEqual([
       [
         'v010_add_finding_content_hash',
         'ALTER TABLE finding ADD COLUMN content_hash CHAR(64) NULL',
@@ -759,5 +762,67 @@ describe('SqlDeterminations history and project reads', () => {
       'Invalid project key.',
     );
     expect(db.statements).toHaveLength(0);
+  });
+});
+
+describe('Plan 6 migrations and SqlHealth', () => {
+  it('Plan 6 adds two tables, append only', () => {
+    expect(MIGRATIONS.slice(12).map(([name]) => name)).toEqual([
+      'v013_create_health_count',
+      'v014_create_app_error',
+    ]);
+    for (const [index, table] of ['health_count', 'app_error'].entries()) {
+      const ddl = MIGRATIONS[12 + index]?.[1] ?? '';
+      expect(ddl.startsWith(`CREATE TABLE IF NOT EXISTS ${table} (`)).toBe(true);
+      expect(ddl).not.toContain(';');
+    }
+  });
+
+  it('upserts all the increments in one multi-row statement', async () => {
+    const { db, ready } = setup();
+    await new SqlHealth(db, ready).count('2026-12-03', {
+      'triage.live': 1,
+      'triage.live.cached': 3,
+    });
+    expect(db.statements.map((s) => [s.statement, s.params])).toEqual([
+      [
+        'INSERT INTO health_count (usage_day, metric, n) VALUES (?, ?, ?), (?, ?, ?) ON DUPLICATE KEY UPDATE n = n + VALUES(n)',
+        ['2026-12-03', 'triage.live', 1, '2026-12-03', 'triage.live.cached', 3],
+      ],
+    ]);
+  });
+
+  it('writes nothing for an empty list', async () => {
+    const { db, ready } = setup();
+    await new SqlHealth(db, ready).count('2026-12-03', {});
+    expect(db.statements).toEqual([]);
+  });
+
+  it('reads counts and errors back as plain rows, and bounds the limit', async () => {
+    const { db, ready } = setup((statement) =>
+      statement.includes('health_count')
+        ? [{ usage_day: '2026-12-03', metric: 'triage.live', n: '2' }]
+        : [{ at: 'a', source: 's', kind: 'k' }],
+    );
+    const health = new SqlHealth(db, ready);
+    expect(await health.countsSince('2026-12-01')).toEqual([
+      { day: '2026-12-03', metric: 'triage.live', n: 2 },
+    ]);
+    expect(await health.recentErrors(1000)).toEqual([{ at: 'a', source: 's', kind: 'k' }]);
+    expect(db.statements[1]?.statement).toContain('LIMIT 100');
+    await health.recentErrors(Number.NaN);
+    expect(db.statements[2]?.statement).toContain('LIMIT 20');
+  });
+
+  it('cuts source and kind to 64 characters, and prunes by time', async () => {
+    const { db, ready } = setup();
+    const health = new SqlHealth(db, ready);
+    await health.recordError({ id: 'e1', at: 't', source: 's'.repeat(80), kind: 'k'.repeat(80) });
+    expect(db.statements[0]?.params).toEqual(['e1', 't', 's'.repeat(64), 'k'.repeat(64)]);
+    expect(await health.pruneErrors('2026-11-03T00:00:00.000Z')).toBe(1);
+    expect(db.statements[1]).toEqual({
+      statement: 'DELETE FROM app_error WHERE at < ?',
+      params: ['2026-11-03T00:00:00.000Z'],
+    });
   });
 });

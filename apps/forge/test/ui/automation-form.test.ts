@@ -19,7 +19,9 @@ describe('the Automation config form (R11, S11)', () => {
   it('keeps the field uncontrolled and saves each change through view.submit', () => {
     expect(form).toMatch(/useForm\(\{\s*defaultValues: \{ issueKey: saved \},?\s*\}\)/);
     expect(form).not.toMatch(/\svalue=\{/);
-    expect(form).toContain('view.submit({ issueKey: event.target.value })');
+    expect(form).toContain('const value = event.target.value.trim();');
+    expect(form).toContain('if (value) view.submit({ issueKey: value });');
+    expect(form).not.toContain('view.submit({ issueKey: event.target.value })');
     expect(form).toContain('ForgeReconciler.render(');
   });
 

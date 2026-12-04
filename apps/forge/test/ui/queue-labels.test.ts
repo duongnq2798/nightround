@@ -23,6 +23,7 @@ import {
   reopenConfirm,
   reopenResultLine,
   reopenSummary,
+  startWindow,
   statusLine,
   summaryFigures,
   summarySentence,
@@ -445,6 +446,17 @@ describe('status messages (WCAG 4.1.3)', () => {
 
   it('stays quiet across two different rounds', () => {
     expect(progressAnnouncement(at({ scanId: 'old' }), at({ reviewed: 400 }))).toBe('');
+  });
+});
+
+describe('startWindow', () => {
+  it('keeps the window of the last round, so a 365-day round does not reset the choice (M-g)', () => {
+    expect(startWindow({ windowDays: 90, scan: { windowDays: 365 } })).toBe(365);
+    expect(startWindow({ windowDays: 90, scan: { windowDays: 30 } })).toBe(30);
+  });
+  it('uses the settings default before the first round or for a window no longer offered', () => {
+    expect(startWindow({ windowDays: 90, scan: null })).toBe(90);
+    expect(startWindow({ windowDays: 90, scan: { windowDays: 60 } })).toBe(90);
   });
 });
 

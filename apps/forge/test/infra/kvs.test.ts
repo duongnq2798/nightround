@@ -2,10 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KVS_KEYS, KvsMarks } from '../../src/infra/kvs';
 import { FakeKvs } from './fake-kvs';
 
-const holder = vi.hoisted(() => ({ fake: undefined as unknown as { batchGet: unknown } }));
+const holder = vi.hoisted(() => ({ fake: undefined as unknown as FakeKvs }));
 vi.mock('@forge/kvs', () => ({
-  kvs: { batchGet: (items: unknown) => (holder.fake.batchGet as (i: unknown) => unknown)(items) },
-  WhereConditions: {},
+  kvs: {
+    batchGet: (items: { key: string }[]) => holder.fake.batchGet(items),
+    batchDelete: (items: { key: string }[]) => holder.fake.batchDelete(items),
+    set: (key: string, value: unknown) => holder.fake.set(key, value),
+    delete: (key: string) => holder.fake.delete(key),
+    query: () => holder.fake.query(),
+  },
+  WhereConditions: { beginsWith: (prefix: string) => ({ beginsWith: prefix }) },
 }));
 
 let fake: FakeKvs;
@@ -38,5 +44,37 @@ describe('KvsMarks.demoDone', () => {
     await expect(new KvsMarks().demoDone(ids)).rejects.toThrow(
       'kvs batchGet demo-done failed: INTERNAL_SERVER_ERROR',
     );
+  });
+});
+
+describe('KvsMarks batch-done marks (P5)', () => {
+  it('names the key demo-batch-done:<n>', () => {
+    expect(KVS_KEYS.batchDone(7)).toBe('demo-batch-done:7');
+  });
+
+  it('sets a mark and reads all 21 back with one batchGet', async () => {
+    const marks = new KvsMarks();
+    await marks.setBatchDone(3);
+    await marks.setBatchDone(21);
+    expect(fake.store.get('demo-batch-done:3')).toBe(true);
+    expect(await marks.batchesDone(21)).toEqual(new Set([3, 21]));
+    expect(fake.batchGets).toHaveLength(1);
+    expect(fake.batchGets[0]).toHaveLength(21);
+  });
+
+  it('throws for a failure other than a missing key', async () => {
+    fake.failing.set(KVS_KEYS.batchDone(2), 'INTERNAL_SERVER_ERROR');
+    await expect(new KvsMarks().batchesDone(21)).rejects.toThrow(
+      'kvs batchGet demo-batch-done failed: INTERNAL_SERVER_ERROR',
+    );
+  });
+
+  it('Remove demo data deletes the batch-done marks with the pending ones', async () => {
+    fake.store.set(KVS_KEYS.batchDone(1), true);
+    fake.store.set(KVS_KEYS.batchDone(12), true);
+    fake.store.set(KVS_KEYS.batchPending(4), true);
+    fake.store.set('settings', { kept: true });
+    await new KvsMarks().clearProject('CORV');
+    expect([...fake.store.keys()]).toEqual(['settings']);
   });
 });

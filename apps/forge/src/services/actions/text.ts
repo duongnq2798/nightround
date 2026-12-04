@@ -50,7 +50,9 @@ export function parseUdiText(payload: unknown, deps: Pick<Deps, 'clock'>): UdiAn
       valid: udi.valid,
       errors: udi.errors,
     })),
+    udisMore: Math.max(0, found.udis.length - MAX_ACTION_ITEMS),
     lots: found.lots.slice(0, MAX_ACTION_ITEMS),
+    lotsMore: Math.max(0, found.lots.length - MAX_ACTION_ITEMS),
     note: `${UDI_NOTE} ${ACTION_NOTE}`,
   };
 }

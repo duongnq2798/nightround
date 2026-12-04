@@ -13,7 +13,44 @@ export class FakeKvs {
   /** Keys that fail with another code, to mimic a service error. */
   readonly failing = new Map<string, string>();
 
+  /** Every batchGet call, as the keys it asked for. */
+  readonly batchGets: string[][] = [];
+
+  async set(key: string, value: unknown): Promise<void> {
+    this.store.set(key, value);
+  }
+
+  async delete(key: string): Promise<void> {
+    this.store.delete(key);
+  }
+
+  async batchDelete(items: { key: string }[]) {
+    for (const { key } of items) this.store.delete(key);
+    return { successfulKeys: items, failedKeys: [] };
+  }
+
+  /** kvs.query().where('key', beginsWith(prefix)): one page holds every match. */
+  query() {
+    let prefix = '';
+    const builder = {
+      where: (_field: string, condition: { beginsWith: string }) => {
+        prefix = condition.beginsWith;
+        return builder;
+      },
+      limit: () => builder,
+      cursor: () => builder,
+      getMany: async () => ({
+        results: [...this.store]
+          .filter(([key]) => key.startsWith(prefix))
+          .map(([key, value]) => ({ key, value })),
+        nextCursor: undefined,
+      }),
+    };
+    return builder;
+  }
+
   async batchGet(items: { key: string }[]): Promise<FakeBatchGetResult> {
+    this.batchGets.push(items.map((i) => i.key));
     const result: FakeBatchGetResult = { successfulKeys: [], failedKeys: [] };
     for (const { key } of items) {
       const code = this.failing.get(key);

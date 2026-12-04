@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { WizardState } from '../../src/api-types';
-import { CORVANE_DEVICES, DEMO_PROJECT } from '../../src/domain/demo/dataset';
+import { CORVANE_DEVICES, corvaneDataset, DEMO_PROJECT } from '../../src/domain/demo/dataset';
 import { DEMO_BATCH } from '../../src/domain/demo-load';
+import { SettingsSchema } from '../../src/domain/settings';
 import { ACTION_KEYS } from '../../src/keys';
 import {
   DEMO_BATCH_SIZE,
   DEMO_COPY,
+  DEMO_FACTS,
   DEMO_NAME,
   DEVICE_COUNTS,
   DEVICES_COPY,
   demoStep,
   devicesStep,
+  GUIDE_COPY,
   gateStep,
+  JUDGE_PATH_MINUTES,
   loadProgress,
+  loadProgressUpdate,
   MCP_COPY,
   MCP_SERVER_NAME,
   mcpCommand,
@@ -23,8 +28,13 @@ import {
   projectStep,
   REMOVE_COPY,
   removeConfirm,
+  SETUP_COPY,
   STEP_STATUS_TEXT,
   STEP_TITLES,
+  setupDoneLine,
+  setupFailedTitle,
+  setupHelp,
+  setupStepLine,
   slowDownLine,
   stepAppearance,
   stepPosition,
@@ -32,10 +42,13 @@ import {
   WIZARD_TITLE,
 } from '../../static/app/src/admin/wizard-labels';
 
+const ALL_BATCHES = Array.from({ length: 21 }, (_, i) => i + 1);
+const FIRST_SEVEN = ALL_BATCHES.slice(0, 7);
+
 function wizard(overrides: Partial<WizardState> = {}): WizardState {
   return {
     demoProject: { key: 'CORV', exists: true, protected: true },
-    demo: { loaded: 0, total: 418, finishedAt: null, seeding: false },
+    demo: { loaded: 0, total: 418, doneBatches: [], finishedAt: null, seeding: false },
     devices: { registry: null, reason: null },
     gate: null,
     mcp: { appId: 'app-1', environment: 'development' },
@@ -45,7 +58,13 @@ function wizard(overrides: Partial<WizardState> = {}): WizardState {
 
 const empty = wizard({ demoProject: { key: 'CORV', exists: false, protected: false } });
 const loaded = wizard({
-  demo: { loaded: 418, total: 418, finishedAt: '2026-12-01T10:04:00.000Z', seeding: false },
+  demo: {
+    loaded: 418,
+    total: 418,
+    doneBatches: ALL_BATCHES,
+    finishedAt: '2026-12-01T10:04:00.000Z',
+    seeding: false,
+  },
 });
 
 describe('wizard copy constants', () => {
@@ -147,24 +166,30 @@ describe('step 2, the demo data', () => {
     });
   });
   it('failed: says where it stopped', () => {
-    const stopped = wizard({ demo: { loaded: 140, total: 418, finishedAt: null, seeding: true } });
+    const stopped = wizard({
+      demo: { loaded: 140, total: 418, doneBatches: FIRST_SEVEN, finishedAt: null, seeding: true },
+    });
     expect(demoStep(stopped, { phase: 'failed', error: 'Jira said no.' })).toEqual({
       status: 'failed',
-      line: 'Stopped at 140 of 418 requests. Resume continues from the batch that stopped.',
+      line: 'Stopped at 140 of 418 requests. Resume loads the batches that are left.',
     });
   });
   it('incomplete: a load that stopped earlier, and one that loaded everything but did not finish', () => {
-    const stopped = wizard({ demo: { loaded: 140, total: 418, finishedAt: null, seeding: false } });
+    const stopped = wizard({
+      demo: { loaded: 140, total: 418, doneBatches: FIRST_SEVEN, finishedAt: null, seeding: false },
+    });
     expect(demoStep(stopped, { phase: 'idle' })).toEqual({
       status: 'incomplete',
       line: 'Stopped at 140 of 418 requests. Resume to load the rest.',
     });
-    const busy = wizard({ demo: { loaded: 140, total: 418, finishedAt: null, seeding: true } });
+    const busy = wizard({
+      demo: { loaded: 140, total: 418, doneBatches: FIRST_SEVEN, finishedAt: null, seeding: true },
+    });
     expect(demoStep(busy, { phase: 'idle' }).line).toBe(
       'Stopped at 140 of 418 requests. Resume to load the rest. A load may still be running in another tab or window.',
     );
     const unfinished = wizard({
-      demo: { loaded: 418, total: 418, finishedAt: null, seeding: false },
+      demo: { loaded: 418, total: 418, doneBatches: ALL_BATCHES, finishedAt: null, seeding: false },
     });
     expect(demoStep(unfinished, { phase: 'idle' })).toEqual({
       status: 'incomplete',
@@ -312,6 +337,25 @@ describe('the wizard frame', () => {
     expect(progressTenth(418, 418)).toBe(10);
     expect(progressTenth(0, 0)).toBe(0);
   });
+  it('moves the visible line with every batch and announces only a new tenth', () => {
+    const counts = { loaded: 360, total: 418 };
+    // 340 and 360 are both in the 8th tenth: the line still moves, nothing new is said.
+    expect(loadProgressUpdate(counts, 8, true)).toEqual({
+      line: 'Step 2 of 4: Loading demo data, 360 of 418',
+      say: null,
+      tenth: 8,
+    });
+    expect(loadProgressUpdate(counts, 7, true)).toEqual({
+      line: 'Step 2 of 4: Loading demo data, 360 of 418',
+      say: 'Step 2 of 4: Loading demo data, 360 of 418.',
+      tenth: 8,
+    });
+    expect(loadProgressUpdate(counts, 7, false)).toEqual({
+      line: null,
+      say: 'Loaded 360 of 418 requests.',
+      tenth: 8,
+    });
+  });
   it('says why Load and Resume wait while devices are being set up', () => {
     expect(DEMO_COPY.blocked).toBe('The demo load can start again when the device setup finishes.');
   });
@@ -360,5 +404,75 @@ describe('step 5, MCP tools (spec §6.3)', () => {
       signIn:
         'In Claude Code, run /mcp and sign in to Atlassian. Keep the name nightround: the Nightround skills pre-approve the tools of a server with that name.',
     });
+  });
+});
+
+describe('the judge path copy', () => {
+  it('names the button and its help line, with the time only once it is measured', () => {
+    expect(SETUP_COPY.button).toBe('Set up the demo');
+    expect(setupHelp(null)).toBe('Runs steps 1 to 4 in a row.');
+    expect(setupHelp(5)).toBe('Runs steps 1 to 4 in a row. It takes about 5 minutes.');
+    expect(setupHelp(1)).toBe('Runs steps 1 to 4 in a row. It takes about 1 minute.');
+    // Task 11 measured setup at 2 min 30 s (3 Dec) and about 4 min 10 s of work (4 Dec), rounded up.
+    expect(JUDGE_PATH_MINUTES).toBe(5);
+    expect(setupHelp()).toBe('Runs steps 1 to 4 in a row. It takes about 5 minutes.');
+  });
+
+  it('says which step is running, with the load counts', () => {
+    expect(setupStepLine('project')).toBe('Step 1 of 4: Creating the project');
+    expect(setupStepLine('load', { loaded: 120, total: 418 })).toBe(
+      'Step 2 of 4: Loading demo data, 120 of 418',
+    );
+    expect(setupStepLine('load')).toBe('Step 2 of 4: Loading demo data');
+    expect(setupStepLine('devices')).toBe('Step 3 of 4: Setting up devices');
+    expect(setupStepLine('gate')).toBe('Step 4 of 4: Attaching the gate');
+  });
+
+  it('says the time taken in minutes and seconds', () => {
+    expect(setupDoneLine(192_000)).toBe('Demo ready in 3 min 12 s.');
+    expect(setupDoneLine(180_000)).toBe('Demo ready in 3 min.');
+    expect(setupDoneLine(42_400)).toBe('Demo ready in 42 s.');
+  });
+
+  it('names the step it stopped at', () => {
+    expect(setupFailedTitle('devices')).toBe('Set up the demo stopped at step 3 of 4');
+  });
+
+  it('keeps the guide card’s counts equal to what the demo data was written to show', () => {
+    const data = corvaneDataset();
+    expect(DEMO_FACTS.closed).toBe(data.filter((t) => t.closed).length);
+    expect(DEMO_FACTS.hidden).toBe(data.filter((t) => t.role === 'hidden-complaint').length);
+    expect(`CORV-${data.findIndex((t) => t.role === 'main-demo') + 1}`).toBe(DEMO_FACTS.request);
+    expect(CORVANE_DEVICES.lots.map((l) => l.lot)).toContain(DEMO_FACTS.lot);
+  });
+
+  it('reaches “Consider CAPA” on the guide’s lot only once the main demo request is recorded', () => {
+    const data = corvaneDataset();
+    const onLot = (t: unknown) => JSON.stringify(t).includes(DEMO_FACTS.lot);
+    const determined = data.filter((t) => t.role === 'determined' && onLot(t));
+    const main = data.find((t) => t.role === 'main-demo');
+    expect(main && onLot(main)).toBe(true);
+    expect(determined.every((t) => (t.determination?.dayZeroDaysAgo ?? 99) < 30)).toBe(true);
+    expect(determined.length + 1).toBe(DEMO_FACTS.lotAfter);
+    const threshold = SettingsSchema.parse({}).lotThreshold;
+    expect(determined.length).toBeLessThan(threshold);
+    expect(DEMO_FACTS.lotAfter).toBeGreaterThanOrEqual(threshold);
+  });
+
+  it('gives the guide card four items, and no promise of a scan result', () => {
+    expect(GUIDE_COPY.title).toBe('Your demo is ready');
+    expect(GUIDE_COPY.items).toHaveLength(4);
+    expect(GUIDE_COPY.items[0]).toBe(
+      'In Corvane Support, open Queues, then Night round, and start a round over 365 days. The demo data holds 412 closed requests, written to hide 7 complaints.',
+    );
+    expect(GUIDE_COPY.items[1]).toBe(
+      'Open the first finding: the quote is the sentence behind it.',
+    );
+    expect(GUIDE_COPY.items[2]).toBe(
+      'Open CORV-418 and record the determination as Complaint in the Nightround panel: the quote and the lot are already there.',
+    );
+    expect(GUIDE_COPY.items[3]).toBe(
+      'Open the Lots tab: lot 2406A now has 3 complaints in 30 days and says “Consider CAPA”.',
+    );
   });
 });

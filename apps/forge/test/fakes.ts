@@ -33,6 +33,7 @@ import type {
   FindingStatus,
   FindingStore,
   GatePort,
+  HealthPort,
   Identity,
   IssuePort,
   LlmPort,
@@ -216,6 +217,16 @@ export class FakeUsage implements UsagePort {
   async callsOn(day: string) {
     return this.days.get(day)?.calls ?? 0;
   }
+  async daysSince(day: string) {
+    return [...this.days]
+      .filter(([d]) => d >= day)
+      .map(([d, u]) => ({
+        day: d,
+        llmCalls: u.calls,
+        inputTokens: u.inputTokens,
+        outputTokens: u.outputTokens,
+      }));
+  }
   async addScan(day: string) {
     this.scans.set(day, (this.scans.get(day) ?? 0) + 1);
   }
@@ -229,6 +240,49 @@ export class FakeUsage implements UsagePort {
       inputTokens: now.inputTokens + usage.inputTokens,
       outputTokens: now.outputTokens + usage.outputTokens,
     });
+  }
+}
+
+export class FakeHealth implements HealthPort {
+  counts = new Map<string, number>();
+  errors: { id: string; at: string; source: string; kind: string }[] = [];
+  prunedBefore: string | null = null;
+  /** How many times count() was called with something to write. */
+  writes = 0;
+  async count(day: string, increments: Record<string, number>) {
+    const entries = Object.entries(increments);
+    if (entries.length === 0) return;
+    this.writes += 1;
+    for (const [metric, n] of entries) {
+      const key = `${day}|${metric}`;
+      this.counts.set(key, (this.counts.get(key) ?? 0) + n);
+    }
+  }
+  async countsSince(day: string) {
+    return [...this.counts]
+      .map(([key, n]) => ({
+        day: key.split('|')[0] as string,
+        metric: key.split('|')[1] as string,
+        n,
+      }))
+      .filter((r) => r.day >= day)
+      .sort((a, b) => (a.day + a.metric).localeCompare(b.day + b.metric));
+  }
+  async recordError(row: { id: string; at: string; source: string; kind: string }) {
+    this.errors.push(row);
+  }
+  async recentErrors(limit: number) {
+    return this.errors
+      .map(({ at, source, kind }) => ({ at, source, kind }))
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .slice(0, limit);
+  }
+  async pruneErrors(before: string) {
+    this.prunedBefore = before;
+    const kept = this.errors.filter((e) => e.at >= before);
+    const removed = this.errors.length - kept.length;
+    this.errors = kept;
+    return removed;
   }
 }
 
@@ -363,6 +417,13 @@ export class FakeMarks implements MarksPort {
     if (pending) this.pendingBatches.add(batch);
     else this.pendingBatches.delete(batch);
   }
+  doneBatches = new Set<number>();
+  async batchesDone(batches: number) {
+    return new Set([...this.doneBatches].filter((n) => n >= 1 && n <= batches));
+  }
+  async setBatchDone(batch: number) {
+    this.doneBatches.add(batch);
+  }
   /** Makes the next markSeeds / setDemoSeeds call reject once. */
   failMarkSeedsOnce = false;
   failSetDemoSeedsOnce = false;
@@ -395,8 +456,9 @@ export class FakeMarks implements MarksPort {
         count += Number(this.doneSeeds.delete(seedId));
       }
     }
-    count += this.pendingBatches.size;
+    count += this.pendingBatches.size + this.doneBatches.size;
     this.pendingBatches.clear();
+    this.doneBatches.clear();
     return count;
   }
 }
@@ -435,6 +497,14 @@ export class FakeScans implements ScanStore {
         a.startedAt === b.startedAt ? b.seq - a.seq : b.startedAt.localeCompare(a.startedAt),
       );
     return rows[0] ? structuredClone(rows[0]) : null;
+  }
+  async recent(limit: number) {
+    return [...this.rows.values()]
+      .sort((a, b) =>
+        a.startedAt === b.startedAt ? b.seq - a.seq : b.startedAt.localeCompare(a.startedAt),
+      )
+      .slice(0, limit)
+      .map((r) => structuredClone(r));
   }
   async update(id: string, patch: Partial<Omit<ScanRow, 'id' | 'seq'>>) {
     const row = this.rows.get(id);
@@ -552,6 +622,8 @@ export class FakeSearch implements SearchPort {
   closerAccount: string | null = 'acc-closer';
   /** Requests the user cannot view. */
   hidden = new Set<string>();
+  /** Projects the caller cannot browse: a search as the caller there finds nothing. */
+  noBrowse = new Set<string>();
   userJqls: string[] = [];
   async closedIds(jql: string, limit: number) {
     this.jqls.push(jql);
@@ -579,6 +651,7 @@ export class FakeSearch implements SearchPort {
   }
   async closedAsUser(jql: string, limit: number): Promise<ClosedRequest[]> {
     this.userJqls.push(jql);
+    if ([...this.noBrowse].some((key) => jql.includes(`project = "${key}"`))) return [];
     return this.issues
       .filter((i) => !this.hidden.has(i.key))
       .slice(0, limit)
@@ -899,6 +972,7 @@ export function fakeDeps() {
     determinations: new FakeDeterminations(),
     triageCache: new FakeCache(),
     usage: new FakeUsage(),
+    health: new FakeHealth(),
     llm: new FakeLlmPort(),
     settings: new FakeSettings(),
     pending: new FakePending(),
@@ -922,6 +996,7 @@ export function fakeDeps() {
     determinations: fakes.determinations,
     triageCache: fakes.triageCache,
     usage: fakes.usage,
+    health: fakes.health,
     llm: fakes.llm,
     settings: fakes.settings,
     pending: fakes.pending,

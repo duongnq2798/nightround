@@ -5,14 +5,24 @@ import type { AdminState, WizardState } from '../../../../src/api-types';
 import { call, messageOf } from '../shared/api';
 import { LoadFailed } from '../shared/LoadFailed';
 import { DECISION_SUPPORT } from '../shared/labels';
+import { Tabs } from '../shared/Tabs';
 import { llmLine } from './admin-labels';
 import { GateCard } from './Gate';
+import { Health } from './Health';
+import { HEALTH } from './health-labels';
 import { MeasurementCard } from './Measurement';
 import { SettingsCard } from './Settings';
 import { UsageMeter } from './UsageMeter';
 import { RemoveDemoData, Wizard } from './Wizard';
 
+type Tab = 'setup' | 'health';
+const TABS: readonly Tab[] = ['setup', 'health'];
+const TAB_LABELS: Record<Tab, string> = { setup: HEALTH.tabs.setup, health: HEALTH.tabs.health };
+
 export function App() {
+  const [tab, setTab] = useState<Tab>('setup');
+  // The Health panel loads when it is first selected, and keeps its figures after.
+  const [healthSeen, setHealthSeen] = useState(false);
   const [admin, setAdmin] = useState<AdminState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [wizard, setWizard] = useState<WizardState | null>(null);
@@ -63,7 +73,7 @@ export function App() {
   // No h1 here: Jira's own header above the app already reads "Nightround setup" as the page h1.
   return (
     <Box padding="space.300">
-      <div className="nr-page">
+      <div className="nr-page" data-view={tab}>
         <Stack space="space.400">
           <Stack space="space.100">
             <Text>
@@ -77,41 +87,75 @@ export function App() {
             </Text>
             <UsageMeter used={admin.llm.usedToday} cap={admin.llm.cap} />
           </Stack>
-          {wizard ? (
-            <Wizard
-              state={wizard}
-              gateRecord={admin.gates[wizard.demoProject.key] ?? null}
-              onState={setWizard}
-              onLoading={setLoading}
-              refresh={refresh}
-            />
-          ) : (
-            wizardError && <LoadFailed message={wizardError} onRetry={loadWizard} />
-          )}
-          {/* Step 1 reads the protected list, so a save here re-reads the wizard too. */}
-          <SettingsCard
-            admin={admin}
-            onSaved={(next) => {
-              setAdmin(next);
-              void loadWizard();
+          <Tabs
+            tabs={TABS}
+            labels={TAB_LABELS}
+            label={HEALTH.tabs.label}
+            tab={tab}
+            onSelect={(next) => {
+              setTab(next);
+              if (next === 'health') setHealthSeen(true);
             }}
+            idPrefix="nr-admin-tab"
           />
-          {admin.settings.protectedProjects
-            .filter((key) => !(showsDemoGate && key === wizard.demoProject.key))
-            .map((key) => (
-              <GateCard key={key} projectKey={key} record={admin.gates[key] ?? null} />
-            ))}
-          {admin.development && <MeasurementCard />}
-          {wizard && (
-            <RemoveDemoData
-              available={hasDemo}
-              blocked={loading}
-              onRemoved={async (next) => {
-                setWizard(next);
-                await load();
-              }}
-            />
-          )}
+          <div
+            role="tabpanel"
+            className="nr-panel"
+            id="nr-admin-panel-setup"
+            aria-labelledby="nr-admin-tab-setup"
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: the ARIA tabs pattern puts the panel in the tab order.
+            tabIndex={0}
+            hidden={tab !== 'setup'}
+          >
+            <Stack space="space.400">
+              {wizard ? (
+                <Wizard
+                  state={wizard}
+                  gateRecord={admin.gates[wizard.demoProject.key] ?? null}
+                  onState={setWizard}
+                  onLoading={setLoading}
+                  refresh={refresh}
+                />
+              ) : (
+                wizardError && <LoadFailed message={wizardError} onRetry={loadWizard} />
+              )}
+              {/* Step 1 reads the protected list, so a save here re-reads the wizard too. */}
+              <SettingsCard
+                admin={admin}
+                onSaved={(next) => {
+                  setAdmin(next);
+                  void loadWizard();
+                }}
+              />
+              {admin.settings.protectedProjects
+                .filter((key) => !(showsDemoGate && key === wizard.demoProject.key))
+                .map((key) => (
+                  <GateCard key={key} projectKey={key} record={admin.gates[key] ?? null} />
+                ))}
+              {admin.development && <MeasurementCard />}
+              {wizard && (
+                <RemoveDemoData
+                  available={hasDemo}
+                  blocked={loading}
+                  onRemoved={async (next) => {
+                    setWizard(next);
+                    await load();
+                  }}
+                />
+              )}
+            </Stack>
+          </div>
+          <div
+            role="tabpanel"
+            className="nr-panel"
+            id="nr-admin-panel-health"
+            aria-labelledby="nr-admin-tab-health"
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: the ARIA tabs pattern puts the panel in the tab order.
+            tabIndex={0}
+            hidden={tab !== 'health'}
+          >
+            {healthSeen && <Health />}
+          </div>
         </Stack>
       </div>
     </Box>

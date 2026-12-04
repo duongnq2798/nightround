@@ -59,4 +59,24 @@ describe('parseUdiText (R7)', () => {
     expect(udi).toMatchObject({ valid: false });
     expect(udi?.errors).toContain('GTIN check digit mismatch');
   });
+
+  it('M1: says how many UDIs and lots a cut list left out', () => {
+    const f = actionDeps();
+    const text = Array.from(
+      { length: 60 },
+      (_, i) => `(01)09520000123451(10)L${String(i).padStart(3, '0')}`,
+    ).join('\n');
+    const answer = parseUdiText({ text }, f.deps);
+    expect(answer.udis).toHaveLength(50);
+    expect(answer.udisMore).toBe(10);
+    expect(answer.lots).toHaveLength(50);
+    expect(answer.lotsMore).toBe(10);
+  });
+
+  it('M1: 0 more reads as 0, never absent', () => {
+    const f = actionDeps();
+    const answer = parseUdiText({ text: UDI_TEXT }, f.deps);
+    expect(answer.udisMore).toBe(0);
+    expect(answer.lotsMore).toBe(0);
+  });
 });

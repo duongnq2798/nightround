@@ -6,10 +6,13 @@ import {
   IssueKeyOnly,
   LotSummaryInput,
   projectFor,
+  projectForCaller,
   ResultsInput,
   TextOnly,
 } from '../../../src/services/actions/input';
 import { userParse } from '../../../src/services/errors';
+import { actionDeps } from '../../action-helpers';
+import { snapshot } from '../../factories';
 
 const DAYS = 'Give the days as a whole number from 1 to 365.';
 
@@ -92,6 +95,33 @@ describe('projectFor (R3)', () => {
     expect(() => projectFor('NRT', settings(['CORV']))).toThrow(
       'Nightround is not active for project NRT. An admin can add it under Protected projects.',
     );
+  });
+});
+
+describe('projectForCaller (M2)', () => {
+  const settings = (protectedProjects: string[]) => parseSettings({ protectedProjects });
+
+  it('with several protected projects, the refusal names only those the caller can view', async () => {
+    const f = actionDeps();
+    f.issues.add(snapshot({ key: 'CORV-1', projectKey: 'CORV' }));
+    f.search.noBrowse.add('AAA');
+    await expect(projectForCaller(undefined, settings(['AAA', 'CORV']), f.deps)).rejects.toThrow(
+      'Name the project: Nightround protects CORV.',
+    );
+  });
+
+  it('when the caller can view none of them, the refusal names none', async () => {
+    const f = actionDeps();
+    f.search.issues = [];
+    await expect(projectForCaller(undefined, settings(['AAA', 'BBB']), f.deps)).rejects.toThrow(
+      'Name the project. Nightround protects no project you can view.',
+    );
+  });
+
+  it('keeps the single-project and named-project answers', async () => {
+    const f = actionDeps();
+    expect(await projectForCaller(undefined, settings(['CORV']), f.deps)).toBe('CORV');
+    expect(await projectForCaller('CORV', settings(['AAA', 'CORV']), f.deps)).toBe('CORV');
   });
 });
 
