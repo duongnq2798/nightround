@@ -1,75 +1,73 @@
 # Demo video script
 
-Length 4 min 33 s. Narration: ElevenLabs, voice Eric, model eleven_v3. Background music: Eleven Music. Screens: the development site on 4 December 2026, unless a scene says otherwise. The account name visible in Jira is blurred. The demo data is fictional (Corvane Medical).
+Length 4 min 04 s. Published at https://youtu.be/ZVhrakYph78 on 10 December 2026. It replaces the first video (4 min 33 s), which mixed screenshots and cards.
+
+Every scene between the opening cards and the closing card is a live screen recording of Nightround running inside Jira, recorded on 10 December 2026. Scenes 3 to 8 and 10 are on a fresh free test site that had never run the app, using the production version; scene 9 is on the development site, because Rovo is not on the free plan. The Jira display name was set to "Demo Reviewer" for the recording. Browser chrome and site addresses are cropped or blurred. The demo data is fictional (Corvane Medical).
+
+Narration: ElevenLabs, voice Eric, model eleven_v3. Background music: Eleven Music.
 
 ## Scene 1
 
 **Screen:** Title card
 
-**Narration:** This is Nightround. A Forge app for Jira Service Management that finds medical device complaints closed as ordinary support tickets.
+**Narration:** This is Nightround, a Forge app for Jira Service Management. It finds medical device complaints that were closed as ordinary support tickets. Everything after this card is the app running live, in Jira.
 
 ## Scene 2
 
-**Screen:** Card: the FDA warning letter to Beta Bionics, Inc. (28 January 2026, CMS #717927) and ISO 13485:2016 §3.4
+**Screen:** Card: the FDA warning letter to Beta Bionics, Inc. (28 January 2026, CMS #717927) and ISO 13485:2016 section 3.4
 
-**Narration:** In January 2026, the FDA sent a warning letter to the insulin pump maker Beta Bionics. Among its findings: complaints of leaking cartridges closed without investigation, and one event handled as a case, closed, and confirmed as a complaint a year later. Under ISO 13485, a ticket that reports a device failure is a complaint, whatever it was filed as. Nightround is built for that failure.
+**Narration:** In January 2026, the FDA sent a warning letter to the insulin pump maker Beta Bionics. Among its findings: complaints closed without investigation, and one event handled as a case, closed, and confirmed as a complaint a year later. Under ISO 13485, a ticket that reports a device failure is a complaint, whatever it was filed as.
 
 ## Scene 3
 
-**Screen:** Nightround setup: the guide card, then the Health tab
+**Screen:** Live, fresh test site: Nightround setup, Set up the demo, progress, then the guide card "Your demo is ready" (the wait is sped up)
 
-**Narration:** A judge starts on the app's admin page. One button, Set up the demo, creates the fictional Corvane Support project, loads four hundred and eighteen requests, sets up the devices, and attaches the gate. A guide card then lists the four screens to open. The Health tab shows the app's own figures: model calls and night rounds against their daily caps, and the latest error kinds. Never ticket text.
+**Narration:** On a fresh site, a Jira admin opens Nightround setup and presses one button. Set up the demo creates the fictional Corvane Support project, loads four hundred and eighteen requests, sets up the devices, attaches the gate, and names the admin as complaint reviewer. When it is done, a guide card lists the next four screens.
 
 ## Scene 4
 
-**Screen:** The workflow validator blocking Resolve (live test, 18 Nov 2026)
+**Screen:** Live, fresh test site: CORV-414, Resolve refused by the workflow validator
 
-**Narration:** First, the gate. In a protected project, nobody can resolve a request until someone records complaint, or not a complaint. A routine ticket takes one click. A flagged one goes to a designated reviewer. A workflow validator enforces it, and if a request is resolved through a path the validator does not cover, a safety net reopens it.
+**Narration:** First, the gate. In a protected project, nobody can resolve a request until a complaint determination is recorded. Here an agent tries to resolve a pump alarm ticket, and Jira refuses: a designated reviewer must decide first. Where a workflow cannot be gated, a safety net reopens the request instead.
 
 ## Scene 5
 
-**Screen:** Night round #1 (412 reviewed, 7 possible missed complaints, 4 harm mentions held), then the findings with their quotes
+**Screen:** Live, fresh test site: night round over 365 days, progress strip, result (412 reviewed in 46.5 s, 7 possible missed complaints, 4 harm mentions held), findings with quotes
 
-**Narration:** Then the night round. It reviews the requests closed in the last thirty, ninety or three hundred and sixty five days. Rules come first. Then Claude Haiku, through Forge LLM, reads the whole ticket. On the demo data it reviews four hundred and twelve closed requests in about forty seconds, and lists seven possible missed complaints, plus four harm mentions held for a person. Each finding shows the exact sentence behind it, harm first, and every quote must be an exact substring of the ticket.
+**Narration:** Then the night round. It reviews every request closed in the last thirty, ninety or three hundred and sixty five days. Rules come first. Then Claude Haiku, through Forge LLM, reads the whole ticket. Here it reviews four hundred and twelve closed requests in under a minute, and lists the possible missed complaints, plus harm mentions held for a person. Each finding shows the exact sentence behind it.
 
 ## Scene 6
 
-**Screen:** The dismiss form on a finding: a reason is required
+**Screen:** Live, fresh test site: the Dismiss form on a finding, a reason is required
 
-**Narration:** A reviewer reopens the ones that need a determination, or dismisses one with a reason. A dismissal carries forward while the ticket's text is unchanged, so the next round costs zero model calls.
+**Narration:** A reviewer reopens the ones that need a determination, or dismisses one with a reason. A dismissal carries forward while the ticket's text is unchanged, so the next round costs no model calls.
 
 ## Scene 7
 
-**Screen:** CORV-418, then its Complaint determination panel
+**Screen:** Live, fresh test site: CORV-418, the Complaint determination panel, Complaint recorded
 
 **Narration:** On the request itself, the panel shows the suggestion and its quotes, the device and the lot parsed from the ticket, and the determination form. The person decides: complaint or not, and the adverse event questions. The decision is recorded with who made it, and when.
 
 ## Scene 8
 
-**Screen:** Lots tab: lot 2406A, 3 complaints in 30 days, Consider CAPA
+**Screen:** Live, fresh test site: the lot link, the Lots tab, lot 2406A with Consider CAPA
 
-**Narration:** The Lots tab counts complaints per device lot. Lot 2406A now has three complaints in thirty days, so Nightround says: consider CAPA. It prompts a person to look. It does not make the CAPA decision.
+**Narration:** The lot line opens the Lots tab. Lot 2406A now has three complaints in thirty days, so Nightround says: consider CAPA. It prompts a person to look. It does not make the CAPA decision.
 
 ## Scene 9
 
-**Screen:** Rovo: Complaint Auditor answers "What do we know about lot 2406A?"
+**Screen:** Live, development site (the free test site has no Rovo): Complaint Auditor answers "What do we know about lot 2406A?"
 
-**Narration:** For audits, Complaint Auditor is a Rovo agent. Ask which complaints are not evaluated yet, or what we know about lot 2406A, and it answers from the recorded determinations and findings, always with request keys and quotes. The reportability decision stays with a person.
+**Narration:** For audits, Complaint Auditor is a Rovo agent. Ask what we know about lot 2406A, and it answers from the recorded determinations: the three complaints on the lot, each with its request key and quote. Whether they are reportable stays with a person.
 
 ## Scene 10
 
-**Screen:** Claude Code calling get-complaint-file (condensed from the 2 Dec 2026 transcript)
+**Screen:** Live, fresh test site: the Health tab
 
-**Narration:** The same eight read-only actions are MCP tools. From Claude Code, they answer as the signed-in user, with that user's Jira permissions, and three open skills tell an outside agent how to use them. An Automation action, Check complaint determination, lets any rule branch on the outcome.
+**Narration:** The Health tab shows the app's own figures: model calls and night rounds against their daily caps, and the latest error kinds. Never ticket text. The same eight read-only actions are also MCP tools for Claude Code, and everything runs on Atlassian, with no external server.
 
 ## Scene 11
 
-**Screen:** Deploy log: production 2.0.0 eligible for Runs on Atlassian; the measured results
+**Screen:** Closing card: the measured results
 
-**Narration:** Everything stays on Atlassian: Forge LLM, Forge SQL, Realtime, Assets and Rovo. No external server and no egress, and every deploy is eligible for Runs on Atlassian. The numbers are published as they are: the rules alone reach sixty seven percent recall on a blind set we never tune on. With Forge LLM, one hundred percent recall, at a sixteen point seven percent false alarm rate.
-
-## Scene 12
-
-**Screen:** Closing card
-
-**Narration:** Nightround is decision support. It does not replace the person responsible for complaint handling, and it files nothing with any regulator. It makes sure no complaint is closed without someone deciding.
+**Narration:** The rules alone reach sixty seven percent recall on a blind set we never tune on. With Forge LLM, one hundred percent recall, at a sixteen point seven percent false alarm rate. Nightround is decision support. It files nothing with any regulator. It makes sure no complaint is closed without someone deciding.
