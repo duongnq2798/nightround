@@ -81,6 +81,7 @@ export function personalDataDeps(deps: Pick<Deps, 'settings' | 'clock' | 'log'>)
   return {
     accounts: new SqlAccounts(forgeSql, ensureSchema),
     reporter: forgeAccountReporter,
+    properties: new ForgeIssues(),
     settings: deps.settings,
     clock: deps.clock,
     log: deps.log,

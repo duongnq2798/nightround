@@ -1,4 +1,11 @@
-import { batches, collectAccounts, REPORT_BATCH, rejectionStatus } from '../domain/personal-data';
+import { parseDeterminationProperty } from '../domain/determination';
+import {
+  batches,
+  collectAccounts,
+  ERASED_ACCOUNT,
+  REPORT_BATCH,
+  rejectionStatus,
+} from '../domain/personal-data';
 import type { PersonalDataDeps } from '../ports';
 
 export interface PersonalDataResult {
@@ -12,6 +19,10 @@ export interface PersonalDataResult {
   erased: number;
   erasedRows: number;
   reviewersRemoved: number;
+  /** Determination issue properties whose decidedBy now holds the marker. */
+  propertiesErased: number;
+  /** Requests with no property, an unreadable one, or that no longer exist. */
+  propertiesSkipped: number;
   eraseFailures: number;
   failedBatches: number;
   /** The status of the last refused request; null when none was refused or it had no status. */
@@ -24,7 +35,7 @@ const RATE_LIMITED = 429;
 /**
  * The weekly personal data report (spec 2026-12-11). Reports every stored account ID with the
  * newest time Nightround wrote it, then erases each account Atlassian says is closed: the marker
- * replaces it in SQL, and it leaves the reviewers. A refused request is retried by next week's
+ * replaces it in the determination issue properties and in SQL, and it leaves the reviewers. A refused request is retried by next week's
  * run. Logs hold counts and a status code, never an account ID.
  */
 export async function reportPersonalData(deps: PersonalDataDeps): Promise<PersonalDataResult> {
@@ -46,6 +57,8 @@ export async function reportPersonalData(deps: PersonalDataDeps): Promise<Person
     erased: 0,
     erasedRows: 0,
     reviewersRemoved: 0,
+    propertiesErased: 0,
+    propertiesSkipped: 0,
     eraseFailures: 0,
     failedBatches: 0,
     status: null,
@@ -82,11 +95,14 @@ export async function reportPersonalData(deps: PersonalDataDeps): Promise<Person
   const gone = new Set<string>();
   for (const accountId of closed) {
     try {
+      // The issue properties first: they are found through the SQL rows that still name the account.
+      await eraseProperties(accountId, deps, result);
       result.erasedRows += await deps.accounts.erase(accountId);
       result.erased += 1;
       gone.add(accountId);
     } catch {
-      // The rows still hold the account, so next week's report names it and erases it again.
+      // The rows still hold the account, so next week's report names it and erases it again;
+      // a property already erased is then left as it is.
       result.eraseFailures += 1;
     }
   }
@@ -104,4 +120,31 @@ export async function reportPersonalData(deps: PersonalDataDeps): Promise<Person
   const { status: _status, ...counts } = result;
   deps.log.info('personal data reported', counts);
   return result;
+}
+
+/**
+ * Writes the marker into decidedBy of each determination issue property that names the account,
+ * as the app, keeping its hash. A request with no property, an unreadable property, or that no
+ * longer exists is skipped and counted. Any other Jira failure throws, so SQL is left as it was.
+ */
+async function eraseProperties(
+  accountId: string,
+  deps: PersonalDataDeps,
+  result: PersonalDataResult,
+): Promise<void> {
+  for (const issueKey of await deps.accounts.determinationIssues(accountId)) {
+    const parsed = parseDeterminationProperty(await deps.properties.determinationAsApp(issueKey));
+    if (!parsed) {
+      result.propertiesSkipped += 1;
+      continue;
+    }
+    // A later determination by someone else, or a property already erased.
+    if (parsed.decidedBy !== accountId) continue;
+    const written = await deps.properties.setDeterminationAsApp(issueKey, {
+      ...parsed,
+      decidedBy: ERASED_ACCOUNT,
+    });
+    if (written) result.propertiesErased += 1;
+    else result.propertiesSkipped += 1;
+  }
 }

@@ -1,8 +1,16 @@
+import type { DeterminationProperty } from '@nightround/contract';
 import { describe, expect, it } from 'vitest';
+import { toProperty } from '../../src/domain/determination';
 import type { AccountUpdate, ReportedAccount } from '../../src/domain/personal-data';
 import { parseSettings } from '../../src/domain/settings';
-import type { AccountReporter, AccountStore, PersonalDataDeps } from '../../src/ports';
+import type {
+  AccountReporter,
+  AccountStore,
+  DeterminationPropertyPort,
+  PersonalDataDeps,
+} from '../../src/ports';
 import { reportPersonalData } from '../../src/services/personal-data';
+import { record } from '../factories';
 import { FakeSettings, MemoryLog } from '../fakes';
 
 const NOW = new Date('2026-12-11T10:00:00.000Z');
@@ -14,12 +22,37 @@ class FakeAccounts implements AccountStore {
   async accounts() {
     return structuredClone(this.stored);
   }
+  /** The requests whose determination rows name each account. */
+  issues: Record<string, string[]> = {};
+  async determinationIssues(accountId: string) {
+    return [...(this.issues[accountId] ?? [])];
+  }
   async erase(accountId: string) {
     if (this.failErase.has(accountId)) throw new Error('sql down');
     this.erased.push(accountId);
+    delete this.issues[accountId];
     const before = this.stored.length;
     this.stored = this.stored.filter((s) => s.accountId !== accountId);
     return before - this.stored.length;
+  }
+}
+
+/** The determination issue properties, as the app sees them. */
+class FakeProperties implements DeterminationPropertyPort {
+  values = new Map<string, unknown>();
+  /** Issues deleted between the read and the write. */
+  goneOnWrite = new Set<string>();
+  failRead = new Set<string>();
+  writes: { key: string; value: DeterminationProperty }[] = [];
+  async determinationAsApp(issueKey: string) {
+    if (this.failRead.has(issueKey)) throw new Error('jira 500');
+    return structuredClone(this.values.get(issueKey) ?? null);
+  }
+  async setDeterminationAsApp(issueKey: string, value: DeterminationProperty) {
+    if (this.goneOnWrite.has(issueKey)) return false;
+    this.writes.push({ key: issueKey, value: structuredClone(value) });
+    this.values.set(issueKey, structuredClone(value));
+    return true;
   }
 }
 
@@ -52,8 +85,16 @@ function setup(
   const settings = new FakeSettings();
   settings.value = parseSettings({ protectedProjects: ['NRT'], reviewers });
   const log = new MemoryLog();
-  const deps: PersonalDataDeps = { accounts, reporter, settings, log, clock: () => NOW };
-  return { accounts, reporter, settings, log, deps };
+  const properties = new FakeProperties();
+  const deps: PersonalDataDeps = {
+    accounts,
+    reporter,
+    settings,
+    properties,
+    log,
+    clock: () => NOW,
+  };
+  return { accounts, reporter, settings, properties, log, deps };
 }
 
 describe('reportPersonalData: what it reports', () => {
@@ -273,10 +314,80 @@ describe('reportPersonalData: the answers', () => {
           erased: 1,
           erasedRows: 1,
           reviewersRemoved: 0,
+          propertiesErased: 0,
+          propertiesSkipped: 0,
           eraseFailures: 0,
           failedBatches: 0,
         },
       },
     ]);
+  });
+});
+
+describe('reportPersonalData: the determination issue properties', () => {
+  const property = (overrides: Parameters<typeof record>[0] = {}) =>
+    toProperty(record({ decidedBy: 'acc-a', ...overrides }));
+
+  function closedA() {
+    const f = setup(
+      [{ accountId: 'acc-a', updatedAt: '2026-11-01T00:00:00.000Z' }],
+      [],
+      [[{ accountId: 'acc-a', status: 'closed' }]],
+    );
+    return f;
+  }
+
+  it('writes the marker into decidedBy as the app, keeps the hash, then erases SQL', async () => {
+    const f = closedA();
+    const before = property();
+    f.accounts.issues['acc-a'] = ['NRT-1'];
+    f.properties.values.set('NRT-1', before);
+    const result = await reportPersonalData(f.deps);
+    expect(f.properties.writes).toEqual([
+      { key: 'NRT-1', value: { ...before, decidedBy: 'erased-account' } },
+    ]);
+    expect(f.properties.writes[0]?.value.hash).toBe(before.hash);
+    expect(f.accounts.erased).toEqual(['acc-a']);
+    expect(result).toMatchObject({ propertiesErased: 1, propertiesSkipped: 0, erased: 1 });
+  });
+
+  it('leaves a property that names someone else, and is idempotent', async () => {
+    const f = closedA();
+    f.accounts.issues['acc-a'] = ['NRT-1', 'NRT-2'];
+    // NRT-1 was decided again by another reviewer; NRT-2 was already erased.
+    f.properties.values.set('NRT-1', property({ id: 'rec-2', decidedBy: 'acc-b' }));
+    f.properties.values.set('NRT-2', {
+      ...property({ issueKey: 'NRT-2' }),
+      decidedBy: 'erased-account',
+    });
+    const result = await reportPersonalData(f.deps);
+    expect(f.properties.writes).toEqual([]);
+    expect(result).toMatchObject({ propertiesErased: 0, propertiesSkipped: 0, erased: 1 });
+  });
+
+  it('skips and counts a missing property, a request gone, and an unreadable property', async () => {
+    const f = closedA();
+    f.accounts.issues['acc-a'] = ['NRT-1', 'NRT-2', 'NRT-3', 'NRT-4'];
+    // NRT-1 has no property (or the request is gone: the API answers 404 for both).
+    f.properties.values.set('NRT-2', property({ issueKey: 'NRT-2' }));
+    f.properties.goneOnWrite.add('NRT-2');
+    f.properties.values.set('NRT-3', { outcome: 'MAYBE' });
+    f.properties.values.set('NRT-4', property({ issueKey: 'NRT-4' }));
+    const result = await reportPersonalData(f.deps);
+    expect(f.properties.writes.map((w) => w.key)).toEqual(['NRT-4']);
+    expect(f.accounts.erased).toEqual(['acc-a']);
+    expect(result).toMatchObject({ propertiesErased: 1, propertiesSkipped: 3, erased: 1 });
+  });
+
+  it('a Jira failure leaves SQL as it was, so next week finds the requests again', async () => {
+    const f = closedA();
+    f.accounts.issues['acc-a'] = ['NRT-1', 'NRT-2'];
+    f.properties.values.set('NRT-1', property());
+    f.properties.failRead.add('NRT-2');
+    const result = await reportPersonalData(f.deps);
+    expect(f.accounts.erased).toEqual([]);
+    expect(f.accounts.issues['acc-a']).toEqual(['NRT-1', 'NRT-2']);
+    expect(result).toMatchObject({ erased: 0, eraseFailures: 1, propertiesErased: 1 });
+    expect(JSON.stringify(f.log.lines)).not.toMatch(/acc-a|NRT-/);
   });
 });

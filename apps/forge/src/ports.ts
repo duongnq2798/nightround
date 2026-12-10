@@ -56,6 +56,8 @@ export interface IssuePort {
 export interface DeterminationStore {
   insert(record: DeterminationRecord, hash: string): Promise<void>;
   byId(id: string): Promise<DeterminationRecord | null>;
+  /** The hash written with the record; null when no record has the id. */
+  hashOf(id: string): Promise<string | null>;
   /** The newest record of the issue by decidedAt, then id. */
   latestFor(issueKey: string): Promise<DeterminationRecord | null>;
   /** The newest record per key, by decidedAt then id; keys with no record are absent. */
@@ -487,6 +489,8 @@ export interface Deps {
 export interface AccountStore {
   /** One entry per (column, account), with the newest time in that column's rows; not merged. */
   accounts(): Promise<{ accountId: string; updatedAt: string }[]>;
+  /** The requests whose determination rows name the account, each once. */
+  determinationIssues(accountId: string): Promise<string[]>;
   /**
    * Replaces the account ID with the erasure marker in every account column, only in the rows
    * that hold it; resolves to the rows changed. A second call changes nothing.
@@ -500,10 +504,19 @@ export interface AccountReporter {
   report(accounts: ReportedAccount[]): Promise<AccountUpdate[]>;
 }
 
-/** What the weekly report needs; it reads no Jira. */
+/** The determination issue property, as the app: the weekly report has no user. */
+export interface DeterminationPropertyPort {
+  /** The property value; null when the request or the property does not exist (404). */
+  determinationAsApp(issueKey: string): Promise<unknown>;
+  /** Writes the property; false when the request no longer exists (404). */
+  setDeterminationAsApp(issueKey: string, value: DeterminationProperty): Promise<boolean>;
+}
+
+/** What the weekly report needs. */
 export interface PersonalDataDeps {
   accounts: AccountStore;
   reporter: AccountReporter;
+  properties: DeterminationPropertyPort;
   settings: Pick<SettingsPort, 'settings' | 'saveSettings'>;
   clock: () => Date;
   log: Logger;

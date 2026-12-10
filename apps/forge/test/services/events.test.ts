@@ -1,3 +1,4 @@
+import { determinationHash } from '@nightround/contract/hash';
 import { describe, expect, it } from 'vitest';
 import { toProperty } from '../../src/domain/determination';
 import type { TransitionOption } from '../../src/domain/safety-net';
@@ -222,5 +223,18 @@ describe('verifyDetermination', () => {
     expect(await verifyDetermination('NRT-1', toProperty(old), f.determinations)).toBe('mismatch');
     expect(await verifyDetermination('NRT-1', toProperty(newer), f.determinations)).toBe('ok');
     expect(await verifyDetermination('NRT-1', null, f.determinations)).toBe('no-property');
+  });
+
+  it('checks a property and a record both erased against the hash stored with the record', async () => {
+    const f = fakeDeps();
+    const original = record();
+    await f.determinations.insert(
+      { ...original, decidedBy: 'erased-account' },
+      determinationHash(original),
+    );
+    const property = { ...toProperty(original), decidedBy: 'erased-account' };
+    expect(await verifyDetermination('NRT-1', property, f.determinations)).toBe('ok');
+    const forged = { ...property, hash: 'f'.repeat(64) };
+    expect(await verifyDetermination('NRT-1', forged, f.determinations)).toBe('mismatch');
   });
 });

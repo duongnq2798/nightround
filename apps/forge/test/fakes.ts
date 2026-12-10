@@ -157,6 +157,9 @@ export class FakeDeterminations implements DeterminationStore {
   async byId(id: string) {
     return this.rows.find((r) => r.record.id === id)?.record ?? null;
   }
+  async hashOf(id: string) {
+    return this.rows.find((r) => r.record.id === id)?.hash ?? null;
+  }
   async latestFor(issueKey: string) {
     const records = this.rows.map((r) => r.record).filter((r) => r.issueKey === issueKey);
     records.sort((a, b) =>

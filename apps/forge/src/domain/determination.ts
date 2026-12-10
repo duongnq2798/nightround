@@ -119,30 +119,48 @@ export function parseDeterminationProperty(value: unknown): DeterminationPropert
 /**
  * Ruling R4: the property must mirror a record of this issue. A forged property (well-formed but
  * with no matching record) or one copied from another issue is a mismatch.
+ *
+ * A closed account is erased from both copies (spec 2026-12-11), and neither hash is recomputed:
+ * the property keeps the hash of the record as it was written. When one side still names the
+ * account, that side completes the record and the hash proves every other field. When both are
+ * erased, `storedHash` (the hash column written with the record) stands in; without it the
+ * property is a mismatch.
  */
 export function checkMirror(
   issueKey: string,
   property: unknown,
   record: DeterminationRecord | null,
+  storedHash?: string | null,
 ): MirrorState {
   if (property === null || property === undefined) return record ? 'no-property' : 'none';
   const parsed = parseDeterminationProperty(property);
   if (!parsed) return 'invalid';
   if (!record) return 'no-record';
-  // A closed account is erased from the record but not from the property, which keeps the hash of
-  // the record as it was written: the hash then proves every other field still matches.
-  const written =
-    record.decidedBy === ERASED_ACCOUNT ? { ...record, decidedBy: parsed.decidedBy } : record;
-  const same =
-    written.issueKey === issueKey &&
-    parsed.recordId === written.id &&
-    parsed.outcome === written.outcome &&
-    parsed.path === written.path &&
-    parsed.decidedBy === written.decidedBy &&
-    parsed.decidedAt === written.decidedAt &&
-    parsed.hash === determinationHash(written);
-  return same ? 'ok' : 'mismatch';
+  const recordErased = record.decidedBy === ERASED_ACCOUNT;
+  const propertyErased = parsed.decidedBy === ERASED_ACCOUNT;
+  const fieldsMatch =
+    record.issueKey === issueKey &&
+    parsed.recordId === record.id &&
+    parsed.outcome === record.outcome &&
+    parsed.path === record.path &&
+    parsed.decidedAt === record.decidedAt;
+  let hashMatches: boolean;
+  if (recordErased && propertyErased) {
+    hashMatches = typeof storedHash === 'string' && parsed.hash === storedHash;
+  } else if (recordErased) {
+    hashMatches = parsed.hash === determinationHash({ ...record, decidedBy: parsed.decidedBy });
+  } else if (propertyErased) {
+    hashMatches = parsed.hash === determinationHash(record);
+  } else {
+    hashMatches =
+      parsed.decidedBy === record.decidedBy && parsed.hash === determinationHash(record);
+  }
+  return fieldsMatch && hashMatches ? 'ok' : 'mismatch';
 }
+
+/** True when both copies had their recorder erased, so checkMirror needs the stored hash. */
+export const bothErased = (property: DeterminationProperty | null, record: DeterminationRecord) =>
+  property?.decidedBy === ERASED_ACCOUNT && record.decidedBy === ERASED_ACCOUNT;
 
 /**
  * The safety net reopens unless a valid record backs the ticket. 'no-property' means the record

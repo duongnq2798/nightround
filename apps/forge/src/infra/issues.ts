@@ -63,11 +63,32 @@ export class ForgeIssues implements IssuePort {
 
   async setDetermination(issueKey: string, value: DeterminationProperty): Promise<void> {
     ok(
-      await jiraAs('user').request(
-        route`/rest/api/3/issue/${issueKey}/properties/${PROPERTY_KEYS.determination}`,
-        { method: 'PUT', body: value },
-      ),
+      await this.putDetermination('user', issueKey, value),
       `write the determination of ${issueKey}`,
+    );
+  }
+
+  /** Closed accounts (spec 2026-12-11): the weekly report has no user, so it writes as the app. */
+  async setDeterminationAsApp(issueKey: string, value: DeterminationProperty): Promise<boolean> {
+    const reply = await this.putDetermination('app', issueKey, value);
+    if (reply.status === 404) return false;
+    ok(reply, `erase the recorder of ${issueKey}`);
+    return true;
+  }
+
+  /** The property value as the app; null when the request or the property does not exist. */
+  async determinationAsApp(issueKey: string): Promise<unknown> {
+    const reply = await jiraAs('app').request(
+      route`/rest/api/3/issue/${issueKey}/properties/${PROPERTY_KEYS.determination}`,
+    );
+    if (reply.status === 404) return null;
+    return field(ok(reply, `read the determination of ${issueKey}`), 'value') ?? null;
+  }
+
+  private putDetermination(as: Identity, issueKey: string, value: DeterminationProperty) {
+    return jiraAs(as).request(
+      route`/rest/api/3/issue/${issueKey}/properties/${PROPERTY_KEYS.determination}`,
+      { method: 'PUT', body: value },
     );
   }
 

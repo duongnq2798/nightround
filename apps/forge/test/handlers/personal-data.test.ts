@@ -17,6 +17,10 @@ function setup(accounts: AccountStore) {
   const pd: PersonalDataDeps = {
     accounts,
     reporter: { report: async () => [] },
+    properties: {
+      determinationAsApp: async () => null,
+      setDeterminationAsApp: async () => true,
+    },
     settings: fakes.settings,
     clock: fakes.deps.clock,
     log: fakes.log,
@@ -33,6 +37,7 @@ describe('personalDataTrigger (the weekly scheduled trigger)', () => {
   it('runs the report and logs its counts', async () => {
     const fakes = setup({
       accounts: async () => [{ accountId: 'acc-a', updatedAt: '2026-11-01T00:00:00.000Z' }],
+      determinationIssues: async () => [],
       erase: async () => 0,
     });
     await personalDataTrigger();
@@ -47,6 +52,7 @@ describe('personalDataTrigger (the weekly scheduled trigger)', () => {
       accounts: async () => {
         throw new Error('acc-a is not readable');
       },
+      determinationIssues: async () => [],
       erase: async () => 0,
     });
     await expect(personalDataTrigger()).resolves.toBeUndefined();

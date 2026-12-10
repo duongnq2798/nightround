@@ -115,6 +115,17 @@ describe('SqlDeterminations', () => {
     const { db, ready } = setup();
     expect(await new SqlDeterminations(db, ready).byId('rec-9')).toBeNull();
   });
+
+  it('reads the hash stored with a record, or null', async () => {
+    const { db, ready } = setup((s) => (s.includes('rec-1') ? [] : [{ hash }]));
+    expect(await new SqlDeterminations(db, ready).hashOf('rec-1')).toBe(hash);
+    expect(db.statements[0]).toEqual({
+      statement: 'SELECT hash FROM determination WHERE id = ?',
+      params: ['rec-1'],
+    });
+    const empty = setup();
+    expect(await new SqlDeterminations(empty.db, empty.ready).hashOf('rec-9')).toBeNull();
+  });
 });
 
 describe('SqlTriageCache', () => {

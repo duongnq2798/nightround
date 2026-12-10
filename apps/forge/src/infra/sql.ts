@@ -248,6 +248,12 @@ export class SqlDeterminations implements DeterminationStore {
     return row ? fromRow(row) : null;
   }
 
+  async hashOf(id: string): Promise<string | null> {
+    await this.ready();
+    const [row] = await this.db.rows('SELECT hash FROM determination WHERE id = ?', [id]);
+    return row ? String(row.hash) : null;
+  }
+
   async latestFor(issueKey: string): Promise<DeterminationRecord | null> {
     await this.ready();
     const [row] = await this.db.rows(
@@ -877,6 +883,16 @@ export class SqlAccounts implements AccountStore {
       }
     }
     return found;
+  }
+
+  async determinationIssues(accountId: string): Promise<string[]> {
+    if (!isReportableAccount(accountId)) return [];
+    await this.ready();
+    const rows = await this.db.rows(
+      'SELECT DISTINCT issue_key FROM determination WHERE decided_by = ?',
+      [accountId],
+    );
+    return rows.map((row) => String(row.issue_key));
   }
 
   async erase(accountId: string): Promise<number> {

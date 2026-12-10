@@ -18,8 +18,14 @@ class TableSql implements SqlRunner {
   readonly statements: string[] = [];
   constructor(readonly tables: Record<string, Row[]>) {}
 
-  async rows(statement: string) {
+  async rows(statement: string, params: SqlValue[] = []) {
     this.statements.push(statement);
+    if (statement === 'SELECT DISTINCT issue_key FROM determination WHERE decided_by = ?') {
+      const keys = (this.tables.determination ?? [])
+        .filter((row) => row.decided_by === params[0])
+        .map((row) => String(row.issue_key));
+      return [...new Set(keys)].map((issue_key) => ({ issue_key }));
+    }
     const read =
       /^SELECT (\w+) AS account_id, MAX\((\w+)\) AS updated_at FROM (\w+) WHERE \1 IS NOT NULL GROUP BY \1$/.exec(
         statement,
@@ -154,6 +160,24 @@ describe('SqlAccounts.accounts', () => {
         { accountId: 'acc-a', updatedAt: '2026-11-02T00:00:00.000Z' },
       ]),
     );
+  });
+});
+
+describe('SqlAccounts.determinationIssues', () => {
+  it('lists each request whose determination records name the account, once', async () => {
+    const data = tables();
+    data.determination?.push({
+      id: 'd4',
+      issue_key: 'NRT-1',
+      decided_by: 'acc-a',
+      decided_at: '2026-11-21T00:00:00.000Z',
+    });
+    const db = new TableSql(data);
+    const store = new SqlAccounts(db, noReady);
+    expect((await store.determinationIssues('acc-a')).sort()).toEqual(['NRT-1', 'NRT-2']);
+    expect(await store.determinationIssues('acc-c')).toEqual([]);
+    expect(await store.determinationIssues(ERASED_ACCOUNT)).toEqual([]);
+    expect(await store.determinationIssues('unknown')).toEqual([]);
   });
 });
 

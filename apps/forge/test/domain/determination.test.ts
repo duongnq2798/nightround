@@ -164,6 +164,24 @@ describe('checkMirror (ruling R4)', () => {
     expect(checkMirror('NRT-1', { ...property, hash: 'f'.repeat(64) }, erased)).toBe('mismatch');
     expect(checkMirror('NRT-1', property, { ...erased, rationale: 'Edited.' })).toBe('mismatch');
   });
+  it('accepts a property whose recorder was erased while the record still names them', () => {
+    const erasedProperty = { ...property, decidedBy: 'erased-account' };
+    expect(checkMirror('NRT-1', erasedProperty, stored)).toBe('ok');
+    expect(checkMirror('NRT-1', erasedProperty, { ...stored, rationale: 'Edited.' })).toBe(
+      'mismatch',
+    );
+  });
+  it('checks a property and a record both erased against the hash stored with the record', () => {
+    const erased = { ...stored, decidedBy: 'erased-account' };
+    const erasedProperty = { ...property, decidedBy: 'erased-account' };
+    const storedHash = determinationHash(stored);
+    expect(checkMirror('NRT-1', erasedProperty, erased, storedHash)).toBe('ok');
+    expect(checkMirror('NRT-1', erasedProperty, erased, 'f'.repeat(64))).toBe('mismatch');
+    expect(checkMirror('NRT-1', erasedProperty, erased)).toBe('mismatch');
+    expect(
+      checkMirror('NRT-1', { ...erasedProperty, outcome: 'NOT_COMPLAINT' }, erased, storedHash),
+    ).toBe('mismatch');
+  });
   it('reopens on every state except ok and no-property', () => {
     expect(['none', 'no-record', 'mismatch', 'invalid'].every((s) => needsReopen(s as never))).toBe(
       true,
