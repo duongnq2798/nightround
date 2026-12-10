@@ -28,7 +28,7 @@
 4. **Rovo agent "Complaint Auditor"** and **`rovo:mcp`** with 4 read-only tools.
 
 **Out of scope** (to avoid overlapping with Vigil and Fair Reply, and to meet the deadline):
-- No full FDA/EU reporting deadline calculation. The app only shows "Reportability assessment needed" and the number of days since day 0.
+- ~~No full FDA/EU reporting deadline calculation. The app only shows "Reportability assessment needed" and the number of days since day 0.~~ **Amended 11 Dec 2026** by [Reporting clocks and the reportability record](2026-12-11-nightround-reporting-clocks.md): Nightround now computes the dates FDA and EU MDR deadlines would fall on if an event is reportable, and a reviewer records the reportability decision. It still files nothing and decides nothing.
 - No report filing, no Part 11 electronic signatures, no CAPA (only a "Consider CAPA" flag).
 - No module on the customer portal.
 - No Teamwork Graph, no external servers and no external LLMs.
@@ -219,7 +219,7 @@ The demo data uses GTINs with GS1 prefix 952, the range reserved for examples an
     - In that case the determination records `triage_mode = rules-only`, and Night round treats the ticket as a candidate rather than "already evaluated" (§6.2).
   - **Reviewer path:** a `possible` or `likely` ticket, or one with a harm signal. Only people on the reviewer list can submit the full form. Everyone else sees the form read-only, with the prompt "A complaint reviewer must decide".
 - **Full form:** outcome; allegation quote (prefilled); deficiency categories; 3 adverse event facts; day 0 with its source (defaults to the ticket creation date, but suggests an earlier date if a comment mentions one); rationale.
-- **After choosing Complaint:** banner "Reportability assessment needed: FDA 21 CFR 803 / EU MDR Art. 87, N days since day 0".
+- **After choosing Complaint:** banner "Reportability assessment needed: FDA 21 CFR 803 / EU MDR Art. 87, N days since day 0". *Amended 11 Dec 2026: the banner became the Reporting clocks section ([spec](2026-12-11-nightround-reporting-clocks.md)).*
 - **Validator message:** *"A complaint determination by a designated reviewer is required before resolving (ISO 13485 §8.2.2)."*
 
 ### 6.2 "Night round" page
