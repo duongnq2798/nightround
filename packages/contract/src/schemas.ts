@@ -58,10 +58,19 @@ export const DeterminationPropertySchema = z
     schemaVersion: z.literal(SCHEMA_VERSION),
     outcome: z.enum(OUTCOMES),
     path: z.enum(['fast', 'reviewer']),
-    decidedBy: z.string().min(1).max(128),
+    decidedBy: z.string().min(1).max(128).meta({
+      description:
+        'The Atlassian account ID of the person who recorded the determination, or `erased-account` once that account was closed and erased. `erased-account` is not an account: do not look it up as a user.',
+    }),
     decidedAt: z.iso.datetime(),
     recordId: z.string().min(1).max(64),
-    hash: z.string().regex(/^[0-9a-f]{64}$/),
+    hash: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .meta({
+        description:
+          'sha256 of the canonical JSON of the determination record as it was first written. Erasing a closed account does not change it, so it cannot be recomputed from an erased record.',
+      }),
   })
   .meta({
     title: 'nightround-determination',
@@ -123,7 +132,9 @@ export const DeterminationInputSchema = z
 /**
  * The determination record Nightround stores in Forge SQL, append-only (spec §4.2). It is the source
  * of truth: `nightround-determination` mirrors it, and the property's `hash` is
- * `determinationHash(record)`.
+ * `determinationHash(record)` of the record as it was first written. When the recorder's Atlassian
+ * account is closed, `decidedBy` becomes `erased-account` in both copies and neither hash is
+ * recomputed (spec 2026-12-11, personal data reporting).
  */
 export const DeterminationRecordSchema = z.strictObject({
   id: z.string().min(1).max(64),
