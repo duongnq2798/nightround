@@ -220,6 +220,19 @@ export const MIGRATIONS: readonly (readonly [string, string])[] = [
       KEY idx_reportability_issue (issue_key, decided_at)
     )`,
   ],
+  // Personal data reporting (spec 2026-12-11, fix round M3): the account columns the weekly report
+  // groups by and the erasure updates, one index each; none had one.
+  [
+    'v016_index_determination_decided_by',
+    'CREATE INDEX idx_determination_decided_by ON determination (decided_by)',
+  ],
+  ['v017_index_scan_started_by', 'CREATE INDEX idx_scan_started_by ON scan (started_by)'],
+  ['v018_index_finding_closed_by', 'CREATE INDEX idx_finding_closed_by ON finding (closed_by)'],
+  ['v019_index_finding_actor', 'CREATE INDEX idx_finding_actor ON finding (actor)'],
+  [
+    'v020_index_reportability_decided_by',
+    'CREATE INDEX idx_reportability_decided_by ON reportability_decision (decided_by)',
+  ],
 ];
 
 /** At most this many records are read for one project (R7); the newest come first. */
@@ -885,14 +898,23 @@ export class SqlAccounts implements AccountStore {
     return found;
   }
 
-  async determinationIssues(accountId: string): Promise<string[]> {
+  async determinationRows(accountId: string): Promise<{ issueKey: string; id: string }[]> {
     if (!isReportableAccount(accountId)) return [];
     await this.ready();
     const rows = await this.db.rows(
-      'SELECT DISTINCT issue_key FROM determination WHERE decided_by = ?',
+      'SELECT issue_key, id FROM determination WHERE decided_by = ? ORDER BY issue_key, id',
       [accountId],
     );
-    return rows.map((row) => String(row.issue_key));
+    return rows.map((row) => ({ issueKey: String(row.issue_key), id: String(row.id) }));
+  }
+
+  async eraseDetermination(accountId: string, issueKey: string): Promise<number> {
+    if (!isReportableAccount(accountId)) return 0;
+    await this.ready();
+    return this.db.run(
+      'UPDATE determination SET decided_by = ? WHERE decided_by = ? AND issue_key = ?',
+      [ERASED_ACCOUNT, accountId, issueKey],
+    );
   }
 
   async erase(accountId: string): Promise<number> {

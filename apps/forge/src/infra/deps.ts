@@ -6,7 +6,7 @@ import { ForgeDemo } from './demo';
 import { ensureSchema, forgeSql } from './forge-sql';
 import { ForgeIssues } from './issues';
 import { jiraAs } from './jira';
-import { KvsMarks, KvsPending, KvsReports, KvsSettings } from './kvs';
+import { KvsMarks, KvsPending, KvsPersonalData, KvsReports, KvsSettings } from './kvs';
 import { forgeLlm } from './llm';
 import { forgeAccountReporter } from './privacy';
 import { forgeQueue } from './queue';
@@ -60,6 +60,7 @@ export function forgeDeps(): Deps {
     search: new ForgeSearch(issues, jiraAs, consoleLog),
     realtime: new ForgeRealtime(consoleLog),
     demo: new ForgeDemo(issues, jiraAs, consoleLog),
+    personalData: new KvsPersonalData(),
     app: {
       info: () => {
         const context = getAppContext();
@@ -76,13 +77,16 @@ export function forgeDeps(): Deps {
   };
 }
 
-/** The weekly personal data report: the SQL account columns, the API, and the settings. */
-export function personalDataDeps(deps: Pick<Deps, 'settings' | 'clock' | 'log'>): PersonalDataDeps {
+/** The daily personal data run: the SQL account columns, the API, the properties and the state. */
+export function personalDataDeps(deps: Deps): PersonalDataDeps {
   return {
     accounts: new SqlAccounts(forgeSql, ensureSchema),
     reporter: forgeAccountReporter,
     properties: new ForgeIssues(),
+    state: deps.personalData,
     settings: deps.settings,
+    health: deps.health,
+    ids: deps.ids,
     clock: deps.clock,
     log: deps.log,
   };

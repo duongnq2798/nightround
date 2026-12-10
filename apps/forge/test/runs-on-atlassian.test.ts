@@ -32,7 +32,7 @@ describe('Runs on Atlassian (spec §14.1)', () => {
   it('runs its personal data report on a scheduled trigger, not a web trigger', () => {
     const scheduled = manifest.modules.scheduledTrigger as { function: string; interval: string }[];
     expect(scheduled).toEqual([
-      { key: 'personal-data-weekly', function: 'personal-data-fn', interval: 'week' },
+      { key: 'personal-data-daily', function: 'personal-data-fn', interval: 'day' },
     ]);
   });
 

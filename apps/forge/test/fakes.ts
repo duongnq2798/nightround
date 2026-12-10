@@ -12,6 +12,7 @@ import type { DemoDevices } from '../src/domain/demo/dataset';
 import type { WorkflowBundle, WorkflowUsage } from '../src/domain/gate';
 import type { EvalJob, ScanJob, TriageJob } from '../src/domain/jobs';
 import type { Json } from '../src/domain/json';
+import { type ErasureState, type LastReport, parseErasureState } from '../src/domain/personal-data';
 import type { Regime, ReportabilityDecision } from '../src/domain/reporting';
 import type { TransitionOption } from '../src/domain/safety-net';
 import {
@@ -43,6 +44,7 @@ import type {
   LotIndexRow,
   MarksPort,
   PendingPort,
+  PersonalDataStatePort,
   ProjectInfo,
   QueuePort,
   RealtimePort,
@@ -1000,6 +1002,24 @@ export class FakeDemo implements DemoPort {
   }
 }
 
+/** KVS `personal-data:last-report` and `personal-data:pending-erasure`. */
+export class FakePersonalDataState implements PersonalDataStatePort {
+  last: LastReport | null = null;
+  state: ErasureState = parseErasureState(undefined);
+  async lastReport() {
+    return structuredClone(this.last);
+  }
+  async saveLastReport(report: LastReport) {
+    this.last = structuredClone(report);
+  }
+  async erasure() {
+    return structuredClone(this.state);
+  }
+  async saveErasure(state: ErasureState) {
+    this.state = structuredClone(state);
+  }
+}
+
 export class MemoryLog implements Logger {
   lines: { level: 'info' | 'warn'; message: string; data?: Record<string, unknown> }[] = [];
   info(message: string, data?: Record<string, unknown>) {
@@ -1040,6 +1060,7 @@ export function fakeDeps() {
     search: new FakeSearch(),
     realtime: new FakeRealtime(),
     demo: new FakeDemo(),
+    personalData: new FakePersonalDataState(),
     log: new MemoryLog(),
     time: new FakeClock(),
   };
@@ -1065,6 +1086,7 @@ export function fakeDeps() {
     search: fakes.search,
     realtime: fakes.realtime,
     demo: fakes.demo,
+    personalData: fakes.personalData,
     log: fakes.log,
     app: {
       info: () => ({ appId: 'app-1', environmentId: 'env-1', environmentType: 'DEVELOPMENT' }),

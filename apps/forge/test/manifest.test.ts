@@ -68,20 +68,21 @@ describe('manifest.yml', () => {
     }
   });
 
-  it('reports personal data weekly, with the scope, the function and the trigger (spec 2026-12-11)', () => {
+  it('runs personal data daily, with the scope, the function and the trigger (spec 2026-12-11)', () => {
     expect(manifest).toContain('    - report:personal-data\n');
     expect(manifest).toContain(
       [
         '  scheduledTrigger:',
-        '    - key: personal-data-weekly',
+        '    - key: personal-data-daily',
         '      function: personal-data-fn',
-        '      interval: week',
+        '      interval: day',
       ].join('\n'),
     );
+    // Fix round B1: 15 minutes; the run starts no new erasure work after 10 (ERASURE_BUDGET_MS).
     expect(manifest).toContain(
-      '    - key: personal-data-fn\n      handler: index.personalDataTrigger\n',
+      '    - key: personal-data-fn\n      handler: index.personalDataTrigger\n      timeoutSeconds: 900\n',
     );
-    // One scheduled trigger only: the API asks that an account be reported at most once a cycle.
+    // One scheduled trigger only; the 7-day report cycle is kept in KVS, not by the trigger.
     expect(manifest.match(/interval:/g)).toHaveLength(1);
   });
 

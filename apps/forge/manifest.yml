@@ -102,9 +102,9 @@ modules:
         - avi:forge:installed:app
         - avi:forge:upgraded:app
   scheduledTrigger:
-    - key: personal-data-weekly
+    - key: personal-data-daily
       function: personal-data-fn
-      interval: week
+      interval: day
   consumer:
     - key: triage-consumer
       queue: triage-queue
@@ -396,6 +396,7 @@ modules:
       handler: index.automationDeterminationAction
     - key: personal-data-fn
       handler: index.personalDataTrigger
+      timeoutSeconds: 900
 resources:
   - key: panel
     path: static/app/dist/panel

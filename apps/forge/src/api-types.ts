@@ -239,6 +239,30 @@ export interface HealthState {
     llmCalls: number;
   }[];
   errors: { at: string; source: string; kind: string }[];
+  /** The daily personal data run (spec 2026-12-11): counts and times only. */
+  personalData: {
+    /** The last run in which Atlassian answered the report; null before the first. */
+    reportedAt: string | null;
+    /** The last report attempt and its counts; null before the first. */
+    lastAttempt: {
+      at: string;
+      accounts: number;
+      reported: number;
+      closed: number;
+      updated: number;
+      failedBatches: number;
+      status: number | null;
+    } | null;
+    /** Closed accounts still named somewhere in Nightround's storage. */
+    waitingAccounts: number;
+    oldestWaitingDays: number | null;
+    /** Requests whose determination property the app could not reach yet. */
+    waitingRequests: number;
+    /** Requests erased after 28 days with their property unreachable. */
+    unreachableProperties: number;
+    /** An erasure emptied the designated reviewers, and nobody was added since. */
+    reviewersEmptied: boolean;
+  };
 }
 
 export interface EvalReport {

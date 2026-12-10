@@ -21,7 +21,10 @@ function setup(accounts: AccountStore) {
       determinationAsApp: async () => null,
       setDeterminationAsApp: async () => true,
     },
+    state: fakes.personalData,
     settings: fakes.settings,
+    health: fakes.health,
+    ids: fakes.deps.ids,
     clock: fakes.deps.clock,
     log: fakes.log,
   };
@@ -29,39 +32,43 @@ function setup(accounts: AccountStore) {
   return fakes;
 }
 
-describe('personalDataTrigger (the weekly scheduled trigger)', () => {
+const store = (accounts: AccountStore['accounts']): AccountStore => ({
+  accounts,
+  determinationRows: async () => [],
+  eraseDetermination: async () => 0,
+  erase: async () => 0,
+});
+
+describe('personalDataTrigger (the daily scheduled trigger)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('runs the report and logs its counts', async () => {
-    const fakes = setup({
-      accounts: async () => [{ accountId: 'acc-a', updatedAt: '2026-11-01T00:00:00.000Z' }],
-      determinationIssues: async () => [],
-      erase: async () => 0,
-    });
+  it('runs the report and the erasure, and logs their counts', async () => {
+    const fakes = setup(
+      store(async () => [{ accountId: 'acc-a', updatedAt: '2026-11-01T00:00:00.000Z' }]),
+    );
     await personalDataTrigger();
-    expect(fakes.log.lines.at(-1)).toMatchObject({
-      level: 'info',
-      message: 'personal data reported',
-    });
+    expect(fakes.log.lines.map((l) => l.message)).toEqual([
+      'personal data reported',
+      'personal data erasure',
+    ]);
+    expect(fakes.personalData.last?.reportedAt).toBe(fakes.deps.clock().toISOString());
   });
 
   it('catches a storage failure, records its kind for Health and logs no account', async () => {
-    const fakes = setup({
-      accounts: async () => {
+    const fakes = setup(
+      store(async () => {
         throw new Error('acc-a is not readable');
-      },
-      determinationIssues: async () => [],
-      erase: async () => 0,
-    });
+      }),
+    );
     await expect(personalDataTrigger()).resolves.toBeUndefined();
     expect(fakes.health.errors).toEqual([
       expect.objectContaining({ source: 'personalData', kind: 'Error' }),
     ]);
     expect(fakes.log.lines.at(-1)).toEqual({
       level: 'warn',
-      message: 'personal data report failed',
+      message: 'personal data run failed',
       data: { error: 'Error' },
     });
     expect(JSON.stringify(fakes.log.lines)).not.toContain('acc-a');

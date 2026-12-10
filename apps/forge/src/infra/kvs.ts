@@ -1,6 +1,12 @@
 import { kvs, WhereConditions } from '@forge/kvs';
 import type { EvalReport } from '../api-types';
 import {
+  type ErasureState,
+  type LastReport,
+  parseErasureState,
+  parseLastReport,
+} from '../domain/personal-data';
+import {
   type GateRecord,
   PROJECT_KEY_RE,
   parseGateRecords,
@@ -9,7 +15,13 @@ import {
   type Settings,
   type Setup,
 } from '../domain/settings';
-import type { MarksPort, PendingPort, ReportPort, SettingsPort } from '../ports';
+import type {
+  MarksPort,
+  PendingPort,
+  PersonalDataStatePort,
+  ReportPort,
+  SettingsPort,
+} from '../ports';
 
 /** Spec §4.4 KVS keys. */
 export const KVS_KEYS = {
@@ -25,7 +37,25 @@ export const KVS_KEYS = {
   batchPending: (batch: number) => `demo-batch-pending:${batch}`,
   batchDone: (batch: number) => `demo-batch-done:${batch}`,
   report: (runId: string) => `eval:${runId}`,
+  lastReport: 'personal-data:last-report',
+  pendingErasure: 'personal-data:pending-erasure',
 } as const;
+
+/** The personal data run's state (spec 2026-12-11, fix round). */
+export class KvsPersonalData implements PersonalDataStatePort {
+  async lastReport(): Promise<LastReport | null> {
+    return parseLastReport(await kvs.get(KVS_KEYS.lastReport));
+  }
+  async saveLastReport(report: LastReport): Promise<void> {
+    await kvs.set(KVS_KEYS.lastReport, report);
+  }
+  async erasure(): Promise<ErasureState> {
+    return parseErasureState(await kvs.get(KVS_KEYS.pendingErasure));
+  }
+  async saveErasure(state: ErasureState): Promise<void> {
+    await kvs.set(KVS_KEYS.pendingErasure, state);
+  }
+}
 
 /** Measurement reports kept; older ones are deleted. */
 export const MAX_REPORTS = 20;

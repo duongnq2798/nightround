@@ -65,6 +65,11 @@ describe('MIGRATIONS', () => {
       'v013_create_health_count',
       'v014_create_app_error',
       'v015_create_reportability_decision',
+      'v016_index_determination_decided_by',
+      'v017_index_scan_started_by',
+      'v018_index_finding_closed_by',
+      'v019_index_finding_actor',
+      'v020_index_reportability_decided_by',
     ]);
   });
   it('add one CREATE TABLE IF NOT EXISTS statement per Plan 4 table', () => {
@@ -878,7 +883,7 @@ describe('reporting clocks migration and SqlReportability (spec 2026-12-11)', ()
   };
 
   it('adds one table with every column of the spec, after the Plan 6 tables', () => {
-    expect(MIGRATIONS.slice(14)).toHaveLength(1);
+    expect(MIGRATIONS.slice(14, 15)).toHaveLength(1);
     const [name, ddl] = MIGRATIONS[14] ?? ['', ''];
     expect(name).toBe('v015_create_reportability_decision');
     expect(ddl.startsWith('CREATE TABLE IF NOT EXISTS reportability_decision (')).toBe(true);

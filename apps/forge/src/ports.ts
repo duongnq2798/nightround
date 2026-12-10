@@ -14,7 +14,12 @@ import type { DemoDevices } from './domain/demo/dataset';
 import type { WorkflowBundle, WorkflowUsage } from './domain/gate';
 import type { EvalJob, ScanJob, TriageJob } from './domain/jobs';
 import type { Json } from './domain/json';
-import type { AccountUpdate, ReportedAccount } from './domain/personal-data';
+import type {
+  AccountUpdate,
+  ErasureState,
+  LastReport,
+  ReportedAccount,
+} from './domain/personal-data';
 import type { Regime, ReportabilityDecision } from './domain/reporting';
 import type { TransitionOption } from './domain/safety-net';
 import type { GateRecord, Settings, Setup } from './domain/settings';
@@ -479,6 +484,8 @@ export interface Deps {
   search: SearchPort;
   realtime: RealtimePort;
   demo: DemoPort;
+  /** The personal data run's state, for the Health tab. */
+  personalData: PersonalDataStatePort;
   app: AppPort;
   ids: () => string;
   clock: () => Date;
@@ -489,8 +496,13 @@ export interface Deps {
 export interface AccountStore {
   /** One entry per (column, account), with the newest time in that column's rows; not merged. */
   accounts(): Promise<{ accountId: string; updatedAt: string }[]>;
-  /** The requests whose determination rows name the account, each once. */
-  determinationIssues(accountId: string): Promise<string[]>;
+  /**
+   * The determination rows that still name the account, by request then id. They define what is
+   * left to erase: a run that stops partway resumes from them.
+   */
+  determinationRows(accountId: string): Promise<{ issueKey: string; id: string }[]>;
+  /** Erases the account from one request's determination rows only; resolves to the rows changed. */
+  eraseDetermination(accountId: string, issueKey: string): Promise<number>;
   /**
    * Replaces the account ID with the erasure marker in every account column, only in the rows
    * that hold it; resolves to the rows changed. A second call changes nothing.
@@ -506,18 +518,32 @@ export interface AccountReporter {
 
 /** The determination issue property, as the app: the weekly report has no user. */
 export interface DeterminationPropertyPort {
-  /** The property value; null when the request or the property does not exist (404). */
+  /**
+   * The property value; null on a 404, which means no property, no request, or a request the app
+   * cannot see: it is not proof that the request was deleted.
+   */
   determinationAsApp(issueKey: string): Promise<unknown>;
-  /** Writes the property; false when the request no longer exists (404). */
+  /** Writes the property; false on a 404. */
   setDeterminationAsApp(issueKey: string, value: DeterminationProperty): Promise<boolean>;
 }
 
-/** What the weekly report needs. */
+/** KVS `personal-data:last-report` and `personal-data:pending-erasure`. */
+export interface PersonalDataStatePort {
+  lastReport(): Promise<LastReport | null>;
+  saveLastReport(report: LastReport): Promise<void>;
+  erasure(): Promise<ErasureState>;
+  saveErasure(state: ErasureState): Promise<void>;
+}
+
+/** What the daily personal data run needs. */
 export interface PersonalDataDeps {
   accounts: AccountStore;
   reporter: AccountReporter;
   properties: DeterminationPropertyPort;
+  state: PersonalDataStatePort;
   settings: Pick<SettingsPort, 'settings' | 'saveSettings'>;
+  health: HealthPort;
+  ids: () => string;
   clock: () => Date;
   log: Logger;
 }

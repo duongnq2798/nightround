@@ -12,6 +12,7 @@ export const HEALTH = {
     fallbacks: 'Why triage ran on the rules alone',
     scans: 'Night rounds',
     errors: 'Latest errors',
+    personalData: 'Personal data',
   },
   refresh: 'Refresh',
   loading: 'Loading the figures',
@@ -51,6 +52,38 @@ export const HEALTH = {
   },
   errorsNote:
     'Kinds only. Messages stay in the app logs (forge logs), because they can quote a ticket.',
+  /** The daily personal data run (spec 2026-12-11): counts only, never an account. */
+  personalData: {
+    reported: (at: string | null) =>
+      at
+        ? `Last report to Atlassian: ${utcMinute(at)} UTC. The next one is due 7 days later.`
+        : 'No report to Atlassian yet. The daily run sends the first one.',
+    attempt: (a: {
+      at: string;
+      accounts: number;
+      reported: number;
+      closed: number;
+      updated: number;
+      failedBatches: number;
+      status: number | null;
+    }) =>
+      `Last attempt ${utcMinute(a.at)} UTC: ${figure(a.reported)} of ${figure(a.accounts)} accounts reported, ${figure(a.closed)} closed, ${figure(a.updated)} updated${
+        a.failedBatches > 0
+          ? `; ${figure(a.failedBatches)} ${a.failedBatches === 1 ? 'request' : 'requests'} refused (${a.status === null ? 'no answer' : `HTTP ${a.status}`}), sent again on the next daily run`
+          : ''
+      }.`,
+    waiting: (accounts: number, oldestDays: number | null) =>
+      accounts === 0
+        ? 'No closed account is waiting to be erased.'
+        : `${figure(accounts)} closed ${accounts === 1 ? 'account is' : 'accounts are'} waiting to be erased, the oldest for ${figure(oldestDays ?? 0)} ${oldestDays === 1 ? 'day' : 'days'}.`,
+    waitingRequests: (n: number) =>
+      `${figure(n)} ${n === 1 ? 'request is' : 'requests are'} waiting because the app cannot reach the determination property. They are tried again every day, and erased anyway after 28 days.`,
+    unreachable: (n: number) =>
+      `${figure(n)} ${n === 1 ? 'request was' : 'requests were'} erased after 28 days with the determination property still unreachable.`,
+    noReviewerTitle: 'Warning: no designated reviewer',
+    reviewersEmptied:
+      'Erasing a closed account left no designated reviewer. Name one in Settings, or no one can record a reviewer determination.',
+  },
 } as const;
 
 const FALLBACKS: Record<string, string> = {

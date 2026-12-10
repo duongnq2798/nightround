@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addPending,
   batches,
   collectAccounts,
   ERASED_ACCOUNT,
+  ERASURE_BUDGET_MS,
+  graceOver,
   isReportableAccount,
+  PROPERTY_GRACE_DAYS,
+  parseErasureState,
+  parseLastReport,
   REPORT_BATCH,
+  REPORT_CYCLE_DAYS,
   rejectionStatus,
+  reportDue,
 } from '../../src/domain/personal-data';
 
 const now = new Date('2026-12-11T10:00:00.000Z');
@@ -87,5 +95,54 @@ describe('rejectionStatus', () => {
     expect(rejectionStatus({ status: 500 })).toBe(500);
     expect(rejectionStatus(new Error('socket hang up'))).toBeNull();
     expect(rejectionStatus(undefined)).toBeNull();
+  });
+});
+
+describe('the run state (fix round)', () => {
+  const report = (reportedAt: string | null) => ({
+    reportedAt,
+    attemptedAt: now.toISOString(),
+    result: { accounts: 0, reported: 0, closed: 0, updated: 0, failedBatches: 0, status: null },
+  });
+
+  it('reports when no report succeeded yet, or the last one is 7 days old', () => {
+    expect(REPORT_CYCLE_DAYS).toBe(7);
+    expect(reportDue(null, now)).toBe(true);
+    expect(reportDue(report(null), now)).toBe(true);
+    expect(reportDue(report('2026-12-04T10:00:01.000Z'), now)).toBe(false);
+    expect(reportDue(report('2026-12-04T10:00:00.000Z'), now)).toBe(true);
+    expect(reportDue(report('not a time'), now)).toBe(true);
+  });
+
+  it('adds closed accounts to the work list once, keeping the first time seen', () => {
+    const state = addPending(
+      parseErasureState({
+        accounts: [{ accountId: 'acc-a', firstSeen: '2026-12-01T00:00:00.000Z', blocked: {} }],
+      }),
+      ['acc-a', 'acc-b', 'acc-b'],
+      now,
+    );
+    expect(state.accounts).toEqual([
+      { accountId: 'acc-a', firstSeen: '2026-12-01T00:00:00.000Z', blocked: {} },
+      { accountId: 'acc-b', firstSeen: now.toISOString(), blocked: {} },
+    ]);
+  });
+
+  it('reads a missing or broken KVS value as empty', () => {
+    const empty = { accounts: [], unreachableProperties: 0, reviewersEmptiedAt: null };
+    expect(parseErasureState(undefined)).toEqual(empty);
+    expect(parseErasureState({ accounts: 'x' })).toEqual(empty);
+    expect(parseLastReport(undefined)).toBeNull();
+    expect(parseLastReport({ reportedAt: 3 })).toBeNull();
+    expect(parseLastReport(report('2026-12-04T10:00:00.000Z'))).toEqual(
+      report('2026-12-04T10:00:00.000Z'),
+    );
+  });
+
+  it('gives an unreachable property 28 days before its rows are erased anyway', () => {
+    expect(PROPERTY_GRACE_DAYS).toBe(28);
+    expect(ERASURE_BUDGET_MS).toBe(600_000);
+    expect(graceOver('2026-11-13T10:00:00.000Z', now)).toBe(true);
+    expect(graceOver('2026-11-13T10:00:01.000Z', now)).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { KVS_KEYS, KvsMarks } from '../../src/infra/kvs';
+import { KVS_KEYS, KvsMarks, KvsPersonalData } from '../../src/infra/kvs';
 import { FakeKvs } from './fake-kvs';
 
 const holder = vi.hoisted(() => ({ fake: undefined as unknown as FakeKvs }));
@@ -7,6 +7,7 @@ vi.mock('@forge/kvs', () => ({
   kvs: {
     batchGet: (items: { key: string }[]) => holder.fake.batchGet(items),
     batchDelete: (items: { key: string }[]) => holder.fake.batchDelete(items),
+    get: async (key: string) => holder.fake.store.get(key),
     set: (key: string, value: unknown) => holder.fake.set(key, value),
     delete: (key: string) => holder.fake.delete(key),
     query: () => holder.fake.query(),
@@ -18,6 +19,34 @@ let fake: FakeKvs;
 beforeEach(() => {
   fake = new FakeKvs();
   holder.fake = fake;
+});
+
+describe('KvsPersonalData (personal data run state)', () => {
+  it('keeps the last report and the erasure work list under their own keys', async () => {
+    const store = new KvsPersonalData();
+    expect(await store.lastReport()).toBeNull();
+    expect(await store.erasure()).toEqual({
+      accounts: [],
+      unreachableProperties: 0,
+      reviewersEmptiedAt: null,
+    });
+    const report = {
+      reportedAt: '2026-12-11T00:00:00.000Z',
+      attemptedAt: '2026-12-11T00:00:00.000Z',
+      result: { accounts: 3, reported: 3, closed: 1, updated: 0, failedBatches: 0, status: null },
+    };
+    await store.saveLastReport(report);
+    const state = {
+      accounts: [{ accountId: 'acc-a', firstSeen: '2026-12-11T00:00:00.000Z', blocked: {} }],
+      unreachableProperties: 2,
+      reviewersEmptiedAt: null,
+    };
+    await store.saveErasure(state);
+    expect(fake.store.get('personal-data:last-report')).toEqual(report);
+    expect(fake.store.get('personal-data:pending-erasure')).toEqual(state);
+    expect(await store.lastReport()).toEqual(report);
+    expect(await store.erasure()).toEqual(state);
+  });
 });
 
 describe('KvsMarks.demoDone', () => {

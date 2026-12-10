@@ -20,11 +20,14 @@ class TableSql implements SqlRunner {
 
   async rows(statement: string, params: SqlValue[] = []) {
     this.statements.push(statement);
-    if (statement === 'SELECT DISTINCT issue_key FROM determination WHERE decided_by = ?') {
-      const keys = (this.tables.determination ?? [])
+    if (
+      statement ===
+      'SELECT issue_key, id FROM determination WHERE decided_by = ? ORDER BY issue_key, id'
+    ) {
+      return (this.tables.determination ?? [])
         .filter((row) => row.decided_by === params[0])
-        .map((row) => String(row.issue_key));
-      return [...new Set(keys)].map((issue_key) => ({ issue_key }));
+        .map((row) => ({ issue_key: row.issue_key, id: row.id }))
+        .sort((a, b) => (`${a.issue_key}|${a.id}` < `${b.issue_key}|${b.id}` ? -1 : 1));
     }
     const read =
       /^SELECT (\w+) AS account_id, MAX\((\w+)\) AS updated_at FROM (\w+) WHERE \1 IS NOT NULL GROUP BY \1$/.exec(
@@ -45,13 +48,15 @@ class TableSql implements SqlRunner {
 
   async run(statement: string, params: SqlValue[] = []) {
     this.statements.push(statement);
-    const write = /^UPDATE (\w+) SET (\w+) = \? WHERE \2 = \?$/.exec(statement);
+    const write = /^UPDATE (\w+) SET (\w+) = \? WHERE \2 = \?( AND issue_key = \?)?$/.exec(
+      statement,
+    );
     if (!write) throw new Error(`unexpected write: ${statement}`);
-    const [, table = '', column = ''] = write;
-    const [value, match] = params;
+    const [, table = '', column = '', oneIssue] = write;
+    const [value, match, issueKey] = params;
     let changed = 0;
     for (const row of this.tables[table] ?? []) {
-      if (row[column] === match) {
+      if (row[column] === match && (!oneIssue || row.issue_key === issueKey)) {
         row[column] = value;
         changed += 1;
       }
@@ -163,8 +168,25 @@ describe('SqlAccounts.accounts', () => {
   });
 });
 
-describe('SqlAccounts.determinationIssues', () => {
-  it('lists each request whose determination records name the account, once', async () => {
+describe('account column indexes (fix round M3)', () => {
+  it('index every account column, once, in an appended migration', () => {
+    const indexed = MIGRATIONS.flatMap(([, s]) => {
+      const m = /^CREATE INDEX (\w+) ON (\w+) \((\w+)\)$/.exec(s);
+      return m ? [`${m[2]}.${m[3]}`] : [];
+    });
+    expect(indexed.sort()).toEqual(ACCOUNT_COLUMNS.map((c) => `${c.table}.${c.column}`).sort());
+    // No account column had an index before.
+    for (const c of ACCOUNT_COLUMNS) {
+      const created = MIGRATIONS.find(([, s]) =>
+        s.includes(`CREATE TABLE IF NOT EXISTS ${c.table}`),
+      );
+      expect(created?.[1]).not.toMatch(new RegExp(`KEY \\w+ \\(${c.column}`));
+    }
+  });
+});
+
+describe('SqlAccounts.determinationRows', () => {
+  it('lists the determination rows that still name the account, by request', async () => {
     const data = tables();
     data.determination?.push({
       id: 'd4',
@@ -174,10 +196,32 @@ describe('SqlAccounts.determinationIssues', () => {
     });
     const db = new TableSql(data);
     const store = new SqlAccounts(db, noReady);
-    expect((await store.determinationIssues('acc-a')).sort()).toEqual(['NRT-1', 'NRT-2']);
-    expect(await store.determinationIssues('acc-c')).toEqual([]);
-    expect(await store.determinationIssues(ERASED_ACCOUNT)).toEqual([]);
-    expect(await store.determinationIssues('unknown')).toEqual([]);
+    expect(await store.determinationRows('acc-a')).toEqual([
+      { issueKey: 'NRT-1', id: 'd1' },
+      { issueKey: 'NRT-1', id: 'd4' },
+      { issueKey: 'NRT-2', id: 'd2' },
+    ]);
+    expect(await store.determinationRows('acc-c')).toEqual([]);
+    expect(await store.determinationRows(ERASED_ACCOUNT)).toEqual([]);
+    expect(await store.determinationRows('unknown')).toEqual([]);
+  });
+});
+
+describe('SqlAccounts.eraseDetermination', () => {
+  it('erases only that request’s determination rows for that account', async () => {
+    const db = new TableSql(tables());
+    const store = new SqlAccounts(db, noReady);
+    expect(await store.eraseDetermination('acc-a', 'NRT-1')).toBe(1);
+    expect(db.tables.determination?.map((r) => r.decided_by)).toEqual([
+      ERASED_ACCOUNT,
+      'acc-a',
+      'acc-b',
+    ]);
+    // The other columns wait for the account's final erase.
+    expect(db.tables.finding?.[0]?.closed_by).toBe('acc-a');
+    expect(await store.eraseDetermination('acc-a', 'NRT-1')).toBe(0);
+    expect(await store.determinationRows('acc-a')).toEqual([{ issueKey: 'NRT-2', id: 'd2' }]);
+    expect(await store.eraseDetermination('unknown', 'NRT-1')).toBe(0);
   });
 });
 
