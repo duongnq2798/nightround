@@ -19,6 +19,9 @@ import {
   missedIds,
   parseProjectKeys,
   percent,
+  REGIME_OPTIONS,
+  REGIMES_LEGEND,
+  regimeOption,
   reportLines,
   SCAN_WINDOW_OPTIONS,
   SETTINGS_COPY,
@@ -328,6 +331,18 @@ describe('Night round settings', () => {
     expect(SETTINGS_COPY.thresholdLabel).toBe(
       'Consider CAPA at (complaints on one lot in 30 days)',
     );
+  });
+  it('offers FDA, EU MDR or both as the reporting regimes (spec 2026-12-11)', () => {
+    expect(REGIME_OPTIONS.map((o) => [o.label, [...o.regimes]])).toEqual([
+      ['FDA and EU MDR', ['FDA', 'EU_MDR']],
+      ['FDA only', ['FDA']],
+      ['EU MDR only', ['EU_MDR']],
+    ]);
+    expect(REGIMES_LEGEND).toMatch(/^Reporting regimes/);
+    expect(regimeOption(['EU_MDR', 'FDA'])).toBe('both');
+    expect(regimeOption(['FDA'])).toBe('fda');
+    expect(regimeOption(['EU_MDR'])).toBe('eu');
+    expect(regimeOption([])).toBe('both');
   });
   it('accepts a whole number from 1 to 50, in the words the service uses', () => {
     for (const ok of ['1', '3', ' 50 ']) expect(lotThresholdProblem(ok), ok).toBeNull();

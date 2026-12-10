@@ -11,6 +11,9 @@ import { Notice } from '../shared/Notice';
 import {
   lotThresholdProblem,
   parseProjectKeys,
+  REGIME_OPTIONS,
+  REGIMES_LEGEND,
+  regimeOption,
   SCAN_WINDOW_OPTIONS,
   SETTINGS_COPY,
   searchProblem,
@@ -21,7 +24,8 @@ type Reviewer = AdminState['settings']['reviewers'][number];
 
 /**
  * Spec §6.3: protected projects, designated reviewers, the daily LLM cap, and (Plan 4 R12) the
- * Night round's default window and the lot threshold for "Consider CAPA".
+ * Night round's default window and the lot threshold for "Consider CAPA"; (spec 2026-12-11) the
+ * reporting regimes whose clocks Nightround shows.
  */
 export function SettingsCard({
   admin,
@@ -35,6 +39,7 @@ export function SettingsCard({
   const [cap, setCap] = useState(String(admin.settings.dailyLlmCap));
   const [windowDays, setWindowDays] = useState(admin.settings.scanWindowDays);
   const [threshold, setThreshold] = useState(String(admin.settings.lotThreshold));
+  const [regimes, setRegimes] = useState(regimeOption(admin.settings.reportingRegimes));
   const [thresholdError, setThresholdError] = useState<string | null>(null);
   const thresholdField = useRef<HTMLInputElement>(null);
   // The wizard protects CORV and Remove demo data unprotects it: the field follows a saved list
@@ -88,6 +93,9 @@ export function SettingsCard({
         dailyLlmCap: Number(cap),
         scanWindowDays: windowDays,
         lotThreshold: Number(threshold.trim()),
+        reportingRegimes: [
+          ...(REGIME_OPTIONS.find((o) => o.id === regimes)?.regimes ?? ['FDA', 'EU_MDR']),
+        ],
       });
       setReviewers(next.settings.reviewers);
       setNote({ ok: true, text: 'Settings saved.' });
@@ -211,6 +219,20 @@ export function SettingsCard({
             setThresholdError(null);
           }}
         />
+      </Field>
+      <Field label={REGIMES_LEGEND} group>
+        <Inline space="space.200" shouldWrap>
+          {REGIME_OPTIONS.map((option) => (
+            <Radio
+              key={option.id}
+              name="nr-reporting-regimes"
+              value={option.id}
+              label={option.label}
+              isChecked={regimes === option.id}
+              onChange={() => setRegimes(option.id)}
+            />
+          ))}
+        </Inline>
       </Field>
       {note && (
         <Notice tone={note.ok ? 'success' : 'error'}>
