@@ -1,0 +1,21 @@
+# Task 6: the live demo video on YouTube and Devpost (10 Dec 2026)
+
+Why: the organizers asked every entrant for a new demo video, "a live screen recording of your
+Forge app working inside the Atlassian product(s)", on YouTube, with the link updated on the
+submission form by 22 Dec 2026, 12:00 PT.
+
+Video: 4 min 04 s, 1920x1080. Live screen recording in Jira apart from the opening and closing
+cards; script in docs/submission/video-script.md. Recorded and edited by Claude Code; the builder
+reviewed it and uploaded it to YouTube.
+
+YouTube oEmbed check (public endpoint, no sign-in):
+  GET https://www.youtube.com/oembed?url=https://youtu.be/ZVhrakYph78&format=json -> HTTP 200
+  title = "Nightround: complaint triage for Jira Service Management (Codegeist 2026 demo)"
+  (oEmbed answers only for a video that is not private)
+
+Devpost: devpost.com/software/nightround/edit, field "Video demo link" (software[video_url]).
+  Before: https://youtu.be/gVqK5V0J7Xw (the first video, 4 min 33 s)
+  After:  https://youtu.be/ZVhrakYph78
+  Pressed Save on the project form; no other field was changed. The page returned to the
+  project page with no error, and both YouTube embeds on it read ZVhrakYph78.
+  The submission itself was not touched: it stays submitted, as before.

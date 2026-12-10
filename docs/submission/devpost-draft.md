@@ -10,7 +10,7 @@ Working draft of the Devpost fields. The Devpost project "Nightround" holds thes
 - **Elevator pitch (under 200 characters):** Finds the medical device complaints a support desk closed as ordinary tickets, and stops new ones from closing unevaluated. Forge, Rovo agent, MCP tools, one tested engine.
 - **Built with:** forge, jira-service-management, rovo, mcp, forge-llm, forge-sql, forge-kvs, forge-realtime, jira-assets, jira-automation, typescript, react, node.js
 - **Try it out:** the GitHub repository (public, MIT), https://github.com/duongnq2798/nightround, and the Forge installation link for Jira: production environment, version 2.0.0, shared with anyone from the developer console's Distribution page on 4 Dec ([proof](https://github.com/duongnq2798/nightround/blob/main/docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/t13-console.txt)). The link carries a signature, so it is copied from the console into the Devpost field and not stored in the repository.
-- **Video:** **Needs:** a public YouTube video under 5 minutes.
+- **Video:** https://youtu.be/ZVhrakYph78 (4 min 04 s, a live screen recording in Jira; script in `video-script.md`).
 
 ## About the project
 

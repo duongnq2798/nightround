@@ -131,6 +131,14 @@ describe('the Complaint Auditor agent (R8, spec §8)', () => {
     }
   });
 
+  it('writes request keys as plain text and never makes up a link to a site', () => {
+    // Seen live on 10 Dec 2026: asked about a lot, the agent linked each key to a site address it
+    // had made up, so Rovo showed "Can't find link" beside every key.
+    expect(agent?.prompt ?? '').toContain(
+      '- Write a request key as plain text, such as CORV-418. Never write a link or a site address: the actions return none, so any link would be made up.',
+    );
+  });
+
   it('F13-2 and F13-3: quotes identifiers as given, and judges no request the actions left open', () => {
     const prompt = agent?.prompt ?? '';
     for (const line of [
