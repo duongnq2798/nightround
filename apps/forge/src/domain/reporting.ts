@@ -164,6 +164,19 @@ export const currentDecisions = (
   determinationId: string,
 ) => newestPerRegime(decisions.filter((d) => d.determinationId === determinationId));
 
+/** Decisions grouped by request, each list in the order given. */
+export function decisionsByIssue(
+  decisions: readonly ReportabilityDecision[],
+): Map<string, ReportabilityDecision[]> {
+  const grouped = new Map<string, ReportabilityDecision[]>();
+  for (const decision of decisions) {
+    const list = grouped.get(decision.issueKey);
+    if (list) list.push(decision);
+    else grouped.set(decision.issueKey, [decision]);
+  }
+  return grouped;
+}
+
 export interface ReportingView {
   /** A complaint with the reportability flag: the clocks run. */
   applies: boolean;

@@ -13,6 +13,7 @@ import {
   type QueueContext,
   reopenFindings,
 } from '../services/night-round-view';
+import { getReporting } from '../services/reporting-view';
 import { queueContext } from './context';
 
 const resolver = new Resolver();
@@ -56,6 +57,10 @@ resolver.define('exportCsv', ({ payload, context }) =>
 );
 resolver.define('getLots', ({ context }) =>
   run('getLots', context, (ctx, deps) => getLots(ctx, deps)),
+);
+
+resolver.define('getReporting', ({ context }) =>
+  run('getReporting', context, (ctx, deps) => getReporting(ctx, deps)),
 );
 
 export const queueResolver = resolver.getDefinitions();

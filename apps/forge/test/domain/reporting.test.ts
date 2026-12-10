@@ -4,6 +4,7 @@ import {
   CONDITIONS,
   clockStatus,
   currentDecisions,
+  decisionsByIssue,
   nearestOpen,
   normalizeRegimes,
   type Regime,
@@ -215,6 +216,19 @@ describe('currentDecisions', () => {
 
   it('ignores decisions tied to an older determination', () => {
     expect(currentDecisions([decision({ determinationId: 'rec-0' })], 'rec-1')).toEqual({});
+  });
+});
+
+describe('decisionsByIssue', () => {
+  it('groups the decisions by request, keeping their order', () => {
+    const rows = [
+      decision({ id: 'a', issueKey: 'NRT-1' }),
+      decision({ id: 'b', issueKey: 'NRT-2' }),
+      decision({ id: 'c', issueKey: 'NRT-1' }),
+    ];
+    const grouped = decisionsByIssue(rows);
+    expect([...grouped.keys()]).toEqual(['NRT-1', 'NRT-2']);
+    expect(grouped.get('NRT-1')?.map((d) => d.id)).toEqual(['a', 'c']);
   });
 });
 

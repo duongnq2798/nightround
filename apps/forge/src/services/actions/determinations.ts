@@ -1,5 +1,5 @@
 import { daysSince } from '../../domain/determination';
-import { nearestOpen, type ReportabilityDecision, reportingOverdue } from '../../domain/reporting';
+import { decisionsByIssue, nearestOpen, reportingOverdue } from '../../domain/reporting';
 import type { Deps } from '../../ports';
 import { UserError, userParse } from '../errors';
 import {
@@ -114,10 +114,7 @@ export async function reportabilityPending(
     deps.determinations.latestForProject(projectKey),
     deps.reportability.forProject(projectKey),
   ]);
-  const byIssue = new Map<string, ReportabilityDecision[]>();
-  for (const decision of decisions) {
-    byIssue.set(decision.issueKey, [...(byIssue.get(decision.issueKey) ?? []), decision]);
-  }
+  const byIssue = decisionsByIssue(decisions);
   const wanted = [...latest.values()].filter(
     (r) => r.outcome === 'COMPLAINT' && r.reportabilityFlag && r.dayZero >= since,
   );
