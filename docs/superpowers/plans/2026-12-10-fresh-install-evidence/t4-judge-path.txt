@@ -1,0 +1,92 @@
+# Fresh-install judge path, 10 Dec 2026 (UTC)
+
+Why: until today the production version (2.0.0) had never been installed anywhere
+(Plan 6 t13-console: "production has no installation"). Every judge-path run used the
+development site, which had been set up and upgraded since November.
+
+Site: a brand-new Atlassian site made today for this test (Service Collection Free:
+Jira Service Management Free plus Customer Service Management Free; Assets limit 0 objects).
+Called <fresh-site> below. One extra space "Support" (SUP) was made by Jira's own onboarding.
+Driven through Claude in Chrome as the demo user, who is site admin. Times are wall clock
+from the browser (new Date().toISOString()), so they include the tool's own delays.
+
+## Run 1, production 2.0.0
+
+03:21:50  Installation link (developer console, Distribution, copied in-page, never written down)
+          -> Get app -> site <fresh-site> -> Install.
+03:22:16  Install dialog closed. `forge install list` (t1-install-list, first block): production,
+          Site, Jira, major version 2, Up-to-date.
+F1        judges.md step 2 said "In Jira, open Apps, then Nightround setup". Jira's main sidebar
+          Apps entry lists only "Explore more apps". The page is an admin page: Settings (gear)
+          -> Marketplace apps -> left sidebar "Apps" -> Nightround setup.
+03:26:21  Nightround setup opened; the wizard was on screen within 15 s.
+          "LLM on . claude-haiku-5-5 . 0 of 300 calls used today (UTC)". Steps 1-4 Not started.
+03:26:42  Set up the demo pressed.
+          Step 1 Project: Done ("Corvane Support (CORV) is ready, and Nightround protects it.")
+          Step 2 Demo data: 120 of 418 at about 03:27:30; 360 of 418 at about 03:28:35.
+03:29     "Your demo is ready. Demo ready in 2 min 40 s." Loaded 418 of 418, finished 03:29 UTC.
+          Step 3 Devices: Done, "Stored in Nightround (Assets unavailable: Jira Assets refused to
+          create the product Corvane Tidal (HTTP 400). You've run out of available Assets objects...)".
+          The fallback worked; a judge site with Assets would store them in Assets.
+          Step 4 Resolve gate: Incomplete, "Partly gated: some Done transitions are not blocked.
+          The safety net reopens a request resolved without a determination." As judges.md says.
+03:30:08  Queues -> Night round clicked; the page was on screen within 12 s. "3 of 3 night rounds
+          left today. LLM: 6 of 300 calls used."
+03:30:27  365 days, Start night round.
+03:31     Night round #1 Finished: 412 closed requests reviewed -> 7 possible missed complaints,
+          4 harm mentions held for a person; 2 already evaluated, 18 LLM calls.
+          First finding: CORV-379 "How do I make the Tidal alarm quieter at night?", Complaint likely,
+          Harm signal, quote "The Tidal has given me an occlusion alarm four nights in a row now...",
+          Lot 2406A.
+03:31:45  CORV-418 opened: "Occlusion alarm keeps going off, my patient's glucose went up to 320",
+          the main demo request. Panel: Determination required, triage Complaint likely / Harm signal /
+          Rules + LLM, three quotes, device GS1 DI 09520000123451 lot 2406A, "Lot 2406A: 2 complaints
+          in 30 days".
+F2        BLOCKER. The panel said "A complaint reviewer must decide." and showed NO
+          "Record the determination" form. Settings on the Setup tab read "Complaint reviewers:
+          No reviewers yet." A fresh install names no reviewer, and Set up the demo did not name one,
+          so judge-path step 7 could not be done and lot 2406A could never reach 3.
+          The development site never showed this: its Settings had been saved long ago.
+
+## Fix
+
+59b57cd   createDemoProject names the admin who runs it as complaint reviewer when nobody is named
+          (what saving Settings with nobody listed already did). 2 new tests; npm run check
+          1,730 tests pass. Deployed to development 3.17.0 (t2-deploy-dev). PR #14, CI pass,
+          merged as bf6ca1d. Deployed to production from main: 2.1.0 (t3-deploy-prod).
+          `forge install list` again (t1-install-list, second block): production Up-to-date.
+
+## Run 2, production 2.1.0, same site from empty
+
+03:4x     Remove demo data (CORV to Jira trash, Nightround records deleted), then Jira trash ->
+          Corvane Support -> Delete now. Reviewers still empty, as on a fresh install.
+03:48:00  Set up the demo: "stopped at step 1 of 4", the KEY_IN_TRASH message: Jira had not yet
+          freed the key CORV after Delete now. Same at 03:50:09. The message told the right fix.
+03:51:17  Set up the demo again: Step 1 Done.
+03:53     "Demo ready in 2 min 24 s." 418 of 418.
+          Settings after a page reload: "Complaint reviewers: <the demo user> Remove". FIX CONFIRMED.
+F3 minor  Before the reload the Settings form still showed "No reviewers yet": the form keeps the
+          state it loaded with. Harmless: saving it with nobody listed also names the saver.
+03:55:23  Night round over 365 days.
+03:56     Finished: 412 reviewed -> 8 possible missed complaints, 4 harm mentions, 18 LLM calls.
+F4 note   8, not 7 as in run 1. The extra one looks like CORV-22 "Where is the leak test in the
+          Pulse manual?", labelled "Complaint possible" (amber), quote "We can't find them in the new
+          edition." Haiku's output varies between runs; nothing was tuned. Demo keys also differ
+          between loads (CORV-373 here was CORV-379 in run 1); CORV-418 stays fixed.
+          Dismiss buttons now show on findings, because the demo user is a reviewer.
+03:5x     CORV-418 panel: "Record the determination" form present. Outcome Complaint; prefilled
+          categories Quality, Reliability, Safety, Performance; Death No, Serious injury Unknown,
+          Malfunction Yes; Day 0 2026-12-10 (Ticket created); "Reportability assessment needed:
+          FDA 21 CFR 803 / EU MDR Art. 87, 0 days since day 0".
+03:57:38  Record determination pressed; saved within 8 s. Panel: record shown, "Lot 2406A:
+          3 complaints in 30 days . Consider CAPA".
+03:57:52  Lot link clicked: Night round page opened on the Lots tab (URL path ends /lots) within 16 s.
+          Lots: 2406A, Corvane Tidal, Complaints 30 days 3, Open findings 2, Flag "Consider CAPA".
+
+## Result
+
+The judge path works end to end on a fresh install of production 2.1.0.
+Run 2 app waits: setup 2 min 24 s, round about 1 min, other pages 8-16 s each.
+judges.md: step 2 path corrected (F1); step 3 says the demo names you reviewer; step 7 says what
+to do if the panel shows no form (F2).
+Screenshots were taken but are not committed: they show the account name.
