@@ -12,6 +12,7 @@ import type { DemoDevices } from '../src/domain/demo/dataset';
 import type { WorkflowBundle, WorkflowUsage } from '../src/domain/gate';
 import type { EvalJob, ScanJob, TriageJob } from '../src/domain/jobs';
 import type { Json } from '../src/domain/json';
+import type { ReportabilityDecision } from '../src/domain/reporting';
 import type { TransitionOption } from '../src/domain/safety-net';
 import {
   type GateRecord,
@@ -45,6 +46,7 @@ import type {
   ProjectInfo,
   QueuePort,
   RealtimePort,
+  ReportabilityStore,
   ReportPort,
   ScanIssue,
   ScanProgress,
@@ -193,6 +195,34 @@ export class FakeDeterminations implements DeterminationStore {
   async deleteProject(projectKey: string) {
     const before = this.rows.length;
     this.rows = this.rows.filter((r) => !r.record.issueKey.startsWith(`${projectKey}-`));
+    return before - this.rows.length;
+  }
+}
+
+export class FakeReportability implements ReportabilityStore {
+  rows: ReportabilityDecision[] = [];
+  async insert(decision: ReportabilityDecision) {
+    this.rows.push(structuredClone(decision));
+  }
+  async forIssue(issueKey: string) {
+    return structuredClone(
+      this.rows
+        .filter((r) => r.issueKey === issueKey)
+        .sort((a, b) =>
+          a.decidedAt === b.decidedAt
+            ? a.id.localeCompare(b.id)
+            : a.decidedAt.localeCompare(b.decidedAt),
+        ),
+    );
+  }
+  async forProject(projectKey: string) {
+    return structuredClone(
+      this.rows.filter((r) => r.issueKey.startsWith(`${projectKey}-`)).reverse(),
+    );
+  }
+  async deleteProject(projectKey: string) {
+    const before = this.rows.length;
+    this.rows = this.rows.filter((r) => !r.issueKey.startsWith(`${projectKey}-`));
     return before - this.rows.length;
   }
 }
@@ -970,6 +1000,7 @@ export function fakeDeps() {
   const fakes = {
     issues: new FakeIssues(),
     determinations: new FakeDeterminations(),
+    reportability: new FakeReportability(),
     triageCache: new FakeCache(),
     usage: new FakeUsage(),
     health: new FakeHealth(),
@@ -994,6 +1025,7 @@ export function fakeDeps() {
   const deps: Deps = {
     issues: fakes.issues,
     determinations: fakes.determinations,
+    reportability: fakes.reportability,
     triageCache: fakes.triageCache,
     usage: fakes.usage,
     health: fakes.health,

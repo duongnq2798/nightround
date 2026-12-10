@@ -17,6 +17,7 @@ import {
   SqlFindings,
   SqlHealth,
   SqlLotIndex,
+  SqlReportability,
   SqlScans,
   SqlTriageCache,
   SqlUsage,
@@ -35,6 +36,7 @@ export function forgeDeps(): Deps {
   return {
     issues,
     determinations: new SqlDeterminations(forgeSql, ensureSchema),
+    reportability: new SqlReportability(forgeSql, ensureSchema),
     triageCache: new SqlTriageCache(forgeSql, ensureSchema),
     usage: new SqlUsage(forgeSql, ensureSchema),
     health: new SqlHealth(forgeSql, ensureSchema),

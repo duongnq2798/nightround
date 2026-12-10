@@ -14,6 +14,7 @@ import type { DemoDevices } from './domain/demo/dataset';
 import type { WorkflowBundle, WorkflowUsage } from './domain/gate';
 import type { EvalJob, ScanJob, TriageJob } from './domain/jobs';
 import type { Json } from './domain/json';
+import type { ReportabilityDecision } from './domain/reporting';
 import type { TransitionOption } from './domain/safety-net';
 import type { GateRecord, Settings, Setup } from './domain/settings';
 
@@ -63,6 +64,17 @@ export interface DeterminationStore {
   /** The newest record per issue of the project; reads at most the newest 5,000 records. */
   latestForProject(projectKey: string): Promise<Map<string, DeterminationRecord>>;
   /** Remove demo data only: deletes the records of every issue of the project; returns the rows removed. */
+  deleteProject(projectKey: string): Promise<number>;
+}
+
+/** Forge SQL `reportability_decision`, append-only (spec 2026-12-11): a person's decision per regime. */
+export interface ReportabilityStore {
+  insert(decision: ReportabilityDecision): Promise<void>;
+  /** Every decision on the issue, oldest first (decidedAt, then id): its history. */
+  forIssue(issueKey: string): Promise<ReportabilityDecision[]>;
+  /** The decisions on the project's issues, newest first; reads at most the newest 5,000. */
+  forProject(projectKey: string): Promise<ReportabilityDecision[]>;
+  /** Remove demo data only: deletes the decisions of every issue of the project; returns the rows removed. */
   deleteProject(projectKey: string): Promise<number>;
 }
 
@@ -439,6 +451,7 @@ export interface RealtimePort {
 export interface Deps {
   issues: IssuePort;
   determinations: DeterminationStore;
+  reportability: ReportabilityStore;
   triageCache: TriageCachePort;
   usage: UsagePort;
   health: HealthPort;
