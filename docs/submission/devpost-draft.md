@@ -71,8 +71,8 @@ Users and auditors trust a quote more than a score, so every finding carries the
 The full guide, with the time each screen took on the development site, is [docs/judges.md](https://github.com/duongnq2798/nightround/blob/main/docs/judges.md).
 
 1. Open the installation link on a Jira Service Management site with Rovo, where you are a site admin, choose the site and install.
-2. Open **Apps, then Nightround setup**, and press **Set up the demo**. It creates Corvane Support (CORV), loads 418 demo requests, sets up the devices and attaches the gate: 2 min 30 s on a clean run. Keep the page open. Step 4 may read "Incomplete" on Jira Service Management; the demo is ready either way.
-3. In Corvane Support, open **Queues, then Night round**, choose **365 days** and press **Start night round** (about 42 s). It lists 7 possible missed complaints and 4 harm mentions held for a person, each with its quote.
+2. In Jira, open **Settings (the gear), then Marketplace apps**; **Nightround setup** is under Apps in the left sidebar. Press **Set up the demo**. It creates Corvane Support (CORV), loads 418 demo requests, sets up the devices, attaches the gate and, if no complaint reviewer is named yet, makes you the reviewer: about 2 min 30 s. Keep the page open. Step 4 may read "Incomplete" on Jira Service Management; the demo is ready either way.
+3. In Corvane Support, open **Queues, then Night round**, choose **365 days** and press **Start night round** (about 42 s). It lists about 7 possible missed complaints (the LLM can add a borderline one) and 4 harm mentions held for a person, each with its quote.
 4. Open **CORV-418**, open **Complaint determination**, choose **Complaint**, check the prefilled answers and press **Record determination**.
 5. Click the panel's lot line: the **Lots** tab shows lot 2406A at 3 complaints in 30 days and "Consider CAPA".
 6. Ask the Complaint Auditor in Rovo: "Which complaints are not evaluated yet?"
