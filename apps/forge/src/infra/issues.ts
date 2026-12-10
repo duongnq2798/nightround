@@ -9,6 +9,7 @@ import { adfParagraph } from '../domain/adf';
 import type { IssueSnapshot } from '../domain/content';
 import { field } from '../domain/json';
 import { collectPages, readWithComments } from '../domain/pages';
+import { ERASED_ACCOUNT, ERASED_ACCOUNT_NAME } from '../domain/personal-data';
 import type { TransitionOption } from '../domain/safety-net';
 import type { Identity, IssuePort } from '../ports';
 import { jiraAs, ok, success } from './jira';
@@ -155,6 +156,8 @@ export class ForgeIssues implements IssuePort {
   }
 
   async displayName(accountId: string, as: Identity = 'app'): Promise<string | null> {
+    // The marker of a closed account names no one, so Jira is not asked.
+    if (accountId === ERASED_ACCOUNT) return ERASED_ACCOUNT_NAME;
     const reply = await jiraAs(as).request(route`/rest/api/3/user?accountId=${accountId}`);
     const name = success(reply) ? field(reply.body, 'displayName') : null;
     return typeof name === 'string' ? name : null;

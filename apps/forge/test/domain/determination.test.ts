@@ -155,6 +155,15 @@ describe('checkMirror (ruling R4)', () => {
       'mismatch',
     );
   });
+  it('accepts a record whose recorder was erased, when the rest of the property matches', () => {
+    const erased = { ...stored, decidedBy: 'erased-account' };
+    expect(checkMirror('NRT-1', property, erased)).toBe('ok');
+    expect(checkMirror('NRT-1', { ...property, outcome: 'NOT_COMPLAINT' }, erased)).toBe(
+      'mismatch',
+    );
+    expect(checkMirror('NRT-1', { ...property, hash: 'f'.repeat(64) }, erased)).toBe('mismatch');
+    expect(checkMirror('NRT-1', property, { ...erased, rationale: 'Edited.' })).toBe('mismatch');
+  });
   it('reopens on every state except ok and no-property', () => {
     expect(['none', 'no-record', 'mismatch', 'invalid'].every((s) => needsReopen(s as never))).toBe(
       true,

@@ -13,6 +13,7 @@ import { RULES_VERSION } from '@nightround/screening';
 import { z } from 'zod';
 import type { DeterminationView, MirrorState } from '../api-types';
 import { FAST_PATH_RATIONALE, REVIEWER_REQUIRED } from './copy';
+import { ERASED_ACCOUNT } from './personal-data';
 
 /** Spec §5.1 step 4: the stored triage was made on this text, with these rules. */
 export function isTriageCurrent(
@@ -128,14 +129,18 @@ export function checkMirror(
   const parsed = parseDeterminationProperty(property);
   if (!parsed) return 'invalid';
   if (!record) return 'no-record';
+  // A closed account is erased from the record but not from the property, which keeps the hash of
+  // the record as it was written: the hash then proves every other field still matches.
+  const written =
+    record.decidedBy === ERASED_ACCOUNT ? { ...record, decidedBy: parsed.decidedBy } : record;
   const same =
-    record.issueKey === issueKey &&
-    parsed.recordId === record.id &&
-    parsed.outcome === record.outcome &&
-    parsed.path === record.path &&
-    parsed.decidedBy === record.decidedBy &&
-    parsed.decidedAt === record.decidedAt &&
-    parsed.hash === determinationHash(record);
+    written.issueKey === issueKey &&
+    parsed.recordId === written.id &&
+    parsed.outcome === written.outcome &&
+    parsed.path === written.path &&
+    parsed.decidedBy === written.decidedBy &&
+    parsed.decidedAt === written.decidedAt &&
+    parsed.hash === determinationHash(written);
   return same ? 'ok' : 'mismatch';
 }
 

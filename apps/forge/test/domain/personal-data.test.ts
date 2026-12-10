@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import {
+  batches,
+  collectAccounts,
+  ERASED_ACCOUNT,
+  isReportableAccount,
+  REPORT_BATCH,
+  rejectionStatus,
+} from '../../src/domain/personal-data';
+
+const now = new Date('2026-12-11T10:00:00.000Z');
+
+describe('isReportableAccount', () => {
+  it('refuses blanks, unknown and the erasure marker', () => {
+    expect(isReportableAccount('557058:abc')).toBe(true);
+    expect(isReportableAccount('unknown')).toBe(false);
+    expect(isReportableAccount(ERASED_ACCOUNT)).toBe(false);
+    expect(isReportableAccount('')).toBe(false);
+    expect(isReportableAccount('   ')).toBe(false);
+    expect(isReportableAccount(null)).toBe(false);
+    expect(isReportableAccount(42)).toBe(false);
+  });
+});
+
+describe('collectAccounts', () => {
+  it('keeps each account once, with the newest time it was written', () => {
+    const accounts = collectAccounts(
+      [
+        { accountId: 'acc-b', updatedAt: '2026-11-01T00:00:00.000Z' },
+        { accountId: 'acc-a', updatedAt: '2026-10-01T00:00:00.000Z' },
+        { accountId: 'acc-b', updatedAt: '2026-12-01T08:30:00.000Z' },
+        { accountId: 'acc-a', updatedAt: '2026-09-01T00:00:00.000Z' },
+      ],
+      now,
+    );
+    expect(accounts).toEqual([
+      { accountId: 'acc-a', updatedAt: '2026-10-01T00:00:00.000Z' },
+      { accountId: 'acc-b', updatedAt: '2026-12-01T08:30:00.000Z' },
+    ]);
+  });
+
+  it('never reports unknown, the marker or a blank', () => {
+    const accounts = collectAccounts(
+      [
+        { accountId: 'unknown', updatedAt: '2026-11-01T00:00:00.000Z' },
+        { accountId: ERASED_ACCOUNT, updatedAt: '2026-11-01T00:00:00.000Z' },
+        { accountId: '', updatedAt: '2026-11-01T00:00:00.000Z' },
+        { accountId: null, updatedAt: '2026-11-01T00:00:00.000Z' },
+        { accountId: 'acc-a', updatedAt: '2026-11-01T00:00:00.000Z' },
+      ],
+      now,
+    );
+    expect(accounts.map((a) => a.accountId)).toEqual(['acc-a']);
+  });
+
+  it('writes RFC 3339 times; a missing or unreadable time is now, a future one is now', () => {
+    const accounts = collectAccounts(
+      [
+        { accountId: 'acc-a', updatedAt: '2026-11-01T09:00:00+07:00' },
+        { accountId: 'acc-b', updatedAt: 'not a time' },
+        { accountId: 'acc-c', updatedAt: null },
+        { accountId: 'acc-d', updatedAt: '2027-01-01T00:00:00.000Z' },
+      ],
+      now,
+    );
+    expect(accounts).toEqual([
+      { accountId: 'acc-a', updatedAt: '2026-11-01T02:00:00.000Z' },
+      { accountId: 'acc-b', updatedAt: now.toISOString() },
+      { accountId: 'acc-c', updatedAt: now.toISOString() },
+      { accountId: 'acc-d', updatedAt: now.toISOString() },
+    ]);
+  });
+});
+
+describe('batches', () => {
+  it('splits at 90 accounts a request', () => {
+    expect(REPORT_BATCH).toBe(90);
+    const items = Array.from({ length: 181 }, (_, i) => i);
+    expect(batches(items, REPORT_BATCH).map((b) => b.length)).toEqual([90, 90, 1]);
+    expect(batches([], REPORT_BATCH)).toEqual([]);
+  });
+});
+
+describe('rejectionStatus', () => {
+  it('reads the status of the response the helper rejects with, and nothing else', () => {
+    expect(rejectionStatus({ status: 429, statusText: 'Too Many Requests' })).toBe(429);
+    expect(rejectionStatus({ status: 500 })).toBe(500);
+    expect(rejectionStatus(new Error('socket hang up'))).toBeNull();
+    expect(rejectionStatus(undefined)).toBeNull();
+  });
+});
