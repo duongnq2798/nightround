@@ -1,0 +1,36 @@
+# npm run check on main after PR #17 (de6a57d), README update, 10 Dec 2026
+# Lint, build, every test, and both dev-set gates; this is what CI runs.
+
+> check
+> npm run lint && npm run build && npm run test && npm run eval:dev && npm run eval:dev2
+> lint
+> biome check .
+> build
+> tsc -b && npm run build -w @nightround/forge
+> @nightround/forge@0.1.0 build
+> node scripts/copy-eval.mjs && tsc -p tsconfig.json --noEmit && tsc -p static/app/tsconfig.json && npm run build:ui
+> @nightround/forge@0.1.0 build:ui
+> vite build --config static/app/vite.config.ts --mode panel && vite build --config static/app/vite.config.ts --mode admin && vite build --config static/app/vite.config.ts --mode queue
+> test
+> vitest run
+ Test Files  108 passed (108)
+      Tests  1731 passed (1731)
+   Duration  56.32s (import 43%, tests 42%, transform 14%, worker 1%)
+> eval:dev
+> node packages/cli/dist/index.js eval eval/dev/cases.json --min-recall 0.85
+Recall 100.0% (10/10)
+False alarm rate 25.0% (2/8)
+Precision 83.3%
+Recall on harm cases 100.0%
+False alarm: D06 (Hypothetical leak question for training)
+False alarm: D11 (Unrelated hospitalization, pause subscription)
+> eval:dev2
+> node packages/cli/dist/index.js eval eval/dev2/cases.json --min-recall 0.85
+Recall 91.7% (22/24)
+False alarm rate 18.8% (3/16)
+Precision 88.0%
+Recall on harm cases 100.0%
+False alarm: E08 (K: customer broke a wrist falling off a ladder and the ER removed a working pod; asks for early pods; injury unrelated to the device)
+False alarm: E25 (K: home health coordinator says the patient fell over a rug and broke her hip; asks to collect the Pulse and pause supplies; injury unrelated to the device)
+False alarm: E34 (I: planning a first flight, user asks whether cabin pressure could make the cartridge leak or over-deliver; hypothetical)
+exit 0

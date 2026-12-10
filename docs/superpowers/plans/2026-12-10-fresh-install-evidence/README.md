@@ -8,6 +8,10 @@ The production version had never been installed before this check. These files r
 | [t1-install-list.txt](t1-install-list.txt) | `forge install list` after the install and after the fix: production installed, up to date |
 | [t2-deploy-dev.txt](t2-deploy-dev.txt) | The fix deployed to development, 3.17.0 |
 | [t3-deploy-prod.txt](t3-deploy-prod.txt) | The fix deployed to production from `main`, 2.1.0 |
+| [t5-deploy-dev-rovo-plain-keys.txt](t5-deploy-dev-rovo-plain-keys.txt) | The Rovo plain-key rule deployed to development, 3.18.0 |
+| [t6-devpost-video.txt](t6-devpost-video.txt) | The live demo video checked as public and linked on Devpost |
+| [t7-deploy-prod-rovo-plain-keys.txt](t7-deploy-prod-rovo-plain-keys.txt) | The Rovo plain-key rule deployed to production, 2.2.0, eligible for Runs on Atlassian |
+| [t8-tests.txt](t8-tests.txt) | `npm run check` on `main`: 1,731 tests and both dev-set gates pass |
 
 Findings:
 
