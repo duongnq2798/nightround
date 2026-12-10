@@ -52,15 +52,9 @@ class FakeAccounts implements AccountStore {
     }
     return n;
   }
-  async erase(accountId: string) {
+  async eraseOthers(accountId: string) {
     if (this.failErase.has(accountId)) throw new Error('sql down');
     let n = 0;
-    for (const d of this.determinations) {
-      if (d.decidedBy === accountId) {
-        d.decidedBy = ERASED_ACCOUNT;
-        n += 1;
-      }
-    }
     for (const o of this.others) {
       if (o.accountId === accountId) {
         o.accountId = ERASED_ACCOUNT;
@@ -162,6 +156,18 @@ const closedA = (): Reply[] => [[{ accountId: 'acc-a', status: 'closed' }]];
 const noIds = (f: ReturnType<typeof setup>) =>
   expect(JSON.stringify([f.log.lines, f.health.errors])).not.toMatch(/acc-|NRT-/);
 
+/** `n` stored accounts acc-000, acc-001, ... */
+function stored(f: ReturnType<typeof setup>, n: number) {
+  for (let i = 0; i < n; i += 1) {
+    f.accounts.others.push({
+      accountId: `acc-${String(i).padStart(3, '0')}`,
+      updatedAt: '2026-11-01T00:00:00.000Z',
+    });
+  }
+}
+
+const firstIds = (f: ReturnType<typeof setup>) => f.reporter.calls.map((c) => c[0]?.accountId);
+
 describe('runPersonalData: the report', () => {
   it('reports every stored account once, with its newest time, and the reviewers as now', async () => {
     const f = setup({ reviewers: ['acc-b', 'acc-r'] });
@@ -183,12 +189,7 @@ describe('runPersonalData: the report', () => {
 
   it('sends at most 90 accounts a request', async () => {
     const f = setup();
-    for (let i = 0; i < 200; i += 1) {
-      f.accounts.others.push({
-        accountId: `acc-${String(i).padStart(3, '0')}`,
-        updatedAt: '2026-11-01T00:00:00.000Z',
-      });
-    }
+    stored(f, 200);
     const run = await runPersonalData(f.deps);
     expect(f.reporter.calls.map((c) => c.length)).toEqual([90, 90, 20]);
     expect(run.report).toMatchObject({ accounts: 200, reported: 200, failedBatches: 0 });
@@ -202,6 +203,7 @@ describe('runPersonalData: the report', () => {
       reportedAt: START,
       attemptedAt: START,
       result: { accounts: 1, reported: 1, closed: 0, updated: 0, failedBatches: 0, status: null },
+      cycle: null,
     });
     for (let day = 1; day < 7; day += 1) {
       f.nextDay();
@@ -226,15 +228,16 @@ describe('runPersonalData: the report', () => {
     expect(f.settings.value.reviewers).toEqual(['acc-a']);
   });
 
-  it('a 429 stops the report, keeps the last success time, and the next day retries', async () => {
+  it('a 429 on the first request stops the report; the next day sends every request', async () => {
     const f = setup({ replies: [{ reject: { status: 429 } }] });
-    for (let i = 0; i < 100; i += 1) {
-      f.accounts.others.push({ accountId: `acc-${i}`, updatedAt: '2026-11-01T00:00:00.000Z' });
-    }
+    stored(f, 100);
     const run = await runPersonalData(f.deps);
     expect(f.reporter.calls).toHaveLength(1);
     expect(run.report).toMatchObject({ reported: 0, failedBatches: 1, status: 429 });
-    expect(f.state.last?.reportedAt).toBeNull();
+    expect(f.state.last).toMatchObject({
+      reportedAt: null,
+      cycle: { startedAt: START, after: null },
+    });
     expect(f.health.errors.map((e) => [e.source, e.kind])).toEqual([
       ['personalData', 'ReportRefused 429'],
     ]);
@@ -246,25 +249,68 @@ describe('runPersonalData: the report', () => {
     noIds(f);
     f.nextDay();
     await runPersonalData(f.deps);
-    expect(f.reporter.calls).toHaveLength(3);
+    expect(f.reporter.calls.map((c) => c.length)).toEqual([90, 90, 10]);
   });
 
-  it('a 500 on one request keeps the answers of the others, and shows in Health', async () => {
-    const f = setup({
-      replies: [{ reject: { status: 500 } }, [{ accountId: 'acc-095', status: 'closed' }]],
+  it('N3: a cycle stopped by a 429 resumes at the same request the next day, then waits 7 days', async () => {
+    const f = setup({ replies: [[], { reject: { status: 429 } }] });
+    stored(f, 200);
+    const first = await runPersonalData(f.deps);
+    expect(firstIds(f)).toEqual(['acc-000', 'acc-090']);
+    expect(first.report).toMatchObject({ accounts: 200, reported: 90, failedBatches: 1 });
+    expect(f.state.last).toMatchObject({
+      reportedAt: null,
+      attemptedAt: START,
+      cycle: { startedAt: START, after: 'acc-089' },
     });
-    for (let i = 0; i < 100; i += 1) {
-      f.accounts.others.push({
-        accountId: `acc-${String(i).padStart(3, '0')}`,
-        updatedAt: '2026-11-01T00:00:00.000Z',
-      });
+
+    f.nextDay();
+    const day2 = new Date(Date.parse(START) + DAY).toISOString();
+    const second = await runPersonalData(f.deps);
+    // The same request again, then the rest; no account is sent twice in the cycle.
+    expect(firstIds(f)).toEqual(['acc-000', 'acc-090', 'acc-090', 'acc-180']);
+    expect(f.reporter.calls.slice(2).map((c) => c.length)).toEqual([90, 20]);
+    expect(second.report).toMatchObject({ accounts: 200, reported: 200, failedBatches: 1 });
+    expect(f.state.last).toMatchObject({ reportedAt: day2, attemptedAt: day2, cycle: null });
+
+    // The 7-day gate starts when the cycle is complete, not when it started.
+    for (let day = 2; day < 8; day += 1) {
+      f.nextDay();
+      expect((await runPersonalData(f.deps)).report).toBeNull();
     }
+    f.nextDay();
+    await runPersonalData(f.deps);
+    expect(firstIds(f).slice(4)).toEqual(['acc-000', 'acc-090', 'acc-180']);
+  });
+
+  it('N3: a cycle refused every day never completes and never starts again from the top', async () => {
+    const refuse = { reject: { status: 429 } };
+    const f = setup({ replies: [[], refuse, refuse, refuse] });
+    stored(f, 200);
+    for (let day = 0; day < 3; day += 1) {
+      await runPersonalData(f.deps);
+      f.nextDay();
+    }
+    expect(firstIds(f)).toEqual(['acc-000', 'acc-090', 'acc-090', 'acc-090']);
+    expect(f.state.last).toMatchObject({ reportedAt: null, cycle: { after: 'acc-089' } });
+  });
+
+  it('a 500 stops the day too: the cycle completes only when every request is answered', async () => {
+    const f = setup({
+      replies: [{ reject: { status: 500 } }, [], [{ accountId: 'acc-095', status: 'closed' }]],
+    });
+    stored(f, 100);
     const run = await runPersonalData(f.deps);
-    expect(f.reporter.calls.map((c) => c.length)).toEqual([90, 10]);
-    expect(run.report).toMatchObject({ reported: 10, closed: 1, failedBatches: 1, status: 500 });
-    // Atlassian answered, so the cycle counts as reported.
-    expect(f.state.last?.reportedAt).toBe(START);
+    expect(f.reporter.calls.map((c) => c.length)).toEqual([90]);
+    expect(run.report).toMatchObject({ reported: 0, failedBatches: 1, status: 500 });
+    expect(f.state.last?.reportedAt).toBeNull();
     expect(f.health.errors.map((e) => e.kind)).toEqual(['ReportRefused 500']);
+
+    f.nextDay();
+    const next = await runPersonalData(f.deps);
+    expect(f.reporter.calls.map((c) => c.length)).toEqual([90, 90, 10]);
+    expect(next.report).toMatchObject({ reported: 100, closed: 1, failedBatches: 1 });
+    expect(f.state.last?.reportedAt).toBe(new Date(Date.parse(START) + DAY).toISOString());
     expect(f.accounts.others.find((o) => o.accountId === 'acc-095')).toBeUndefined();
     noIds(f);
   });
@@ -276,6 +322,51 @@ describe('runPersonalData: the report', () => {
     expect(run.report).toMatchObject({ failedBatches: 1, status: null });
     expect(f.health.errors.map((e) => e.kind)).toEqual(['ReportRefused network']);
     noIds(f);
+  });
+});
+
+describe('runPersonalData: an unreadable state (N6)', () => {
+  it('a broken last report is noted, skips the report, and restarts the 7-day gate', async () => {
+    const f = setup();
+    f.accounts.others.push({ accountId: 'acc-a', updatedAt: '2026-11-01T00:00:00.000Z' });
+    f.state.broken.last = true;
+    const run = await runPersonalData(f.deps);
+    expect(run.report).toBeNull();
+    expect(f.reporter.calls).toEqual([]);
+    expect(f.health.errors.map((e) => [e.source, e.kind])).toEqual([
+      ['personalData', 'PersonalDataStateUnreadable'],
+    ]);
+    expect(f.state.last).toEqual({
+      reportedAt: START,
+      attemptedAt: null,
+      result: { accounts: 0, reported: 0, closed: 0, updated: 0, failedBatches: 0, status: null },
+      cycle: null,
+    });
+    // Never a daily report because of it: the next report is 7 days on.
+    for (let day = 1; day < 7; day += 1) {
+      f.nextDay();
+      await runPersonalData(f.deps);
+    }
+    expect(f.reporter.calls).toEqual([]);
+    f.nextDay();
+    await runPersonalData(f.deps);
+    expect(f.reporter.calls).toHaveLength(1);
+    expect(f.health.errors).toHaveLength(1);
+    noIds(f);
+  });
+
+  it('a broken work list is noted once and replaced; the report and the erasure go on', async () => {
+    const f = setup({ replies: closedA() });
+    decided(f, 'NRT-1');
+    f.state.broken.state = true;
+    const run = await runPersonalData(f.deps);
+    expect(f.health.errors.map((e) => e.kind)).toEqual(['PersonalDataStateUnreadable']);
+    expect(run.report).toMatchObject({ closed: 1 });
+    expect(run.erasure).toMatchObject({ accountsDone: 1 });
+    expect(f.state.broken.state).toBe(false);
+    f.nextDay();
+    await runPersonalData(f.deps);
+    expect(f.health.errors).toHaveLength(1);
   });
 });
 
@@ -357,6 +448,26 @@ describe('runPersonalData: erasing a closed account', () => {
     expect(f.health.errors.map((e) => e.kind)).toEqual(['Error']);
     noIds(f);
   });
+
+  it('N7: failures of several accounts make one Health row with the count', async () => {
+    const f = setup({
+      replies: [
+        [
+          { accountId: 'acc-a', status: 'closed' },
+          { accountId: 'acc-b', status: 'closed' },
+        ],
+      ],
+    });
+    f.accounts.others.push(
+      { accountId: 'acc-a', updatedAt: '2026-11-03T00:00:00.000Z' },
+      { accountId: 'acc-b', updatedAt: '2026-11-03T00:00:00.000Z' },
+    );
+    f.accounts.failErase.add('acc-a');
+    f.accounts.failErase.add('acc-b');
+    const run = await runPersonalData(f.deps);
+    expect(run.erasure).toMatchObject({ failures: 2, accountsWaiting: 2 });
+    expect(f.health.errors.map((e) => e.kind)).toEqual(['Error x2']);
+  });
 });
 
 describe('runPersonalData: the time budget (B1)', () => {
@@ -392,6 +503,35 @@ describe('runPersonalData: the time budget (B1)', () => {
     expect(second.erasure).toMatchObject({ deferred: false, accountsDone: 1 });
   });
 
+  it('N5: an account with no determination rows starts no work after the budget either', async () => {
+    const f = setup({
+      reviewers: ['acc-b', 'acc-c'],
+      replies: [
+        [
+          { accountId: 'acc-a', status: 'closed' },
+          { accountId: 'acc-b', status: 'closed' },
+        ],
+      ],
+      readTicks: 4 * MIN,
+    });
+    for (const key of ['NRT-1', 'NRT-2', 'NRT-3']) decided(f, key);
+    f.accounts.others.push({ accountId: 'acc-b', updatedAt: '2026-11-03T00:00:00.000Z' });
+
+    const first = await runPersonalData(f.deps);
+    // acc-a's last request started at 8 minutes and ended at 12: acc-b waits for tomorrow.
+    expect(f.accounts.holding('acc-a')).toEqual([]);
+    expect(f.accounts.others[0]?.accountId).toBe('acc-b');
+    expect(f.settings.value.reviewers).toEqual(['acc-b', 'acc-c']);
+    expect(f.state.state.accounts.map((a) => a.accountId)).toEqual(['acc-b']);
+    expect(first.erasure).toMatchObject({ deferred: true, accountsDone: 1, accountsWaiting: 1 });
+
+    f.nextDay();
+    const second = await runPersonalData(f.deps);
+    expect(f.accounts.others[0]?.accountId).toBe(ERASED_ACCOUNT);
+    expect(f.settings.value.reviewers).toEqual(['acc-c']);
+    expect(second.erasure).toMatchObject({ deferred: false, accountsDone: 1, accountsWaiting: 0 });
+  });
+
   it('a Jira rate limit stops the erasure for the day without counting a failure', async () => {
     const f = setup({ replies: closedA() });
     decided(f, 'NRT-1');
@@ -400,38 +540,37 @@ describe('runPersonalData: the time budget (B1)', () => {
     const run = await runPersonalData(f.deps);
     expect(f.accounts.holding('acc-a')).toEqual(['NRT-1', 'NRT-2']);
     expect(run.erasure).toMatchObject({ deferred: true, failures: 0, propertiesBlocked: 0 });
-    expect(f.state.state.accounts[0]?.blocked).toEqual({});
+    expect(f.state.state.accounts[0]).toMatchObject({ blockedSince: null, blockedCount: 0 });
   });
 });
 
 describe('runPersonalData: a property the app cannot reach (I1)', () => {
-  it('keeps the request’s SQL rows and retries daily; the other requests are erased', async () => {
+  it('N4: keeps only that request’s rows; the rest of the account and the reviewer go at once', async () => {
     const f = setup({ reviewers: ['acc-a', 'acc-b'], replies: closedA() });
     decided(f, 'NRT-1');
     decided(f, 'NRT-2');
     decided(f, 'NRT-3');
+    f.accounts.others.push({ accountId: 'acc-a', updatedAt: '2026-11-03T00:00:00.000Z' });
     f.properties.hidden.add('NRT-1');
     f.properties.values.set('NRT-2', { outcome: 'MAYBE', decidedBy: 'acc-a' });
     const run = await runPersonalData(f.deps);
     expect(f.accounts.holding('acc-a')).toEqual(['NRT-1', 'NRT-2']);
     expect(f.properties.writes.map((w) => w.key)).toEqual(['NRT-3']);
+    expect(f.accounts.others[0]?.accountId).toBe(ERASED_ACCOUNT);
+    expect(f.settings.value.reviewers).toEqual(['acc-b']);
     expect(f.state.state.accounts).toEqual([
-      {
-        accountId: 'acc-a',
-        firstSeen: START,
-        blocked: {
-          'NRT-1': { since: START, retries: 1 },
-          'NRT-2': { since: START, retries: 1 },
-        },
-      },
+      { accountId: 'acc-a', firstSeen: START, blockedSince: START, blockedCount: 2 },
     ]);
-    // The account is not erased yet, so it stays a reviewer.
-    expect(f.settings.value.reviewers).toEqual(['acc-a', 'acc-b']);
-    expect(run.erasure).toMatchObject({ propertiesBlocked: 2, accountsWaiting: 1 });
+    expect(run.erasure).toMatchObject({
+      propertiesBlocked: 2,
+      accountsWaiting: 1,
+      reviewersRemoved: 1,
+    });
 
     f.nextDay();
     await runPersonalData(f.deps);
-    expect(f.state.state.accounts[0]?.blocked['NRT-1']).toEqual({ since: START, retries: 2 });
+    // The account's clock keeps its first day.
+    expect(f.state.state.accounts[0]).toMatchObject({ blockedSince: START, blockedCount: 2 });
     noIds(f);
   });
 
@@ -476,7 +615,37 @@ describe('runPersonalData: a property the app cannot reach (I1)', () => {
     expect(f.state.state).toMatchObject({ accounts: [], unreachableProperties: 1 });
     expect(f.settings.value.reviewers).toEqual(['acc-b']);
     expect(run.erasure).toMatchObject({ unreachable: 1, accountsDone: 1 });
-    expect(f.health.errors.map((e) => e.kind)).toContain('PropertyUnreachable');
+    expect(f.health.errors.map((e) => e.kind)).toEqual(['PropertyUnreachable']);
+    noIds(f);
+  });
+
+  it('N2: 5,000 blocked requests grow no stored value; after 28 days one Health row counts them', async () => {
+    const sizes = async (requests: number) => {
+      const f = setup({ replies: closedA() });
+      for (let i = 0; i < requests; i += 1) {
+        const key = `NRT-${i}`;
+        f.accounts.determinations.push({ issueKey: key, id: `rec-${i}`, decidedBy: 'acc-a' });
+        f.properties.hidden.add(key);
+      }
+      await runPersonalData(f.deps);
+      return { f, bytes: Math.max(...f.state.saved.map((s) => s.bytes)) };
+    };
+    const few = await sizes(5);
+    const many = await sizes(5000);
+    // Only the digits of the count differ: "5" against "5000".
+    expect(many.bytes).toBeLessThanOrEqual(few.bytes + 3);
+    expect(many.bytes).toBeLessThan(1000);
+    const { f } = many;
+    expect(f.state.state.accounts).toEqual([
+      { accountId: 'acc-a', firstSeen: START, blockedSince: START, blockedCount: 5000 },
+    ]);
+
+    f.time.now = new Date(Date.parse(START) + 28 * DAY);
+    const run = await runPersonalData(f.deps);
+    expect(f.accounts.holding('acc-a')).toEqual([]);
+    expect(run.erasure).toMatchObject({ unreachable: 5000, accountsDone: 1, accountsWaiting: 0 });
+    expect(f.state.state).toMatchObject({ accounts: [], unreachableProperties: 5000 });
+    expect(f.health.errors.map((e) => e.kind)).toEqual(['PropertyUnreachable x5000']);
     noIds(f);
   });
 });
@@ -496,6 +665,7 @@ describe('runPersonalData: logs', () => {
       closed: 1,
       updated: 0,
       failedBatches: 0,
+      complete: true,
     });
     noIds(f);
   });

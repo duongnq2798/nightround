@@ -24,28 +24,43 @@ beforeEach(() => {
 describe('KvsPersonalData (personal data run state)', () => {
   it('keeps the last report and the erasure work list under their own keys', async () => {
     const store = new KvsPersonalData();
-    expect(await store.lastReport()).toBeNull();
+    expect(await store.lastReport()).toEqual({ value: null, unreadable: false });
     expect(await store.erasure()).toEqual({
-      accounts: [],
-      unreachableProperties: 0,
-      reviewersEmptiedAt: null,
+      value: { accounts: [], unreachableProperties: 0, reviewersEmptiedAt: null },
+      unreadable: false,
     });
     const report = {
       reportedAt: '2026-12-11T00:00:00.000Z',
       attemptedAt: '2026-12-11T00:00:00.000Z',
       result: { accounts: 3, reported: 3, closed: 1, updated: 0, failedBatches: 0, status: null },
+      cycle: null,
     };
     await store.saveLastReport(report);
     const state = {
-      accounts: [{ accountId: 'acc-a', firstSeen: '2026-12-11T00:00:00.000Z', blocked: {} }],
+      accounts: [
+        {
+          accountId: 'acc-a',
+          firstSeen: '2026-12-11T00:00:00.000Z',
+          blockedSince: null,
+          blockedCount: 0,
+        },
+      ],
       unreachableProperties: 2,
       reviewersEmptiedAt: null,
     };
     await store.saveErasure(state);
     expect(fake.store.get('personal-data:last-report')).toEqual(report);
     expect(fake.store.get('personal-data:pending-erasure')).toEqual(state);
-    expect(await store.lastReport()).toEqual(report);
-    expect(await store.erasure()).toEqual(state);
+    expect(await store.lastReport()).toEqual({ value: report, unreadable: false });
+    expect(await store.erasure()).toEqual({ value: state, unreadable: false });
+  });
+
+  it('N6: tells a value that does not fit its shape apart from a missing one', async () => {
+    const store = new KvsPersonalData();
+    fake.store.set('personal-data:last-report', { reportedAt: 7 });
+    fake.store.set('personal-data:pending-erasure', { accounts: 'broken' });
+    expect(await store.lastReport()).toMatchObject({ value: null, unreadable: true });
+    expect(await store.erasure()).toMatchObject({ unreadable: true });
   });
 });
 

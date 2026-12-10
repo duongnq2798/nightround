@@ -19,6 +19,7 @@ import type {
   ErasureState,
   LastReport,
   ReportedAccount,
+  Stored,
 } from './domain/personal-data';
 import type { Regime, ReportabilityDecision } from './domain/reporting';
 import type { TransitionOption } from './domain/safety-net';
@@ -504,10 +505,11 @@ export interface AccountStore {
   /** Erases the account from one request's determination rows only; resolves to the rows changed. */
   eraseDetermination(accountId: string, issueKey: string): Promise<number>;
   /**
-   * Replaces the account ID with the erasure marker in every account column, only in the rows
-   * that hold it; resolves to the rows changed. A second call changes nothing.
+   * Replaces the account ID with the erasure marker in every account column but
+   * determination.decided_by, which is erased request by request; only in the rows that hold it.
+   * Resolves to the rows changed. A second call changes nothing.
    */
-  erase(accountId: string): Promise<number>;
+  eraseOthers(accountId: string): Promise<number>;
 }
 
 /** Atlassian's Personal data reporting API, called with at most REPORT_BATCH accounts. */
@@ -516,7 +518,7 @@ export interface AccountReporter {
   report(accounts: ReportedAccount[]): Promise<AccountUpdate[]>;
 }
 
-/** The determination issue property, as the app: the weekly report has no user. */
+/** The determination issue property, as the app: the daily personal data run has no user. */
 export interface DeterminationPropertyPort {
   /**
    * The property value; null on a 404, which means no property, no request, or a request the app
@@ -529,9 +531,9 @@ export interface DeterminationPropertyPort {
 
 /** KVS `personal-data:last-report` and `personal-data:pending-erasure`. */
 export interface PersonalDataStatePort {
-  lastReport(): Promise<LastReport | null>;
+  lastReport(): Promise<Stored<LastReport | null>>;
   saveLastReport(report: LastReport): Promise<void>;
-  erasure(): Promise<ErasureState>;
+  erasure(): Promise<Stored<ErasureState>>;
   saveErasure(state: ErasureState): Promise<void>;
 }
 

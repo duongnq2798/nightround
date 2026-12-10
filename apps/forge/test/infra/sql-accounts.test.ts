@@ -234,23 +234,27 @@ describe('SqlAccounts.eraseDetermination', () => {
   });
 });
 
-describe('SqlAccounts.erase', () => {
-  it('replaces the account with the marker in every account column, and changes nothing else', async () => {
+describe('SqlAccounts.eraseOthers', () => {
+  it('replaces the account with the marker in every account column but the determinations (N4)', async () => {
     const before = tables();
     const db = new TableSql(tables());
     const store = new SqlAccounts(db, noReady);
 
-    const changed = await store.erase('acc-a');
+    const changed = await store.eraseOthers('acc-a');
 
-    // d1, d2, the closer of NRT-4, the dismisser of NRT-6, r2.
-    expect(changed).toBe(5);
+    // The closer of NRT-4, the dismisser of NRT-6, r2; d1 and d2 wait for their properties.
+    expect(changed).toBe(3);
     const expected = structuredClone(before);
     for (const c of ACCOUNT_COLUMNS) {
+      if (c.table === 'determination') continue;
       for (const row of expected[c.table] ?? []) {
         if (row[c.column] === 'acc-a') row[c.column] = ERASED_ACCOUNT;
       }
     }
     expect(db.tables).toEqual(expected);
+    expect(JSON.stringify(db.tables.determination)).toContain('acc-a');
+    await store.eraseDetermination('acc-a', 'NRT-1');
+    await store.eraseDetermination('acc-a', 'NRT-2');
     expect(JSON.stringify(db.tables)).not.toContain('acc-a');
     expect(JSON.stringify(db.tables)).toContain('acc-b');
   });
@@ -258,19 +262,19 @@ describe('SqlAccounts.erase', () => {
   it('is idempotent: a second run changes no row', async () => {
     const db = new TableSql(tables());
     const store = new SqlAccounts(db, noReady);
-    await store.erase('acc-a');
+    await store.eraseOthers('acc-a');
     const once = structuredClone(db.tables);
-    expect(await store.erase('acc-a')).toBe(0);
+    expect(await store.eraseOthers('acc-a')).toBe(0);
     expect(db.tables).toEqual(once);
   });
 
   it('binds the account and the marker, and never rewrites the marker or unknown', async () => {
     const db = new TableSql(tables());
     const store = new SqlAccounts(db, noReady);
-    expect(await store.erase(ERASED_ACCOUNT)).toBe(0);
-    expect(await store.erase('unknown')).toBe(0);
+    expect(await store.eraseOthers(ERASED_ACCOUNT)).toBe(0);
+    expect(await store.eraseOthers('unknown')).toBe(0);
     expect(db.statements).toEqual([]);
-    await store.erase("acc-a' OR 1=1 --");
+    await store.eraseOthers("acc-a' OR 1=1 --");
     expect(db.statements.every((s) => !s.includes('acc-a'))).toBe(true);
   });
 });

@@ -1005,18 +1005,30 @@ export class FakeDemo implements DemoPort {
 /** KVS `personal-data:last-report` and `personal-data:pending-erasure`. */
 export class FakePersonalDataState implements PersonalDataStatePort {
   last: LastReport | null = null;
-  state: ErasureState = parseErasureState(undefined);
+  state: ErasureState = parseErasureState(undefined).value;
+  /** A stored value that does not fit its shape; a save replaces it. */
+  broken = { last: false, state: false };
+  /** The JSON size of every value saved, by key. */
+  saved: { key: 'last' | 'state'; bytes: number }[] = [];
   async lastReport() {
-    return structuredClone(this.last);
+    if (this.broken.last) return { value: null, unreadable: true };
+    return { value: structuredClone(this.last), unreadable: false };
   }
   async saveLastReport(report: LastReport) {
     this.last = structuredClone(report);
+    this.broken.last = false;
+    this.saved.push({ key: 'last', bytes: JSON.stringify(report).length });
   }
   async erasure() {
-    return structuredClone(this.state);
+    if (this.broken.state) {
+      return { value: parseErasureState(undefined).value, unreadable: true };
+    }
+    return { value: structuredClone(this.state), unreadable: false };
   }
   async saveErasure(state: ErasureState) {
     this.state = structuredClone(state);
+    this.broken.state = false;
+    this.saved.push({ key: 'state', bytes: JSON.stringify(state).length });
   }
 }
 

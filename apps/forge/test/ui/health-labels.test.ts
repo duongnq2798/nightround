@@ -73,10 +73,10 @@ describe('personal data lines (spec 2026-12-11, fix round I3)', () => {
   const lines = HEALTH.personalData;
   it('say when the last report went, and what its last attempt found', () => {
     expect(lines.reported(null)).toBe(
-      'No report to Atlassian yet. The daily run sends the first one.',
+      'No complete report to Atlassian yet. The daily run sends it, going on where a refused request stopped.',
     );
     expect(lines.reported('2026-12-11T03:00:12.000Z')).toBe(
-      'Last report to Atlassian: 2026-12-11 03:00 UTC. The next one is due 7 days later.',
+      'Last complete report to Atlassian: 2026-12-11 03:00 UTC. The next one starts 7 days later.',
     );
     const attempt = {
       at: '2026-12-11T03:00:12.000Z',
@@ -106,7 +106,7 @@ describe('personal data lines (spec 2026-12-11, fix round I3)', () => {
       '3 closed accounts are waiting to be erased, the oldest for 12 days.',
     );
     expect(lines.waitingRequests(2)).toBe(
-      '2 requests are waiting because the app cannot reach the determination property. They are tried again every day, and erased anyway after 28 days.',
+      '2 requests are waiting because the app cannot reach the determination property. They are tried again every day, and erased anyway 28 days after the first one for that account.',
     );
     expect(lines.unreachable(1)).toBe(
       '1 request was erased after 28 days with the determination property still unreachable.',

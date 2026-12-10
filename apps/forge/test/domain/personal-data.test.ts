@@ -7,6 +7,8 @@ import {
   ERASURE_BUDGET_MS,
   graceOver,
   isReportableAccount,
+  type LastReport,
+  MAX_PENDING_ACCOUNTS,
   PROPERTY_GRACE_DAYS,
   parseErasureState,
   parseLastReport,
@@ -98,14 +100,15 @@ describe('rejectionStatus', () => {
   });
 });
 
-describe('the run state (fix round)', () => {
-  const report = (reportedAt: string | null) => ({
+describe('the run state (fix rounds)', () => {
+  const report = (reportedAt: string | null, cycle: LastReport['cycle'] = null): LastReport => ({
     reportedAt,
     attemptedAt: now.toISOString(),
     result: { accounts: 0, reported: 0, closed: 0, updated: 0, failedBatches: 0, status: null },
+    cycle,
   });
 
-  it('reports when no report succeeded yet, or the last one is 7 days old', () => {
+  it('reports when no cycle finished yet, or the last one finished 7 days ago', () => {
     expect(REPORT_CYCLE_DAYS).toBe(7);
     expect(reportDue(null, now)).toBe(true);
     expect(reportDue(report(null), now)).toBe(true);
@@ -114,32 +117,93 @@ describe('the run state (fix round)', () => {
     expect(reportDue(report('not a time'), now)).toBe(true);
   });
 
+  it('N3: an unfinished cycle goes on every day, whatever the time of the last finished one', () => {
+    const open = { startedAt: '2026-12-10T10:00:00.000Z', after: 'acc-090' };
+    expect(reportDue(report('2026-12-09T10:00:00.000Z', open), now)).toBe(true);
+  });
+
   it('adds closed accounts to the work list once, keeping the first time seen', () => {
     const state = addPending(
       parseErasureState({
-        accounts: [{ accountId: 'acc-a', firstSeen: '2026-12-01T00:00:00.000Z', blocked: {} }],
-      }),
+        accounts: [
+          {
+            accountId: 'acc-a',
+            firstSeen: '2026-12-01T00:00:00.000Z',
+            blockedSince: '2026-12-02T00:00:00.000Z',
+            blockedCount: 4,
+          },
+        ],
+      }).value,
       ['acc-a', 'acc-b', 'acc-b'],
       now,
     );
     expect(state.accounts).toEqual([
-      { accountId: 'acc-a', firstSeen: '2026-12-01T00:00:00.000Z', blocked: {} },
-      { accountId: 'acc-b', firstSeen: now.toISOString(), blocked: {} },
+      {
+        accountId: 'acc-a',
+        firstSeen: '2026-12-01T00:00:00.000Z',
+        blockedSince: '2026-12-02T00:00:00.000Z',
+        blockedCount: 4,
+      },
+      { accountId: 'acc-b', firstSeen: now.toISOString(), blockedSince: null, blockedCount: 0 },
     ]);
   });
 
-  it('reads a missing or broken KVS value as empty', () => {
-    const empty = { accounts: [], unreachableProperties: 0, reviewersEmptiedAt: null };
-    expect(parseErasureState(undefined)).toEqual(empty);
-    expect(parseErasureState({ accounts: 'x' })).toEqual(empty);
-    expect(parseLastReport(undefined)).toBeNull();
-    expect(parseLastReport({ reportedAt: 3 })).toBeNull();
-    expect(parseLastReport(report('2026-12-04T10:00:00.000Z'))).toEqual(
-      report('2026-12-04T10:00:00.000Z'),
-    );
+  it('N2: the work list holds at most MAX_PENDING_ACCOUNTS; the rest are found again next cycle', () => {
+    const many = Array.from({ length: MAX_PENDING_ACCOUNTS + 5 }, (_, i) => `acc-${i}`);
+    const state = addPending(parseErasureState(undefined).value, many, now);
+    expect(state.accounts).toHaveLength(MAX_PENDING_ACCOUNTS);
+    expect(MAX_PENDING_ACCOUNTS).toBe(1000);
   });
 
-  it('gives an unreachable property 28 days before its rows are erased anyway', () => {
+  it('reads a missing value as empty, and tells a broken one apart (N6)', () => {
+    const empty = { accounts: [], unreachableProperties: 0, reviewersEmptiedAt: null };
+    expect(parseErasureState(undefined)).toEqual({ value: empty, unreadable: false });
+    expect(parseErasureState(null)).toEqual({ value: empty, unreadable: false });
+    expect(parseErasureState({ accounts: 'x' })).toEqual({ value: empty, unreadable: true });
+    expect(parseLastReport(undefined)).toEqual({ value: null, unreadable: false });
+    expect(parseLastReport({ reportedAt: 3 })).toEqual({ value: null, unreadable: true });
+    expect(parseLastReport(report('2026-12-04T10:00:00.000Z'))).toEqual({
+      value: report('2026-12-04T10:00:00.000Z'),
+      unreadable: false,
+    });
+  });
+
+  it('reads the values of the earlier shapes: no cycle, and a per-request blocked map', () => {
+    const { cycle: _cycle, ...old } = report('2026-12-04T10:00:00.000Z');
+    expect(parseLastReport(old)).toEqual({
+      value: report('2026-12-04T10:00:00.000Z'),
+      unreadable: false,
+    });
+    expect(
+      parseErasureState({
+        accounts: [
+          {
+            accountId: 'acc-a',
+            firstSeen: '2026-12-01T00:00:00.000Z',
+            blocked: { 'NRT-1': { since: '2026-12-02T00:00:00.000Z', retries: 3 } },
+          },
+        ],
+        unreachableProperties: 1,
+        reviewersEmptiedAt: null,
+      }),
+    ).toEqual({
+      value: {
+        accounts: [
+          {
+            accountId: 'acc-a',
+            firstSeen: '2026-12-01T00:00:00.000Z',
+            blockedSince: null,
+            blockedCount: 0,
+          },
+        ],
+        unreachableProperties: 1,
+        reviewersEmptiedAt: null,
+      },
+      unreadable: false,
+    });
+  });
+
+  it('gives an account with unreachable properties 28 days before its rows are erased anyway', () => {
     expect(PROPERTY_GRACE_DAYS).toBe(28);
     expect(ERASURE_BUDGET_MS).toBe(600_000);
     expect(graceOver('2026-11-13T10:00:00.000Z', now)).toBe(true);

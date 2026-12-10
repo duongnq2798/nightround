@@ -881,7 +881,7 @@ export const ACCOUNT_COLUMNS = [
 ] as const;
 
 /**
- * The account IDs in Forge SQL, for the weekly personal data report. Erasure is the only update
+ * The account IDs in Forge SQL, for the personal data report cycle. Erasure is the only update
  * ever made to the append-only tables, and it changes only the account column.
  */
 export class SqlAccounts implements AccountStore {
@@ -923,11 +923,13 @@ export class SqlAccounts implements AccountStore {
     );
   }
 
-  async erase(accountId: string): Promise<number> {
+  async eraseOthers(accountId: string): Promise<number> {
     if (!isReportableAccount(accountId)) return 0;
     await this.ready();
     let changed = 0;
     for (const { table, column } of ACCOUNT_COLUMNS) {
+      // Erased request by request, after that request's issue property (eraseDetermination).
+      if (table === 'determination') continue;
       changed += await this.db.run(`UPDATE ${table} SET ${column} = ? WHERE ${column} = ?`, [
         ERASED_ACCOUNT,
         accountId,

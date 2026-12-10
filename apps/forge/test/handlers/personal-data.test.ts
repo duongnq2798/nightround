@@ -36,7 +36,7 @@ const store = (accounts: AccountStore['accounts']): AccountStore => ({
   accounts,
   determinationRows: async () => [],
   eraseDetermination: async () => 0,
-  erase: async () => 0,
+  eraseOthers: async () => 0,
 });
 
 describe('personalDataTrigger (the daily scheduled trigger)', () => {

@@ -241,9 +241,9 @@ export interface HealthState {
   errors: { at: string; source: string; kind: string }[];
   /** The daily personal data run (spec 2026-12-11): counts and times only. */
   personalData: {
-    /** The last run in which Atlassian answered the report; null before the first. */
+    /** When the last report cycle completed: every request answered; null before the first. */
     reportedAt: string | null;
-    /** The last report attempt and its counts; null before the first. */
+    /** The last run that sent a request, and the counts of its cycle; null before the first. */
     lastAttempt: {
       at: string;
       accounts: number;

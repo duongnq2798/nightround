@@ -56,8 +56,8 @@ export const HEALTH = {
   personalData: {
     reported: (at: string | null) =>
       at
-        ? `Last report to Atlassian: ${utcMinute(at)} UTC. The next one is due 7 days later.`
-        : 'No report to Atlassian yet. The daily run sends the first one.',
+        ? `Last complete report to Atlassian: ${utcMinute(at)} UTC. The next one starts 7 days later.`
+        : 'No complete report to Atlassian yet. The daily run sends it, going on where a refused request stopped.',
     attempt: (a: {
       at: string;
       accounts: number;
@@ -77,7 +77,7 @@ export const HEALTH = {
         ? 'No closed account is waiting to be erased.'
         : `${figure(accounts)} closed ${accounts === 1 ? 'account is' : 'accounts are'} waiting to be erased, the oldest for ${figure(oldestDays ?? 0)} ${oldestDays === 1 ? 'day' : 'days'}.`,
     waitingRequests: (n: number) =>
-      `${figure(n)} ${n === 1 ? 'request is' : 'requests are'} waiting because the app cannot reach the determination property. They are tried again every day, and erased anyway after 28 days.`,
+      `${figure(n)} ${n === 1 ? 'request is' : 'requests are'} waiting because the app cannot reach the determination property. They are tried again every day, and erased anyway 28 days after the first one for that account.`,
     unreachable: (n: number) =>
       `${figure(n)} ${n === 1 ? 'request was' : 'requests were'} erased after 28 days with the determination property still unreachable.`,
     noReviewerTitle: 'Warning: no designated reviewer',

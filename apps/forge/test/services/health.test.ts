@@ -266,15 +266,22 @@ describe('getHealth: personal data (spec 2026-12-11, fix round I3)', () => {
       reportedAt: '2026-12-04T00:00:00.000Z',
       attemptedAt: '2026-12-11T00:00:00.000Z',
       result: { accounts: 9, reported: 0, closed: 0, updated: 0, failedBatches: 1, status: 403 },
+      cycle: { startedAt: '2026-12-11T00:00:00.000Z', after: null },
     };
     f.personalData.state = {
       accounts: [
         {
           accountId: 'acc-a',
           firstSeen: '2026-12-01T00:00:00.000Z',
-          blocked: { 'NRT-1': { since: '2026-12-02T00:00:00.000Z', retries: 3 } },
+          blockedSince: '2026-12-02T00:00:00.000Z',
+          blockedCount: 3,
         },
-        { accountId: 'acc-b', firstSeen: '2026-12-09T00:00:00.000Z', blocked: {} },
+        {
+          accountId: 'acc-b',
+          firstSeen: '2026-12-09T00:00:00.000Z',
+          blockedSince: null,
+          blockedCount: 0,
+        },
       ],
       unreachableProperties: 2,
       reviewersEmptiedAt: '2026-12-10T00:00:00.000Z',
@@ -294,7 +301,7 @@ describe('getHealth: personal data (spec 2026-12-11, fix round I3)', () => {
       },
       waitingAccounts: 2,
       oldestWaitingDays: 10,
-      waitingRequests: 1,
+      waitingRequests: 3,
       unreachableProperties: 2,
       reviewersEmptied: true,
     });

@@ -5,6 +5,7 @@ import {
   type LastReport,
   parseErasureState,
   parseLastReport,
+  type Stored,
 } from '../domain/personal-data';
 import {
   type GateRecord,
@@ -43,13 +44,13 @@ export const KVS_KEYS = {
 
 /** The personal data run's state (spec 2026-12-11, fix round). */
 export class KvsPersonalData implements PersonalDataStatePort {
-  async lastReport(): Promise<LastReport | null> {
+  async lastReport(): Promise<Stored<LastReport | null>> {
     return parseLastReport(await kvs.get(KVS_KEYS.lastReport));
   }
   async saveLastReport(report: LastReport): Promise<void> {
     await kvs.set(KVS_KEYS.lastReport, report);
   }
-  async erasure(): Promise<ErasureState> {
+  async erasure(): Promise<Stored<ErasureState>> {
     return parseErasureState(await kvs.get(KVS_KEYS.pendingErasure));
   }
   async saveErasure(state: ErasureState): Promise<void> {

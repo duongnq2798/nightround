@@ -1,7 +1,7 @@
 /**
  * Personal data reporting (spec 2026-12-11, personal data and listing). Nightround stores Atlassian
- * account IDs and nothing else about a person; once a week it reports them to Atlassian and erases
- * the ones Atlassian says are closed.
+ * account IDs and nothing else about a person; once a 7-day cycle it reports them to Atlassian, and
+ * a daily run erases the ones Atlassian says are closed.
  */
 
 import { z } from 'zod';
@@ -67,8 +67,9 @@ export const REPORT_CYCLE_DAYS = 7;
 export const ERASURE_BUDGET_MS = 10 * 60_000;
 
 /**
- * Days a request's determination property may stay unreachable as the app (404, unreadable, or a
- * failed write) before its SQL rows are erased anyway, counted as an unreachable property.
+ * Days a closed account's requests may have a determination property the app cannot handle (404,
+ * unreadable, or a failed write), counted from the first such run, before their SQL rows are
+ * erased anyway, counted as unreachable properties (N2: per account, not per request).
  */
 export const PROPERTY_GRACE_DAYS = 28;
 
@@ -88,11 +89,27 @@ export interface ReportCounts {
 
 /** KVS `personal-data:last-report`. */
 export interface LastReport {
-  /** The last run in which Atlassian answered at least one request; null before the first. */
+  /** When the last report cycle finished: every account answered for. null before the first. */
   reportedAt: string | null;
-  /** The last run that reported, whatever the answer. */
-  attemptedAt: string;
+  /** The last run that sent a request; null when none did. */
+  attemptedAt: string | null;
+  /** The counts of the open cycle, or of the last finished one. */
   result: ReportCounts;
+  /** The open cycle, continued by the next daily run; null when none is open (N3). */
+  cycle: ReportCycle | null;
+}
+
+/** A report cycle sends its requests in account ID order, across daily runs if it must. */
+export interface ReportCycle {
+  startedAt: string;
+  /** The last account ID of the last answered request; the cycle goes on after it. */
+  after: string | null;
+}
+
+/** A stored value as read: `unreadable` when one is there but does not fit its shape (N6). */
+export interface Stored<T> {
+  value: T;
+  unreadable: boolean;
 }
 
 const ReportCountsSchema = z.object({
@@ -106,28 +123,33 @@ const ReportCountsSchema = z.object({
 
 const LastReportSchema = z.object({
   reportedAt: z.string().nullable(),
-  attemptedAt: z.string(),
+  attemptedAt: z.string().nullable(),
   result: ReportCountsSchema,
+  cycle: z.object({ startedAt: z.string(), after: z.string().nullable() }).nullable().default(null),
 });
 
-export function parseLastReport(value: unknown): LastReport | null {
+export function parseLastReport(value: unknown): Stored<LastReport | null> {
+  if (value === undefined || value === null) return { value: null, unreadable: false };
   const parsed = LastReportSchema.safeParse(value);
-  return parsed.success ? parsed.data : null;
+  return parsed.success
+    ? { value: parsed.data, unreadable: false }
+    : { value: null, unreadable: true };
 }
 
-/** A request whose determination property could not be handled as the app. */
-export interface BlockedRequest {
-  /** The first run that could not handle it. */
-  since: string;
-  retries: number;
-}
+/** Closed accounts on the work list at once; the rest are found again by the next cycle (N2). */
+export const MAX_PENDING_ACCOUNTS = 1000;
 
-/** A closed account still named somewhere in Nightround's storage. */
+/**
+ * A closed account still named somewhere in Nightround's storage. Its size does not grow with the
+ * account's requests: the blocked ones keep their SQL rows, which are what is left to do (N2).
+ */
 export interface PendingErasure {
   accountId: string;
   firstSeen: string;
-  /** By issue key; those requests keep their SQL rows until the property is handled. */
-  blocked: Record<string, BlockedRequest>;
+  /** The first run that could not handle one of its requests' properties; null when none waits. */
+  blockedSince: string | null;
+  /** Requests whose property the latest run could not handle. */
+  blockedCount: number;
 }
 
 /** KVS `personal-data:pending-erasure`: the work list, and what Health shows of past erasures. */
@@ -145,9 +167,8 @@ const ErasureStateSchema = z.object({
       z.object({
         accountId: z.string().min(1),
         firstSeen: z.string(),
-        blocked: z
-          .record(z.string(), z.object({ since: z.string(), retries: z.number().int().min(0) }))
-          .default({}),
+        blockedSince: z.string().nullable().default(null),
+        blockedCount: z.number().int().min(0).default(0),
       }),
     )
     .default([]),
@@ -155,30 +176,37 @@ const ErasureStateSchema = z.object({
   reviewersEmptiedAt: z.string().nullable().default(null),
 });
 
-export function parseErasureState(value: unknown): ErasureState {
+export function parseErasureState(value: unknown): Stored<ErasureState> {
   const parsed = ErasureStateSchema.safeParse(value ?? {});
-  return parsed.success ? parsed.data : ErasureStateSchema.parse({});
+  return parsed.success
+    ? { value: parsed.data, unreadable: false }
+    : { value: ErasureStateSchema.parse({}), unreadable: true };
 }
 
-/** True when no report succeeded yet, or the last one is a full cycle old. */
+/** True when a cycle is open, when none finished yet, or when the last one is 7 days old. */
 export function reportDue(last: LastReport | null, now: Date): boolean {
+  if (last?.cycle) return true;
   const at = last?.reportedAt ? Date.parse(last.reportedAt) : Number.NaN;
   return !Number.isFinite(at) || now.getTime() - at >= REPORT_CYCLE_DAYS * DAY_MS;
 }
 
-/** Adds the closed accounts to the work list; an account already on it keeps its entry. */
+/**
+ * Adds the closed accounts to the work list, up to MAX_PENDING_ACCOUNTS; an account already on it
+ * keeps its entry.
+ */
 export function addPending(state: ErasureState, closed: Iterable<string>, now: Date): ErasureState {
   const accounts = [...state.accounts];
   const known = new Set(accounts.map((a) => a.accountId));
   for (const accountId of closed) {
+    if (accounts.length >= MAX_PENDING_ACCOUNTS) break;
     if (known.has(accountId)) continue;
     known.add(accountId);
-    accounts.push({ accountId, firstSeen: now.toISOString(), blocked: {} });
+    accounts.push({ accountId, firstSeen: now.toISOString(), blockedSince: null, blockedCount: 0 });
   }
   return { ...state, accounts };
 }
 
-/** True when a property first found unreachable at `since` has had its 28 days. */
+/** True when an account first blocked at `since` has had its 28 days. */
 export function graceOver(since: string, now: Date): boolean {
   const at = Date.parse(since);
   return !Number.isFinite(at) || now.getTime() - at >= PROPERTY_GRACE_DAYS * DAY_MS;

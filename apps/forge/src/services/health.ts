@@ -149,7 +149,12 @@ export async function getHealth(deps: Deps): Promise<HealthState> {
       llmCalls: s.llmCalls,
     })),
     errors,
-    personalData: personalDataHealth(lastReport, erasure, settings.reviewers.length, now),
+    personalData: personalDataHealth(
+      lastReport.value,
+      erasure.value,
+      settings.reviewers.length,
+      now,
+    ),
   };
 }
 
@@ -163,10 +168,10 @@ export function personalDataHealth(
   const firstSeen = erasure.accounts.map((a) => a.firstSeen).sort();
   return {
     reportedAt: last?.reportedAt ?? null,
-    lastAttempt: last ? { at: last.attemptedAt, ...last.result } : null,
+    lastAttempt: last?.attemptedAt ? { at: last.attemptedAt, ...last.result } : null,
     waitingAccounts: erasure.accounts.length,
     oldestWaitingDays: firstSeen[0] === undefined ? null : daysSince(firstSeen[0], now),
-    waitingRequests: erasure.accounts.reduce((n, a) => n + Object.keys(a.blocked).length, 0),
+    waitingRequests: erasure.accounts.reduce((n, a) => n + a.blockedCount, 0),
     unreachableProperties: erasure.unreachableProperties,
     reviewersEmptied: erasure.reviewersEmptiedAt !== null && reviewers === 0,
   };

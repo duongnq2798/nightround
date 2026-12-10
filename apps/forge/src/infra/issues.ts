@@ -68,7 +68,7 @@ export class ForgeIssues implements IssuePort {
     );
   }
 
-  /** Closed accounts (spec 2026-12-11): the weekly report has no user, so it writes as the app. */
+  /** Closed accounts (spec 2026-12-11): the daily personal data run has no user, so it writes as the app. */
   async setDeterminationAsApp(issueKey: string, value: DeterminationProperty): Promise<boolean> {
     const reply = await this.putDetermination('app', issueKey, value);
     if (reply.status === 404) return false;
