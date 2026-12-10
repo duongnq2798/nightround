@@ -211,4 +211,9 @@ describe('openTab', () => {
     expect(openTab('/lotsx')).toBe('findings');
     expect(openTab('/x/lots/y')).toBe('findings');
   });
+  it('reads the Reporting tab from its route (spec 2026-12-11)', () => {
+    expect(openTab('/reporting')).toBe('reporting');
+    expect(openTab('reporting/')).toBe('reporting');
+    expect(openTab('/reportingx')).toBe('findings');
+  });
 });

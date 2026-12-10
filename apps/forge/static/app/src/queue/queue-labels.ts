@@ -38,7 +38,7 @@ export const PAGE = {
   loadingFindings: 'Loading findings',
   /** Task 14: said in the status region when the spinner gives way to the findings. */
   findingsLoaded: 'Findings loaded.',
-  tabs: { label: 'Night round views', findings: 'Findings', lots: 'Lots' },
+  tabs: { label: 'Night round views', findings: 'Findings', lots: 'Lots', reporting: 'Reporting' },
   answerFailed: 'Nightround did not answer just now. If this stays, reload the page.',
 } as const;
 
@@ -424,6 +424,29 @@ export const LOTS = {
     `No complaints on any lot in the last ${days} days. A lot appears here once a reviewer records a complaint that names it.`,
   loading: 'Loading lots',
   failed: 'Lots did not load',
+  retry: 'Try again',
+} as const;
+
+/** The Reporting tab (spec 2026-12-11): read only; a person records reportability in the panel. */
+export const REPORTING_TAB = {
+  intro:
+    'Complaints of this project with an open reporting clock, nearest due date first. Each date is a deadline if the event is reportable; a person decides, in the request panel.',
+  caption: 'Complaints with an open reporting clock',
+  columns: {
+    request: 'Request',
+    summary: 'Summary',
+    clock: 'Nearest clock',
+    due: 'Due',
+    status: 'Status',
+    open: 'Open clocks',
+  },
+  noSummary: 'No summary',
+  empty:
+    'No complaint of this project has an open reporting clock. A complaint appears here once a reviewer records an adverse-event fact of YES or UNKNOWN.',
+  more: (n: number): string =>
+    `${plural(n, 'more complaint', 'more complaints')} with an open clock ${word(n, 'is', 'are')} not listed.`,
+  loading: 'Loading reporting clocks',
+  failed: 'Reporting clocks did not load',
   retry: 'Try again',
 } as const;
 

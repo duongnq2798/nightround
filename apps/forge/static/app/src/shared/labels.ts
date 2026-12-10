@@ -113,15 +113,19 @@ const EXTENSION_ARI = /^ari:cloud:ecosystem::extension\/([0-9a-f-]{8,})\/([0-9a-
 const ID = /^[0-9a-f-]{8,}$/i;
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]{1,9}$/;
 
-/** The Night round page's tabs. A route that ends in `/lots` opens the Lots tab. */
-export type NightRoundTab = 'findings' | 'lots';
+/**
+ * The Night round page's tabs. A route that ends in `/lots` opens the Lots tab, and one that ends
+ * in `/reporting` the Reporting tab.
+ */
+export type NightRoundTab = 'findings' | 'lots' | 'reporting';
 
 /**
  * The tab a Night round page route asks for (M-g). Jira serves the queue page for any route under
  * it, and the page reads the rest of the route from view.createHistory(): `/lots` opens Lots.
  */
 export function openTab(pathname: string | undefined): NightRoundTab {
-  return /^\/?lots\/?$/.test(pathname ?? '') ? 'lots' : 'findings';
+  const match = /^\/?(lots|reporting)\/?$/.exec(pathname ?? '');
+  return match?.[1] === 'lots' ? 'lots' : match?.[1] === 'reporting' ? 'reporting' : 'findings';
 }
 
 /**
@@ -139,7 +143,7 @@ export function nightRoundPath(
   if (!ids?.[1] || !environment || !ID.test(environment)) return null;
   if (typeof key !== 'string' || !PROJECT_KEY.test(key)) return null;
   const page = `/jira/servicedesk/projects/${key}/queues/apps/${ids[1]}/${environment}`;
-  return tab === 'lots' ? `${page}/lots` : page;
+  return tab === 'findings' ? page : `${page}/${tab}`;
 }
 
 export function udiLine(udi: UdiRef): string {

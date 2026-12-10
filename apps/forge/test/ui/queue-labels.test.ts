@@ -20,6 +20,7 @@ import {
   progressLine,
   QUEUE_LOAD_HINT,
   REOPEN,
+  REPORTING_TAB,
   reopenConfirm,
   reopenResultLine,
   reopenSummary,
@@ -544,6 +545,38 @@ describe('the Lots tab reads its window (R20)', () => {
     expect(LOTS.empty(45)).toBe(
       'No complaints on any lot in the last 45 days. A lot appears here once a reviewer records a complaint that names it.',
     );
+  });
+});
+
+describe('the Reporting tab (spec 2026-12-11)', () => {
+  it('names the tab and says what it lists, without deciding reportability', () => {
+    expect(PAGE.tabs.reporting).toBe('Reporting');
+    expect(REPORTING_TAB.intro).toBe(
+      'Complaints of this project with an open reporting clock, nearest due date first. Each date is a deadline if the event is reportable; a person decides, in the request panel.',
+    );
+    expect(REPORTING_TAB.caption).toBe('Complaints with an open reporting clock');
+    expect(Object.values(REPORTING_TAB.columns)).toEqual([
+      'Request',
+      'Summary',
+      'Nearest clock',
+      'Due',
+      'Status',
+      'Open clocks',
+    ]);
+    expect(REPORTING_TAB.empty).toBe(
+      'No complaint of this project has an open reporting clock. A complaint appears here once a reviewer records an adverse-event fact of YES or UNKNOWN.',
+    );
+    expect(REPORTING_TAB.more(1)).toBe('1 more complaint with an open clock is not listed.');
+    expect(REPORTING_TAB.more(12)).toBe('12 more complaints with an open clock are not listed.');
+  });
+
+  it('keeps the tab copy out of the component', () => {
+    const body = readFileSync(
+      new URL('../../static/app/src/queue/Reporting.tsx', import.meta.url),
+      'utf8',
+    );
+    expect(body).toContain('REPORTING_TAB.caption');
+    expect(body).toContain("call<ReportingPage>('getReporting')");
   });
 });
 
