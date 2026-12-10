@@ -160,11 +160,19 @@ export async function createDemoProject(
     }
     throw error;
   }
+  // A fresh install names no complaint reviewer, so the demo's own panel could not take a
+  // determination. Like saving Settings with nobody listed, the admin who runs the demo becomes
+  // the reviewer; named reviewers are left alone.
   const settings = await deps.settings.settings();
-  if (!settings.protectedProjects.includes(DEMO_PROJECT.key)) {
+  const protect = !settings.protectedProjects.includes(DEMO_PROJECT.key);
+  const nameReviewer = settings.reviewers.length === 0;
+  if (protect || nameReviewer) {
     await deps.settings.saveSettings({
       ...settings,
-      protectedProjects: [...settings.protectedProjects, DEMO_PROJECT.key],
+      protectedProjects: protect
+        ? [...settings.protectedProjects, DEMO_PROJECT.key]
+        : settings.protectedProjects,
+      reviewers: nameReviewer ? [ctx.accountId] : settings.reviewers,
     });
   }
   const setup = await deps.settings.setup();
