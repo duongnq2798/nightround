@@ -217,7 +217,7 @@ describe('SqlAccounts.determinationRows', () => {
 });
 
 describe('SqlAccounts.eraseDetermination', () => {
-  it('erases only that request's determination rows for that account', async () => {
+  it('erases only that request’s determination rows for that account', async () => {
     const db = new TableSql(tables());
     const store = new SqlAccounts(db, noReady);
     expect(await store.eraseDetermination('acc-a', 'NRT-1')).toBe(1);

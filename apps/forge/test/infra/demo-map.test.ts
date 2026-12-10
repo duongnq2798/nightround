@@ -421,7 +421,7 @@ describe('ForgeDemo', () => {
     });
   });
 
-  it('reads a request's comment total and whether it is Done', async () => {
+  it('reads a request’s comment total and whether it is Done', async () => {
     const jira = fakeJira(() =>
       okReply({
         key: 'CORV-1',

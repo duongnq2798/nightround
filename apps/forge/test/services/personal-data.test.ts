@@ -594,7 +594,7 @@ describe('runPersonalData: the time budget (B1)', () => {
 });
 
 describe('runPersonalData: a property the app cannot reach (I1)', () => {
-  it('N4: keeps only that request's rows; the rest of the account and the reviewer go at once', async () => {
+  it('N4: keeps only that request’s rows; the rest of the account and the reviewer go at once', async () => {
     const f = setup({ reviewers: ['acc-a', 'acc-b'], replies: closedA() });
     decided(f, 'NRT-1');
     decided(f, 'NRT-2');
