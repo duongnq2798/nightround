@@ -3,11 +3,16 @@ import Lozenge from '@atlaskit/lozenge';
 import { Inline, Stack, Text } from '@atlaskit/primitives/compiled';
 import Spinner from '@atlaskit/spinner';
 import { router } from '@forge/bridge';
-import { type MouseEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { type MouseEvent, useCallback, useEffect, useState } from 'react';
 import type { ReportingPage } from '../../../../src/api-types';
 import { call, messageOf } from '../shared/api';
 import { Notice } from '../shared/Notice';
-import { clockAppearance, clockRule, clockStatusText } from '../shared/reporting-labels';
+import {
+  clockAppearance,
+  clockRule,
+  clockStatusText,
+  localToday,
+} from '../shared/reporting-labels';
 import { REPORTING_TAB } from './queue-labels';
 
 function openRequest(event: MouseEvent<HTMLAnchorElement>, issueKey: string) {
@@ -19,19 +24,19 @@ function openRequest(event: MouseEvent<HTMLAnchorElement>, issueKey: string) {
 
 /**
  * The Reporting tab (spec 2026-12-11): every complaint of the project with an open reporting
- * clock, nearest due date first, with its nearest clock. Read only: a reviewer records
- * reportability in the request panel. It loads the first time the tab opens.
+ * clock, nearest unconditional deadline first. Read only: a reviewer records reportability in the
+ * request panel. It loads each time the tab opens, so decisions made meanwhile show, and has a
+ * Refresh button (review M4).
  */
 export function Reporting({ active, siteUrl }: { active: boolean; siteUrl: string | null }) {
   const [page, setPage] = useState<ReportingPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const asked = useRef(false);
 
   const load = useCallback(async () => {
     setBusy(true);
     try {
-      setPage(await call<ReportingPage>('getReporting'));
+      setPage(await call<ReportingPage>('getReporting', { localToday: localToday() }));
       setError(null);
     } catch (e) {
       setError(messageOf(e));
@@ -41,14 +46,28 @@ export function Reporting({ active, siteUrl }: { active: boolean; siteUrl: strin
   }, []);
 
   useEffect(() => {
-    if (!active || asked.current) return;
-    asked.current = true;
+    if (!active) return;
     void load();
   }, [active, load]);
 
   return (
     <Stack space="space.200">
       <Text>{REPORTING_TAB.intro}</Text>
+      {page && (
+        <Inline space="space.150" alignBlock="center" shouldWrap>
+          <Text size="small" color="color.text.subtle">
+            {REPORTING_TAB.readOn(page.today)}
+          </Text>
+          <Button spacing="compact" isLoading={busy} onClick={() => void load()}>
+            {REPORTING_TAB.refresh}
+          </Button>
+        </Inline>
+      )}
+      {page?.truncated && (
+        <Notice tone="information">
+          <Text>{REPORTING_TAB.truncated}</Text>
+        </Notice>
+      )}
       {error ? (
         <Notice tone="error" title={REPORTING_TAB.failed}>
           <Text>{error}</Text>

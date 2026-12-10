@@ -430,15 +430,15 @@ export const LOTS = {
 /** The Reporting tab (spec 2026-12-11): read only; a person records reportability in the panel. */
 export const REPORTING_TAB = {
   intro:
-    'Complaints of this project with an open reporting clock, nearest due date first. Each date is a deadline if the event is reportable; a person decides, in the request panel.',
+    'Complaints of this project with an open reporting clock, nearest deadline first. Each date is a deadline if the event is reportable; a person decides, in the request panel. Clocks that apply only under a condition, such as remedial action or a public health threat, are listed with their condition in the request panel.',
   caption: 'Complaints with an open reporting clock',
   columns: {
     request: 'Request',
     summary: 'Summary',
-    clock: 'Nearest clock',
+    clock: 'Nearest deadline',
     due: 'Due',
     status: 'Status',
-    open: 'Open clocks',
+    open: 'Open deadlines',
   },
   noSummary: 'No summary',
   empty:
@@ -448,6 +448,11 @@ export const REPORTING_TAB = {
   loading: 'Loading reporting clocks',
   failed: 'Reporting clocks did not load',
   retry: 'Try again',
+  refresh: 'Refresh',
+  /** I2: said when the project had more flagged complaints than one read takes. */
+  truncated:
+    'This project has more flagged complaints than Nightround reads at once, so older ones may be missing from this list.',
+  readOn: (today: string): string => `Statuses as of ${today}.`,
 } as const;
 
 /** What the status region says after a change (WCAG 4.1.3). */

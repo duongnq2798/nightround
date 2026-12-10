@@ -22,7 +22,10 @@ const optionalText = (max: number, message: string) =>
 
 export const ReportabilityInputSchema = z
   .object({
-    determinationId: z.string(DECISION_ERRORS.determination).min(1).max(64),
+    determinationId: z
+      .string(DECISION_ERRORS.determination)
+      .min(1, DECISION_ERRORS.determination)
+      .max(64, DECISION_ERRORS.determination),
     regime: z.enum(REGIMES, DECISION_ERRORS.regime),
     outcome: z.enum(DECISION_OUTCOMES, DECISION_ERRORS.outcome),
     reportedOn: z.preprocess(

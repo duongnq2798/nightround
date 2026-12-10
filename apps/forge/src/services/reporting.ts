@@ -1,8 +1,14 @@
 import type { DeterminationRecord } from '@nightround/contract';
 import type { DecisionView, ReportingState } from '../api-types';
+import { utcDay } from '../domain/budget';
 import { REVIEWER_REQUIRED } from '../domain/copy';
 import { buildDecision, decisionError, ReportabilityInputSchema } from '../domain/reportability';
-import { type Regime, type ReportabilityDecision, reportingView } from '../domain/reporting';
+import {
+  type Regime,
+  type ReportabilityDecision,
+  reportingToday,
+  reportingView,
+} from '../domain/reporting';
 import { isReviewer, type Settings } from '../domain/settings';
 import type { Deps } from '../ports';
 import { UserError, userParse } from './errors';
@@ -33,7 +39,9 @@ export async function reportingState(
 ): Promise<ReportingState> {
   const view = reportingView(latest, decisions, regimes, today);
   const shown = view.regimes.flatMap((row) =>
-    [row.decision, row.earlier].filter((d): d is ReportabilityDecision => d !== null),
+    [row.decision, row.earlier, ...row.superseded].filter(
+      (d): d is ReportabilityDecision => d !== null,
+    ),
   );
   const accounts = [...new Set(shown.map((d) => d.decidedBy))];
   const names = new Map(
@@ -47,10 +55,12 @@ export async function reportingState(
     regimes,
     determinationId: latest?.id ?? null,
     applies: view.applies,
+    today,
     clocks: view.clocks,
     decisions: view.regimes.map((row) => ({
       regime: row.regime,
       decision: row.decision && toDecisionView(row.decision, names),
+      superseded: row.superseded.map((d) => toDecisionView(d, names)),
       earlier: row.earlier && toDecisionView(row.earlier, names),
     })),
     open: view.open,
@@ -63,7 +73,7 @@ export async function reportingState(
  * reportability flag. Nothing is ever updated; a later decision for the regime supersedes it.
  */
 export async function recordReportability(
-  ctx: { issueKey: string; accountId: string },
+  ctx: { issueKey: string; accountId: string; localToday?: unknown },
   payload: unknown,
   settings: Settings,
   deps: Deps,
@@ -80,7 +90,8 @@ export async function recordReportability(
     isReviewer: reviewer,
     latest: await deps.determinations.latestFor(ctx.issueKey),
     regimes: settings.reportingRegimes,
-    today: now.toISOString().slice(0, 10),
+    // I3: the report date may be the reviewer's own today, a day ahead of UTC.
+    today: reportingToday(utcDay(now), ctx.localToday),
   });
   if (denied) throw new UserError(denied);
   const decision = buildDecision(input, {

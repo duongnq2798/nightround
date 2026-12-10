@@ -15,21 +15,30 @@ import {
   clockRule,
   clockStatusText,
   conditionText,
+  confirmLine,
   type DecisionField,
   type DecisionForm,
   decisionFormIssues,
   decisionLine,
+  dueText,
   earlierLine,
   emptyDecisionForm,
   OUTCOME_OPTIONS,
   REPORTING,
+  sectionTone,
+  supersededLine,
   toDecisionPayload,
   undecidedLine,
 } from '../shared/reporting-labels';
 
-/** Spec 2026-12-11: one regime's Record reportability form, for designated reviewers. */
+/**
+ * Spec 2026-12-11: one regime's Record reportability form, for designated reviewers. With a
+ * current decision it changes it (fix round 1, I1): the newer row supersedes the older, which
+ * stays in the history. A confirm step comes before the append-only write.
+ */
 function RecordForm({
   regime,
+  changing,
   determinationId,
   dayZero,
   today,
@@ -37,6 +46,8 @@ function RecordForm({
   onRecord,
 }: {
   regime: Regime;
+  /** The regime has a current decision: the form records a newer one. */
+  changing: boolean;
   determinationId: string;
   dayZero: string;
   today: string;
@@ -46,14 +57,44 @@ function RecordForm({
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<DecisionForm>(emptyDecisionForm);
   const [showErrors, setShowErrors] = useState(false);
+  const [review, setReview] = useState<ReportabilityPayload | null>(null);
   if (!open) {
     return (
       <Inline shouldWrap>
-        <Button onClick={() => setOpen(true)}>{REPORTING.record(regime)}</Button>
+        {changing ? (
+          <Button
+            appearance="subtle"
+            aria-label={REPORTING.changeLabel(regime)}
+            onClick={() => setOpen(true)}
+          >
+            {REPORTING.change}
+          </Button>
+        ) : (
+          <Button onClick={() => setOpen(true)}>{REPORTING.record(regime)}</Button>
+        )}
       </Inline>
     );
   }
   const ctx = { determinationId, regime, dayZero, today };
+  const close = () => {
+    setOpen(false);
+    setReview(null);
+  };
+  if (review) {
+    return (
+      <Notice tone="information" title={REPORTING.confirmQuestion} headingLevel="h4">
+        <Text>{confirmLine(review)}</Text>
+        <Inline space="space.100" shouldWrap>
+          <Button appearance="primary" isLoading={busy} onClick={() => onRecord(review)}>
+            {REPORTING.confirm}
+          </Button>
+          <Button appearance="subtle" onClick={() => setReview(null)}>
+            {REPORTING.back}
+          </Button>
+        </Inline>
+      </Notice>
+    );
+  }
   const issues = decisionFormIssues(form, ctx);
   const issue = (field: DecisionField) =>
     showErrors ? issues.find((i) => i.field === field)?.text : undefined;
@@ -64,12 +105,12 @@ function RecordForm({
   const submit = () => {
     setShowErrors(true);
     const payload = toDecisionPayload(form, ctx);
-    if (payload) onRecord(payload);
+    if (payload) setReview(payload);
   };
   return (
     <Stack space="space.150">
       <Heading size="xxsmall" as="h4">
-        {REPORTING.formHeading(regime)}
+        {changing ? REPORTING.changeHeading(regime) : REPORTING.formHeading(regime)}
       </Heading>
       <Field label={REPORTING.outcomeLegend} group error={issue('outcome')}>
         <RadioGroup
@@ -103,7 +144,6 @@ function RecordForm({
               isInvalid={Boolean(issue('reference'))}
               aria-describedby={describedBy('reference', id('reference'))}
               value={form.reference}
-              maxLength={100}
               onChange={(e) => set({ reference: e.currentTarget.value })}
             />
           </Field>
@@ -124,14 +164,13 @@ function RecordForm({
             isInvalid={Boolean(issue('rationale'))}
             aria-describedby={describedBy('rationale', id('rationale'))}
             value={form.rationale}
-            maxLength={1000}
             minimumRows={3}
             onChange={(e) => set({ rationale: e.target.value })}
           />
         </Field>
       )}
       {showErrors && issues.length > 0 && (
-        <Notice tone="error" title={REPORTING.checkForm} headingLevel="h3">
+        <Notice tone="error" title={REPORTING.checkForm} headingLevel="h4">
           {issues.map(({ text }) => (
             <Text key={text} as="p">
               {text}
@@ -140,10 +179,10 @@ function RecordForm({
         </Notice>
       )}
       <Inline space="space.100" shouldWrap>
-        <Button appearance="primary" isLoading={busy} onClick={submit}>
+        <Button appearance="primary" onClick={submit}>
           {REPORTING.submit}
         </Button>
-        <Button appearance="subtle" onClick={() => setOpen(false)}>
+        <Button appearance="subtle" onClick={close}>
           {REPORTING.cancel}
         </Button>
       </Inline>
@@ -154,34 +193,34 @@ function RecordForm({
 /**
  * Spec 2026-12-11: the Reporting clocks section that replaced the "Reportability assessment
  * needed" banner. One row per clock with its rule, due date, status and condition; the current
- * decision per regime for everyone; a Record reportability form per open regime for reviewers.
+ * decision per regime, the ones it superseded, for everyone; a Record reportability form per open
+ * regime and a Change decision per decided one, for reviewers.
  */
 export function ReportingClocks({
   reporting,
   dayZero,
-  today,
   canReview,
   busy,
   onRecord,
 }: {
   reporting: ReportingState;
   dayZero: string;
-  today: string;
   canReview: boolean;
   busy: boolean;
   onRecord: (payload: ReportabilityPayload) => void;
 }) {
   const determinationId = reporting.determinationId;
+  const anyConditional = reporting.clocks.some((clock) => clock.conditional);
   return (
     <Stack space="space.150">
-      <Notice tone="warning" title={REPORTING.heading} headingLevel="h3">
+      <Notice tone={sectionTone(reporting)} title={REPORTING.heading} headingLevel="h3">
         <Text size="small">{REPORTING.lead}</Text>
         <ul className="nr-clocks" aria-label={REPORTING.clocksLabel}>
           {reporting.clocks.map((clock) => (
             <li key={`${clock.regime}-${clock.rule}`}>
               <Inline space="space.100" alignBlock="center" shouldWrap>
                 <Text weight="bold">{clockRule(clock)}</Text>
-                <Text>{clock.due}</Text>
+                <Text>{dueText(clock)}</Text>
                 <Lozenge appearance={clockAppearance(clock)}>{clockStatusText(clock)}</Lozenge>
               </Inline>
               {clock.condition && (
@@ -192,12 +231,17 @@ export function ReportingClocks({
             </li>
           ))}
         </ul>
+        {anyConditional && (
+          <Text size="small" color="color.text.subtle">
+            {REPORTING.conditionalNote}
+          </Text>
+        )}
       </Notice>
       <Stack space="space.100">
         <Heading size="xxsmall" as="h3">
           {REPORTING.decisionsHeading}
         </Heading>
-        {reporting.decisions.map(({ regime, decision, earlier }) => (
+        {reporting.decisions.map(({ regime, decision, superseded, earlier }) => (
           <Stack key={regime} space="space.050">
             <Text size="small">{decision ? decisionLine(decision) : undecidedLine(regime)}</Text>
             {decision?.rationale && (
@@ -205,17 +249,29 @@ export function ReportingClocks({
                 {REPORTING.rationale(decision.rationale)}
               </Text>
             )}
+            {superseded.map((older) => (
+              <Text
+                key={`${older.decidedAt}-${older.outcome}`}
+                size="small"
+                color="color.text.subtle"
+              >
+                {supersededLine(older)}
+              </Text>
+            ))}
             {earlier && (
               <Text size="small" color="color.text.subtle">
                 {earlierLine(earlier)}
               </Text>
             )}
-            {!decision && canReview && determinationId && (
+            {canReview && determinationId && (
               <RecordForm
+                // A new decision resets the form to its closed state.
+                key={decision?.decidedAt ?? 'none'}
                 regime={regime}
+                changing={decision !== null}
                 determinationId={determinationId}
                 dayZero={dayZero}
-                today={today}
+                today={reporting.today}
                 busy={busy}
                 onRecord={onRecord}
               />

@@ -7,13 +7,18 @@ import {
   clockRule,
   clockStatusText,
   conditionText,
+  confirmLine,
   decisionFormIssues,
   decisionLine,
+  dueText,
   earlierLine,
   emptyDecisionForm,
   formPreview,
+  localToday,
   OUTCOME_OPTIONS,
   REPORTING,
+  sectionTone,
+  supersededLine,
   toDecisionPayload,
   undecidedLine,
 } from '../../static/app/src/shared/reporting-labels';
@@ -25,6 +30,7 @@ const clock = (over: Partial<ReportingClock> = {}): ReportingClock => ({
   status: 'due',
   daysLeft: 28,
   condition: null,
+  conditional: false,
   ...over,
 });
 
@@ -52,11 +58,36 @@ describe('the Reporting clocks copy (spec 2026-12-11)', () => {
     expect(clockAppearance(clock({ status: 'due-today' }))).toBe('moved');
     expect(clockAppearance(clock({ status: 'overdue' }))).toBe('removed');
     expect(clockAppearance(clock({ status: 'closed' }))).toBe('default');
+    expect(dueText(clock())).toBe('due 2026-12-28');
   });
 
-  it('gives a condition as a sentence', () => {
-    expect(conditionText(CONDITIONS.publicHealth)).toBe('Only for a serious public health threat.');
+  it('never calls a conditional clock overdue, nor colours it as a running deadline (fix round 1, B1)', () => {
+    const passed = clock({ status: 'passed', daysLeft: -8, conditional: true });
+    expect(clockStatusText(passed)).toBe('Date passed 8 days ago');
+    expect(clockStatusText({ ...passed, daysLeft: -1 })).toBe('Date passed 1 day ago');
+    for (const status of ['due', 'due-today', 'passed', 'closed'] as const) {
+      expect(clockAppearance(clock({ status, conditional: true })), status).toBe('default');
+    }
+    expect(REPORTING.conditionalNote).toBe(
+      'A clock with a condition applies only if its condition does; its date is the earliest it can fall.',
+    );
+  });
+
+  it('gives a condition as a sentence, with when the clock starts', () => {
+    expect(conditionText(CONDITIONS.publicHealth)).toBe(
+      'Only for a serious public health threat; this clock starts when you become aware of the threat, which may be later than day 0.',
+    );
     expect(conditionText(null)).toBeNull();
+  });
+
+  it('shows the section as information while a regime is open, and as success once all are decided (M2)', () => {
+    expect(sectionTone({ open: true })).toBe('information');
+    expect(sectionTone({ open: false })).toBe('success');
+  });
+
+  it('gives the local calendar date for the server (I3)', () => {
+    expect(localToday(new Date(2026, 11, 1, 23, 30))).toBe('2026-12-01');
+    expect(localToday(new Date(2027, 0, 9, 0, 5))).toBe('2027-01-09');
   });
 });
 
@@ -93,6 +124,29 @@ describe('decision lines', () => {
     expect(decisionLine(decision({ outcome: 'NOT_APPLICABLE', reportedOn: null }))).toBe(
       'FDA: not applicable, the device is not on this market. Recorded by Riley Reviewer on 2026-11-30 03:01 UTC.',
     );
+  });
+
+  it('keeps a superseded decision in view, and says what the confirm step will record (I1)', () => {
+    expect(supersededLine(decision({ outcome: 'NOT_REPORTABLE', reportedOn: null }))).toBe(
+      'Superseded: not reportable, recorded by Riley Reviewer on 2026-11-30 03:01 UTC.',
+    );
+    expect(supersededLine(decision())).toBe(
+      'Superseded: reported on 2026-11-29, recorded by Riley Reviewer on 2026-11-30 03:01 UTC.',
+    );
+    expect(
+      confirmLine({
+        determinationId: 'rec-1',
+        regime: 'FDA',
+        outcome: 'REPORTED',
+        reportedOn: '2026-12-10',
+        reference: 'MDR 1',
+      }),
+    ).toBe('FDA: reported on 2026-12-10, reference MDR 1.');
+    expect(REPORTING.confirmQuestion).toBe(
+      'Record this decision? It is kept permanently; a later decision supersedes it but does not erase it.',
+    );
+    expect(REPORTING.change).toBe('Change decision');
+    expect(REPORTING.changeLabel('EU_MDR')).toBe('Change decision for EU MDR');
   });
 
   it('says when a regime is undecided, and that a decision on an older determination no longer counts', () => {
@@ -143,6 +197,13 @@ describe('the Record reportability form', () => {
       decisionFormIssues({ ...empty, outcome: 'NOT_REPORTABLE', rationale: ' ' }, ctx),
     ).toEqual([{ field: 'rationale', text: DECISION_ERRORS.rationale }]);
     expect(decisionFormIssues({ ...empty, outcome: 'NOT_APPLICABLE' }, ctx)).toEqual([]);
+    // M9: a long paste is not cut; the form says so.
+    expect(
+      decisionFormIssues({ ...empty, outcome: 'NOT_APPLICABLE', rationale: 'x'.repeat(1001) }, ctx),
+    ).toEqual([{ field: 'rationale', text: DECISION_ERRORS.rationaleLength }]);
+    expect(
+      decisionFormIssues({ ...empty, outcome: 'NOT_REPORTABLE', rationale: 'x'.repeat(1001) }, ctx),
+    ).toEqual([{ field: 'rationale', text: DECISION_ERRORS.rationaleLength }]);
   });
 
   it('sends only the fields of the chosen outcome, trimmed', () => {
@@ -184,7 +245,7 @@ describe('formPreview: the determination form before it is recorded', () => {
     }
   });
 
-  it('names the nearest deadline if reportable, from the chosen day 0 and facts', () => {
+  it('names the nearest deadline with no condition if reportable, from the chosen day 0 and facts (B1)', () => {
     expect(
       formPreview(
         { dayZero: '2026-11-28', ae: { death: 'NO', seriousInjury: 'NO', malfunction: 'YES' } },
@@ -192,7 +253,7 @@ describe('formPreview: the determination form before it is recorded', () => {
         '2026-11-30',
       ),
     ).toBe(
-      'Reporting clocks will run from day 0. Nearest deadline if reportable: EU MDR Art. 87(4), 2026-11-30 (due today).',
+      'Reporting clocks will run from day 0. Nearest deadline if reportable: EU MDR Art. 87(3), 2026-12-13 (due in 13 days).',
     );
     expect(
       formPreview(
@@ -201,7 +262,7 @@ describe('formPreview: the determination form before it is recorded', () => {
         '2026-11-30',
       ),
     ).toBe(
-      'Reporting clocks will run from day 0. Nearest deadline if reportable: FDA 21 CFR 803.53, 2026-12-04 (due in 4 days).',
+      'Reporting clocks will run from day 0. Nearest deadline if reportable: FDA 21 CFR 803.50(a), 2026-12-28 (due in 28 days).',
     );
   });
 });

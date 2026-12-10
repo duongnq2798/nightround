@@ -5,6 +5,7 @@ import {
   determinationStatus,
   REPORTABILITY_NOTE,
   reportabilityPending,
+  TRUNCATED_NOTE,
 } from '../../../src/services/actions/determinations';
 import { CLOCKS_NOTE } from '../../../src/services/actions/reporting';
 import { actionDeps } from '../../action-helpers';
@@ -51,7 +52,8 @@ describe('determinationStatus (R7)', () => {
           due: '2026-12-20',
           status: 'due',
           daysLeft: 20,
-          condition: null,
+          condition: CONDITIONS.malfunctionFda,
+          conditional: false,
         },
         {
           regime: 'FDA',
@@ -60,6 +62,7 @@ describe('determinationStatus (R7)', () => {
           status: 'due-today',
           daysLeft: 0,
           condition: CONDITIONS.remedial,
+          conditional: true,
         },
         {
           regime: 'EU_MDR',
@@ -67,15 +70,17 @@ describe('determinationStatus (R7)', () => {
           due: '2026-12-05',
           status: 'due',
           daysLeft: 5,
-          condition: null,
+          condition: CONDITIONS.malfunctionEu,
+          conditional: false,
         },
         {
           regime: 'EU_MDR',
           rule: 'Art. 87(4)',
           due: '2026-11-22',
-          status: 'overdue',
+          status: 'passed',
           daysLeft: -8,
           condition: CONDITIONS.publicHealth,
+          conditional: true,
         },
       ],
       reportability: [
@@ -198,28 +203,46 @@ describe('reportabilityPending (R7)', () => {
     return f;
   }
 
-  it('lists flagged complaints of the window that the caller can view, oldest day 0 first', async () => {
+  it('lists every flagged complaint the caller can view, whatever its age, nearest deadline first (fix round 1, I4)', async () => {
     const f = await seeded();
-    const answer = await reportabilityPending({}, f.deps);
-    expect(answer).toMatchObject({ projectKey: 'CORV', days: 90, more: 0 });
+    const answer = await reportabilityPending({ days: '30' }, f.deps);
+    expect(answer).toMatchObject({ projectKey: 'CORV', more: 0, truncated: false });
+    expect(answer).not.toHaveProperty('days');
     expect(answer.items.map((i) => [i.issueKey, i.dayZero, i.daysSinceDayZero])).toEqual([
+      ['CORV-4', '2026-08-01', 121],
       ['CORV-6', '2026-10-15', 46],
       ['CORV-1', '2026-11-01', 29],
     ]);
-    expect(answer.items[0]).toMatchObject({ summary: 'Request 6', ae: { malfunction: 'YES' } });
+    expect(answer.items[1]).toMatchObject({ summary: 'Request 6', ae: { malfunction: 'YES' } });
     expect(answer.note).toBe(`${REPORTABILITY_NOTE} ${CLOCKS_NOTE} ${DECISION_SUPPORT}`);
     expect(REPORTABILITY_NOTE).toBe(
       'Each of these complaints has an adverse-event fact of YES or UNKNOWN, so a person must assess whether it is reportable. Nightround lists them only and draws no conclusion about reporting obligations.',
     );
   });
 
-  it('reads a longer window, and refuses an unprotected project', async () => {
+  it('reads the project the caller names, and refuses an unprotected project', async () => {
     const f = await seeded();
-    const year = await reportabilityPending({ days: '365', projectKey: 'corv' }, f.deps);
-    expect(year.items.map((i) => i.issueKey)).toEqual(['CORV-4', 'CORV-6', 'CORV-1']);
+    const named = await reportabilityPending({ projectKey: 'corv' }, f.deps);
+    expect(named.items.map((i) => i.issueKey)).toEqual(['CORV-4', 'CORV-6', 'CORV-1']);
     await expect(reportabilityPending({ projectKey: 'NRT' }, f.deps)).rejects.toThrow(
       'Nightround is not active for project NRT.',
     );
+  });
+
+  it('says when the project had more flagged complaints than one read takes (I2)', async () => {
+    const f = await seeded();
+    f.determinations.flaggedTruncated = true;
+    const answer = await reportabilityPending({}, f.deps);
+    expect(answer.truncated).toBe(true);
+    expect(answer.note).toBe(
+      `${REPORTABILITY_NOTE} ${CLOCKS_NOTE} ${TRUNCATED_NOTE} ${DECISION_SUPPORT}`,
+    );
+  });
+
+  it('reads decisions for exactly the flagged complaints, not the newest of the project (I2)', async () => {
+    const f = await seeded();
+    await reportabilityPending({}, f.deps);
+    expect(f.reportability.asked).toEqual([['CORV-1', 'CORV-4', 'CORV-5', 'CORV-6']]);
   });
 });
 
@@ -253,7 +276,9 @@ describe('reportabilityPending with clocks (spec 2026-12-11)', () => {
       decision({ id: 'd3', issueKey: 'CORV-4', determinationId: 'r4', regime: 'FDA' }),
     );
     const answer = await reportabilityPending({}, f.deps);
-    // By day 0 CORV-2 would come first; by the nearest due date CORV-1 (Art. 87(4), 3 Nov) does.
+    // By day 0 CORV-2 would come first; by the nearest unconditional deadline CORV-1 (Art. 87(3),
+    // 16 Nov) does: CORV-2's EU MDR is decided, so its nearest is FDA 803.50(a), 29 Nov. The
+    // conditional 803.53 (6 Nov) and Art. 87(4) never set the order (fix round 1, B1).
     expect(answer.items.map((i) => i.issueKey)).toEqual(['CORV-1', 'CORV-2']);
     const corv2 = answer.items[1];
     expect(corv2?.reportability).toEqual([

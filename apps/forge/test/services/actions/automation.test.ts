@@ -13,8 +13,19 @@ describe('automationDetermination (R11)', () => {
       daysSinceDayZero: 10,
       decidedAt: '2026-11-30T04:00:00.000Z',
       path: 'reviewer',
-      // Spec 2026-12-11: EU MDR Art. 87(4), two days after day 0, is the nearest open clock.
-      nextReportingDue: '2026-11-22',
+      // Fix round 1, B1: the nearest clock with no condition, EU MDR Art. 87(3), 15 days after
+      // day 0; the conditional Art. 87(4) (22 Nov) and 803.53 never set it.
+      nextReportingDue: '2026-12-05',
+      reportingOverdue: false,
+    });
+  });
+
+  it('is overdue only once an unconditional clock has passed', async () => {
+    const f = actionDeps();
+    await f.determinations.insert(record({ issueKey: 'CORV-2', dayZero: '2026-11-14' }), 'h1');
+    // Art. 87(3) fell on 29 November; Art. 87(4) and 803.53 passed earlier but are conditional.
+    expect(await automationDetermination({ issueKey: 'CORV-2' }, f.deps)).toMatchObject({
+      nextReportingDue: '2026-11-29',
       reportingOverdue: true,
     });
   });
@@ -38,9 +49,9 @@ describe('automationDetermination (R11)', () => {
       decidedAt: '2026-11-30T05:00:00.000Z',
     };
     await f.reportability.insert(decision);
-    // FDA 803.53: five work days after Friday 20 November, Thanksgiving skipped, is today.
+    // FDA 803.50(a), 30 days after day 0; the conditional 803.53 (today) does not count.
     expect(await automationDetermination({ issueKey: 'CORV-2' }, f.deps)).toMatchObject({
-      nextReportingDue: '2026-11-30',
+      nextReportingDue: '2026-12-20',
       reportingOverdue: false,
     });
     await f.reportability.insert({ ...decision, id: 'rd-2', regime: 'FDA' });

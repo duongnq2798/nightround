@@ -61,8 +61,13 @@ export interface DeterminationStore {
   latestForKeys(keys: string[]): Promise<Map<string, DeterminationRecord>>;
   /** Every record of the issue, oldest first (decidedAt, then id): its revision history. */
   historyFor(issueKey: string): Promise<DeterminationRecord[]>;
-  /** The newest record per issue of the project; reads at most the newest 5,000 records. */
-  latestForProject(projectKey: string): Promise<Map<string, DeterminationRecord>>;
+  /**
+   * The project's requests whose newest record is a complaint with the reportability flag, by
+   * issue key (fix round 1, I2). At most 5,000; `truncated` says more exist.
+   */
+  flaggedComplaints(
+    projectKey: string,
+  ): Promise<{ records: DeterminationRecord[]; truncated: boolean }>;
   /** Remove demo data only: deletes the records of every issue of the project; returns the rows removed. */
   deleteProject(projectKey: string): Promise<number>;
 }
@@ -72,8 +77,8 @@ export interface ReportabilityStore {
   insert(decision: ReportabilityDecision): Promise<void>;
   /** Every decision on the issue, oldest first (decidedAt, then id): its history. */
   forIssue(issueKey: string): Promise<ReportabilityDecision[]>;
-  /** The decisions on the project's issues, newest first; reads at most the newest 5,000. */
-  forProject(projectKey: string): Promise<ReportabilityDecision[]>;
+  /** Every decision on these issues, oldest first (decidedAt, then id); read in chunks, no cap. */
+  forIssues(issueKeys: string[]): Promise<ReportabilityDecision[]>;
   /** Remove demo data only: deletes the decisions of every issue of the project; returns the rows removed. */
   deleteProject(projectKey: string): Promise<number>;
 }

@@ -280,20 +280,19 @@ export class SqlDeterminations implements DeterminationStore {
     return rows.map(fromRow);
   }
 
-  async latestForProject(projectKey: string): Promise<Map<string, DeterminationRecord>> {
+  async flaggedComplaints(
+    projectKey: string,
+  ): Promise<{ records: DeterminationRecord[]; truncated: boolean }> {
     const like = projectLike(projectKey);
     await this.ready();
-    const rows = await this.db.rows(
-      `SELECT * FROM determination WHERE issue_key LIKE ? ORDER BY decided_at DESC, id DESC LIMIT ${MAX_PROJECT_RECORDS}`,
-      [like],
-    );
-    const latest = new Map<string, DeterminationRecord>();
-    for (const row of rows) {
-      const record = fromRow(row);
-      const best = latest.get(record.issueKey);
-      if (!best || isNewer(record, best)) latest.set(record.issueKey, record);
-    }
-    return latest;
+    // The newest record per issue first, then the filter: an issue whose newest record is not a
+    // flagged complaint is left out even when an older one was. One row past the cap tells
+    // whether the read was cut.
+    const rows = await this.db.rows(FLAGGED_COMPLAINTS, [like]);
+    return {
+      records: rows.slice(0, MAX_PROJECT_RECORDS).map(fromRow),
+      truncated: rows.length > MAX_PROJECT_RECORDS,
+    };
   }
 
   async deleteProject(projectKey: string): Promise<number> {
@@ -304,6 +303,11 @@ export class SqlDeterminations implements DeterminationStore {
 }
 
 const marks = (values: unknown[]) => values.map(() => '?').join(', ');
+
+const FLAGGED_COMPLAINTS = `SELECT ${DETERMINATION_COLUMNS.join(', ')} FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY issue_key ORDER BY decided_at DESC, id DESC) AS rn FROM determination WHERE issue_key LIKE ?) newest WHERE rn = 1 AND outcome = 'COMPLAINT' AND reportability_flag = 1 ORDER BY issue_key LIMIT ${MAX_PROJECT_RECORDS + 1}`;
+
+/** Keys per `IN (...)` list when reading decisions for many requests. */
+export const DECISION_KEY_CHUNK = 100;
 
 const INSERT_DECISION = `INSERT INTO reportability_decision (${REPORTABILITY_COLUMNS.join(', ')}) VALUES (${marks([...REPORTABILITY_COLUMNS])})`;
 
@@ -332,14 +336,20 @@ export class SqlReportability implements ReportabilityStore {
     return rows.map(decisionFromRow);
   }
 
-  async forProject(projectKey: string): Promise<ReportabilityDecision[]> {
-    const like = projectLike(projectKey);
+  async forIssues(issueKeys: string[]): Promise<ReportabilityDecision[]> {
+    const keys = [...new Set(issueKeys)];
+    if (keys.length === 0) return [];
     await this.ready();
-    const rows = await this.db.rows(
-      `SELECT * FROM reportability_decision WHERE issue_key LIKE ? ORDER BY decided_at DESC, id DESC LIMIT ${MAX_PROJECT_RECORDS}`,
-      [like],
-    );
-    return rows.map(decisionFromRow);
+    const decisions: ReportabilityDecision[] = [];
+    for (let at = 0; at < keys.length; at += DECISION_KEY_CHUNK) {
+      const chunk = keys.slice(at, at + DECISION_KEY_CHUNK);
+      const rows = await this.db.rows(
+        `SELECT * FROM reportability_decision WHERE issue_key IN (${marks(chunk)}) ORDER BY decided_at, id`,
+        chunk,
+      );
+      decisions.push(...rows.map(decisionFromRow));
+    }
+    return decisions;
   }
 
   async deleteProject(projectKey: string): Promise<number> {

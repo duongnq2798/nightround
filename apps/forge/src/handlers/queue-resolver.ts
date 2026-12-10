@@ -59,8 +59,12 @@ resolver.define('getLots', ({ context }) =>
   run('getLots', context, (ctx, deps) => getLots(ctx, deps)),
 );
 
-resolver.define('getReporting', ({ context }) =>
-  run('getReporting', context, (ctx, deps) => getReporting(ctx, deps)),
+resolver.define('getReporting', ({ payload, context }) =>
+  run('getReporting', context, (ctx, deps) =>
+    getReporting(ctx, deps, {
+      localToday: (payload as { localToday?: unknown } | undefined)?.localToday,
+    }),
+  ),
 );
 
 export const queueResolver = resolver.getDefinitions();

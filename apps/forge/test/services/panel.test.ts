@@ -553,6 +553,7 @@ describe('reporting clocks in the panel (spec 2026-12-11)', () => {
       regimes: ['FDA', 'EU_MDR'],
       determinationId: null,
       applies: false,
+      today: '2026-11-30',
       clocks: [],
       decisions: [],
       open: false,
@@ -571,9 +572,19 @@ describe('reporting clocks in the panel (spec 2026-12-11)', () => {
       ['EU_MDR', 'Art. 87(4)', '2026-11-30', 'due-today', 0],
     ]);
     expect(reporting.decisions).toEqual([
-      { regime: 'FDA', decision: null, earlier: null },
-      { regime: 'EU_MDR', decision: null, earlier: null },
+      { regime: 'FDA', decision: null, superseded: [], earlier: null },
+      { regime: 'EU_MDR', decision: null, superseded: [], earlier: null },
     ]);
+  });
+
+  it("reads the clocks on the panel's local date within a day of UTC, and on UTC otherwise (I3)", async () => {
+    const { f } = await withComplaint();
+    const ahead = await getPanelState({ ...agent, localToday: '2026-12-01' }, f.deps);
+    expect(ahead.reporting.today).toBe('2026-12-01');
+    expect(ahead.today).toBe('2026-11-30');
+    expect(ahead.reporting.clocks.find((c) => c.rule === 'Art. 87(4)')?.status).toBe('passed');
+    const far = await getPanelState({ ...agent, localToday: '2026-12-05' }, f.deps);
+    expect(far.reporting.today).toBe('2026-11-30');
   });
 
   it('shows only the regimes of the setting', async () => {

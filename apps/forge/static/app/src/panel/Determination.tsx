@@ -24,7 +24,7 @@ import {
   triLabel,
 } from '../shared/labels';
 import { Notice } from '../shared/Notice';
-import { formPreview } from '../shared/reporting-labels';
+import { formPreview, REPORTING } from '../shared/reporting-labels';
 import {
   aePrefillSource,
   type FormField,
@@ -66,7 +66,6 @@ export function DeterminationSummary({
           <ReportingClocks
             reporting={state.reporting}
             dayZero={view.dayZero}
-            today={state.today}
             canReview={state.canReview}
             busy={busy}
             onRecord={onRecord}
@@ -271,9 +270,14 @@ export function DeterminationForm({
         />
       </Field>
       {needsReportability(form) && (
-        <Notice tone="warning">
-          <Text>{formPreview(form, state.reporting.regimes, state.today)}</Text>
+        <Notice tone="information">
+          <Text>{formPreview(form, state.reporting.regimes, state.reporting.today)}</Text>
         </Notice>
+      )}
+      {state.reporting.decisions.some((row) => row.decision) && (
+        <Text size="small" color="color.text.subtle">
+          {REPORTING.reopenWarning}
+        </Text>
       )}
       {showErrors && issues.length > 0 && (
         <Notice tone="error" title="Check the form" headingLevel="h3">

@@ -20,6 +20,7 @@ import {
   toView,
 } from '../domain/determination';
 import { LOT_WINDOW_DAYS, lotIndexRows, summarizeLots } from '../domain/lots';
+import { reportingToday } from '../domain/reporting';
 import {
   gateActiveFor,
   isProtected,
@@ -40,6 +41,8 @@ export const PENDING_WINDOW_MS = 120_000;
 export interface PanelContext {
   issueKey: string;
   accountId: string;
+  /** The panel's local calendar date; the clocks use it within a day of UTC (fix round 1, I3). */
+  localToday?: unknown;
 }
 
 const FastPayloadSchema = z.object({
@@ -220,7 +223,13 @@ export async function getPanelState(ctx: PanelContext, deps: Deps): Promise<Pane
     },
     lots,
     today,
-    reporting: await reportingState(latest, decisions, settings.reportingRegimes, today, deps),
+    reporting: await reportingState(
+      latest,
+      decisions,
+      settings.reportingRegimes,
+      reportingToday(today, ctx.localToday),
+      deps,
+    ),
   };
 }
 
@@ -253,7 +262,7 @@ export async function submitReportability(
     throw new UserError('Nightround is not active for this project.');
   }
   await recordReportability(
-    { issueKey: issue.key, accountId: ctx.accountId },
+    { issueKey: issue.key, accountId: ctx.accountId, localToday: ctx.localToday },
     payload,
     settings,
     deps,

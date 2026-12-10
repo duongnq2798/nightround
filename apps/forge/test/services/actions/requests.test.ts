@@ -212,9 +212,9 @@ describe('complaintFile (R5)', () => {
     // Spec 2026-12-11: the clocks of the current determination, none decided yet.
     expect(file.clocks.map((c) => [c.regime, c.rule, c.due, c.status])).toEqual([
       ['FDA', '21 CFR 803.50(a)', '2026-12-18', 'due'],
-      ['FDA', '21 CFR 803.53', '2026-11-25', 'overdue'],
+      ['FDA', '21 CFR 803.53', '2026-11-25', 'passed'],
       ['EU_MDR', 'Art. 87(3)', '2026-12-03', 'due'],
-      ['EU_MDR', 'Art. 87(4)', '2026-11-20', 'overdue'],
+      ['EU_MDR', 'Art. 87(4)', '2026-11-20', 'passed'],
     ]);
     expect(file.reportability.map((r) => [r.regime, r.outcome])).toEqual([
       ['FDA', 'NONE'],

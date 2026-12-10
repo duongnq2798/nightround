@@ -743,24 +743,33 @@ describe('SqlDeterminations history and project reads', () => {
     );
   });
 
-  it('keeps the newest record per issue of one project, binding the key as a LIKE value', async () => {
+  it('reads the flagged complaints of one project by their newest record, binding the key as a LIKE value (fix round 1, I2)', async () => {
     const { db, ready } = setup(() => [
       row('rec-3', 'MY_P-1', '2026-12-01T10:00:00.000Z'),
-      row('rec-1', 'MY_P-1', '2026-12-01T09:00:00.000Z'),
       row('rec-2', 'MY_P-2', '2026-12-01T08:00:00.000Z'),
     ]);
-    const latest = await new SqlDeterminations(db, ready).latestForProject('MY_P');
-    expect(latest.get('MY_P-1')?.id).toBe('rec-3');
-    expect(latest.get('MY_P-2')?.id).toBe('rec-2');
+    const read = await new SqlDeterminations(db, ready).flaggedComplaints('MY_P');
+    expect(read.records.map((r) => r.id)).toEqual(['rec-3', 'rec-2']);
+    expect(read.truncated).toBe(false);
     expect(db.statements[0]?.statement).toBe(
-      'SELECT * FROM determination WHERE issue_key LIKE ? ORDER BY decided_at DESC, id DESC LIMIT 5000',
+      "SELECT id, issue_key, outcome, allegation_quote, categories, ae_death, ae_serious_injury, ae_malfunction, day_zero, day_zero_source, rationale, reportability_flag, path, triage_mode, decided_by, decided_at, supersedes_id, hash FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY issue_key ORDER BY decided_at DESC, id DESC) AS rn FROM determination WHERE issue_key LIKE ?) newest WHERE rn = 1 AND outcome = 'COMPLAINT' AND reportability_flag = 1 ORDER BY issue_key LIMIT 5001",
     );
     expect(db.statements[0]?.params).toEqual(['MY\\_P-%']);
   });
 
+  it('says when more flagged complaints exist than it read', async () => {
+    const rows = Array.from({ length: 5001 }, (_, i) =>
+      row(`rec-${i}`, `MY_P-${i}`, '2026-12-01T10:00:00.000Z'),
+    );
+    const { db, ready } = setup(() => rows);
+    const read = await new SqlDeterminations(db, ready).flaggedComplaints('MY_P');
+    expect(read.records).toHaveLength(5000);
+    expect(read.truncated).toBe(true);
+  });
+
   it('refuses a key that is not a project key, before any statement', async () => {
     const { db, ready } = setup();
-    await expect(new SqlDeterminations(db, ready).latestForProject("X' OR 1=1")).rejects.toThrow(
+    await expect(new SqlDeterminations(db, ready).flaggedComplaints("X' OR 1=1")).rejects.toThrow(
       'Invalid project key.',
     );
     expect(db.statements).toHaveLength(0);
@@ -893,7 +902,7 @@ describe('reporting clocks migration and SqlReportability (spec 2026-12-11)', ()
     expect(store.delete).toBeUndefined();
   });
 
-  it('reads one issue oldest first, and a project by a bound LIKE, newest first', async () => {
+  it('reads one issue oldest first, and many issues in bound IN lists of 100, with no cap', async () => {
     const row = {
       id: 'rd-1',
       issue_key: 'CORV-7',
@@ -909,19 +918,25 @@ describe('reporting clocks migration and SqlReportability (spec 2026-12-11)', ()
     const { db, ready } = setup(() => [row]);
     const store = new SqlReportability(db, ready);
     expect(await store.forIssue('CORV-7')).toEqual([decision]);
-    expect(await store.forProject('CORV')).toEqual([decision]);
     expect(db.statements).toEqual([
       {
         statement:
           'SELECT * FROM reportability_decision WHERE issue_key = ? ORDER BY decided_at, id',
         params: ['CORV-7'],
       },
-      {
-        statement:
-          'SELECT * FROM reportability_decision WHERE issue_key LIKE ? ORDER BY decided_at DESC, id DESC LIMIT 5000',
-        params: ['CORV-%'],
-      },
     ]);
+    db.statements.length = 0;
+    const keys = Array.from({ length: 205 }, (_, i) => `CORV-${i + 1}`);
+    expect(await store.forIssues([...keys, 'CORV-1'])).toEqual([decision, decision, decision]);
+    expect(db.statements.map((s) => s.params.length)).toEqual([100, 100, 5]);
+    expect(db.statements[2]).toEqual({
+      statement:
+        'SELECT * FROM reportability_decision WHERE issue_key IN (?, ?, ?, ?, ?) ORDER BY decided_at, id',
+      params: ['CORV-201', 'CORV-202', 'CORV-203', 'CORV-204', 'CORV-205'],
+    });
+    db.statements.length = 0;
+    expect(await store.forIssues([])).toEqual([]);
+    expect(db.statements).toHaveLength(0);
   });
 
   it('deletes a demo project by a bound LIKE, and refuses a bad key before any statement', async () => {
@@ -936,7 +951,6 @@ describe('reporting clocks migration and SqlReportability (spec 2026-12-11)', ()
       },
     ]);
     await expect(store.deleteProject("CORV' OR '1'='1")).rejects.toThrow('Invalid project key');
-    await expect(store.forProject('%')).rejects.toThrow('Invalid project key');
     expect(db.statements).toHaveLength(1);
   });
 });

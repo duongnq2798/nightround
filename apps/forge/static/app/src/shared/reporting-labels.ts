@@ -2,8 +2,12 @@
 // 2026-12-11). No DOM and no JSX; the run-time imports are pure domain files, so Vitest checks
 // this file (test/ui/reporting-labels.test.ts).
 import type { AeFacts } from '@nightround/contract';
-import type { DecisionView, ReportabilityPayload } from '../../../../src/api-types';
-import { DECISION_ERRORS, MAX_REFERENCE } from '../../../../src/domain/reportability-copy';
+import type { DecisionView, ReportabilityPayload, ReportingState } from '../../../../src/api-types';
+import {
+  DECISION_ERRORS,
+  MAX_DECISION_RATIONALE,
+  MAX_REFERENCE,
+} from '../../../../src/domain/reportability-copy';
 import {
   type DecisionOutcome,
   nearestOpen,
@@ -13,6 +17,7 @@ import {
   reportingClocks,
 } from '../../../../src/domain/reporting';
 import { type Appearance, shortTime } from './labels';
+import type { NoticeTone } from './notice-tone';
 
 export const REPORTING = {
   heading: 'Reporting clocks',
@@ -22,17 +27,32 @@ export const REPORTING = {
   decisionsHeading: 'Reportability decisions',
   rationale: (text: string) => `Rationale: ${text}`,
   record: (regime: Regime) => `Record reportability for ${REGIME_LABEL[regime]}`,
+  /** Fix round 1, I1: a reviewer corrects a decision by recording a newer one. */
+  change: 'Change decision',
+  changeLabel: (regime: Regime) => `Change decision for ${REGIME_LABEL[regime]}`,
+  changeHeading: (regime: Regime) => `Change reportability: ${REGIME_LABEL[regime]}`,
   formHeading: (regime: Regime) => `Record reportability: ${REGIME_LABEL[regime]}`,
   outcomeLegend: 'Decision',
   reportedOnLabel: 'Date the report was sent',
   referenceLabel: `Reference (optional, at most ${MAX_REFERENCE} characters, for example the MDR report number)`,
   rationaleRequired: 'Rationale (required)',
   rationaleOptional: 'Rationale (optional)',
-  submit: 'Record decision',
+  submit: 'Review decision',
+  /** Fix round 1, I1: the step before the append-only write. */
+  confirmQuestion:
+    'Record this decision? It is kept permanently; a later decision supersedes it but does not erase it.',
+  confirm: 'Record decision',
+  back: 'Back to the form',
   cancel: 'Cancel',
   checkForm: 'Check the form',
   readOnly: 'A complaint reviewer records reportability.',
   recorded: (regime: Regime) => `Reportability for ${REGIME_LABEL[regime]} recorded.`,
+  /** Review M5: a newer determination starts the clocks again, by design. */
+  reopenWarning:
+    'Recording a new determination reopens the reporting clocks: each regime needs a decision again.',
+  /** Fix round 1, B1: what a conditional clock's date means. */
+  conditionalNote:
+    'A clock with a condition applies only if its condition does; its date is the earliest it can fall.',
 } as const;
 
 export const OUTCOME_OPTIONS: readonly { value: DecisionOutcome; label: string }[] = [
@@ -44,6 +64,9 @@ export const OUTCOME_OPTIONS: readonly { value: DecisionOutcome; label: string }
 export const clockRule = (clock: Pick<ReportingClock, 'regime' | 'rule'>) =>
   `${REGIME_LABEL[clock.regime]} ${clock.rule}`;
 
+/** M2: the date with its label, so a screen reader hears what it is. */
+export const dueText = (clock: Pick<ReportingClock, 'due'>) => `due ${clock.due}`;
+
 const days = (n: number) => (n === 1 ? '1 day' : `${n} days`);
 
 export function clockStatusText(clock: Pick<ReportingClock, 'status' | 'daysLeft'>): string {
@@ -54,6 +77,8 @@ export function clockStatusText(clock: Pick<ReportingClock, 'status' | 'daysLeft
       return 'Due today';
     case 'overdue':
       return `Overdue by ${days(-clock.daysLeft)}`;
+    case 'passed':
+      return `Date passed ${days(-clock.daysLeft)} ago`;
     default:
       return `Due in ${days(clock.daysLeft)}`;
   }
@@ -63,9 +88,17 @@ const APPEARANCE: Record<ReportingClock['status'], Appearance> = {
   due: 'inprogress',
   'due-today': 'moved',
   overdue: 'removed',
+  passed: 'default',
   closed: 'default',
 };
-export const clockAppearance = (clock: Pick<ReportingClock, 'status'>) => APPEARANCE[clock.status];
+
+/** A conditional clock never shows the colours of a deadline that is running (B1). */
+export const clockAppearance = (clock: Pick<ReportingClock, 'status' | 'conditional'>) =>
+  clock.conditional ? 'default' : APPEARANCE[clock.status];
+
+/** M2: success once every regime is decided, information otherwise; never a warning for routine state. */
+export const sectionTone = (reporting: Pick<ReportingState, 'open'>): NoticeTone =>
+  reporting.open ? 'information' : 'success';
 
 /** A clock's condition as a sentence: "Only for a serious public health threat." */
 export const conditionText = (condition: string | null) =>
@@ -97,6 +130,19 @@ const SHORT_OUTCOME: Record<DecisionOutcome, string> = {
 
 export const earlierLine = (decision: DecisionView) =>
   `A decision on an earlier determination (${SHORT_OUTCOME[decision.outcome]}, ${decision.decidedAt.slice(0, 10)}) no longer closes these clocks.`;
+
+/** I1: an older decision on the same determination, kept in the history. */
+export const supersededLine = (decision: DecisionView) =>
+  `Superseded: ${SHORT_OUTCOME[decision.outcome]}${decision.outcome === 'REPORTED' && decision.reportedOn ? ` on ${decision.reportedOn}` : ''}, recorded by ${decision.decidedByName ?? 'a reviewer'} on ${shortTime(decision.decidedAt)}.`;
+
+/** I1: what the confirm step says will be recorded. */
+export function confirmLine(payload: ReportabilityPayload): string {
+  return `${REGIME_LABEL[payload.regime]}: ${outcomeText({
+    outcome: payload.outcome,
+    reportedOn: payload.reportedOn ?? null,
+    reference: payload.reference ?? null,
+  })}.`;
+}
 
 export interface DecisionForm {
   outcome: DecisionOutcome | null;
@@ -136,6 +182,9 @@ export function decisionFormIssues(
     }
   } else if (form.outcome === 'NOT_REPORTABLE' && !form.rationale.trim()) {
     issues.push({ field: 'rationale', text: DECISION_ERRORS.rationale });
+  } else if (form.rationale.trim().length > MAX_DECISION_RATIONALE) {
+    // M9: the field does not cut a long paste, so the person sees this instead.
+    issues.push({ field: 'rationale', text: DECISION_ERRORS.rationaleLength });
   }
   return issues;
 }
@@ -159,9 +208,15 @@ export function toDecisionPayload(
   return rationale ? { ...base, rationale } : base;
 }
 
+/** The caller's local calendar date, sent as `localToday` so the clocks read on it (I3). */
+export function localToday(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 /**
- * The determination form's line before a complaint is recorded: the nearest deadline the clocks
- * would give, from the day 0 and facts chosen so far.
+ * The determination form's line before a complaint is recorded: the nearest deadline with no
+ * condition the clocks would give, from the day 0 and facts chosen so far (B1).
  */
 export function formPreview(
   input: { dayZero: string; ae: AeFacts },

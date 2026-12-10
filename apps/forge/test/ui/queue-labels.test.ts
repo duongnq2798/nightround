@@ -552,22 +552,27 @@ describe('the Reporting tab (spec 2026-12-11)', () => {
   it('names the tab and says what it lists, without deciding reportability', () => {
     expect(PAGE.tabs.reporting).toBe('Reporting');
     expect(REPORTING_TAB.intro).toBe(
-      'Complaints of this project with an open reporting clock, nearest due date first. Each date is a deadline if the event is reportable; a person decides, in the request panel.',
+      'Complaints of this project with an open reporting clock, nearest deadline first. Each date is a deadline if the event is reportable; a person decides, in the request panel. Clocks that apply only under a condition, such as remedial action or a public health threat, are listed with their condition in the request panel.',
     );
     expect(REPORTING_TAB.caption).toBe('Complaints with an open reporting clock');
     expect(Object.values(REPORTING_TAB.columns)).toEqual([
       'Request',
       'Summary',
-      'Nearest clock',
+      'Nearest deadline',
       'Due',
       'Status',
-      'Open clocks',
+      'Open deadlines',
     ]);
     expect(REPORTING_TAB.empty).toBe(
       'No complaint of this project has an open reporting clock. A complaint appears here once a reviewer records an adverse-event fact of YES or UNKNOWN.',
     );
     expect(REPORTING_TAB.more(1)).toBe('1 more complaint with an open clock is not listed.');
     expect(REPORTING_TAB.more(12)).toBe('12 more complaints with an open clock are not listed.');
+    expect(REPORTING_TAB.truncated).toBe(
+      'This project has more flagged complaints than Nightround reads at once, so older ones may be missing from this list.',
+    );
+    expect(REPORTING_TAB.readOn('2026-12-11')).toBe('Statuses as of 2026-12-11.');
+    expect(REPORTING_TAB.refresh).toBe('Refresh');
   });
 
   it('keeps the tab copy out of the component', () => {
@@ -576,7 +581,17 @@ describe('the Reporting tab (spec 2026-12-11)', () => {
       'utf8',
     );
     expect(body).toContain('REPORTING_TAB.caption');
-    expect(body).toContain("call<ReportingPage>('getReporting')");
+    expect(body).toContain("call<ReportingPage>('getReporting', { localToday: localToday() })");
+  });
+
+  it('reloads each time the tab is opened again, and offers Refresh (review M4)', () => {
+    const body = readFileSync(
+      new URL('../../static/app/src/queue/Reporting.tsx', import.meta.url),
+      'utf8',
+    );
+    expect(body).toMatch(/if \(!active\) return;\s*void load\(\);/);
+    expect(body).toContain('{REPORTING_TAB.refresh}');
+    expect(body).toContain('{REPORTING_TAB.truncated}');
   });
 });
 

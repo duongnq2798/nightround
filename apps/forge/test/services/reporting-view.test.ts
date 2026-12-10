@@ -33,13 +33,14 @@ const decision = (over: Partial<ReportabilityDecision>): ReportabilityDecision =
 });
 
 describe('getReporting: the Reporting tab (spec 2026-12-11)', () => {
-  it('lists every viewable complaint with an open clock, overdue at the top, nearest due first', async () => {
+  it('lists every viewable complaint with an open clock, overdue at the top, nearest unconditional deadline first', async () => {
     const f = setup();
     const add = (id: string, issueKey: string, dayZero: string, over = {}) =>
       f.determinations.insert(record({ id, issueKey, dayZero, ...over }), id);
-    await add('r1', 'CORV-1', '2026-11-29'); // Art. 87(4) due 2026-12-01
-    await add('r2', 'CORV-2', '2026-11-20'); // Art. 87(4) overdue since 2026-11-22
-    await add('r3', 'CORV-3', '2026-11-28'); // Art. 87(4) due today, 2026-11-30
+    // Fix round 1, B1: the conditional Art. 87(4) and 803.53 never set the nearest deadline.
+    await add('r1', 'CORV-1', '2026-11-29'); // Art. 87(3) due 2026-12-14
+    await add('r2', 'CORV-2', '2026-11-10'); // Art. 87(3) overdue since 2026-11-25
+    await add('r3', 'CORV-3', '2026-11-15'); // Art. 87(3) due today, 2026-11-30
     await add('r4', 'CORV-4', '2026-11-25'); // every regime decided: closed
     await add('r5', 'CORV-5', '2026-11-25', {
       outcome: 'NOT_COMPLAINT',
@@ -55,7 +56,7 @@ describe('getReporting: the Reporting tab (spec 2026-12-11)', () => {
     );
 
     const page = await getReporting(ctx, f.deps);
-    expect(page.more).toBe(0);
+    expect(page).toMatchObject({ more: 0, truncated: false, today: '2026-11-30' });
     expect(
       page.rows.map((r) => [
         r.issueKey,
@@ -65,11 +66,14 @@ describe('getReporting: the Reporting tab (spec 2026-12-11)', () => {
         r.nearest.status,
       ]),
     ).toEqual([
-      ['CORV-2', 'Request 2', 'Art. 87(4)', '2026-11-22', 'overdue'],
-      ['CORV-3', 'Request 3', 'Art. 87(4)', '2026-11-30', 'due-today'],
-      ['CORV-1', 'Request 1', 'Art. 87(4)', '2026-12-01', 'due'],
+      ['CORV-2', 'Request 2', 'Art. 87(3)', '2026-11-25', 'overdue'],
+      ['CORV-3', 'Request 3', 'Art. 87(3)', '2026-11-30', 'due-today'],
+      ['CORV-1', 'Request 1', 'Art. 87(3)', '2026-12-14', 'due'],
     ]);
-    expect(page.rows[0]).toMatchObject({ dayZero: '2026-11-20', openClocks: 4 });
+    // 803.50(a) and Art. 87(3): the open clocks with no condition.
+    expect(page.rows[0]).toMatchObject({ dayZero: '2026-11-10', openClocks: 2 });
+    // I2: decisions are read for exactly the flagged complaints of the project.
+    expect(f.reportability.asked).toEqual([['CORV-1', 'CORV-2', 'CORV-3', 'CORV-4', 'CORV-6']]);
   });
 
   it('shows only the clocks of the regimes the site tracks', async () => {
@@ -89,8 +93,29 @@ describe('getReporting: the Reporting tab (spec 2026-12-11)', () => {
     );
     const page = await getReporting(ctx, f.deps);
     expect(page.rows.map((r) => [r.issueKey, r.nearest.rule, r.openClocks])).toEqual([
-      ['CORV-1', '21 CFR 803.53', 2],
+      ['CORV-1', '21 CFR 803.50(a)', 1],
     ]);
+  });
+
+  it("reads the clocks on the caller's local date within a day of UTC (I3)", async () => {
+    const f = setup();
+    await f.determinations.insert(
+      record({ id: 'r1', issueKey: 'CORV-1', dayZero: '2026-11-15' }),
+      'r1',
+    );
+    const ahead = await getReporting(ctx, f.deps, { localToday: '2026-12-01' });
+    expect(ahead.today).toBe('2026-12-01');
+    expect(ahead.rows[0]?.nearest).toMatchObject({ rule: 'Art. 87(3)', status: 'overdue' });
+    const far = await getReporting(ctx, f.deps, { localToday: '2027-01-01' });
+    expect(far.today).toBe('2026-11-30');
+    expect(far.rows[0]?.nearest.status).toBe('due-today');
+  });
+
+  it('says when the project had more flagged complaints than one read takes (I2)', async () => {
+    const f = setup();
+    await f.determinations.insert(record({ id: 'r1', issueKey: 'CORV-1' }), 'r1');
+    f.determinations.flaggedTruncated = true;
+    expect((await getReporting(ctx, f.deps)).truncated).toBe(true);
   });
 
   it('lists nothing for a project Nightround does not protect, and reads nothing', async () => {
@@ -99,7 +124,10 @@ describe('getReporting: the Reporting tab (spec 2026-12-11)', () => {
     expect(await getReporting({ ...ctx, projectKey: 'NRT' }, f.deps)).toEqual({
       rows: [],
       more: 0,
+      truncated: false,
+      today: '2026-11-30',
     });
+    expect(f.reportability.asked).toEqual([]);
   });
 
   it('keeps at most the page limit and says how many more there are', async () => {

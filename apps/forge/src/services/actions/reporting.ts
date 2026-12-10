@@ -6,7 +6,7 @@ import type { ClockItem, ReportabilityItem } from './types';
 
 /** Spec 2026-12-11: what an answer with clocks adds to its note. */
 export const CLOCKS_NOTE =
-  'Each clock is the date a deadline would fall on if the event is reportable, counted from day 0 with its rule. A person decides whether it is reportable; Nightround draws no conclusion about reporting obligations.';
+  'Each clock is the date a deadline would fall on if the event is reportable, counted from day 0 with its rule; dates are in UTC. A clock with a condition (conditional: true) applies only if its condition does: it is never overdue and never the nearest deadline. A person decides whether the event is reportable; Nightround draws no conclusion about reporting obligations.';
 
 /** An answer's note, with the clocks sentence when the answer carries clocks. */
 export const withClocksNote = (note: string, clocks: readonly ClockItem[]) =>

@@ -66,7 +66,7 @@ const ScanIdInput = z.preprocess(
 );
 
 export const FindUnevaluatedInput = z.object({ projectKey: ProjectKeyInput, days: DaysInput });
-export const PendingInput = z.object({ projectKey: ProjectKeyInput, days: DaysInput });
+export const PendingInput = z.object({ projectKey: ProjectKeyInput });
 export const ResultsInput = z.object({ projectKey: ProjectKeyInput, scanId: ScanIdInput });
 export const LotSummaryInput = z.object({ days: DaysInput, lot: LotInput });
 export const IssueKeyOnly = z.object({ issueKey: IssueKeyInput });

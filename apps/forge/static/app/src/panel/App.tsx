@@ -8,6 +8,7 @@ import { call, messageOf } from '../shared/api';
 import { LoadFailed } from '../shared/LoadFailed';
 import { DECISION_SUPPORT, mirrorMessage, statusChip } from '../shared/labels';
 import { Notice } from '../shared/Notice';
+import { localToday } from '../shared/reporting-labels';
 import { announcement } from './announce';
 import { DeterminationForm, DeterminationSummary } from './Determination';
 import { FastPath, SuggestionCard } from './Suggestion';
@@ -31,7 +32,7 @@ export function App() {
 
   const load = useCallback(async () => {
     try {
-      setState(await call<PanelState>('getState'));
+      setState(await call<PanelState>('getState', { localToday: localToday() }));
       setError(null);
       if (!reported.current) {
         reported.current = true;
@@ -82,7 +83,8 @@ export function App() {
   ) => {
     setBusy(true);
     try {
-      setState(await call<PanelState>(key, payload));
+      // I3: every call sends the local date, so the clocks read on the reviewer's today.
+      setState(await call<PanelState>(key, { ...payload, localToday: localToday() }));
       setError(null);
       if (key === 'submit' || key === 'recordReportability') focusRecord.current = true;
     } catch (e) {

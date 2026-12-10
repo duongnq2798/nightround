@@ -1,12 +1,13 @@
 import { daysSince } from '../../domain/determination';
-import { decisionsByIssue, nearestOpen, reportingOverdue } from '../../domain/reporting';
+import { nearestOpen, reportingOverdue } from '../../domain/reporting';
 import type { Deps } from '../../ports';
 import { UserError, userParse } from '../errors';
+import { openComplaints } from '../reporting-view';
 import {
   ACTION_NOTE,
   capped,
-  daysAgo,
   IssueKeyOnly,
+  MAX_ACTION_ITEMS,
   namesAsUser,
   PendingInput,
   projectForCaller,
@@ -19,7 +20,6 @@ import type {
   ReportabilityPendingAnswer,
 } from './types';
 
-export const DEFAULT_PENDING_DAYS = 90;
 export const REPORTABILITY_NOTE =
   'Each of these complaints has an adverse-event fact of YES or UNKNOWN, so a person must assess whether it is reportable. Nightround lists them only and draws no conclusion about reporting obligations.';
 
@@ -96,10 +96,15 @@ export async function automationDetermination(
   }
 }
 
+/** Said when the project had more flagged complaints than one read takes (I2). */
+export const TRUNCATED_NOTE =
+  'This project has more flagged complaints than Nightround reads at once, so older ones may be missing from this list.';
+
 /**
- * R7, spec §14.3 and 2026-12-11: complaints that need a reportability assessment, with their
- * clocks, nearest due date first. A complaint whose clocks are all closed (every regime of the
- * setting decided) is left out. It draws no conclusion.
+ * R7, spec §14.3 and 2026-12-11: every complaint with an open unconditional reporting clock,
+ * whatever its age (fix round 1, I4), nearest due date first, as the Reporting tab lists them.
+ * A complaint whose clocks are all closed (every regime of the setting decided) is left out.
+ * Dates are UTC. It draws no conclusion.
  */
 export async function reportabilityPending(
   payload: unknown,
@@ -108,52 +113,43 @@ export async function reportabilityPending(
   const input = userParse(PendingInput, payload ?? {});
   const settings = await deps.settings.settings();
   const projectKey = await projectForCaller(input.projectKey, settings, deps);
-  const days = input.days ?? DEFAULT_PENDING_DAYS;
-  const since = daysAgo(deps, days);
-  const [latest, decisions] = await Promise.all([
-    deps.determinations.latestForProject(projectKey),
-    deps.reportability.forProject(projectKey),
-  ]);
-  const byIssue = decisionsByIssue(decisions);
-  const wanted = [...latest.values()].filter(
-    (r) => r.outcome === 'COMPLAINT' && r.reportabilityFlag && r.dayZero >= since,
-  );
-  const seen =
-    wanted.length > 0 ? await deps.search.visible(wanted.map((r) => r.issueKey)) : new Map();
   const now = today(deps);
-  const viewable = wanted.filter((r) => seen.has(r.issueKey));
-  const names = await namesAsUser(
-    viewable.flatMap((r) => (byIssue.get(r.issueKey) ?? []).map((d) => d.decidedBy)),
+  const { open, truncated } = await openComplaints(
+    projectKey,
+    settings.reportingRegimes,
+    now,
     deps,
   );
-  const open = [];
-  for (const r of viewable) {
-    const reporting = await reportingAnswer(
-      r,
-      byIssue.get(r.issueKey) ?? [],
-      settings.reportingRegimes,
-      now,
-      deps,
-      names,
-    );
-    const nearest = nearestOpen(reporting.clocks);
-    if (nearest) open.push({ r, reporting, nearest: nearest.due });
+  // Only the first page is built; `more` still counts every open complaint left out.
+  const page = open.slice(0, MAX_ACTION_ITEMS);
+  const names = await namesAsUser(
+    page.flatMap((c) => c.decisions.map((d) => d.decidedBy)),
+    deps,
+  );
+  const items = [];
+  for (const { record, decisions, summary } of page) {
+    items.push({
+      issueKey: record.issueKey,
+      summary,
+      dayZero: record.dayZero,
+      daysSinceDayZero: daysSince(record.dayZero, now),
+      ae: record.ae,
+      decidedAt: record.decidedAt,
+      ...(await reportingAnswer(record, decisions, settings.reportingRegimes, now, deps, names)),
+    });
   }
-  const items = open
-    .sort((a, b) => a.nearest.localeCompare(b.nearest) || a.r.issueKey.localeCompare(b.r.issueKey))
-    .map(({ r, reporting }) => ({
-      issueKey: r.issueKey,
-      summary: seen.get(r.issueKey)?.summary ?? '',
-      dayZero: r.dayZero,
-      daysSinceDayZero: daysSince(r.dayZero, now),
-      ae: r.ae,
-      decidedAt: r.decidedAt,
-      ...reporting,
-    }));
+  const notes = [
+    REPORTABILITY_NOTE,
+    CLOCKS_NOTE,
+    ...(truncated ? [TRUNCATED_NOTE] : []),
+    ACTION_NOTE,
+  ];
+  const kept = capped(items);
   return {
     projectKey,
-    days,
-    ...capped(items),
-    note: `${REPORTABILITY_NOTE} ${CLOCKS_NOTE} ${ACTION_NOTE}`,
+    items: kept.items,
+    more: kept.more + open.length - page.length,
+    truncated,
+    note: notes.join(' '),
   };
 }

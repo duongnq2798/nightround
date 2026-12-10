@@ -63,6 +63,15 @@ describe('ReportabilityInputSchema: outcome-specific fields', () => {
     ]);
     expect(messages({ ...base, outcome: 'MAYBE' })).toEqual([DECISION_ERRORS.outcome]);
   });
+
+  it('refuses a missing, empty or overlong determination id in plain words (review M9)', () => {
+    for (const determinationId of [undefined, '', 'x'.repeat(65)]) {
+      expect(
+        messages({ ...base, determinationId, outcome: 'NOT_APPLICABLE' }),
+        String(determinationId),
+      ).toEqual([DECISION_ERRORS.determination]);
+    }
+  });
 });
 
 describe('decisionError', () => {

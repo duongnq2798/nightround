@@ -186,11 +186,17 @@ export class FakeDeterminations implements DeterminationStore {
         ),
     );
   }
-  async latestForProject(projectKey: string) {
+  /** Set to make the next flaggedComplaints read say it was cut. */
+  flaggedTruncated = false;
+  async flaggedComplaints(projectKey: string) {
     const keys = new Set(
       this.rows.map((r) => r.record.issueKey).filter((k) => k.startsWith(`${projectKey}-`)),
     );
-    return this.latestForKeys([...keys]);
+    const latest = await this.latestForKeys([...keys]);
+    const records = [...latest.values()]
+      .filter((r) => r.outcome === 'COMPLAINT' && r.reportabilityFlag)
+      .sort((a, b) => a.issueKey.localeCompare(b.issueKey));
+    return { records, truncated: this.flaggedTruncated };
   }
   async deleteProject(projectKey: string) {
     const before = this.rows.length;
@@ -215,9 +221,19 @@ export class FakeReportability implements ReportabilityStore {
         ),
     );
   }
-  async forProject(projectKey: string) {
+  /** The key lists each forIssues call asked for. */
+  asked: string[][] = [];
+  async forIssues(issueKeys: string[]) {
+    this.asked.push([...issueKeys]);
+    const wanted = new Set(issueKeys);
     return structuredClone(
-      this.rows.filter((r) => r.issueKey.startsWith(`${projectKey}-`)).reverse(),
+      this.rows
+        .filter((r) => wanted.has(r.issueKey))
+        .sort((a, b) =>
+          a.decidedAt === b.decidedAt
+            ? a.id.localeCompare(b.id)
+            : a.decidedAt.localeCompare(b.decidedAt),
+        ),
     );
   }
   async deleteProject(projectKey: string) {

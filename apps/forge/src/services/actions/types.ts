@@ -42,9 +42,11 @@ export interface UdiAnswer {
 }
 
 /**
- * Spec 2026-12-11: the date a deadline would fall on if the event is reportable, with its rule,
- * its status (due, due-today, overdue or closed), the days left (negative once passed) and its
- * condition. A clock of a decided regime is closed.
+ * Spec 2026-12-11: the date a deadline would fall on if the event is reportable (UTC), with its
+ * rule, its status (due, due-today, overdue, passed or closed), the days left (negative once
+ * passed), its condition, and whether it is conditional. A conditional clock applies only if its
+ * condition does: once its date has gone by it is `passed`, never overdue. A clock of a decided
+ * regime is closed.
  */
 export type ClockItem = ReportingClock;
 
@@ -84,9 +86,9 @@ export interface AutomationAnswer {
   daysSinceDayZero: number | null;
   decidedAt: string | null;
   path: 'fast' | 'reviewer' | null;
-  /** Spec 2026-12-11: the due date of the nearest open clock, or null. */
+  /** Spec 2026-12-11: the due date (UTC) of the nearest open clock that has no condition, or null. */
   nextReportingDue: string | null;
-  /** Spec 2026-12-11: an open clock is past its due date. */
+  /** Spec 2026-12-11: an open clock that has no condition is past its due date (UTC). */
   reportingOverdue: boolean;
 }
 
@@ -102,9 +104,10 @@ export interface PendingItem {
 }
 export interface ReportabilityPendingAnswer {
   projectKey: string;
-  days: number;
   items: PendingItem[];
   more: number;
+  /** The project has more flagged complaints than one read takes; older ones may be missing. */
+  truncated: boolean;
   note: string;
 }
 

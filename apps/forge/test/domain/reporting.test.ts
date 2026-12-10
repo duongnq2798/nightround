@@ -11,6 +11,7 @@ import {
   type ReportabilityDecision,
   reportingClocks,
   reportingOverdue,
+  reportingToday,
   reportingView,
 } from '../../src/domain/reporting';
 import { record } from '../factories';
@@ -31,30 +32,66 @@ const DUE = {
 const TRI: Tri[] = ['YES', 'NO', 'UNKNOWN'];
 const flagged = (fact: Tri) => fact !== 'NO';
 
-/** The spec's table, row by row: which clocks show and with which condition. */
+/**
+ * The spec's table, row by row: which clocks show, with which condition, and which are
+ * conditional (fix round 1, B1: those never set the nearest deadline or "overdue").
+ */
 function expected(ae: AeFacts) {
   const any = flagged(ae.death) || flagged(ae.seriousInjury) || flagged(ae.malfunction);
   if (!any) return [];
-  const rows: { regime: Regime; rule: keyof typeof DUE; condition: string | null }[] = [
-    { regime: 'FDA', rule: '21 CFR 803.50(a)', condition: null },
-    { regime: 'FDA', rule: '21 CFR 803.53', condition: CONDITIONS.remedial },
-    { regime: 'EU_MDR', rule: 'Art. 87(3)', condition: null },
+  const malfunctionOnly = !flagged(ae.death) && !flagged(ae.seriousInjury);
+  type Row = {
+    regime: Regime;
+    rule: keyof typeof DUE;
+    condition: string | null;
+    conditional: boolean;
+  };
+  const rows: Row[] = [
+    {
+      regime: 'FDA',
+      rule: '21 CFR 803.50(a)',
+      condition: malfunctionOnly ? CONDITIONS.malfunctionFda : null,
+      conditional: false,
+    },
+    { regime: 'FDA', rule: '21 CFR 803.53', condition: CONDITIONS.remedial, conditional: true },
+    {
+      regime: 'EU_MDR',
+      rule: 'Art. 87(3)',
+      condition: malfunctionOnly ? CONDITIONS.malfunctionEu : null,
+      conditional: false,
+    },
   ];
-  if (flagged(ae.death)) rows.push({ regime: 'EU_MDR', rule: 'Art. 87(5)', condition: null });
-  else if (flagged(ae.seriousInjury)) {
-    rows.push({ regime: 'EU_MDR', rule: 'Art. 87(5)', condition: CONDITIONS.unanticipated });
+  if (flagged(ae.death)) {
+    rows.push({ regime: 'EU_MDR', rule: 'Art. 87(5)', condition: null, conditional: false });
+  } else if (flagged(ae.seriousInjury)) {
+    rows.push({
+      regime: 'EU_MDR',
+      rule: 'Art. 87(5)',
+      condition: CONDITIONS.unanticipated,
+      conditional: true,
+    });
   }
-  rows.push({ regime: 'EU_MDR', rule: 'Art. 87(4)', condition: CONDITIONS.publicHealth });
+  rows.push({
+    regime: 'EU_MDR',
+    rule: 'Art. 87(4)',
+    condition: CONDITIONS.publicHealth,
+    conditional: true,
+  });
   return rows.map((row) => ({ ...row, due: DUE[row.rule] }));
 }
 
-describe('the condition texts (spec 2026-12-11, verbatim)', () => {
-  it('match the spec', () => {
+describe('the condition texts (spec 2026-12-11, fix round 1)', () => {
+  it('match the spec, and say when the remedial and threat clocks start', () => {
     expect(CONDITIONS).toEqual({
       remedial:
-        'only if remedial action is needed to prevent an unreasonable risk of substantial harm, or FDA asked in writing',
+        'only if remedial action is needed to prevent an unreasonable risk of substantial harm, or FDA asked in writing; this clock starts when you become aware of that need or receive that request, which may be later than day 0',
       unanticipated: 'only if the deterioration in health was unanticipated',
-      publicHealth: 'only for a serious public health threat',
+      publicHealth:
+        'only for a serious public health threat; this clock starts when you become aware of the threat, which may be later than day 0',
+      malfunctionFda:
+        'only if a recurrence of the malfunction would be likely to cause or contribute to a death or serious injury',
+      malfunctionEu:
+        'only if the malfunction led, might have led or might lead to a death or a serious deterioration in health',
     });
   });
 });
@@ -74,7 +111,13 @@ describe('reportingClocks: the clock matrix', () => {
     it(`death ${ae.death}, serious injury ${ae.seriousInjury}, malfunction ${ae.malfunction}`, () => {
       const clocks = reportingClocks({ dayZero: DAY_ZERO, ae }, { regimes: BOTH, today: TODAY });
       expect(
-        clocks.map(({ regime, rule, due, condition }) => ({ regime, rule, due, condition })),
+        clocks.map(({ regime, rule, due, condition, conditional }) => ({
+          regime,
+          rule,
+          due,
+          condition,
+          conditional,
+        })),
       ).toEqual(expected(ae));
     });
   }
@@ -121,6 +164,15 @@ describe('clockStatus at the boundaries', () => {
     });
   });
 
+  it('says a conditional clock has passed, never that it is overdue', () => {
+    expect(clockStatus('2026-06-01', '2026-06-02', false, true)).toEqual({
+      status: 'passed',
+      daysLeft: -1,
+    });
+    expect(clockStatus('2026-06-01', '2026-06-01', false, true).status).toBe('due-today');
+    expect(clockStatus('2026-06-01', '2026-06-02', true, true).status).toBe('closed');
+  });
+
   it('is closed whatever the date once the regime is decided', () => {
     expect(clockStatus('2026-06-01', '2026-06-20', true)).toEqual({
       status: 'closed',
@@ -141,36 +193,90 @@ describe('clockStatus at the boundaries', () => {
       ['Art. 87(3)', 'closed'],
       ['Art. 87(4)', 'closed'],
     ]);
+    const later = reportingClocks(
+      { dayZero: DAY_ZERO, ae },
+      { regimes: BOTH, today: '2026-06-03' },
+    );
+    expect(later.map((c) => [c.rule, c.status])).toEqual([
+      ['21 CFR 803.50(a)', 'due'],
+      ['21 CFR 803.53', 'passed'],
+      ['Art. 87(3)', 'due'],
+      ['Art. 87(4)', 'passed'],
+    ]);
   });
 });
 
 describe('nearestOpen and reportingOverdue', () => {
   const ae: AeFacts = { death: 'NO', seriousInjury: 'NO', malfunction: 'YES' };
 
-  it('picks the open clock with the earliest due date', () => {
+  it('picks the open unconditional clock with the earliest due date', () => {
     const clocks = reportingClocks({ dayZero: DAY_ZERO, ae }, { regimes: BOTH, today: TODAY });
-    expect(nearestOpen(clocks)?.rule).toBe('Art. 87(4)');
+    expect(nearestOpen(clocks)?.rule).toBe('Art. 87(3)');
     const fdaOnly = reportingClocks(
       { dayZero: DAY_ZERO, ae },
       { regimes: BOTH, closed: ['EU_MDR'], today: TODAY },
     );
-    expect(nearestOpen(fdaOnly)?.rule).toBe('21 CFR 803.53');
+    expect(nearestOpen(fdaOnly)?.rule).toBe('21 CFR 803.50(a)');
+    const death = reportingClocks(
+      { dayZero: DAY_ZERO, ae: { death: 'UNKNOWN', seriousInjury: 'NO', malfunction: 'NO' } },
+      { regimes: BOTH, today: TODAY },
+    );
+    expect(nearestOpen(death)?.rule).toBe('Art. 87(5)');
+    const injury = reportingClocks(
+      { dayZero: DAY_ZERO, ae: { death: 'NO', seriousInjury: 'YES', malfunction: 'NO' } },
+      { regimes: BOTH, today: TODAY },
+    );
+    expect(nearestOpen(injury)?.rule).toBe('Art. 87(3)');
   });
 
-  it('gives null when every clock is closed, and overdue only for an open clock past its date', () => {
+  it('malfunction YES, EU MDR only, day 0 + 3: not overdue, and the nearest is Art. 87(3)', () => {
+    const clocks = reportingClocks(
+      { dayZero: DAY_ZERO, ae },
+      { regimes: ['EU_MDR'], today: '2026-05-25' },
+    );
+    expect(clocks.find((c) => c.rule === 'Art. 87(4)')?.status).toBe('passed');
+    expect(reportingOverdue(clocks)).toBe(false);
+    expect(nearestOpen(clocks)).toMatchObject({ rule: 'Art. 87(3)', due: '2026-06-06' });
+  });
+
+  it('gives null when every clock is closed, and overdue only for an open unconditional clock past its date', () => {
     const closed = reportingClocks(
       { dayZero: DAY_ZERO, ae },
       { regimes: BOTH, closed: BOTH, today: '2026-12-01' },
     );
     expect(nearestOpen(closed)).toBeNull();
     expect(reportingOverdue(closed)).toBe(false);
-    const late = reportingClocks({ dayZero: DAY_ZERO, ae }, { regimes: BOTH, today: '2026-05-25' });
+    const late = reportingClocks({ dayZero: DAY_ZERO, ae }, { regimes: BOTH, today: '2026-06-07' });
     expect(reportingOverdue(late)).toBe(true);
     const onTime = reportingClocks(
       { dayZero: DAY_ZERO, ae },
-      { regimes: BOTH, today: '2026-05-24' },
+      { regimes: BOTH, today: '2026-06-06' },
     );
     expect(reportingOverdue(onTime)).toBe(false);
+  });
+});
+
+describe('reportingToday (fix round 1, I3)', () => {
+  it("takes the caller's local date within one day of the UTC date", () => {
+    expect(reportingToday('2026-12-11', '2026-12-12')).toBe('2026-12-12');
+    expect(reportingToday('2026-12-11', '2026-12-10')).toBe('2026-12-10');
+    expect(reportingToday('2026-12-11', '2026-12-11')).toBe('2026-12-11');
+  });
+
+  it('keeps the UTC date for anything else', () => {
+    for (const local of [
+      '2026-12-13',
+      '2026-12-09',
+      '2026-02-30',
+      '2026-13-45',
+      '12/11/2026',
+      '',
+      42,
+      null,
+      undefined,
+    ]) {
+      expect(reportingToday('2026-12-11', local), String(local)).toBe('2026-12-11');
+    }
   });
 });
 
@@ -253,8 +359,8 @@ describe('reportingView', () => {
     expect(view.applies).toBe(true);
     expect(view.open).toBe(true);
     expect(view.regimes).toEqual([
-      { regime: 'FDA', decision: fda, earlier: null },
-      { regime: 'EU_MDR', decision: null, earlier: null },
+      { regime: 'FDA', decision: fda, superseded: [], earlier: null },
+      { regime: 'EU_MDR', decision: null, superseded: [], earlier: null },
     ]);
     expect(view.clocks.filter((c) => c.status === 'closed').map((c) => c.regime)).toEqual([
       'FDA',
@@ -276,7 +382,37 @@ describe('reportingView', () => {
     const older = decision({ determinationId: 'rec-0' });
     const view = reportingView(complaint, [older], BOTH, TODAY);
     expect(view.open).toBe(true);
-    expect(view.regimes[0]).toEqual({ regime: 'FDA', decision: null, earlier: older });
+    expect(view.regimes[0]).toEqual({
+      regime: 'FDA',
+      decision: null,
+      superseded: [],
+      earlier: older,
+    });
     expect(view.clocks.some((c) => c.status === 'closed')).toBe(false);
+  });
+
+  it('lets a later decision on the same determination supersede the earlier ones (fix round 1, I1)', () => {
+    const first = decision({ id: 'rd-1', decidedAt: '2026-05-23T10:00:00.000Z' });
+    const second = decision({
+      id: 'rd-2',
+      outcome: 'NOT_APPLICABLE',
+      rationale: null,
+      decidedAt: '2026-05-24T10:00:00.000Z',
+    });
+    const third = decision({
+      id: 'rd-3',
+      outcome: 'REPORTED',
+      reportedOn: '2026-05-25',
+      rationale: null,
+      decidedAt: '2026-05-25T10:00:00.000Z',
+    });
+    const other = decision({ id: 'rd-4', determinationId: 'rec-0' });
+    const view = reportingView(complaint, [second, other, third, first], BOTH, TODAY);
+    expect(view.regimes[0]).toEqual({
+      regime: 'FDA',
+      decision: third,
+      superseded: [second, first],
+      earlier: null,
+    });
   });
 });

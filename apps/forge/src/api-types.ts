@@ -56,20 +56,30 @@ export interface ReportingState {
   determinationId: string | null;
   /** A complaint with the reportability flag: the clocks run. */
   applies: boolean;
+  /** The date the clocks are read on: the caller's local date within a day of UTC (I3). */
+  today: string;
   clocks: ReportingClock[];
-  /** Each regime of the setting with its current decision, and the newest one on an older determination. */
-  decisions: { regime: Regime; decision: DecisionView | null; earlier: DecisionView | null }[];
+  /**
+   * Each regime of the setting with its current decision, the older decisions on the same
+   * determination it supersedes (newest first), and the newest one on an older determination.
+   */
+  decisions: {
+    regime: Regime;
+    decision: DecisionView | null;
+    superseded: DecisionView[];
+    earlier: DecisionView | null;
+  }[];
   /** Some regime of the setting has no current decision. */
   open: boolean;
 }
 
-/** One complaint on the Night round page's Reporting tab: its nearest open clock. */
+/** One complaint on the Night round page's Reporting tab: its nearest open unconditional clock. */
 export interface ReportingRow {
   issueKey: string;
   summary: string;
   dayZero: string;
   nearest: ReportingClock;
-  /** Open clocks of the request, the nearest included. */
+  /** Open unconditional clocks of the request, the nearest included. */
   openClocks: number;
 }
 
@@ -77,6 +87,10 @@ export interface ReportingPage {
   rows: ReportingRow[];
   /** Rows left out past the page's limit. */
   more: number;
+  /** The project has more flagged complaints than one read takes; older ones may be missing. */
+  truncated: boolean;
+  /** The date the clocks were read on. */
+  today: string;
 }
 
 export interface PanelState {
