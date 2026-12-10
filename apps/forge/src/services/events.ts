@@ -2,10 +2,10 @@ import type { DeterminationRecord } from '@nightround/contract';
 import { z } from 'zod';
 import type { MirrorState } from '../api-types';
 import {
-  bothErased,
   checkMirror,
   needsReopen,
   parseDeterminationProperty,
+  recordErased,
 } from '../domain/determination';
 import type { TriageReason } from '../domain/jobs';
 import {
@@ -87,8 +87,8 @@ export async function verifyDetermination(
   const parsed = parseDeterminationProperty(property);
   const named =
     parsed && parsed.recordId !== newest?.id ? await store.byId(parsed.recordId) : newest;
-  // Both copies erased (a closed account): only the hash stored with the record can prove them.
-  const storedHash = named && bothErased(parsed, named) ? await store.hashOf(named.id) : null;
+  // A record whose recorder was erased (a closed account) is checked against its stored hash.
+  const storedHash = named && recordErased(named) ? await store.hashOf(named.id) : null;
   const state = checkMirror(issueKey, property, named, storedHash);
   if (state === 'ok' && newest && named && newest.id !== named.id) return 'mismatch';
   return state;

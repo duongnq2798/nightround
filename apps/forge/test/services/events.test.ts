@@ -236,5 +236,14 @@ describe('verifyDetermination', () => {
     expect(await verifyDetermination('NRT-1', property, f.determinations)).toBe('ok');
     const forged = { ...property, hash: 'f'.repeat(64) };
     expect(await verifyDetermination('NRT-1', forged, f.determinations)).toBe('mismatch');
+    // Only the record erased: the property still names the recorder, pinned by the stored hash.
+    expect(await verifyDetermination('NRT-1', toProperty(original), f.determinations)).toBe('ok');
+    const otherRecorder = { ...original, decidedBy: 'acc-other' };
+    const misattributed = {
+      ...toProperty(original),
+      decidedBy: 'acc-other',
+      hash: determinationHash(otherRecorder),
+    };
+    expect(await verifyDetermination('NRT-1', misattributed, f.determinations)).toBe('mismatch');
   });
 });

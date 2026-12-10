@@ -157,12 +157,25 @@ describe('checkMirror (ruling R4)', () => {
   });
   it('accepts a record whose recorder was erased, when the rest of the property matches', () => {
     const erased = { ...stored, decidedBy: 'erased-account' };
-    expect(checkMirror('NRT-1', property, erased)).toBe('ok');
-    expect(checkMirror('NRT-1', { ...property, outcome: 'NOT_COMPLAINT' }, erased)).toBe(
+    const storedHash = determinationHash(stored);
+    expect(checkMirror('NRT-1', property, erased, storedHash)).toBe('ok');
+    expect(
+      checkMirror('NRT-1', { ...property, outcome: 'NOT_COMPLAINT' }, erased, storedHash),
+    ).toBe('mismatch');
+    expect(checkMirror('NRT-1', { ...property, hash: 'f'.repeat(64) }, erased, storedHash)).toBe(
       'mismatch',
     );
-    expect(checkMirror('NRT-1', { ...property, hash: 'f'.repeat(64) }, erased)).toBe('mismatch');
-    expect(checkMirror('NRT-1', property, { ...erased, rationale: 'Edited.' })).toBe('mismatch');
+    expect(checkMirror('NRT-1', property, { ...erased, rationale: 'Edited.' }, storedHash)).toBe(
+      'mismatch',
+    );
+  });
+  it('M2: an erased record pins the original recorder through the stored hash', () => {
+    const erased = { ...stored, decidedBy: 'erased-account' };
+    // Someone who knows the record's fields forges a property naming another person.
+    const other = { ...stored, decidedBy: 'acc-someone-else' };
+    const forged = { ...property, decidedBy: other.decidedBy, hash: determinationHash(other) };
+    expect(checkMirror('NRT-1', forged, erased, determinationHash(stored))).toBe('mismatch');
+    expect(checkMirror('NRT-1', property, erased)).toBe('mismatch');
   });
   it('accepts a property whose recorder was erased while the record still names them', () => {
     const erasedProperty = { ...property, decidedBy: 'erased-account' };
