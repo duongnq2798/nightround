@@ -12,7 +12,7 @@ import type { DemoDevices } from '../src/domain/demo/dataset';
 import type { WorkflowBundle, WorkflowUsage } from '../src/domain/gate';
 import type { EvalJob, ScanJob, TriageJob } from '../src/domain/jobs';
 import type { Json } from '../src/domain/json';
-import type { ReportabilityDecision } from '../src/domain/reporting';
+import type { Regime, ReportabilityDecision } from '../src/domain/reporting';
 import type { TransitionOption } from '../src/domain/safety-net';
 import {
   type GateRecord,
@@ -188,14 +188,17 @@ export class FakeDeterminations implements DeterminationStore {
   }
   /** Set to make the next flaggedComplaints read say it was cut. */
   flaggedTruncated = false;
-  async flaggedComplaints(projectKey: string) {
+  /** The regimes each flaggedComplaints call named. */
+  flaggedRegimes: Regime[][] = [];
+  async flaggedComplaints(projectKey: string, regimes: readonly Regime[]) {
+    this.flaggedRegimes.push([...regimes]);
     const keys = new Set(
       this.rows.map((r) => r.record.issueKey).filter((k) => k.startsWith(`${projectKey}-`)),
     );
     const latest = await this.latestForKeys([...keys]);
     const records = [...latest.values()]
       .filter((r) => r.outcome === 'COMPLAINT' && r.reportabilityFlag)
-      .sort((a, b) => a.issueKey.localeCompare(b.issueKey));
+      .sort((a, b) => a.dayZero.localeCompare(b.dayZero) || a.issueKey.localeCompare(b.issueKey));
     return { records, truncated: this.flaggedTruncated };
   }
   async deleteProject(projectKey: string) {

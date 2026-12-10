@@ -7,7 +7,7 @@ import {
   toRow as decisionToRow,
   REPORTABILITY_COLUMNS,
 } from '../domain/reportability-row';
-import type { ReportabilityDecision } from '../domain/reporting';
+import { normalizeRegimes, type Regime, type ReportabilityDecision } from '../domain/reporting';
 import { PROJECT_KEY_RE } from '../domain/settings';
 import type {
   DeterminationStore,
@@ -282,13 +282,17 @@ export class SqlDeterminations implements DeterminationStore {
 
   async flaggedComplaints(
     projectKey: string,
+    regimes: readonly Regime[],
   ): Promise<{ records: DeterminationRecord[]; truncated: boolean }> {
     const like = projectLike(projectKey);
+    const tracked = normalizeRegimes(regimes);
     await this.ready();
     // The newest record per issue first, then the filter: an issue whose newest record is not a
-    // flagged complaint is left out even when an older one was. One row past the cap tells
-    // whether the read was cut.
-    const rows = await this.db.rows(FLAGGED_COMPLAINTS, [like]);
+    // flagged complaint is left out even when an older one was. Fix round 2, N2: a complaint
+    // decided for every tracked regime on that record has no open clock, so it does not count
+    // toward the cap, and the oldest day 0 (the most urgent) comes first. One row past the cap
+    // tells whether the read was cut.
+    const rows = await this.db.rows(flaggedComplaintsSql(tracked.length), [like, ...tracked]);
     return {
       records: rows.slice(0, MAX_PROJECT_RECORDS).map(fromRow),
       truncated: rows.length > MAX_PROJECT_RECORDS,
@@ -304,7 +308,17 @@ export class SqlDeterminations implements DeterminationStore {
 
 const marks = (values: unknown[]) => values.map(() => '?').join(', ');
 
-const FLAGGED_COMPLAINTS = `SELECT ${DETERMINATION_COLUMNS.join(', ')} FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY issue_key ORDER BY decided_at DESC, id DESC) AS rn FROM determination WHERE issue_key LIKE ?) newest WHERE rn = 1 AND outcome = 'COMPLAINT' AND reportability_flag = 1 ORDER BY issue_key LIMIT ${MAX_PROJECT_RECORDS + 1}`;
+const DECIDED_FOR_REGIME =
+  'EXISTS (SELECT 1 FROM reportability_decision decided WHERE decided.issue_key = newest.issue_key AND decided.determination_id = newest.id AND decided.regime = ?)';
+
+/** The flagged complaints read, with one bound regime per tracked regime. */
+function flaggedComplaintsSql(regimeCount: number): string {
+  const decided =
+    regimeCount > 0
+      ? ` AND NOT (${Array.from({ length: regimeCount }, () => DECIDED_FOR_REGIME).join(' AND ')})`
+      : '';
+  return `SELECT ${DETERMINATION_COLUMNS.join(', ')} FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY issue_key ORDER BY decided_at DESC, id DESC) AS rn FROM determination WHERE issue_key LIKE ?) newest WHERE rn = 1 AND outcome = 'COMPLAINT' AND reportability_flag = 1${decided} ORDER BY day_zero, issue_key LIMIT ${MAX_PROJECT_RECORDS + 1}`;
+}
 
 /** Keys per `IN (...)` list when reading decisions for many requests. */
 export const DECISION_KEY_CHUNK = 100;

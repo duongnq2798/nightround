@@ -242,7 +242,8 @@ describe('reportabilityPending (R7)', () => {
   it('reads decisions for exactly the flagged complaints, not the newest of the project (I2)', async () => {
     const f = await seeded();
     await reportabilityPending({}, f.deps);
-    expect(f.reportability.asked).toEqual([['CORV-1', 'CORV-4', 'CORV-5', 'CORV-6']]);
+    expect(f.reportability.asked).toEqual([['CORV-4', 'CORV-6', 'CORV-1', 'CORV-5']]);
+    expect(f.determinations.flaggedRegimes).toEqual([['FDA', 'EU_MDR']]);
   });
 });
 

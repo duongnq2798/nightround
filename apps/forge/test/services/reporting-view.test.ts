@@ -73,7 +73,9 @@ describe('getReporting: the Reporting tab (spec 2026-12-11)', () => {
     // 803.50(a) and Art. 87(3): the open clocks with no condition.
     expect(page.rows[0]).toMatchObject({ dayZero: '2026-11-10', openClocks: 2 });
     // I2: decisions are read for exactly the flagged complaints of the project.
-    expect(f.reportability.asked).toEqual([['CORV-1', 'CORV-2', 'CORV-3', 'CORV-4', 'CORV-6']]);
+    // N2: in the read's order, oldest day 0 first, with the tracked regimes passed to the read.
+    expect(f.reportability.asked).toEqual([['CORV-2', 'CORV-6', 'CORV-3', 'CORV-4', 'CORV-1']]);
+    expect(f.determinations.flaggedRegimes).toEqual([['FDA', 'EU_MDR']]);
   });
 
   it('shows only the clocks of the regimes the site tracks', async () => {

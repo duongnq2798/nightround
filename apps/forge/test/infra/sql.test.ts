@@ -748,13 +748,27 @@ describe('SqlDeterminations history and project reads', () => {
       row('rec-3', 'MY_P-1', '2026-12-01T10:00:00.000Z'),
       row('rec-2', 'MY_P-2', '2026-12-01T08:00:00.000Z'),
     ]);
-    const read = await new SqlDeterminations(db, ready).flaggedComplaints('MY_P');
+    const read = await new SqlDeterminations(db, ready).flaggedComplaints('MY_P', [
+      'FDA',
+      'EU_MDR',
+    ]);
     expect(read.records.map((r) => r.id)).toEqual(['rec-3', 'rec-2']);
     expect(read.truncated).toBe(false);
+    // Fix round 2, N2: complaints decided for every tracked regime on their newest determination
+    // do not count toward the cap, and the oldest day 0 (the most urgent) comes first.
     expect(db.statements[0]?.statement).toBe(
-      "SELECT id, issue_key, outcome, allegation_quote, categories, ae_death, ae_serious_injury, ae_malfunction, day_zero, day_zero_source, rationale, reportability_flag, path, triage_mode, decided_by, decided_at, supersedes_id, hash FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY issue_key ORDER BY decided_at DESC, id DESC) AS rn FROM determination WHERE issue_key LIKE ?) newest WHERE rn = 1 AND outcome = 'COMPLAINT' AND reportability_flag = 1 ORDER BY issue_key LIMIT 5001",
+      "SELECT id, issue_key, outcome, allegation_quote, categories, ae_death, ae_serious_injury, ae_malfunction, day_zero, day_zero_source, rationale, reportability_flag, path, triage_mode, decided_by, decided_at, supersedes_id, hash FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY issue_key ORDER BY decided_at DESC, id DESC) AS rn FROM determination WHERE issue_key LIKE ?) newest WHERE rn = 1 AND outcome = 'COMPLAINT' AND reportability_flag = 1 AND NOT (EXISTS (SELECT 1 FROM reportability_decision decided WHERE decided.issue_key = newest.issue_key AND decided.determination_id = newest.id AND decided.regime = ?) AND EXISTS (SELECT 1 FROM reportability_decision decided WHERE decided.issue_key = newest.issue_key AND decided.determination_id = newest.id AND decided.regime = ?)) ORDER BY day_zero, issue_key LIMIT 5001",
     );
-    expect(db.statements[0]?.params).toEqual(['MY\\_P-%']);
+    expect(db.statements[0]?.params).toEqual(['MY\\_P-%', 'FDA', 'EU_MDR']);
+  });
+
+  it('leaves out complaints decided for the one tracked regime', async () => {
+    const { db, ready } = setup(() => []);
+    await new SqlDeterminations(db, ready).flaggedComplaints('MY_P', ['EU_MDR']);
+    expect(db.statements[0]?.statement).toBe(
+      "SELECT id, issue_key, outcome, allegation_quote, categories, ae_death, ae_serious_injury, ae_malfunction, day_zero, day_zero_source, rationale, reportability_flag, path, triage_mode, decided_by, decided_at, supersedes_id, hash FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY issue_key ORDER BY decided_at DESC, id DESC) AS rn FROM determination WHERE issue_key LIKE ?) newest WHERE rn = 1 AND outcome = 'COMPLAINT' AND reportability_flag = 1 AND NOT (EXISTS (SELECT 1 FROM reportability_decision decided WHERE decided.issue_key = newest.issue_key AND decided.determination_id = newest.id AND decided.regime = ?)) ORDER BY day_zero, issue_key LIMIT 5001",
+    );
+    expect(db.statements[0]?.params).toEqual(['MY\\_P-%', 'EU_MDR']);
   });
 
   it('says when more flagged complaints exist than it read', async () => {
@@ -762,16 +776,16 @@ describe('SqlDeterminations history and project reads', () => {
       row(`rec-${i}`, `MY_P-${i}`, '2026-12-01T10:00:00.000Z'),
     );
     const { db, ready } = setup(() => rows);
-    const read = await new SqlDeterminations(db, ready).flaggedComplaints('MY_P');
+    const read = await new SqlDeterminations(db, ready).flaggedComplaints('MY_P', ['FDA']);
     expect(read.records).toHaveLength(5000);
     expect(read.truncated).toBe(true);
   });
 
   it('refuses a key that is not a project key, before any statement', async () => {
     const { db, ready } = setup();
-    await expect(new SqlDeterminations(db, ready).flaggedComplaints("X' OR 1=1")).rejects.toThrow(
-      'Invalid project key.',
-    );
+    await expect(
+      new SqlDeterminations(db, ready).flaggedComplaints("X' OR 1=1", ['FDA']),
+    ).rejects.toThrow('Invalid project key.');
     expect(db.statements).toHaveLength(0);
   });
 });

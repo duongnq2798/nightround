@@ -39,7 +39,7 @@ export async function openComplaints(
   today: string,
   deps: Deps,
 ): Promise<{ open: OpenComplaint[]; truncated: boolean }> {
-  const { records, truncated } = await deps.determinations.flaggedComplaints(projectKey);
+  const { records, truncated } = await deps.determinations.flaggedComplaints(projectKey, regimes);
   if (records.length === 0) return { open: [], truncated };
   const byIssue = decisionsByIssue(
     await deps.reportability.forIssues(records.map((record) => record.issueKey)),
