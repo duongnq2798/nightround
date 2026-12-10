@@ -94,7 +94,13 @@ describe('personal data lines (spec 2026-12-11, fix round I3)', () => {
       'Last attempt 2026-12-11 03:00 UTC: 1,200 of 1,200 accounts reported, 2 closed, 1 updated.',
     );
     expect(lines.attempt({ ...attempt, failedBatches: 2, status: null })).toContain(
-      '2 requests refused (no answer)',
+      '2 requests refused (no answer), sent again on the next daily run',
+    );
+    expect(lines.attempt({ ...attempt, status: 429 })).toContain(
+      '1 request refused (HTTP 429), sent again on the next daily run.',
+    );
+    expect(lines.attempt({ ...attempt, failedBatches: 2, status: 400 })).toContain(
+      '2 requests refused (HTTP 400), skipped until the next cycle.',
     );
   });
   it('count what waits for erasure, and warn when no reviewer is left', () => {

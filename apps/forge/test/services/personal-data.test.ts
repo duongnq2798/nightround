@@ -315,6 +315,55 @@ describe('runPersonalData: the report', () => {
     noIds(f);
   });
 
+  it('a 4xx other than 429 skips that request and the cycle goes on; Health counts the skips', async () => {
+    const f = setup({
+      replies: [
+        { reject: { status: 400 } },
+        [{ accountId: 'acc-095', status: 'closed' }],
+        { reject: { status: 400 } },
+      ],
+    });
+    stored(f, 200);
+    const run = await runPersonalData(f.deps);
+    expect(firstIds(f)).toEqual(['acc-000', 'acc-090', 'acc-180']);
+    expect(run.report).toMatchObject({
+      accounts: 200,
+      reported: 90,
+      closed: 1,
+      failedBatches: 2,
+      status: 400,
+    });
+    // Answered or skipped with a 4xx: the cycle is complete, and the 7 days start.
+    expect(f.state.last).toMatchObject({ reportedAt: START, cycle: null });
+    expect(f.health.errors.map((e) => [e.source, e.kind])).toEqual([
+      ['personalData', 'ReportRefused 400 x2'],
+    ]);
+    expect(f.log.lines.filter((l) => l.level === 'warn').map((l) => l.data)).toEqual([
+      { status: 400, batch: 90, notReported: 90 },
+      { status: 400, batch: 20, notReported: 20 },
+    ]);
+    expect(f.accounts.others.find((o) => o.accountId === 'acc-095')).toBeUndefined();
+    noIds(f);
+    f.nextDay();
+    expect((await runPersonalData(f.deps)).report).toBeNull();
+    expect(f.reporter.calls).toHaveLength(3);
+  });
+
+  it('a 403 after a 429 on the resumed day: the 429 request is sent again, the 403 one skipped', async () => {
+    const f = setup({
+      replies: [[], { reject: { status: 429 } }, { reject: { status: 403 } }, []],
+    });
+    stored(f, 200);
+    await runPersonalData(f.deps);
+    expect(f.state.last).toMatchObject({ reportedAt: null, cycle: { after: 'acc-089' } });
+    f.nextDay();
+    const next = await runPersonalData(f.deps);
+    expect(firstIds(f)).toEqual(['acc-000', 'acc-090', 'acc-090', 'acc-180']);
+    expect(next.report).toMatchObject({ reported: 110, failedBatches: 2, status: 403 });
+    expect(f.state.last).toMatchObject({ cycle: null });
+    expect(f.health.errors.map((e) => e.kind)).toEqual(['ReportRefused 429', 'ReportRefused 403']);
+  });
+
   it('a network error is a refusal with no status', async () => {
     const f = setup({ replies: [{ reject: new Error('socket hang up acc-a') }] });
     f.accounts.others.push({ accountId: 'acc-a', updatedAt: '2026-11-01T00:00:00.000Z' });

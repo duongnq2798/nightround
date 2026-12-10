@@ -62,8 +62,8 @@ export interface PersonalDataRun {
 
 /**
  * The daily personal data run (spec 2026-12-11, fix rounds). A report cycle sends every stored
- * account ID, with the newest time Nightround wrote it, in account ID order; a refused request
- * stops the day, and the next daily run resumes at it. Each account Atlassian says is closed goes
+ * account ID, with the newest time Nightround wrote it, in account ID order. A 429, a 5xx or no
+ * answer stops the day, and the next daily run resumes at that request; another 4xx skips it. Each account Atlassian says is closed goes
  * on a work list in KVS. Seven days after a cycle completes, the next one starts. Every day the
  * run works through the list within a time budget. Logs and Health hold counts, kinds and a status
  * code, never an account ID or an issue key; Health gets at most one row per kind per run (N7).
@@ -97,7 +97,7 @@ export async function runPersonalData(deps: PersonalDataDeps): Promise<PersonalD
       cycle: null,
     });
   } else if (reportDue(lastRead.value, start)) {
-    const cycle = await reportAccounts(deps, start, lastRead.value);
+    const cycle = await reportAccounts(deps, start, lastRead.value, note);
     report = cycle.counts;
     state = addPending(state, cycle.closed, start);
     // The work list first: a closed account must not be lost if the run stops later.
@@ -110,7 +110,6 @@ export async function runPersonalData(deps: PersonalDataDeps): Promise<PersonalD
     });
     const { status: _status, ...counts } = report;
     deps.log.info('personal data reported', { ...counts, complete: cycle.complete });
-    if (cycle.refused) note(`ReportRefused ${report.status ?? 'network'}`);
   }
   const erasure = await eraseClosed(deps, state, deadline, note);
   deps.log.info('personal data erasure', { ...erasure });
@@ -125,23 +124,34 @@ interface CycleRun {
   closed: string[];
   startedAt: string;
   after: string | null;
-  /** Every request of the cycle has been answered. */
+  /** Every request of the cycle has been answered, or skipped after a 4xx. */
   complete: boolean;
   /** This run sent at least one request. */
   sent: boolean;
-  refused: boolean;
+  /** A refusal stopped the day; the next daily run resumes at the refused request. */
+  stopped: boolean;
 }
 
 /**
- * Sends the requests of the open cycle, or of a new one, in account ID order (N3). The first
- * refusal stops the day: the next daily run resumes at that request, so no account is sent twice
- * in a cycle and none is skipped. An account stored after the cursor passed its place waits for
- * the next cycle.
+ * True for a 4xx other than 429 (a malformed request, 401, 403): the same request would be refused
+ * again, so the cycle goes on without it. A 429, a 5xx or no answer may pass by tomorrow.
+ */
+export function skipsRequest(status: number | null): boolean {
+  return status !== null && status >= 400 && status < 500 && status !== 429;
+}
+
+/**
+ * Sends the requests of the open cycle, or of a new one, in account ID order (N3). A 429, a 5xx
+ * or no answer stops the day: the next daily run resumes at that request, so no account is sent
+ * twice in a cycle. Another 4xx skips that request, noted in Health; its accounts are reported
+ * again by the next cycle. An account stored after the cursor passed its place waits for the next
+ * cycle.
  */
 async function reportAccounts(
   deps: PersonalDataDeps,
   now: Date,
   last: LastReport | null,
+  note: (kind: string) => void,
 ): Promise<CycleRun> {
   const open = last?.cycle ?? null;
   const settings = await deps.settings.settings();
@@ -165,7 +175,7 @@ async function reportAccounts(
     after,
     complete: false,
     sent: false,
-    refused: false,
+    stopped: false,
   };
   const closed = new Set<string>();
   let done = 0;
@@ -186,18 +196,25 @@ async function reportAccounts(
       const status = rejectionStatus(error);
       counts.failedBatches += 1;
       counts.status = status;
-      run.refused = true;
+      note(`ReportRefused ${status ?? 'network'}`);
+      const skip = skipsRequest(status);
       deps.log.warn('personal data report refused', {
         status,
         batch: batch.length,
-        notReported: pending.length - done,
+        notReported: skip ? batch.length : pending.length - done,
       });
-      break;
+      if (!skip) {
+        run.stopped = true;
+        break;
+      }
+      // Sending the same request again would be refused again: the cycle goes on without it.
+      run.after = batch[batch.length - 1]?.accountId ?? run.after;
+      done += batch.length;
     }
   }
   counts.closed += closed.size;
   run.closed = [...closed];
-  run.complete = !run.refused;
+  run.complete = !run.stopped;
   return run;
 }
 

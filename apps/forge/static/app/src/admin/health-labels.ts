@@ -69,7 +69,7 @@ export const HEALTH = {
     }) =>
       `Last attempt ${utcMinute(a.at)} UTC: ${figure(a.reported)} of ${figure(a.accounts)} accounts reported, ${figure(a.closed)} closed, ${figure(a.updated)} updated${
         a.failedBatches > 0
-          ? `; ${figure(a.failedBatches)} ${a.failedBatches === 1 ? 'request' : 'requests'} refused (${a.status === null ? 'no answer' : `HTTP ${a.status}`}), sent again on the next daily run`
+          ? `; ${figure(a.failedBatches)} ${a.failedBatches === 1 ? 'request' : 'requests'} refused (${a.status === null ? 'no answer' : `HTTP ${a.status}`}), ${a.status !== null && a.status >= 400 && a.status < 500 && a.status !== 429 ? 'skipped until the next cycle' : 'sent again on the next daily run'}`
           : ''
       }.`,
     waiting: (accounts: number, oldestDays: number | null) =>
