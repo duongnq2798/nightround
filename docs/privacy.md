@@ -1,6 +1,6 @@
 # Nightround privacy policy
 
-Last updated: 4 December 2026.
+Last updated: 11 December 2026.
 
 Nightround is a Forge app for Jira Service Management. It helps a team find medical device complaints that were closed as ordinary support requests. This page says what data the app reads, what it stores, where that data lives, and who can see it.
 
@@ -24,7 +24,7 @@ In the app's Forge storage on your site:
 
 - **Determinations.** For each recorded determination: the issue key, the outcome, the quoted sentence, the deficiency categories, the adverse-event answers, day 0, an optional rationale, and the Atlassian account ID and time of the person who recorded it.
 - **Night rounds and findings.** For each round: the project, the window, the account ID of the person who started it, and the counts. For each finding: the issue key, the quoted sentences, the categories and lots, the account ID that closed the request, and the account ID and reason of a person who dismissed the finding.
-- **Reportability decisions.** For each decision a reviewer records: the issue key, the determination it answers, the regime (FDA or EU MDR), the outcome, the report date and reference or a rationale, and the Atlassian account ID (`decided_by`) and time of the reviewer. Rows are only added, never changed.
+- **Reportability decisions.** For each decision a reviewer records: the issue key, the determination it answers, the regime (FDA or EU MDR), the outcome, the report date and reference or a rationale, and the Atlassian account ID (`decided_by`) and time of the reviewer. Rows are only added; the one change ever made is the erasure of a closed account (see [Closed accounts](#closed-accounts)).
 - **Triage results.** The suggestion and its quotes for a request's text, keyed by a hash of that text.
 - **Devices and lots.** Device identifiers, lot numbers and complaint counts per lot.
 - **Settings.** The protected project keys, the account IDs of designated reviewers, the night round window, the reporting regimes and the daily caps.
@@ -37,6 +37,10 @@ Error kinds older than 30 days are deleted. Other records are kept so that a det
 ## Personal data
 
 The only personal data Nightround stores is Atlassian account IDs, as listed above. It stores no names, email addresses or profile data. Ticket text can mention people, and the quotes Nightround stores come from that text. Nightround uses no analytics, no tracking and no cookies of its own, and shares no data with any third party.
+
+## Closed accounts
+
+Once a week Nightround reports every Atlassian account ID it stores to Atlassian, through the Personal data reporting API, with the last time it wrote each one. For an account Atlassian says is closed, Nightround erases what it holds: the account leaves the designated reviewers, and in every record that names it (a determination, a night round, a finding, a reportability decision) the account ID is replaced by the fixed marker `erased-account`. Nothing else in the record changes, so the audit trail keeps what was decided and when, without the person; the app shows "a deleted account" where it named them. This is the only change ever made to a determination or a reportability decision. The two issue properties Nightround writes in Jira keep their copy. The account ID `unknown` is never reported, and the report's log lines hold counts and an HTTP status only, never an account ID. When Atlassian refuses a report, the next weekly run sends it again.
 
 ## Decision support
 

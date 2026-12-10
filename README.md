@@ -354,6 +354,7 @@ S6, the Rovo agent reading a determination through the probe's action:
 ## Safety, privacy and data
 
 - **Patient data stays small.** Nightround stores keys, dates and short quotes of at most 300 characters. It stores no names, addresses or phone numbers. When the app is uninstalled, Forge deletes its data.
+- **Closed accounts are erased.** Once a week Nightround reports the account IDs it stores through Atlassian's Personal data reporting API, and erases each account Atlassian says is closed ([privacy notes](docs/privacy.md#closed-accounts)).
 - **No egress.** Forge LLM keeps ticket text inside Atlassian; there is no external model and no external server. A custom REST API through a web trigger was cut: the data contract, MCP and Automation cover integrations, and dynamic web triggers are not eligible for Runs on Atlassian ([spec §13](docs/superpowers/specs/2026-11-18-nightround-design.md#13-settled-decisions)).
 - **Runs on Atlassian is guarded.** `apps/forge/test/runs-on-atlassian.test.ts` fails when the manifest declares egress, a remote, an endpoint, a web trigger or containers.
 - **Permissions are respected.** Rovo and MCP actions run as the caller and filter every result with JQL under the caller's permissions.
