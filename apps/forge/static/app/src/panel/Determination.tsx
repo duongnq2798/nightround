@@ -53,7 +53,7 @@ export function DeterminationSummary({
   view: DeterminationView;
   state: Pick<PanelState, 'reporting' | 'today' | 'canReview'>;
   busy: boolean;
-  onRecord: (payload: ReportabilityPayload) => void;
+  onRecord: (payload: ReportabilityPayload) => Promise<string | null>;
   ref?: Ref<HTMLElement>;
 }) {
   return (

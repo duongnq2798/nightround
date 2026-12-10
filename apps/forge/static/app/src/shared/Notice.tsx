@@ -1,6 +1,6 @@
 import Heading from '@atlaskit/heading';
 import { Box, Stack } from '@atlaskit/primitives/compiled';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { type NoticeTone, noticeBackground, noticeRole } from './notice-tone';
 
 /**
@@ -13,12 +13,15 @@ export function Notice({
   tone,
   title,
   headingLevel = 'h2',
+  headingRef,
   children,
 }: {
   tone: NoticeTone;
   title?: string;
   /** h2 beside the panel's sections, h3 inside one, h4 inside a wizard step. */
   headingLevel?: 'h2' | 'h3' | 'h4';
+  /** A heading that takes focus when the notice opens (fix round 2, N3). */
+  headingRef?: Ref<HTMLHeadingElement>;
   children: ReactNode;
 }) {
   return (
@@ -31,7 +34,7 @@ export function Notice({
       >
         <Stack space="space.100">
           {title && (
-            <Heading size="small" as={headingLevel}>
+            <Heading size="small" as={headingLevel} ref={headingRef}>
               {title}
             </Heading>
           )}

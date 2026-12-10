@@ -7,7 +7,7 @@ import {
   clockRule,
   clockStatusText,
   conditionText,
-  confirmLine,
+  confirmLines,
   decisionFormIssues,
   decisionLine,
   dueText,
@@ -133,15 +133,39 @@ describe('decision lines', () => {
     expect(supersededLine(decision())).toBe(
       'Superseded: reported on 2026-11-29, recorded by Riley Reviewer on 2026-11-30 03:01 UTC.',
     );
+    // Fix round 2, N3: every field the write will keep, each with its label.
     expect(
-      confirmLine({
+      confirmLines({
         determinationId: 'rec-1',
         regime: 'FDA',
         outcome: 'REPORTED',
         reportedOn: '2026-12-10',
         reference: 'MDR 1',
       }),
-    ).toBe('FDA: reported on 2026-12-10, reference MDR 1.');
+    ).toEqual([
+      'Regime: FDA',
+      'Decision: Reported',
+      'Date the report was sent: 2026-12-10',
+      'Reference: MDR 1',
+    ]);
+    expect(
+      confirmLines({
+        determinationId: 'rec-1',
+        regime: 'EU_MDR',
+        outcome: 'NOT_REPORTABLE',
+        rationale: 'No serious deterioration in health.',
+      }),
+    ).toEqual([
+      'Regime: EU MDR',
+      'Decision: Not reportable',
+      'Rationale: No serious deterioration in health.',
+    ]);
+    expect(
+      confirmLines({ determinationId: 'rec-1', regime: 'FDA', outcome: 'NOT_APPLICABLE' }),
+    ).toEqual(['Regime: FDA', 'Decision: Not applicable (the device is not on this market)']);
+    expect(REPORTING.notRecorded('The determination changed.')).toBe(
+      'Not recorded: The determination changed.',
+    );
     expect(REPORTING.confirmQuestion).toBe(
       'Record this decision? It is kept permanently; a later decision supersedes it but does not erase it.',
     );

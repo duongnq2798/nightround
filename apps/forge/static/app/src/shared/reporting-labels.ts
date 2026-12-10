@@ -42,6 +42,8 @@ export const REPORTING = {
   confirmQuestion:
     'Record this decision? It is kept permanently; a later decision supersedes it but does not erase it.',
   confirm: 'Record decision',
+  /** N3: a refused write, said inside the confirm notice. */
+  notRecorded: (message: string) => `Not recorded: ${message}`,
   back: 'Back to the form',
   cancel: 'Cancel',
   checkForm: 'Check the form',
@@ -135,13 +137,21 @@ export const earlierLine = (decision: DecisionView) =>
 export const supersededLine = (decision: DecisionView) =>
   `Superseded: ${SHORT_OUTCOME[decision.outcome]}${decision.outcome === 'REPORTED' && decision.reportedOn ? ` on ${decision.reportedOn}` : ''}, recorded by ${decision.decidedByName ?? 'a reviewer'} on ${shortTime(decision.decidedAt)}.`;
 
-/** I1: what the confirm step says will be recorded. */
-export function confirmLine(payload: ReportabilityPayload): string {
-  return `${REGIME_LABEL[payload.regime]}: ${outcomeText({
-    outcome: payload.outcome,
-    reportedOn: payload.reportedOn ?? null,
-    reference: payload.reference ?? null,
-  })}.`;
+const CONFIRM_OUTCOME: Record<DecisionOutcome, string> = {
+  REPORTED: 'Reported',
+  NOT_REPORTABLE: 'Not reportable',
+  NOT_APPLICABLE: 'Not applicable (the device is not on this market)',
+};
+
+/** I1 and fix round 2, N3: every field the write will keep, each with its label. */
+export function confirmLines(payload: ReportabilityPayload): string[] {
+  return [
+    `Regime: ${REGIME_LABEL[payload.regime]}`,
+    `Decision: ${CONFIRM_OUTCOME[payload.outcome]}`,
+    ...(payload.reportedOn ? [`${REPORTING.reportedOnLabel}: ${payload.reportedOn}`] : []),
+    ...(payload.reference ? [`Reference: ${payload.reference}`] : []),
+    ...(payload.rationale ? [`Rationale: ${payload.rationale}`] : []),
+  ];
 }
 
 export interface DecisionForm {

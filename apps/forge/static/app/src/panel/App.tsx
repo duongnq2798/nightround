@@ -77,18 +77,34 @@ export function App() {
     };
   }, [load]);
 
-  const act = async (
-    key: 'rerun' | 'submit' | 'recordReportability',
-    payload?: SubmitPayload | ReportabilityPayload,
-  ) => {
+  const act = async (key: 'rerun' | 'submit', payload?: SubmitPayload) => {
     setBusy(true);
     try {
       // I3: every call sends the local date, so the clocks read on the reviewer's today.
       setState(await call<PanelState>(key, { ...payload, localToday: localToday() }));
       setError(null);
-      if (key === 'submit' || key === 'recordReportability') focusRecord.current = true;
+      if (key === 'submit') focusRecord.current = true;
     } catch (e) {
       setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /**
+   * Fix round 2, N3: a reportability decision. A refusal is returned, so the confirm notice says
+   * it where the reviewer is; on success the recorded line takes focus (Reporting.tsx).
+   */
+  const recordDecision = async (payload: ReportabilityPayload): Promise<string | null> => {
+    setBusy(true);
+    try {
+      setState(
+        await call<PanelState>('recordReportability', { ...payload, localToday: localToday() }),
+      );
+      setError(null);
+      return null;
+    } catch (e) {
+      return messageOf(e);
     } finally {
       setBusy(false);
     }
@@ -142,7 +158,7 @@ export function App() {
           view={state.determination}
           state={state}
           busy={busy}
-          onRecord={(p) => void act('recordReportability', p)}
+          onRecord={recordDecision}
           ref={record}
         />
       )}

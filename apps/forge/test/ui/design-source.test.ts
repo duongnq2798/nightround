@@ -59,6 +59,29 @@ describe('panel design (Task 14 design critique on live screenshots)', () => {
     expect(reporting).toContain('{REPORTING.lead}');
   });
 
+  // Fix round 2, N3: the confirm step keeps keyboard focus where the person is (WCAG 2.4.3), and a
+  // refused write is said where they look.
+  it('moves focus through the confirm step and says a refused write inside it', () => {
+    const reporting =
+      sources.find(({ file }) => /panel[\\/]Reporting\.tsx$/.test(file))?.body ?? '';
+    const app = sources.find(({ file }) => /panel[\\/]App\.tsx$/.test(file))?.body ?? '';
+    // Opening the confirm notice focuses its heading.
+    expect(reporting).toContain('headingRef={confirmHeading}');
+    expect(reporting).toMatch(/if \(review\) \{\s*focusTarget\(confirmHeading\.current\)/);
+    // Back to the form focuses its first control: the chosen outcome.
+    expect(reporting).toContain("querySelector<HTMLInputElement>('input:checked, input')");
+    // A recorded decision takes focus on its line.
+    expect(reporting).toContain('focusTarget(lineRefs.current[recorded]');
+    // A refused write shows inside the confirm notice, as an alert.
+    expect(reporting).toMatch(/role="alert"[\s\S]*REPORTING\.notRecorded\(failure\)/);
+    // The confirm summary lists every field it will keep.
+    expect(reporting).toContain('confirmLines(review).map(');
+    // The panel's general error is not where a refused decision goes, and focus is not sent to the
+    // determination record after one.
+    expect(app).not.toMatch(/key === 'recordReportability'/);
+    expect(app).toContain("call<PanelState>('recordReportability'");
+  });
+
   // Final review minor 9: a triage that arrives after the form was filled must not change the hint.
   it('says where the prefilled adverse-event answers came from, as of when the form was filled', () => {
     expect(form).toContain('Adverse event answers are prefilled from');

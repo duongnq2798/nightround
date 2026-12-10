@@ -5,7 +5,7 @@ import { Inline, Stack, Text } from '@atlaskit/primitives/compiled';
 import { RadioGroup } from '@atlaskit/radio';
 import TextArea from '@atlaskit/textarea';
 import Textfield from '@atlaskit/textfield';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReportabilityPayload, ReportingState } from '../../../../src/api-types';
 import type { DecisionOutcome, Regime } from '../../../../src/domain/reporting';
 import { errorIdFor, Field } from '../shared/Field';
@@ -15,7 +15,7 @@ import {
   clockRule,
   clockStatusText,
   conditionText,
-  confirmLine,
+  confirmLines,
   type DecisionField,
   type DecisionForm,
   decisionFormIssues,
@@ -32,6 +32,16 @@ import {
 } from '../shared/reporting-labels';
 
 /**
+ * Moves keyboard focus to an element that is not focusable by itself, such as a heading or a line
+ * of text (WCAG 2.4.3); -1 keeps it out of the tab order.
+ */
+function focusTarget(element: HTMLElement | null | undefined) {
+  if (!element) return;
+  element.setAttribute('tabindex', '-1');
+  element.focus();
+}
+
+/**
  * Spec 2026-12-11: one regime's Record reportability form, for designated reviewers. With a
  * current decision it changes it (fix round 1, I1): the newer row supersedes the older, which
  * stays in the history. A confirm step comes before the append-only write.
@@ -44,6 +54,7 @@ function RecordForm({
   today,
   busy,
   onRecord,
+  onRecorded,
 }: {
   regime: Regime;
   /** The regime has a current decision: the form records a newer one. */
@@ -52,12 +63,29 @@ function RecordForm({
   dayZero: string;
   today: string;
   busy: boolean;
-  onRecord: (payload: ReportabilityPayload) => void;
+  /** Resolves to the refusal's message, or null once the decision is recorded. */
+  onRecord: (payload: ReportabilityPayload) => Promise<string | null>;
+  onRecorded: (regime: Regime) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<DecisionForm>(emptyDecisionForm);
   const [showErrors, setShowErrors] = useState(false);
   const [review, setReview] = useState<ReportabilityPayload | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  // Fix round 2, N3: the button that was pressed leaves the page at each step, so focus moves to
+  // the confirm notice's heading, and back to the chosen outcome on "Back to the form".
+  const confirmHeading = useRef<HTMLHeadingElement>(null);
+  const formStart = useRef<HTMLDivElement>(null);
+  const returning = useRef(false);
+  useEffect(() => {
+    if (review) {
+      focusTarget(confirmHeading.current);
+      return;
+    }
+    if (!returning.current) return;
+    returning.current = false;
+    formStart.current?.querySelector<HTMLInputElement>('input:checked, input')?.focus();
+  }, [review]);
   if (!open) {
     return (
       <Inline shouldWrap>
@@ -80,15 +108,43 @@ function RecordForm({
     setOpen(false);
     setReview(null);
   };
+  const back = () => {
+    returning.current = true;
+    setFailure(null);
+    setReview(null);
+  };
+  const confirm = async (payload: ReportabilityPayload) => {
+    setFailure(null);
+    const refused = await onRecord(payload);
+    // On success the form closes with the new state; the decision line takes focus.
+    if (refused) setFailure(refused);
+    else onRecorded(regime);
+  };
   if (review) {
     return (
-      <Notice tone="information" title={REPORTING.confirmQuestion} headingLevel="h4">
-        <Text>{confirmLine(review)}</Text>
+      <Notice
+        tone="information"
+        title={REPORTING.confirmQuestion}
+        headingLevel="h4"
+        headingRef={confirmHeading}
+      >
+        <ul className="nr-confirm">
+          {confirmLines(review).map((line) => (
+            <li key={line}>
+              <Text>{line}</Text>
+            </li>
+          ))}
+        </ul>
+        {failure && (
+          <div role="alert">
+            <Text color="color.text.danger">{REPORTING.notRecorded(failure)}</Text>
+          </div>
+        )}
         <Inline space="space.100" shouldWrap>
-          <Button appearance="primary" isLoading={busy} onClick={() => onRecord(review)}>
+          <Button appearance="primary" isLoading={busy} onClick={() => void confirm(review)}>
             {REPORTING.confirm}
           </Button>
-          <Button appearance="subtle" onClick={() => setReview(null)}>
+          <Button appearance="subtle" onClick={back}>
             {REPORTING.back}
           </Button>
         </Inline>
@@ -112,14 +168,16 @@ function RecordForm({
       <Heading size="xxsmall" as="h4">
         {changing ? REPORTING.changeHeading(regime) : REPORTING.formHeading(regime)}
       </Heading>
-      <Field label={REPORTING.outcomeLegend} group error={issue('outcome')}>
-        <RadioGroup
-          name={id('outcome')}
-          value={form.outcome ?? undefined}
-          onChange={(e) => set({ outcome: e.currentTarget.value as DecisionOutcome })}
-          options={OUTCOME_OPTIONS.map((o) => ({ name: id('outcome'), ...o }))}
-        />
-      </Field>
+      <div ref={formStart}>
+        <Field label={REPORTING.outcomeLegend} group error={issue('outcome')}>
+          <RadioGroup
+            name={id('outcome')}
+            value={form.outcome ?? undefined}
+            onChange={(e) => set({ outcome: e.currentTarget.value as DecisionOutcome })}
+            options={OUTCOME_OPTIONS.map((o) => ({ name: id('outcome'), ...o }))}
+          />
+        </Field>
+      </div>
       {form.outcome === 'REPORTED' && (
         <>
           <Field label={REPORTING.reportedOnLabel} htmlFor={id('date')} error={issue('reportedOn')}>
@@ -207,9 +265,17 @@ export function ReportingClocks({
   dayZero: string;
   canReview: boolean;
   busy: boolean;
-  onRecord: (payload: ReportabilityPayload) => void;
+  onRecord: (payload: ReportabilityPayload) => Promise<string | null>;
 }) {
   const determinationId = reporting.determinationId;
+  // Fix round 2, N3: after a decision is recorded, its line takes focus.
+  const lineRefs = useRef<Partial<Record<Regime, HTMLElement | null>>>({});
+  const [recorded, setRecorded] = useState<Regime | null>(null);
+  useEffect(() => {
+    if (!recorded) return;
+    focusTarget(lineRefs.current[recorded]);
+    setRecorded(null);
+  }, [recorded]);
   const anyConditional = reporting.clocks.some((clock) => clock.conditional);
   return (
     <Stack space="space.150">
@@ -243,7 +309,14 @@ export function ReportingClocks({
         </Heading>
         {reporting.decisions.map(({ regime, decision, superseded, earlier }) => (
           <Stack key={regime} space="space.050">
-            <Text size="small">{decision ? decisionLine(decision) : undecidedLine(regime)}</Text>
+            <div
+              className="nr-record"
+              ref={(element) => {
+                lineRefs.current[regime] = element;
+              }}
+            >
+              <Text size="small">{decision ? decisionLine(decision) : undecidedLine(regime)}</Text>
+            </div>
             {decision?.rationale && (
               <Text size="small" color="color.text.subtle">
                 {REPORTING.rationale(decision.rationale)}
@@ -274,6 +347,7 @@ export function ReportingClocks({
                 today={reporting.today}
                 busy={busy}
                 onRecord={onRecord}
+                onRecorded={setRecorded}
               />
             )}
           </Stack>
