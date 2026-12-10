@@ -2,6 +2,14 @@ app:
   id: ari:cloud:ecosystem::app/7d76671e-1b94-44a5-a0b5-78e5950f669b
   runtime:
     name: nodejs24.x
+  rovo:
+    tag: nround
+    description: Finds medical device complaints in Jira Service Management requests, with quotes and clocks
+    keywords:
+      - complaints
+      - iso-13485
+      - medical-device
+      - triage
 permissions:
   scopes:
     - read:jira-work
