@@ -102,7 +102,7 @@ Nightround was built for the Codegeist 2026 hackathon, and it is meant to outliv
 
 - **If you run support or complaint handling for a device maker**, [open an issue](https://github.com/duongnq2798/nightround/issues/new?title=Pilot&labels=question) or start with the CLI on your own export: `npx nightround scan` runs locally and sends nothing anywhere ([try it](#try-the-engine-now-without-jira)). Tell us how many of its findings were real complaints and how many were noise; counts are enough, no ticket text.
 - **If something breaks or reads wrong**, [file a bug](https://github.com/duongnq2798/nightround/issues/new?labels=bug). For a barrier that affects people with disabilities, use the `accessibility` label.
-- **What comes next**, in this order: a pilot that measures recall and false alarms on a real team's closed tickets, with the blind set kept as the guard; personal data reporting and a Marketplace listing, so a regulated company can install through its usual procurement; a night round over email and chat requests as well; and trend views per device and lot over time.
+- **What comes next**, in this order: a pilot that measures recall and false alarms on a real team's closed tickets, with the blind set kept as the guard; a Marketplace listing, so a regulated company can install through its usual procurement; a night round over email and chat requests as well; and trend views per device and lot over time.
 
 ## Try the engine now, without Jira
 
