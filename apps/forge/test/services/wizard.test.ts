@@ -104,6 +104,20 @@ describe('createDemoProject', () => {
     });
   });
 
+  it('makes the admin the complaint reviewer when nobody is named, as saving Settings does', async () => {
+    const f = setup();
+    f.settings.value = { ...f.settings.value, reviewers: [] };
+    await createDemoProject(admin, f.deps);
+    expect(f.settings.value.reviewers).toEqual(['acc-admin']);
+    expect(f.settings.value.protectedProjects).toEqual(['NRT', 'CORV']);
+  });
+
+  it('leaves named complaint reviewers alone', async () => {
+    const f = setup();
+    await createDemoProject(admin, f.deps);
+    expect(f.settings.value.reviewers).toEqual(['acc-reviewer']);
+  });
+
   it('gives step 5 the app ID and the environment the MCP command needs (spec §6.3)', async () => {
     const f = setup();
     expect((await wizardState(f.deps)).mcp).toEqual({ appId: 'app-1', environment: 'development' });
