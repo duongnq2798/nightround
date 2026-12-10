@@ -5,12 +5,12 @@
 **Finds the medical device complaints your support desk closed as ordinary tickets, and stops new ones from closing unevaluated. A Forge app for Jira Service Management, with a Rovo agent, MCP tools and a CLI that all share one tested screening engine.**
 
 [![CI](https://github.com/duongnq2798/nightround/actions/workflows/ci.yml/badge.svg)](https://github.com/duongnq2798/nightround/actions/workflows/ci.yml)
-[![Status: in development](https://img.shields.io/badge/status-in%20development-b45309?style=flat-square)](#status)
+[![Status: production 2.2.0 on Forge](https://img.shields.io/badge/status-production%202.2.0%20on%20Forge-24532d?style=flat-square)](#status)
 [![Decision support, not validated](https://img.shields.io/badge/decision%20support-not%20validated-6b7280?style=flat-square)](#limits-stated-plainly)
 [![Forge spikes: 11 of 11 pass](https://img.shields.io/badge/Forge%20spikes-11%20of%2011%20pass-24532d?style=flat-square)](#proven-on-a-live-site-the-forge-spikes)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4f483f?style=flat-square)](LICENSE)
 
-**[Evaluate in 5 minutes](#how-to-evaluate-nightround-in-5-minutes)** · **[Status](#status)** · **[Tested, in numbers](#tested-in-numbers)** · **[Atlassian tech used](#atlassian-technology-used-and-how)** · **[Spike evidence](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md)** · **[Design spec](docs/superpowers/specs/2026-11-18-nightround-design.md)** · **[Limits](#limits-stated-plainly)**
+**[Watch the 4-minute demo](https://youtu.be/ZVhrakYph78)** · **[Use it on your own site](#use-nightround-on-your-own-site)** · **[Evaluate in 5 minutes](#how-to-evaluate-nightround-in-5-minutes)** · **[Status](#status)** · **[Tested, in numbers](#tested-in-numbers)** · **[Atlassian tech used](#atlassian-technology-used-and-how)** · **[Spike evidence](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md)** · **[Design spec](docs/superpowers/specs/2026-11-18-nightround-design.md)** · **[Limits](#limits-stated-plainly)**
 
 <sub>Built for Codegeist 2026 · Apps for Specialized Industries · Forge (`nodejs24.x`) on Jira Service Management · Rovo agent, skills and `rovo:mcp` · Forge LLM (Claude Haiku) · Forge SQL, KVS and Realtime · Jira Assets · Automation actions · TypeScript packages and a CLI, MIT</sub>
 
@@ -23,7 +23,7 @@ A customer asks "How do I refill the cartridge?". Further down the thread, a dis
 Nightround reads the whole ticket, comments included, and flags it with the exact sentence that makes it a complaint. In a protected project, nobody can resolve a request until someone has recorded "complaint" or "not a complaint": one click for a routine ticket, a designated reviewer for a flagged one. A **night round** goes back over the requests already closed, lists the possible missed complaints with their quotes, and reopens the ones a reviewer picks.
 
 > [!IMPORTANT]
-> **What exists today, 3 Dec 2026.** The screening engine, the UDI parser, the data contract, the CLI and the evaluation harness are built and tested in this repository (1,728 tests, the Forge app's included). The Forge app runs on a development site. Its determination gate has live triage with Forge LLM, the "Complaint determination" panel, the Resolve gate and the safety net ([Plan 3 handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md)). Its night round, setup wizard and Corvane demo data ran live on 2 Dec ([Plan 4 handoff](docs/superpowers/plans/2026-12-01-nightround-plan-4-handoff.md)). On the blind set the deployed app reached 100% recall at a 16.7% false alarm rate. The Rovo agent "Complaint Auditor", 8 read-only actions that are also MCP tools, 3 skills and an Automation action ran live on 2 Dec, from Rovo, from Claude Code and from an Automation rule ([Plan 5 evidence](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence)). On 3 Dec (Plan 6) the admin page gained a Health tab with the app's own figures, and one button, "Set up the demo", now takes a judge from an empty site to the demo; the CLI reports the deployed version eligible for Runs on Atlassian ([Plan 6 evidence](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/README.md)). The production deploy, its installation link and the video are still to come.
+> **What exists today, 10 Dec 2026.** Nightround runs in Forge's production environment as version 2.2.0, reported eligible for Runs on Atlassian ([proof](docs/superpowers/plans/2026-12-10-fresh-install-evidence/t7-deploy-prod-rovo-plain-keys.txt)), and is installed from an installation link. On 10 Dec it was installed from that link on a brand-new Jira Service Management site and walked end to end, from the install to the Lots tab; the one blocker that walk found is fixed ([fresh-install proof](docs/superpowers/plans/2026-12-10-fresh-install-evidence/README.md)). A [4-minute live recording](https://youtu.be/ZVhrakYph78) shows the app working in Jira and Rovo. Everything in it was built and proven in steps: the engine, CLI and evaluation harness ([Plan 1](docs/superpowers/plans/2026-11-18-nightround-plan-1-handoff.md)), 11 platform spikes ([Plan 2](docs/superpowers/plans/2026-11-18-nightround-plan-2-results.md)), the determination gate ([Plan 3](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md)), the night round, setup wizard and demo data ([Plan 4](docs/superpowers/plans/2026-12-01-nightround-plan-4-handoff.md)), the Rovo agent, MCP tools, skills and Automation action ([Plan 5](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence)), and the Health tab and one-button demo ([Plan 6](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/README.md)). On the blind set the deployed app reached 100% recall at a 16.7% false alarm rate. **It has no real users yet. If you handle medical device complaints in Jira Service Management, [we would like to hear from you](#early-users-wanted).**
 >
 > Nightround is **decision support**. It is not validated software, it does not replace the person responsible for complaint handling, and it files nothing with any regulator.
 
@@ -31,6 +31,8 @@ Nightround reads the whole ticket, comments included, and flags it with the exac
 
 - [Why this matters](#why-this-matters)
 - [Nightround in 60 seconds](#nightround-in-60-seconds)
+- [Use Nightround on your own site](#use-nightround-on-your-own-site)
+- [Early users wanted](#early-users-wanted)
 - [Try the engine now, without Jira](#try-the-engine-now-without-jira)
 - [Tested, in numbers](#tested-in-numbers)
 - [Status](#status)
@@ -65,7 +67,7 @@ Since 2 February 2026, the FDA's Quality Management System Regulation ([21 CFR P
 
 ## Nightround in 60 seconds
 
-- **Who it is for.** Medical device makers that run customer support in Jira Service Management, and the quality team that must evaluate every complaint. This is a hypothesis: Nightround has no users yet.
+- **Who it is for.** Medical device makers that run customer support in Jira Service Management, and the quality team that must evaluate every complaint. This is a hypothesis: Nightround has no users yet, and the first teams to try it shape what comes next ([early users wanted](#early-users-wanted)).
 - **Job 1, the gate (Flow A).** Every request in a protected project needs a determination, "complaint" or "not a complaint", before anyone can resolve it. A Jira workflow validator enforces it. Routine tickets take one click (the fast path); flagged tickets go to a designated reviewer.
 - **Job 2, the night round (Flow B).** A scan of the requests closed in the last 30, 90 or 365 days lists possible missed complaints, each with a quote and its source, harm signals first. A reviewer reopens the ones that need a determination.
 - **Device and lot context.** UDIs (GS1 and HIBCC) and lot numbers parsed from the ticket, looked up in Jira Assets, with complaint counts per lot and a "Consider CAPA" flag at 3 complaints in 30 days.
@@ -73,6 +75,34 @@ Since 2 February 2026, the FDA's Quality Management System Regulation ([21 CFR P
 - **Stays on Atlassian.** Forge LLM, Forge SQL and KVS: no external server, no external model and no egress. `forge deploy` and `forge eligibility` report the deployed version eligible for Runs on Atlassian ([t9-eligibility](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/t9-eligibility.txt), [t11-deploy](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/t11-deploy.txt)).
 
 The demo is built around one moment (Plan 4): on the fictional Corvane Medical project, Night round reviews 412 closed requests and finds the 7 missed complaints hidden among them, each with a quote, plus 4 harm mentions held for a person. The model judged those 4 unrelated to the device, and the model never clears harm on its own. The first live round on 2 Dec returned exactly that. It is a demo result on data written for the demo, not a measure of accuracy ([numbers](#tested-in-numbers)).
+
+## Use Nightround on your own site
+
+Nightround is not on the Atlassian Marketplace yet. Until it is, it installs from a Forge installation link: [ask for one](https://github.com/duongnq2798/nightround/issues/new?title=Installation%20link&labels=question) and say which kind of site you will try it on. The app is free, and nothing leaves Atlassian ([Safety, privacy and data](#safety-privacy-and-data), [privacy notes](docs/privacy.md)).
+
+**You need** a Jira Service Management Cloud site where you are a site admin. Nightround has been tried only on sites with Rovo turned on; Rovo is what the Complaint Auditor agent and the MCP tools run in.
+
+**Try it on a test site first.** On a sandbox or a free site, press **Set up the demo** and follow [docs/judges.md](docs/judges.md): about 5 minutes from the install to the Lots tab, on a fictional company's 418 requests. **Remove demo data** on the same page takes it all off again.
+
+**Then turn it on for one real project.** In Jira, open Settings (the gear), then Marketplace apps, then **Nightround setup** under Apps.
+
+1. Under Settings, add your project key to **Protected projects**, add the people who decide on complaints to **Complaint reviewers**, and save. The **Daily LLM limit** is 300 calls a day by default.
+2. **What changes at once.** In a protected project every new or changed request is triaged, and the **Complaint determination** panel shows on each one. A request resolved without a determination is reopened by the safety net, with an internal comment. Tell your support team before you save.
+3. A **Resolve gate** card for the project appears. Press **Attach gate**: Resolve is then refused until someone records "complaint" or "not a complaint". **Run block check** proves it: it creates a test request in the project, tries every Done transition, and deletes the request. Workflows Jira does not let an app edit stay ungated; the card says which, and the safety net covers them.
+4. In the project, open **Queues, then Night round**, choose **365 days** and press **Start night round**. It lists the closed requests that may be missed complaints, each with its quote. It reopens nothing on its own: a reviewer chooses. Each round reads up to 500 requests, and the site can run 3 rounds a day.
+5. Optional: ask the **Complaint Auditor** in Rovo, connect Claude Code to the MCP tools ([how](#use-nightround-from-claude-code)), or add the Automation action to a rule ([recipes](examples/)).
+
+**Before you uninstall**, press **Remove gate** on every project's gate card. A validator left behind keeps blocking Resolve after the app is gone ([fail-closed proof](docs/superpowers/plans/2026-11-18-nightround-plan-2-evidence/fail-closed.txt)).
+
+Nightround is decision support. If you use it inside your quality system, you must validate it for that use (ISO 13485:2016 §4.1.6), and it makes no reporting decision ([limits](#limits-stated-plainly)).
+
+## Early users wanted
+
+Nightround was built for the Codegeist 2026 hackathon, and it is meant to outlive it. It has been measured only on test sets written by AI, never on a real complaint queue, and the next step is a pilot with a team that handles medical device complaints.
+
+- **If you run support or complaint handling for a device maker**, [open an issue](https://github.com/duongnq2798/nightround/issues/new?title=Pilot&labels=question) or start with the CLI on your own export: `npx nightround scan` runs locally and sends nothing anywhere ([try it](#try-the-engine-now-without-jira)). Tell us how many of its findings were real complaints and how many were noise; counts are enough, no ticket text.
+- **If something breaks or reads wrong**, [file a bug](https://github.com/duongnq2798/nightround/issues/new?labels=bug). For a barrier that affects people with disabilities, use the `accessibility` label.
+- **What comes next**, in this order: a pilot that measures recall and false alarms on a real team's closed tickets, with the blind set kept as the guard; personal data reporting and a Marketplace listing, so a regulated company can install through its usual procurement; a night round over email and chat requests as well; and trend views per device and lot over time.
 
 ## Try the engine now, without Jira
 
@@ -135,11 +165,11 @@ Outputs above are from runs on 19 Nov 2026 (the scan's report path is shortened 
 
 ## Tested, in numbers
 
-Every figure was produced on 19 Nov, 30 Nov, 2 Dec or 3 Dec 2026 and none is rounded up. The last column gives the command that reproduces it, or the proof file of a live run.
+Every figure was produced between 19 Nov and 10 Dec 2026 and none is rounded up. The last column gives the command that reproduces it, or the proof file of a live run.
 
 | What | Figure | Source |
 |---|---|---|
-| Tests | **1,728 passing, 0 failing**: `forge` 946, `screening` 559, `cli` 120, `udi` 62, `contract` 41 | `npm test`, 3 Dec ([proof](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/t12-tests.txt)) |
+| Tests | **1,731 passing, 0 failing**, in 108 files, the Forge app's included | `npm run check`, 10 Dec ([proof](docs/superpowers/plans/2026-12-10-fresh-install-evidence/t8-tests.txt)) |
 | Blind set, rules only | Recall **66.7%** (12/18), false alarm **25.0%** (3/12), precision 80.0%, recall on harm cases 87.5%. **Target: recall ≥ 90% and false alarm ≤ 20%. Not met.** | `npm run eval:blind` |
 | Dev set, rules only (tuned on) | Recall 100% (10/10), false alarm 25.0% (2/8), precision 83.3% | `npm run eval:dev`; CI fails below 85% recall |
 | Second dev set, rules only (tuned on) | Recall 91.7% (22/24), false alarm 18.8% (3/16), precision 88.0% | `npm run eval:dev2`; CI fails below 85% recall |
@@ -183,10 +213,12 @@ What these numbers mean:
 | Night round page, Realtime progress, Lots tab, CSV export, setup wizard, demo data | **Shipped** on the development site, 2 Dec (version 3.5.0). The page's load time is at its budget line, not passed | [Plan 4 handoff](docs/superpowers/plans/2026-12-01-nightround-plan-4-handoff.md) |
 | Rovo agent, 8 actions and MCP tools, 3 skills, Automation action, examples | **Shipped** on the development site, 2 Dec (version 3.9.0) | [Plan 5 evidence](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence) |
 | Health tab, "Set up the demo" and the judge guide, Runs on Atlassian check | **Shipped** on the development site, 3 Dec; version 3.16.0 on 4 Dec. Timed on 4 Dec: the app's own waits add up to about 4 min 20 s on a clean run, about 6 min when the demo load stopped once | [Plan 6 evidence](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/README.md) |
-| Production deploy, installation link, video | Planned at the freeze, 13 to 20 Dec | |
-| npm publish, public repository, public docs site | Awaiting the builder's decision | |
-
-The manifest and its scopes freeze on 13 Dec. Submission is planned for 20 Dec; the deadline is 22 Dec 2026, 12:00 PT.
+| Production deploy and installation link | **Shipped**: production 2.0.0 shared on 4 Dec; 2.1.0 and 2.2.0 on 10 Dec, each reported eligible for Runs on Atlassian | [t13-console](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/t13-console.txt), [t3-deploy-prod](docs/superpowers/plans/2026-12-10-fresh-install-evidence/t3-deploy-prod.txt), [t7-deploy-prod](docs/superpowers/plans/2026-12-10-fresh-install-evidence/t7-deploy-prod-rovo-plain-keys.txt) |
+| Fresh install on a brand-new site, judge path end to end | **Passed** on 10 Dec, on the second run, after fixing the blocker the first run found (no complaint reviewer on a fresh install). Setup took 2 min 40 s and 2 min 24 s | [Fresh-install evidence](docs/superpowers/plans/2026-12-10-fresh-install-evidence/README.md) |
+| Demo video | **Published**: a live recording in Jira and Rovo, 4 min 04 s | [YouTube](https://youtu.be/ZVhrakYph78), [script](docs/submission/video-script.md) |
+| Codegeist submission | **Submitted** on Devpost, 4 Dec; the deadline is 22 Dec 2026, 12:00 PT | [Draft](docs/submission/devpost-draft.md) |
+| Public repository | **Public**, MIT | This repository |
+| Atlassian Marketplace listing, npm publish | Not yet; planned after the contest ([early users wanted](#early-users-wanted)) | |
 
 ## How it works
 
@@ -412,7 +444,7 @@ You need Node.js 24 or later and git. No Atlassian site, no account, no key.
    npm run eval:blind
    ```
    It prints the blind set's aggregates only (recall 66.7% on 19 Nov), never its cases.
-4. **Run everything CI runs:** lint, build, 1,728 tests and both dev-set gates. With 1,050 tests it took 33 s on the builder's Windows machine on 30 Nov.
+4. **Run everything CI runs:** lint, build, 1,731 tests and both dev-set gates. The tests took 56 s on the builder's Windows machine on 10 Dec.
    ```bash
    npm run check
    ```
@@ -420,7 +452,7 @@ You need Node.js 24 or later and git. No Atlassian site, no account, no key.
 
 ## For judges
 
-The Forge app on a Jira Service Management site: one button, "Set up the demo", creates the demo project and loads the data, then a guide card shows the four screens to open. The step-by-step path, from the installation link to the Lots tab, is in [docs/judges.md](docs/judges.md), with the time each screen took on the development site: setup 2 min 30 s on a clean run, the night round 42 s over 412 requests, about 4 min 20 s of waiting in all.
+The Forge app on a Jira Service Management site: one button, "Set up the demo", creates the demo project and loads the data, then a guide card shows the four screens to open. The step-by-step path, from the installation link to the Lots tab, is in [docs/judges.md](docs/judges.md), with the time each screen took on the development site: setup 2 min 30 s on a clean run, the night round 42 s over 412 requests, about 4 min 20 s of waiting in all. On 10 Dec the same path was walked on a brand-new site from the installation link, and passed end to end on production 2.1.0 ([proof](docs/superpowers/plans/2026-12-10-fresh-install-evidence/t4-judge-path.txt)). To see it without installing anything, watch the [4-minute live recording](https://youtu.be/ZVhrakYph78).
 
 ## Where things are in this repository
 
@@ -447,6 +479,9 @@ docs/superpowers/      design spec, plans, spike results and evidence
 | [Plan 3](docs/superpowers/plans/2026-11-30-nightround-plan-3-core-app.md) and its [handoff](docs/superpowers/plans/2026-11-30-nightround-plan-3-handoff.md) | The Forge app's determination gate, its live proof and the LLM measurement |
 | [Plan 4](docs/superpowers/plans/2026-12-01-nightround-plan-4-night-round.md) and its [handoff](docs/superpowers/plans/2026-12-01-nightround-plan-4-handoff.md) | The night round, the setup wizard and the Corvane demo data, with their live proof |
 | [Plan 5](docs/superpowers/plans/2026-12-02-nightround-plan-5-rovo-mcp.md) and its [evidence](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence) | The Rovo agent, the actions and MCP tools, the skills and the Automation action, with their live proof |
+| [Plan 6](docs/superpowers/plans/2026-12-03-nightround-plan-6-health-judge-path.md) and its [evidence](docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/README.md) | The Health tab, "Set up the demo", the judge guide and the production deploy |
+| [Fresh-install evidence](docs/superpowers/plans/2026-12-10-fresh-install-evidence/README.md) | Production installed on a brand-new site from the link, the judge path walked twice, the blocker it found and its fix |
+| [Privacy notes](docs/privacy.md) | What Nightround reads and stores, where it lives and who can see it |
 
 ## Development
 
@@ -466,7 +501,7 @@ CI runs `npm ci` and `npm run check` on Ubuntu with Node 24 on every push and pu
 
 ## Limits, stated plainly
 
-- **Not a finished app yet.** As of 3 Dec 2026 the determination gate, the night round, the setup wizard and "Set up the demo", the demo data, the Health tab, the Rovo agent, the MCP tools, the skills and the Automation action run on one development site. The production deploy and its installation link come at the freeze. Nothing is on the Atlassian Marketplace.
+- **Young, and not on the Marketplace.** The production version has been installed on one site so far, a brand-new site for the fresh-install check on 10 Dec; the app is also deployed to the builder's development site. No real team uses it yet. It installs from a link, not from the Atlassian Marketplace.
 - **The night round page's load depends on Jira.** On 3 Dec its median was 1,503 ms against 1,800 ms, a pass, but single reloads lost up to 84 s before Jira itself started the app's frame, and one reload took 26 s while another process held the CPU ([t13-queue-perf](docs/superpowers/plans/2026-12-02-nightround-plan-5-evidence/t13-queue-perf.txt)). The budget measures from the frame's start.
 - **Rules alone are below target on the blind set.** They reach 66.7% recall at a 25.0% false alarm rate, against a target of at least 90% and at most 20%. Live triage always calls Forge LLM, and with it the deployed app met the target (100% recall, 16.7% false alarms), in one run of 30 synthetic cases. With the LLM switched off or its daily limit reached, triage falls back to the rules alone and the panel says so.
 - **Small, synthetic test sets.** 88 cases in all, written by AI subagents and modeled on public warning letters. They are not real support tickets, and 18 blind complaints make every percentage coarse.
@@ -500,7 +535,7 @@ Designed in [spec §9](docs/superpowers/specs/2026-11-18-nightround-design.md#9-
 - **False alarms cost reviewer time.** With the LLM, the blind set measured a 16.7% false alarm rate (30 Nov), about one non-complaint in six reaching a reviewer; on the second dev set it is 31.3%. Every false alarm costs a reviewer a read.
 - **An LLM in a regulated process.** Quote checks and a safety floor narrow what the model can do, but a quality team still has to validate the whole tool for its use, and an auditor may ask for more than a hackathon project provides.
 - **Admins can remove the gate.** A Jira admin can edit the workflow and take the validator off. Nightround makes closing a ticket without a determination hard, not impossible.
-- **One builder, five weeks.** The engine and the app are tested, but only on one dev site with demo data; nothing has run on a real complaint queue, and the app must still be hardened and documented by 20 Dec.
+- **One builder, five weeks.** The engine and the app are tested, but only with demo data, on the development site and one fresh site; nothing has run on a real complaint queue. That is what the [pilot](#early-users-wanted) is for.
 
 ## Libraries, templates and AI-assisted code
 
