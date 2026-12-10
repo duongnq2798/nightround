@@ -224,14 +224,20 @@ export const MIGRATIONS: readonly (readonly [string, string])[] = [
   // groups by and the erasure updates, one index each; none had one.
   [
     'v016_index_determination_decided_by',
-    'CREATE INDEX idx_determination_decided_by ON determination (decided_by)',
+    'CREATE INDEX IF NOT EXISTS idx_determination_decided_by ON determination (decided_by)',
   ],
-  ['v017_index_scan_started_by', 'CREATE INDEX idx_scan_started_by ON scan (started_by)'],
-  ['v018_index_finding_closed_by', 'CREATE INDEX idx_finding_closed_by ON finding (closed_by)'],
-  ['v019_index_finding_actor', 'CREATE INDEX idx_finding_actor ON finding (actor)'],
+  [
+    'v017_index_scan_started_by',
+    'CREATE INDEX IF NOT EXISTS idx_scan_started_by ON scan (started_by)',
+  ],
+  [
+    'v018_index_finding_closed_by',
+    'CREATE INDEX IF NOT EXISTS idx_finding_closed_by ON finding (closed_by)',
+  ],
+  ['v019_index_finding_actor', 'CREATE INDEX IF NOT EXISTS idx_finding_actor ON finding (actor)'],
   [
     'v020_index_reportability_decided_by',
-    'CREATE INDEX idx_reportability_decided_by ON reportability_decision (decided_by)',
+    'CREATE INDEX IF NOT EXISTS idx_reportability_decided_by ON reportability_decision (decided_by)',
   ],
 ];
 

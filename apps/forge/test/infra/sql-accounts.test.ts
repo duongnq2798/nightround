@@ -169,9 +169,18 @@ describe('SqlAccounts.accounts', () => {
 });
 
 describe('account column indexes (fix round M3)', () => {
+  it('every index migration can run again: a run that built the index but did not record it must not fail forever', () => {
+    // @forge/sql runs a migration's DDL, then records it; a call that times out in between leaves
+    // the index built and the migration unrecorded. Seen live on development 4.0.0 (11 Dec 2026).
+    for (const [, s] of MIGRATIONS) {
+      if (/^CREATE (UNIQUE )?INDEX/.test(s))
+        expect(s).toMatch(/^CREATE (UNIQUE )?INDEX IF NOT EXISTS /);
+    }
+  });
+
   it('index every account column, once, in an appended migration', () => {
     const indexed = MIGRATIONS.flatMap(([, s]) => {
-      const m = /^CREATE INDEX (\w+) ON (\w+) \((\w+)\)$/.exec(s);
+      const m = /^CREATE INDEX IF NOT EXISTS (\w+) ON (\w+) \((\w+)\)$/.exec(s);
       return m ? [`${m[2]}.${m[3]}`] : [];
     });
     expect(indexed.sort()).toEqual(ACCOUNT_COLUMNS.map((c) => `${c.table}.${c.column}`).sort());
