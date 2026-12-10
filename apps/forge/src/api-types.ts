@@ -104,14 +104,14 @@ export interface PanelState {
 }
 
 /** The Record reportability form (spec 2026-12-11). */
-export interface ReportabilityPayload {
+export type ReportabilityPayload = {
   determinationId: string;
   regime: Regime;
   outcome: DecisionOutcome;
   reportedOn?: string;
   reference?: string;
   rationale?: string;
-}
+};
 
 export type SubmitPayload =
   | { path: 'fast'; rationale?: string }

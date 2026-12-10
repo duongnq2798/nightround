@@ -3,7 +3,7 @@ import { Inline, Stack, Text } from '@atlaskit/primitives/compiled';
 import Spinner from '@atlaskit/spinner';
 import { events } from '@forge/bridge';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PanelState, SubmitPayload } from '../../../../src/api-types';
+import type { PanelState, ReportabilityPayload, SubmitPayload } from '../../../../src/api-types';
 import { call, messageOf } from '../shared/api';
 import { LoadFailed } from '../shared/LoadFailed';
 import { DECISION_SUPPORT, mirrorMessage, statusChip } from '../shared/labels';
@@ -76,12 +76,15 @@ export function App() {
     };
   }, [load]);
 
-  const act = async (key: 'rerun' | 'submit', payload?: SubmitPayload) => {
+  const act = async (
+    key: 'rerun' | 'submit' | 'recordReportability',
+    payload?: SubmitPayload | ReportabilityPayload,
+  ) => {
     setBusy(true);
     try {
       setState(await call<PanelState>(key, payload));
       setError(null);
-      if (key === 'submit') focusRecord.current = true;
+      if (key === 'submit' || key === 'recordReportability') focusRecord.current = true;
     } catch (e) {
       setError(messageOf(e));
     } finally {
@@ -133,7 +136,13 @@ export function App() {
         </Notice>
       )}
       {state.determination && (
-        <DeterminationSummary view={state.determination} today={state.today} ref={record} />
+        <DeterminationSummary
+          view={state.determination}
+          state={state}
+          busy={busy}
+          onRecord={(p) => void act('recordReportability', p)}
+          ref={record}
+        />
       )}
       <SuggestionCard state={state} busy={busy} onRerun={() => void act('rerun')} />
       <FastPath state={state} busy={busy} onSubmit={(p) => void act('submit', p)} />

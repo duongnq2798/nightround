@@ -7,20 +7,24 @@ import TextArea from '@atlaskit/textarea';
 import Textfield from '@atlaskit/textfield';
 import type { Outcome, Tri } from '@nightround/contract';
 import { type Ref, useState } from 'react';
-import type { DeterminationView, PanelState, SubmitPayload } from '../../../../src/api-types';
+import type {
+  DeterminationView,
+  PanelState,
+  ReportabilityPayload,
+  SubmitPayload,
+} from '../../../../src/api-types';
 import { REVIEWER_REQUIRED } from '../../../../src/domain/copy';
 import { errorIdFor, Field } from '../shared/Field';
 import {
   AE_FIELDS,
   CATEGORY_ORDER,
   categoryLabel,
-  daysBetween,
-  reportabilityText,
   shortTime,
   TRI_ORDER,
   triLabel,
 } from '../shared/labels';
 import { Notice } from '../shared/Notice';
+import { formPreview } from '../shared/reporting-labels';
 import {
   aePrefillSource,
   type FormField,
@@ -33,15 +37,23 @@ import {
   toPayload,
   withDayZero,
 } from './form-state';
+import { ReportingClocks } from './Reporting';
 
-/** The recorded determination. App moves focus here after a submit (WCAG 2.4.3). */
+/**
+ * The recorded determination. App moves focus here after a submit (WCAG 2.4.3). A flagged
+ * complaint shows its Reporting clocks first, where the reviewer looks (spec 2026-12-11).
+ */
 export function DeterminationSummary({
   view,
-  today,
+  state,
+  busy,
+  onRecord,
   ref,
 }: {
   view: DeterminationView;
-  today: string;
+  state: Pick<PanelState, 'reporting' | 'today' | 'canReview'>;
+  busy: boolean;
+  onRecord: (payload: ReportabilityPayload) => void;
   ref?: Ref<HTMLElement>;
 }) {
   return (
@@ -50,10 +62,15 @@ export function DeterminationSummary({
         <Heading size="xsmall" as="h2" id="nr-determination-title">
           Determination
         </Heading>
-        {view.reportabilityFlag && (
-          <Notice tone="warning">
-            <Text>{reportabilityText(daysBetween(view.dayZero, today))}</Text>
-          </Notice>
+        {view.reportabilityFlag && state.reporting.applies && (
+          <ReportingClocks
+            reporting={state.reporting}
+            dayZero={view.dayZero}
+            today={state.today}
+            canReview={state.canReview}
+            busy={busy}
+            onRecord={onRecord}
+          />
         )}
         <Text>
           {view.outcome === 'COMPLAINT' ? 'Complaint' : 'Not a complaint'}, recorded by{' '}
@@ -255,7 +272,7 @@ export function DeterminationForm({
       </Field>
       {needsReportability(form) && (
         <Notice tone="warning">
-          <Text>{reportabilityText(daysBetween(form.dayZero, state.today))}</Text>
+          <Text>{formPreview(form, state.reporting.regimes, state.today)}</Text>
         </Notice>
       )}
       {showErrors && issues.length > 0 && (

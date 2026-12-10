@@ -40,9 +40,23 @@ describe('panel design (Task 12 live review)', () => {
 });
 
 describe('panel design (Task 14 design critique on live screenshots)', () => {
-  it('shows the reportability notice before the record lines, where the reviewer looks first', () => {
+  it('shows the reporting clocks before the record lines, where the reviewer looks first', () => {
     expect(summary).toContain('view.reportabilityFlag');
     expect(summary.indexOf('view.reportabilityFlag')).toBeLessThan(summary.indexOf('recorded by'));
+    // Spec 2026-12-11: the clocks section replaced the "Reportability assessment needed" banner.
+    expect(summary.indexOf('<ReportingClocks')).toBeGreaterThan(-1);
+    expect(summary.indexOf('<ReportingClocks')).toBeLessThan(summary.indexOf('recorded by'));
+    for (const { file, body } of sources) {
+      expect(body, file).not.toContain('Reportability assessment needed');
+    }
+  });
+
+  it('ties each Record reportability error to its field (3.3.1)', () => {
+    const reporting = sources.find(({ file }) => /Reporting\.tsx$/.test(file))?.body ?? '';
+    for (const field of ['outcome', 'reportedOn', 'reference', 'rationale']) {
+      expect(reporting, field).toMatch(new RegExp(`error=\\{issue\\('${field}'\\)\\}`));
+    }
+    expect(reporting).toContain('{REPORTING.lead}');
   });
 
   // Final review minor 9: a triage that arrives after the form was filled must not change the hint.

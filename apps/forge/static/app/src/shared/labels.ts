@@ -80,18 +80,6 @@ export function mirrorMessage(state: MirrorState): { title: string; body: string
   }
 }
 
-const DAY_MS = 86_400_000;
-
-/** Whole days from one ISO date to another; 0 for a later or unreadable start. */
-export function daysBetween(from: string, to: string): number {
-  const ms = Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`);
-  return Number.isFinite(ms) ? Math.max(0, Math.round(ms / DAY_MS)) : 0;
-}
-
-export function reportabilityText(days: number): string {
-  return `Reportability assessment needed: FDA 21 CFR 803 / EU MDR Art. 87, ${days} ${days === 1 ? 'day' : 'days'} since day 0`;
-}
-
 /** The lots found in the text that no device line already shows (a device line names its own lot). */
 export function lotsBeyondDevices(lots: string[], udis: UdiRef[]): string[] {
   const shown = new Set(udis.map((udi) => udi.lot).filter(Boolean));
