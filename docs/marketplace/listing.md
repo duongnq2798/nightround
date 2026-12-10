@@ -64,7 +64,7 @@ Nightround is built for the quality and support teams of medical device makers t
 |---|---|
 | Does the app store end-user data outside the Atlassian product? | Only in Forge hosted storage (Forge SQL and KVS), inside Atlassian |
 | Personal data stored | Atlassian account IDs of reviewers and decision-makers; short quotes (at most 300 characters) of request text |
-| Personal data reporting | Yes, through the Personal data reporting API: every stored account ID is reported once a week, and a closed account is erased from the app's storage (replaced by a fixed marker in each record and in the determination issue property, removed from the reviewers) |
+| Personal data reporting | Yes, through the Personal data reporting API: every stored account ID is reported once every 7 days, and a closed account is erased from the app's storage by a daily run (replaced by a fixed marker in each record and in the determination issue property, removed from the reviewers) |
 | Data residency | Forge hosted storage; the app is Runs on Atlassian eligible |
 | Third parties or subprocessors | None; Forge LLM is operated by Atlassian |
 | Egress | None |
