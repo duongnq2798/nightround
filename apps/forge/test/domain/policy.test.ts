@@ -65,6 +65,7 @@ describe('settings', () => {
       dailyLlmCap: 300,
       scanWindowDays: 90,
       lotThreshold: 3,
+      reportingRegimes: ['FDA', 'EU_MDR'],
     });
     expect(parseSettings({ protectedProjects: 'NRT' })).toEqual(parseSettings(undefined));
   });

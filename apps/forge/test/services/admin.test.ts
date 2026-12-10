@@ -78,6 +78,7 @@ describe('settings', () => {
       dailyLlmCap: 150,
       scanWindowDays: 90,
       lotThreshold: 3,
+      reportingRegimes: ['FDA', 'EU_MDR'],
     });
     expect(state.llm.cap).toBe(150);
     expect(state.settings).toMatchObject({ scanWindowDays: 90, lotThreshold: 3 });
