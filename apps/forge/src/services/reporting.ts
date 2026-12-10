@@ -1,8 +1,8 @@
 import type { DeterminationRecord } from '@nightround/contract';
 import type { DecisionView, ReportingState } from '../api-types';
 import { REVIEWER_REQUIRED } from '../domain/copy';
-import { type ReportabilityDecision, type Regime, reportingView } from '../domain/reporting';
 import { buildDecision, decisionError, ReportabilityInputSchema } from '../domain/reportability';
+import { type Regime, type ReportabilityDecision, reportingView } from '../domain/reporting';
 import { isReviewer, type Settings } from '../domain/settings';
 import type { Deps } from '../ports';
 import { UserError, userParse } from './errors';
