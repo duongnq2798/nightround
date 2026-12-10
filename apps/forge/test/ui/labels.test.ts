@@ -5,7 +5,6 @@ import { toView } from '../../src/domain/determination';
 import {
   CATEGORY_ORDER,
   DECISION_SUPPORT,
-  daysBetween,
   evidenceSource,
   LOAD_FAILED,
   LOT_LINK_HINT,
@@ -15,7 +14,6 @@ import {
   mirrorMessage,
   nightRoundPath,
   openTab,
-  reportabilityText,
   rulesOnlyNote,
   shortTime,
   statusChip,
@@ -88,20 +86,6 @@ describe('mirrorMessage (spec §4 principle)', () => {
     expect(mirrorMessage('no-record')?.title).toBe('Determination record mismatch');
     expect(mirrorMessage('invalid')?.title).toBe('Determination record mismatch');
     expect(mirrorMessage('no-property')?.title).toBe('Determination not on the request');
-  });
-});
-
-describe('reportability (spec §6.1)', () => {
-  it('counts whole days since day 0, never below zero', () => {
-    expect(daysBetween('2026-11-28', '2026-11-30')).toBe(2);
-    expect(daysBetween('2026-12-01', '2026-11-30')).toBe(0);
-    expect(daysBetween('not a date', '2026-11-30')).toBe(0);
-  });
-  it('names both regulations and the day count', () => {
-    expect(reportabilityText(1)).toBe(
-      'Reportability assessment needed: FDA 21 CFR 803 / EU MDR Art. 87, 1 day since day 0',
-    );
-    expect(reportabilityText(3)).toMatch(/3 days since day 0$/);
   });
 });
 
@@ -226,5 +210,10 @@ describe('openTab', () => {
     expect(openTab(undefined)).toBe('findings');
     expect(openTab('/lotsx')).toBe('findings');
     expect(openTab('/x/lots/y')).toBe('findings');
+  });
+  it('reads the Reporting tab from its route (spec 2026-12-11)', () => {
+    expect(openTab('/reporting')).toBe('reporting');
+    expect(openTab('reporting/')).toBe('reporting');
+    expect(openTab('/reportingx')).toBe('findings');
   });
 });

@@ -11,6 +11,7 @@ import type {
   WorkflowGateState,
 } from '../../../../src/api-types';
 import { LOT_WINDOW_DAYS } from '../../../../src/domain/lots';
+import type { Regime } from '../../../../src/domain/reporting';
 import { type Appearance, shortTime } from '../shared/labels';
 
 /** domain/jobs.ts EVAL_SETS, without zod at run time; the test keeps them in step. */
@@ -45,6 +46,23 @@ export const SETTINGS_COPY = {
   windowOption: (days: number) => `${days} days`,
   thresholdLabel: `Consider CAPA at (complaints on one lot in ${LOT_WINDOW_DAYS} days)`,
 } as const;
+
+/** Spec 2026-12-11: the Reporting regimes setting, both by default. */
+export const REGIME_OPTIONS: readonly { id: string; label: string; regimes: readonly Regime[] }[] =
+  [
+    { id: 'both', label: 'FDA and EU MDR', regimes: ['FDA', 'EU_MDR'] },
+    { id: 'fda', label: 'FDA only', regimes: ['FDA'] },
+    { id: 'eu', label: 'EU MDR only', regimes: ['EU_MDR'] },
+  ];
+
+export const REGIMES_LEGEND =
+  'Reporting regimes (the reporting clocks and reportability decisions Nightround shows)';
+
+/** The option a saved list matches; both when it matches none. */
+export function regimeOption(regimes: readonly Regime[]): string {
+  const key = [...regimes].sort().join(',');
+  return REGIME_OPTIONS.find((o) => [...o.regimes].sort().join(',') === key)?.id ?? 'both';
+}
 
 const THRESHOLD_PROBLEM = 'The lot threshold is a whole number from 1 to 50.';
 

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import {
   AGENT_STARTERS,
+  CLOCKS_RULE,
   COMPLAINT_DEFINITION,
   DATA_RULE,
   DEFINITION_CORE,
@@ -149,6 +150,13 @@ describe('the Complaint Auditor agent (R8, spec §8)', () => {
     }
   });
 
+  it('quotes a reporting clock only as a deadline if reportable, right after the reporting rule (spec 2026-12-11)', () => {
+    const prompt = agent?.prompt ?? '';
+    expect(prompt).toContain(`- ${REPORTING_RULE}\n- ${CLOCKS_RULE}\n`);
+    expect(CLOCKS_RULE).toContain('if the event is reportable');
+    expect(CLOCKS_RULE).toContain('Never say an event is or is not reportable');
+  });
+
   it('uses the same definition as the triage prompt', () => {
     expect(SYSTEM_PROMPT).toContain(DEFINITION_CORE);
   });
@@ -175,6 +183,8 @@ describe('the Automation action (R11)', () => {
       'daysSinceDayZero',
       'decidedAt',
       'path',
+      'nextReportingDue',
+      'reportingOverdue',
     ]);
     expect(action?.description.length).toBeLessThanOrEqual(255);
     expect(action?.function.length).toBeLessThanOrEqual(23);

@@ -2,6 +2,12 @@ import type { Category, DeterminationRecord, Evidence, Outcome } from '@nightrou
 import type { LlmPolicy, TriageResult } from '@nightround/screening';
 import type { DemoDevices } from '../domain/demo/dataset';
 import { DETERMINATION_COLUMNS, fromRow, toRow } from '../domain/determination-row';
+import {
+  fromRow as decisionFromRow,
+  toRow as decisionToRow,
+  REPORTABILITY_COLUMNS,
+} from '../domain/reportability-row';
+import { normalizeRegimes, type Regime, type ReportabilityDecision } from '../domain/reporting';
 import { PROJECT_KEY_RE } from '../domain/settings';
 import type {
   DeterminationStore,
@@ -13,6 +19,7 @@ import type {
   HealthPort,
   LotIndexPort,
   LotIndexRow,
+  ReportabilityStore,
   ScanRow,
   ScanStatus,
   ScanStore,
@@ -194,6 +201,23 @@ export const MIGRATIONS: readonly (readonly [string, string])[] = [
       KEY idx_app_error_at (at)
     )`,
   ],
+  // Reporting clocks (spec 2026-12-11): the reportability record, append only.
+  [
+    'v015_create_reportability_decision',
+    `CREATE TABLE IF NOT EXISTS reportability_decision (
+      id VARCHAR(64) NOT NULL PRIMARY KEY,
+      issue_key VARCHAR(32) NOT NULL,
+      determination_id VARCHAR(64) NOT NULL,
+      regime VARCHAR(8) NOT NULL,
+      outcome VARCHAR(16) NOT NULL,
+      reported_on VARCHAR(10) NULL,
+      reference VARCHAR(100) NULL,
+      rationale TEXT NULL,
+      decided_by VARCHAR(128) NOT NULL,
+      decided_at VARCHAR(32) NOT NULL,
+      KEY idx_reportability_issue (issue_key, decided_at)
+    )`,
+  ],
 ];
 
 /** At most this many records are read for one project (R7); the newest come first. */
@@ -256,20 +280,23 @@ export class SqlDeterminations implements DeterminationStore {
     return rows.map(fromRow);
   }
 
-  async latestForProject(projectKey: string): Promise<Map<string, DeterminationRecord>> {
+  async flaggedComplaints(
+    projectKey: string,
+    regimes: readonly Regime[],
+  ): Promise<{ records: DeterminationRecord[]; truncated: boolean }> {
     const like = projectLike(projectKey);
+    const tracked = normalizeRegimes(regimes);
     await this.ready();
-    const rows = await this.db.rows(
-      `SELECT * FROM determination WHERE issue_key LIKE ? ORDER BY decided_at DESC, id DESC LIMIT ${MAX_PROJECT_RECORDS}`,
-      [like],
-    );
-    const latest = new Map<string, DeterminationRecord>();
-    for (const row of rows) {
-      const record = fromRow(row);
-      const best = latest.get(record.issueKey);
-      if (!best || isNewer(record, best)) latest.set(record.issueKey, record);
-    }
-    return latest;
+    // The newest record per issue first, then the filter: an issue whose newest record is not a
+    // flagged complaint is left out even when an older one was. Fix round 2, N2: a complaint
+    // decided for every tracked regime on that record has no open clock, so it does not count
+    // toward the cap, and the oldest day 0 (the most urgent) comes first. One row past the cap
+    // tells whether the read was cut.
+    const rows = await this.db.rows(flaggedComplaintsSql(tracked.length), [like, ...tracked]);
+    return {
+      records: rows.slice(0, MAX_PROJECT_RECORDS).map(fromRow),
+      truncated: rows.length > MAX_PROJECT_RECORDS,
+    };
   }
 
   async deleteProject(projectKey: string): Promise<number> {
@@ -280,6 +307,71 @@ export class SqlDeterminations implements DeterminationStore {
 }
 
 const marks = (values: unknown[]) => values.map(() => '?').join(', ');
+
+const DECIDED_FOR_REGIME =
+  'EXISTS (SELECT 1 FROM reportability_decision decided WHERE decided.issue_key = newest.issue_key AND decided.determination_id = newest.id AND decided.regime = ?)';
+
+/** The flagged complaints read, with one bound regime per tracked regime. */
+function flaggedComplaintsSql(regimeCount: number): string {
+  const decided =
+    regimeCount > 0
+      ? ` AND NOT (${Array.from({ length: regimeCount }, () => DECIDED_FOR_REGIME).join(' AND ')})`
+      : '';
+  return `SELECT ${DETERMINATION_COLUMNS.join(', ')} FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY issue_key ORDER BY decided_at DESC, id DESC) AS rn FROM determination WHERE issue_key LIKE ?) newest WHERE rn = 1 AND outcome = 'COMPLAINT' AND reportability_flag = 1${decided} ORDER BY day_zero, issue_key LIMIT ${MAX_PROJECT_RECORDS + 1}`;
+}
+
+/** Keys per `IN (...)` list when reading decisions for many requests. */
+export const DECISION_KEY_CHUNK = 100;
+
+const INSERT_DECISION = `INSERT INTO reportability_decision (${REPORTABILITY_COLUMNS.join(', ')}) VALUES (${marks([...REPORTABILITY_COLUMNS])})`;
+
+/** Forge SQL `reportability_decision` (spec 2026-12-11): append only, so it has no update. */
+export class SqlReportability implements ReportabilityStore {
+  constructor(
+    private readonly db: SqlRunner,
+    private readonly ready: Ready,
+  ) {}
+
+  async insert(decision: ReportabilityDecision): Promise<void> {
+    await this.ready();
+    const row = decisionToRow(decision);
+    await this.db.run(
+      INSERT_DECISION,
+      REPORTABILITY_COLUMNS.map((column) => row[column]),
+    );
+  }
+
+  async forIssue(issueKey: string): Promise<ReportabilityDecision[]> {
+    await this.ready();
+    const rows = await this.db.rows(
+      'SELECT * FROM reportability_decision WHERE issue_key = ? ORDER BY decided_at, id',
+      [issueKey],
+    );
+    return rows.map(decisionFromRow);
+  }
+
+  async forIssues(issueKeys: string[]): Promise<ReportabilityDecision[]> {
+    const keys = [...new Set(issueKeys)];
+    if (keys.length === 0) return [];
+    await this.ready();
+    const decisions: ReportabilityDecision[] = [];
+    for (let at = 0; at < keys.length; at += DECISION_KEY_CHUNK) {
+      const chunk = keys.slice(at, at + DECISION_KEY_CHUNK);
+      const rows = await this.db.rows(
+        `SELECT * FROM reportability_decision WHERE issue_key IN (${marks(chunk)}) ORDER BY decided_at, id`,
+        chunk,
+      );
+      decisions.push(...rows.map(decisionFromRow));
+    }
+    return decisions;
+  }
+
+  async deleteProject(projectKey: string): Promise<number> {
+    const like = projectLike(projectKey);
+    await this.ready();
+    return this.db.run('DELETE FROM reportability_decision WHERE issue_key LIKE ?', [like]);
+  }
+}
 
 /**
  * The bound value of `issue_key LIKE ?` for one project (Remove demo data). The key is checked

@@ -1,6 +1,7 @@
 import { SeedPropertySchema } from '@nightround/contract';
 import { z } from 'zod';
 import { DEFAULT_DAILY_LLM_CAP } from './budget';
+import { normalizeRegimes, REGIMES } from './reporting';
 
 export const PROJECT_KEY_RE = /^[A-Z][A-Z0-9_]{1,9}$/;
 export const ISSUE_KEY_RE = /^[A-Z][A-Z0-9_]+-\d+$/;
@@ -15,6 +16,15 @@ export const SettingsSchema = z.object({
   dailyLlmCap: z.number().int().min(0).max(10000).default(DEFAULT_DAILY_LLM_CAP),
   scanWindowDays: z.union([z.literal(30), z.literal(90), z.literal(365)]).default(90),
   lotThreshold: z.number().int().min(1).max(50).default(3),
+  /**
+   * Spec 2026-12-11: the regimes whose reporting clocks show, FDA, EU MDR or both. A value the
+   * app never writes reads as both, without resetting the other settings.
+   */
+  reportingRegimes: z
+    .array(z.enum(REGIMES))
+    .min(1)
+    .transform(normalizeRegimes)
+    .catch(() => [...REGIMES]),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 

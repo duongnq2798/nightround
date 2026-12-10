@@ -12,6 +12,7 @@ import type { DemoDevices } from '../src/domain/demo/dataset';
 import type { WorkflowBundle, WorkflowUsage } from '../src/domain/gate';
 import type { EvalJob, ScanJob, TriageJob } from '../src/domain/jobs';
 import type { Json } from '../src/domain/json';
+import type { Regime, ReportabilityDecision } from '../src/domain/reporting';
 import type { TransitionOption } from '../src/domain/safety-net';
 import {
   type GateRecord,
@@ -45,6 +46,7 @@ import type {
   ProjectInfo,
   QueuePort,
   RealtimePort,
+  ReportabilityStore,
   ReportPort,
   ScanIssue,
   ScanProgress,
@@ -184,15 +186,62 @@ export class FakeDeterminations implements DeterminationStore {
         ),
     );
   }
-  async latestForProject(projectKey: string) {
+  /** Set to make the next flaggedComplaints read say it was cut. */
+  flaggedTruncated = false;
+  /** The regimes each flaggedComplaints call named. */
+  flaggedRegimes: Regime[][] = [];
+  async flaggedComplaints(projectKey: string, regimes: readonly Regime[]) {
+    this.flaggedRegimes.push([...regimes]);
     const keys = new Set(
       this.rows.map((r) => r.record.issueKey).filter((k) => k.startsWith(`${projectKey}-`)),
     );
-    return this.latestForKeys([...keys]);
+    const latest = await this.latestForKeys([...keys]);
+    const records = [...latest.values()]
+      .filter((r) => r.outcome === 'COMPLAINT' && r.reportabilityFlag)
+      .sort((a, b) => a.dayZero.localeCompare(b.dayZero) || a.issueKey.localeCompare(b.issueKey));
+    return { records, truncated: this.flaggedTruncated };
   }
   async deleteProject(projectKey: string) {
     const before = this.rows.length;
     this.rows = this.rows.filter((r) => !r.record.issueKey.startsWith(`${projectKey}-`));
+    return before - this.rows.length;
+  }
+}
+
+export class FakeReportability implements ReportabilityStore {
+  rows: ReportabilityDecision[] = [];
+  async insert(decision: ReportabilityDecision) {
+    this.rows.push(structuredClone(decision));
+  }
+  async forIssue(issueKey: string) {
+    return structuredClone(
+      this.rows
+        .filter((r) => r.issueKey === issueKey)
+        .sort((a, b) =>
+          a.decidedAt === b.decidedAt
+            ? a.id.localeCompare(b.id)
+            : a.decidedAt.localeCompare(b.decidedAt),
+        ),
+    );
+  }
+  /** The key lists each forIssues call asked for. */
+  asked: string[][] = [];
+  async forIssues(issueKeys: string[]) {
+    this.asked.push([...issueKeys]);
+    const wanted = new Set(issueKeys);
+    return structuredClone(
+      this.rows
+        .filter((r) => wanted.has(r.issueKey))
+        .sort((a, b) =>
+          a.decidedAt === b.decidedAt
+            ? a.id.localeCompare(b.id)
+            : a.decidedAt.localeCompare(b.decidedAt),
+        ),
+    );
+  }
+  async deleteProject(projectKey: string) {
+    const before = this.rows.length;
+    this.rows = this.rows.filter((r) => !r.issueKey.startsWith(`${projectKey}-`));
     return before - this.rows.length;
   }
 }
@@ -970,6 +1019,7 @@ export function fakeDeps() {
   const fakes = {
     issues: new FakeIssues(),
     determinations: new FakeDeterminations(),
+    reportability: new FakeReportability(),
     triageCache: new FakeCache(),
     usage: new FakeUsage(),
     health: new FakeHealth(),
@@ -994,6 +1044,7 @@ export function fakeDeps() {
   const deps: Deps = {
     issues: fakes.issues,
     determinations: fakes.determinations,
+    reportability: fakes.reportability,
     triageCache: fakes.triageCache,
     usage: fakes.usage,
     health: fakes.health,

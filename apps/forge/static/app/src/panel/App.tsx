@@ -3,11 +3,12 @@ import { Inline, Stack, Text } from '@atlaskit/primitives/compiled';
 import Spinner from '@atlaskit/spinner';
 import { events } from '@forge/bridge';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PanelState, SubmitPayload } from '../../../../src/api-types';
+import type { PanelState, ReportabilityPayload, SubmitPayload } from '../../../../src/api-types';
 import { call, messageOf } from '../shared/api';
 import { LoadFailed } from '../shared/LoadFailed';
 import { DECISION_SUPPORT, mirrorMessage, statusChip } from '../shared/labels';
 import { Notice } from '../shared/Notice';
+import { localToday } from '../shared/reporting-labels';
 import { announcement } from './announce';
 import { DeterminationForm, DeterminationSummary } from './Determination';
 import { FastPath, SuggestionCard } from './Suggestion';
@@ -31,7 +32,7 @@ export function App() {
 
   const load = useCallback(async () => {
     try {
-      setState(await call<PanelState>('getState'));
+      setState(await call<PanelState>('getState', { localToday: localToday() }));
       setError(null);
       if (!reported.current) {
         reported.current = true;
@@ -79,11 +80,31 @@ export function App() {
   const act = async (key: 'rerun' | 'submit', payload?: SubmitPayload) => {
     setBusy(true);
     try {
-      setState(await call<PanelState>(key, payload));
+      // I3: every call sends the local date, so the clocks read on the reviewer's today.
+      setState(await call<PanelState>(key, { ...payload, localToday: localToday() }));
       setError(null);
       if (key === 'submit') focusRecord.current = true;
     } catch (e) {
       setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /**
+   * Fix round 2, N3: a reportability decision. A refusal is returned, so the confirm notice says
+   * it where the reviewer is; on success the recorded line takes focus (Reporting.tsx).
+   */
+  const recordDecision = async (payload: ReportabilityPayload): Promise<string | null> => {
+    setBusy(true);
+    try {
+      setState(
+        await call<PanelState>('recordReportability', { ...payload, localToday: localToday() }),
+      );
+      setError(null);
+      return null;
+    } catch (e) {
+      return messageOf(e);
     } finally {
       setBusy(false);
     }
@@ -133,7 +154,13 @@ export function App() {
         </Notice>
       )}
       {state.determination && (
-        <DeterminationSummary view={state.determination} today={state.today} ref={record} />
+        <DeterminationSummary
+          view={state.determination}
+          state={state}
+          busy={busy}
+          onRecord={recordDecision}
+          ref={record}
+        />
       )}
       <SuggestionCard state={state} busy={busy} onRerun={() => void act('rerun')} />
       <FastPath state={state} busy={busy} onSubmit={(p) => void act('submit', p)} />

@@ -1,6 +1,7 @@
 import { hashRecord } from '@nightround/contract/hash';
 import { describe, expect, it } from 'vitest';
 import { DECISION_SUPPORT } from '../../../src/domain/copy';
+import { CLOCKS_NOTE } from '../../../src/services/actions/reporting';
 import {
   complaintFile,
   findUnevaluated,
@@ -206,8 +207,19 @@ describe('complaintFile (R5)', () => {
       ],
       sameLotMore: 0,
       nightRounds: [{ round: 4, status: 'open', harmSignal: true, carriedFrom: null }],
-      note: DECISION_SUPPORT,
+      note: `${CLOCKS_NOTE} ${DECISION_SUPPORT}`,
     });
+    // Spec 2026-12-11: the clocks of the current determination, none decided yet.
+    expect(file.clocks.map((c) => [c.regime, c.rule, c.due, c.status])).toEqual([
+      ['FDA', '21 CFR 803.50(a)', '2026-12-18', 'due'],
+      ['FDA', '21 CFR 803.53', '2026-11-25', 'passed'],
+      ['EU_MDR', 'Art. 87(3)', '2026-12-03', 'due'],
+      ['EU_MDR', 'Art. 87(4)', '2026-11-20', 'passed'],
+    ]);
+    expect(file.reportability.map((r) => [r.regime, r.outcome])).toEqual([
+      ['FDA', 'NONE'],
+      ['EU_MDR', 'NONE'],
+    ]);
     expect(file.revisions.map((r) => [r.outcome, r.decidedAt])).toEqual([
       ['NOT_COMPLAINT', '2026-11-19T10:00:00.000Z'],
       ['COMPLAINT', '2026-11-25T09:00:00.000Z'],
@@ -218,6 +230,53 @@ describe('complaintFile (R5)', () => {
       'Closed',
       'Recorded COMPLAINT (reviewer path)',
     ]);
+  });
+
+  it('shows each reportability decision in the timeline and the current one per regime, its rationale cut', async () => {
+    const f = await seeded();
+    await f.reportability.insert({
+      id: 'rd-1',
+      issueKey: 'CORV-2',
+      determinationId: 'r2',
+      regime: 'FDA',
+      outcome: 'NOT_REPORTABLE',
+      reportedOn: null,
+      reference: null,
+      rationale: 'z'.repeat(1000),
+      decidedBy: 'acc-reviewer',
+      decidedAt: '2026-11-26T09:00:00.000Z',
+    });
+    const file = await complaintFile({ issueKey: 'CORV-2' }, f.deps);
+    expect(file.timeline.map((e) => e.event)).toContain(
+      'Recorded FDA reportability: NOT_REPORTABLE',
+    );
+    expect(file.reportability[0]).toMatchObject({
+      regime: 'FDA',
+      outcome: 'NOT_REPORTABLE',
+      decidedBy: 'Rae Reviewer',
+    });
+    expect(file.reportability[0]?.rationale).toHaveLength(MAX_RATIONALE_CHARS);
+    expect(file.clocks.filter((c) => c.regime === 'FDA').every((c) => c.status === 'closed')).toBe(
+      true,
+    );
+  });
+
+  it('gives no clocks for a request that is not a flagged complaint', async () => {
+    const f = await seeded();
+    await f.determinations.insert(
+      record({
+        id: 'r3',
+        issueKey: 'CORV-2',
+        outcome: 'NOT_COMPLAINT',
+        reportabilityFlag: false,
+        rationale: 'Revised: a how-to question.',
+        decidedAt: '2026-11-27T09:00:00.000Z',
+        supersedesId: 'r2',
+      }),
+      'h3',
+    );
+    const file = await complaintFile({ issueKey: 'CORV-2' }, f.deps);
+    expect(file).toMatchObject({ clocks: [], reportability: [], note: DECISION_SUPPORT });
   });
 
   it('M3: cuts the rationale to 300 characters, like a quote', async () => {

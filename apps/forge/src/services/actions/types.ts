@@ -5,6 +5,7 @@ import type {
   Outcome,
   Verdict,
 } from '@nightround/contract';
+import type { DecisionOutcome, Regime, ReportingClock } from '../../domain/reporting';
 import type { FindingStatus } from '../../ports';
 
 type Ae = DeterminationRecord['ae'];
@@ -40,6 +41,29 @@ export interface UdiAnswer {
   note: string;
 }
 
+/**
+ * Spec 2026-12-11: the date a deadline would fall on if the event is reportable (UTC), with its
+ * rule, its status (due, due-today, overdue, passed or closed), the days left (negative once
+ * passed), its condition, and whether it is conditional. A conditional clock applies only if its
+ * condition does: once its date has gone by it is `passed`, never overdue. A clock of a decided
+ * regime is closed.
+ */
+export type ClockItem = ReportingClock;
+
+/** The current reportability decision of one regime of the site's setting. */
+export interface ReportabilityItem {
+  regime: Regime;
+  /** NONE until a person records a decision for this regime on the current determination. */
+  outcome: DecisionOutcome | 'NONE';
+  reportedOn: string | null;
+  reference: string | null;
+  /** Cut to 300 characters, like the determination's rationale (M3). */
+  rationale: string | null;
+  /** The decider's display name, read as the caller. */
+  decidedBy: string | null;
+  decidedAt: string | null;
+}
+
 export interface DeterminationStatusAnswer {
   issueKey: string;
   outcome: Outcome | 'NONE';
@@ -50,6 +74,8 @@ export interface DeterminationStatusAnswer {
   dayZero: string | null;
   daysSinceDayZero: number | null;
   reportabilityNeeded: boolean;
+  clocks: ClockItem[];
+  reportability: ReportabilityItem[];
   note: string;
 }
 
@@ -60,6 +86,10 @@ export interface AutomationAnswer {
   daysSinceDayZero: number | null;
   decidedAt: string | null;
   path: 'fast' | 'reviewer' | null;
+  /** Spec 2026-12-11: the due date (UTC) of the nearest open clock that has no condition, or null. */
+  nextReportingDue: string | null;
+  /** Spec 2026-12-11: an open clock that has no condition is past its due date (UTC). */
+  reportingOverdue: boolean;
 }
 
 export interface PendingItem {
@@ -69,12 +99,15 @@ export interface PendingItem {
   daysSinceDayZero: number;
   ae: Ae;
   decidedAt: string;
+  clocks: ClockItem[];
+  reportability: ReportabilityItem[];
 }
 export interface ReportabilityPendingAnswer {
   projectKey: string;
-  days: number;
   items: PendingItem[];
   more: number;
+  /** The project has more flagged complaints than one read takes; older ones may be missing. */
+  truncated: boolean;
   note: string;
 }
 
@@ -173,6 +206,9 @@ export interface ComplaintFileAnswer {
     reportabilityNeeded: boolean;
     rationale: string | null;
   } | null;
+  /** Spec 2026-12-11: the clocks of the current determination; empty unless it is a flagged complaint. */
+  clocks: ClockItem[];
+  reportability: ReportabilityItem[];
   /** The newest 50 at most, oldest first; `revisionsMore` older ones were left out. */
   revisions: {
     outcome: Outcome;

@@ -4,6 +4,27 @@ import { announcement, type Snapshot } from '../../static/app/src/panel/announce
 const quiet: Snapshot = { pending: false, triage: null, determination: null };
 const triage = (at: string) => ({ at, verdict: 'likely' as const });
 
+describe('announcement of a reportability decision (review M3)', () => {
+  const base: Snapshot = { pending: false, triage: null, determination: null };
+  const decisions = (fda: string | null, eu: string | null) => ({
+    reporting: {
+      decisions: [
+        { regime: 'FDA' as const, decision: fda ? { decidedAt: fda } : null },
+        { regime: 'EU_MDR' as const, decision: eu ? { decidedAt: eu } : null },
+      ],
+    },
+  });
+
+  it('says which regime was recorded, once', () => {
+    const before = { ...base, ...decisions(null, null) };
+    const after = { ...base, ...decisions(null, '2026-12-11T01:00:00.000Z') };
+    expect(announcement(before, after)).toBe('Reportability for EU MDR recorded.');
+    expect(announcement(after, after)).toBe('');
+    const changed = { ...base, ...decisions(null, '2026-12-11T02:00:00.000Z') };
+    expect(announcement(after, changed)).toBe('Reportability for EU MDR recorded.');
+  });
+});
+
 describe('announcement (WCAG 4.1.3 status messages)', () => {
   it('says nothing on the first paint', () => {
     expect(announcement(null, { ...quiet, pending: true })).toBe('');

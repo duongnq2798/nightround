@@ -502,6 +502,7 @@ export async function removeDemoData(
     findings: await deps.findings.deleteProject(key),
     lots: await deps.lotIndex.deleteProject(key),
     determinations: await deps.determinations.deleteProject(key),
+    reportability: await deps.reportability.deleteProject(key),
     keys: await deps.marks.clearProject(key),
   };
   await deps.devices.clear(CORVANE_DEVICES);

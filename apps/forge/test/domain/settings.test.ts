@@ -21,7 +21,21 @@ describe('parseSettings', () => {
       dailyLlmCap: 300,
       scanWindowDays: 90,
       lotThreshold: 3,
+      reportingRegimes: ['FDA', 'EU_MDR'],
     });
+  });
+  it('reads the Reporting regimes setting in the FDA, EU MDR order, both by default', () => {
+    expect(parseSettings({ reportingRegimes: ['EU_MDR'] }).reportingRegimes).toEqual(['EU_MDR']);
+    expect(parseSettings({ reportingRegimes: ['EU_MDR', 'FDA'] }).reportingRegimes).toEqual([
+      'FDA',
+      'EU_MDR',
+    ]);
+    // A list the app never writes keeps the default and leaves the other settings alone.
+    expect(parseSettings({ protectedProjects: ['NRT'], reportingRegimes: ['TGA'] })).toMatchObject({
+      protectedProjects: ['NRT'],
+      reportingRegimes: ['FDA', 'EU_MDR'],
+    });
+    expect(parseSettings({ reportingRegimes: [] }).reportingRegimes).toEqual(['FDA', 'EU_MDR']);
   });
   it('falls back to the defaults for a window that is not offered', () => {
     expect(parseSettings({ scanWindowDays: 45 }).scanWindowDays).toBe(90);

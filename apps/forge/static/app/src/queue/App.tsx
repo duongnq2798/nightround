@@ -26,13 +26,18 @@ import {
   QUEUE_LOAD_HINT,
   START,
 } from './queue-labels';
+import { Reporting } from './Reporting';
 import { reopenInChunks } from './reopen-chunks';
 import { StartRound } from './Start';
 import { currentCounts } from './sweep';
 
 type Tab = NightRoundTab;
-const TABS: readonly Tab[] = ['findings', 'lots'];
-const TAB_LABELS: Record<Tab, string> = { findings: PAGE.tabs.findings, lots: PAGE.tabs.lots };
+const TABS: readonly Tab[] = ['findings', 'lots', 'reporting'];
+const TAB_LABELS: Record<Tab, string> = {
+  findings: PAGE.tabs.findings,
+  lots: PAGE.tabs.lots,
+  reporting: PAGE.tabs.reporting,
+};
 
 export function App() {
   const [state, setState] = useState<NightRoundState | null>(null);
@@ -100,11 +105,13 @@ export function App() {
       .getContext()
       .then((context) => setSiteUrl(context.siteUrl ?? null))
       .catch(() => undefined);
-    // M-g: the panel's lot line links to the page's `/lots` route, which opens the Lots tab.
+    // M-g: the panel's lot line links to the page's `/lots` route, which opens the Lots tab;
+    // `/reporting` opens the Reporting tab (spec 2026-12-11).
     view
       .createHistory()
       .then((history) => {
-        if (openTab(history.location.pathname) === 'lots') setTab('lots');
+        const opened = openTab(history.location.pathname);
+        if (opened !== 'findings') setTab(opened);
       })
       .catch(() => undefined);
   }, [load]);
@@ -293,6 +300,17 @@ export function App() {
                 days={state.lotWindowDays}
                 hasRound={scan !== null}
               />
+            </div>
+            <div
+              role="tabpanel"
+              className="nr-panel"
+              id="nr-panel-reporting"
+              aria-labelledby="nr-tab-reporting"
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: the ARIA tabs pattern puts the panel in the tab order.
+              tabIndex={0}
+              hidden={tab !== 'reporting'}
+            >
+              <Reporting active={tab === 'reporting'} siteUrl={siteUrl} />
             </div>
           </Stack>
         </Stack>

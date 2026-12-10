@@ -19,7 +19,7 @@ Each holds the same 6 fictional closed tickets: the scan reviews 6, finds 2 poss
 
 ## Automation rules
 
-`automation/` holds three rules to build by hand with Nightround's **Check complaint determination** action. Later steps read its outputs as `{{fetchedNightroundComplaint.outcome}}`, `.reportabilityNeeded`, `.daysSinceDayZero`, `.decidedAt` and `.path`.
+`automation/` holds three rules to build by hand with Nightround's **Check complaint determination** action. Later steps read its outputs as `{{fetchedNightroundComplaint.outcome}}`, `.reportabilityNeeded`, `.daysSinceDayZero`, `.nextReportingDue`, `.reportingOverdue`, `.decidedAt` and `.path`.
 
 ## MCP
 

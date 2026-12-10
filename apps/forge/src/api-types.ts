@@ -1,6 +1,7 @@
 import type { AeFacts, Category, Outcome, TriageProperty } from '@nightround/contract';
 import type { EvalMetrics, EvalRow } from '@nightround/screening';
 import type { EvalDetail } from './domain/eval-detail';
+import type { DecisionOutcome, Regime, ReportingClock } from './domain/reporting';
 import type { FindingStatus, ScanStatus } from './ports';
 
 /** How the issue property compares with the SQL record (spec §4 principle, ruling R4). */
@@ -36,6 +37,62 @@ export interface DeterminationForm {
   suggestedDayZero: { date: string; source: string } | null;
 }
 
+/** A recorded reportability decision as the panel shows it. */
+export interface DecisionView {
+  regime: Regime;
+  outcome: DecisionOutcome;
+  reportedOn: string | null;
+  reference: string | null;
+  rationale: string | null;
+  decidedByName: string | null;
+  decidedAt: string;
+}
+
+/** Spec 2026-12-11: the Reporting clocks section of the panel. */
+export interface ReportingState {
+  /** The site's Reporting regimes setting. */
+  regimes: Regime[];
+  /** The determination the clocks run from; a decision names it, so a stale form is refused. */
+  determinationId: string | null;
+  /** A complaint with the reportability flag: the clocks run. */
+  applies: boolean;
+  /** The date the clocks are read on: the caller's local date within a day of UTC (I3). */
+  today: string;
+  clocks: ReportingClock[];
+  /**
+   * Each regime of the setting with its current decision, the older decisions on the same
+   * determination it supersedes (newest first), and the newest one on an older determination.
+   */
+  decisions: {
+    regime: Regime;
+    decision: DecisionView | null;
+    superseded: DecisionView[];
+    earlier: DecisionView | null;
+  }[];
+  /** Some regime of the setting has no current decision. */
+  open: boolean;
+}
+
+/** One complaint on the Night round page's Reporting tab: its nearest open unconditional clock. */
+export interface ReportingRow {
+  issueKey: string;
+  summary: string;
+  dayZero: string;
+  nearest: ReportingClock;
+  /** Open unconditional clocks of the request, the nearest included. */
+  openClocks: number;
+}
+
+export interface ReportingPage {
+  rows: ReportingRow[];
+  /** Rows left out past the page's limit. */
+  more: number;
+  /** The project has more flagged complaints than one read takes; older ones may be missing. */
+  truncated: boolean;
+  /** The date the clocks were read on. */
+  today: string;
+}
+
 export interface PanelState {
   issueKey: string;
   protectedProject: boolean;
@@ -57,7 +114,18 @@ export interface PanelState {
   lots: { lot: string; complaints: number; considerCapa: boolean }[];
   /** The server's UTC date, for day counts. */
   today: string;
+  reporting: ReportingState;
 }
+
+/** The Record reportability form (spec 2026-12-11). */
+export type ReportabilityPayload = {
+  determinationId: string;
+  regime: Regime;
+  outcome: DecisionOutcome;
+  reportedOn?: string;
+  reference?: string;
+  rationale?: string;
+};
 
 export type SubmitPayload =
   | { path: 'fast'; rationale?: string }
@@ -134,6 +202,8 @@ export interface AdminState {
     scanWindowDays: number;
     /** COMPLAINT rows on one lot in 30 days at which the Lots tab says "Consider CAPA". */
     lotThreshold: number;
+    /** The regimes whose reporting clocks show (spec 2026-12-11). */
+    reportingRegimes: Regime[];
   };
   llm: { enabled: boolean; usedToday: number; cap: number; model: string | null };
   development: boolean;

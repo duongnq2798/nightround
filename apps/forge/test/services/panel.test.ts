@@ -7,6 +7,7 @@ import {
   PENDING_WINDOW_MS,
   requestRetriage,
   submitDetermination,
+  submitReportability,
 } from '../../src/services/panel';
 import { runTriageJob } from '../../src/services/triage-job';
 import { snapshot, triageProperty } from '../factories';
@@ -526,5 +527,186 @@ describe('the lot index and the lot line', () => {
     };
     expect((await getPanelState(agent, f.deps)).lots).toEqual([]);
     expect(reads).toBe(0);
+  });
+});
+
+describe('reporting clocks in the panel (spec 2026-12-11)', () => {
+  /** A complaint recorded by the reviewer, day 0 on 2026-11-28; the clock reads 2026-11-30. */
+  async function withComplaint() {
+    const f = withTriage();
+    f.issues.names.set('acc-reviewer', 'Riley Reviewer');
+    await submitDetermination(reviewer, complaint, f.deps);
+    const id = f.determinations.rows[0]?.record.id ?? '';
+    return { f, id };
+  }
+  const notReportable = (determinationId: string, regime = 'FDA') => ({
+    determinationId,
+    regime,
+    outcome: 'NOT_REPORTABLE',
+    rationale:
+      'Malfunction would not be likely to cause or contribute to a death or serious injury.',
+  });
+
+  it('shows no clocks before a determination, with the site’s regimes for the form', async () => {
+    const f = withTriage();
+    expect((await getPanelState(agent, f.deps)).reporting).toEqual({
+      regimes: ['FDA', 'EU_MDR'],
+      determinationId: null,
+      applies: false,
+      today: '2026-11-30',
+      clocks: [],
+      decisions: [],
+      open: false,
+    });
+  });
+
+  it('shows every clock of a flagged complaint from day 0, open, with no decision yet', async () => {
+    const { f, id } = await withComplaint();
+    const { reporting } = await getPanelState(agent, f.deps);
+    expect(reporting).toMatchObject({ determinationId: id, applies: true, open: true });
+    expect(reporting.clocks.map((c) => [c.regime, c.rule, c.due, c.status, c.daysLeft])).toEqual([
+      ['FDA', '21 CFR 803.50(a)', '2026-12-28', 'due', 28],
+      ['FDA', '21 CFR 803.53', '2026-12-04', 'due', 4],
+      ['EU_MDR', 'Art. 87(3)', '2026-12-13', 'due', 13],
+      ['EU_MDR', 'Art. 87(5)', '2026-12-08', 'due', 8],
+      ['EU_MDR', 'Art. 87(4)', '2026-11-30', 'due-today', 0],
+    ]);
+    expect(reporting.decisions).toEqual([
+      { regime: 'FDA', decision: null, superseded: [], earlier: null },
+      { regime: 'EU_MDR', decision: null, superseded: [], earlier: null },
+    ]);
+  });
+
+  it("reads the clocks on the panel's local date within a day of UTC, and on UTC otherwise (I3)", async () => {
+    const { f } = await withComplaint();
+    const ahead = await getPanelState({ ...agent, localToday: '2026-12-01' }, f.deps);
+    expect(ahead.reporting.today).toBe('2026-12-01');
+    expect(ahead.today).toBe('2026-11-30');
+    expect(ahead.reporting.clocks.find((c) => c.rule === 'Art. 87(4)')?.status).toBe('passed');
+    const far = await getPanelState({ ...agent, localToday: '2026-12-05' }, f.deps);
+    expect(far.reporting.today).toBe('2026-11-30');
+  });
+
+  it('shows only the regimes of the setting', async () => {
+    const { f } = await withComplaint();
+    f.settings.value.reportingRegimes = ['EU_MDR'];
+    const { reporting } = await getPanelState(agent, f.deps);
+    expect(reporting.regimes).toEqual(['EU_MDR']);
+    expect(new Set(reporting.clocks.map((c) => c.regime))).toEqual(new Set(['EU_MDR']));
+    expect(reporting.decisions.map((d) => d.regime)).toEqual(['EU_MDR']);
+  });
+
+  it('lets a reviewer record a decision, which closes that regime’s clocks, with who and when', async () => {
+    const { f, id } = await withComplaint();
+    f.time.tick(60_000);
+    const state = await submitReportability(reviewer, notReportable(id), f.deps);
+    expect(f.reportability.rows).toEqual([
+      {
+        id: 'rec-2',
+        issueKey: 'NRT-1',
+        determinationId: id,
+        regime: 'FDA',
+        outcome: 'NOT_REPORTABLE',
+        reportedOn: null,
+        reference: null,
+        rationale:
+          'Malfunction would not be likely to cause or contribute to a death or serious injury.',
+        decidedBy: 'acc-reviewer',
+        decidedAt: '2026-11-30T03:01:00.000Z',
+      },
+    ]);
+    expect(f.issues.reads.some((r) => r.key === 'NRT-1' && r.as === 'user')).toBe(true);
+    expect(state.reporting.open).toBe(true);
+    expect(state.reporting.clocks.filter((c) => c.status === 'closed').map((c) => c.rule)).toEqual([
+      '21 CFR 803.50(a)',
+      '21 CFR 803.53',
+    ]);
+    expect(state.reporting.decisions[0]?.decision).toMatchObject({
+      outcome: 'NOT_REPORTABLE',
+      decidedByName: 'Riley Reviewer',
+      decidedAt: '2026-11-30T03:01:00.000Z',
+    });
+    const both = await submitReportability(
+      reviewer,
+      { determinationId: id, regime: 'EU_MDR', outcome: 'REPORTED', reportedOn: '2026-11-29' },
+      f.deps,
+    );
+    expect(both.reporting.open).toBe(false);
+    expect(both.reporting.clocks.every((c) => c.status === 'closed')).toBe(true);
+  });
+
+  it('refuses anyone but a designated reviewer, and writes nothing', async () => {
+    const { f, id } = await withComplaint();
+    await expect(submitReportability(agent, notReportable(id), f.deps)).rejects.toThrow(
+      REVIEWER_REQUIRED,
+    );
+    expect(f.reportability.rows).toEqual([]);
+  });
+
+  it('refuses a missing field, a report date out of bounds and an untracked regime', async () => {
+    const { f, id } = await withComplaint();
+    const reported = (reportedOn?: string) => ({
+      determinationId: id,
+      regime: 'FDA',
+      outcome: 'REPORTED',
+      reportedOn,
+    });
+    await expect(submitReportability(reviewer, reported(), f.deps)).rejects.toThrow(
+      'Give the date the report was sent, as YYYY-MM-DD.',
+    );
+    await expect(submitReportability(reviewer, reported('2026-11-27'), f.deps)).rejects.toThrow(
+      'The report date cannot be before day 0 (2026-11-28).',
+    );
+    await expect(submitReportability(reviewer, reported('2026-12-01'), f.deps)).rejects.toThrow(
+      'The report date cannot be in the future.',
+    );
+    f.settings.value.reportingRegimes = ['FDA'];
+    await expect(
+      submitReportability(reviewer, notReportable(id, 'EU_MDR'), f.deps),
+    ).rejects.toThrow('Nightround does not track EU MDR reporting on this site.');
+    expect(f.reportability.rows).toEqual([]);
+  });
+
+  it('appends: a second decision for a regime becomes current and the first stays as history', async () => {
+    const { f, id } = await withComplaint();
+    await submitReportability(reviewer, notReportable(id), f.deps);
+    f.time.tick(60_000);
+    const state = await submitReportability(
+      reviewer,
+      { determinationId: id, regime: 'FDA', outcome: 'REPORTED', reportedOn: '2026-11-30' },
+      f.deps,
+    );
+    expect(f.reportability.rows.map((r) => r.outcome)).toEqual(['NOT_REPORTABLE', 'REPORTED']);
+    expect(state.reporting.decisions[0]?.decision?.outcome).toBe('REPORTED');
+  });
+
+  it('reopens the clocks for a newer determination and refuses a decision on the older one', async () => {
+    const { f, id } = await withComplaint();
+    await submitReportability(reviewer, notReportable(id), f.deps);
+    f.time.tick(60_000);
+    const revised = await submitDetermination(reviewer, complaint, f.deps);
+    const newId = revised.reporting.determinationId;
+    expect(newId).not.toBe(id);
+    expect(revised.reporting.decisions[0]).toMatchObject({
+      decision: null,
+      earlier: { outcome: 'NOT_REPORTABLE' },
+    });
+    expect(revised.reporting.clocks.some((c) => c.status === 'closed')).toBe(false);
+    await expect(submitReportability(reviewer, notReportable(id), f.deps)).rejects.toThrow(
+      'The determination changed since this panel loaded.',
+    );
+  });
+
+  it('refuses a decision on a request that is not a flagged complaint', async () => {
+    const f = withTriage();
+    await submitDetermination(
+      reviewer,
+      { ...complaint, ae: { death: 'NO', seriousInjury: 'NO', malfunction: 'NO' } },
+      f.deps,
+    );
+    const id = f.determinations.rows[0]?.record.id ?? '';
+    await expect(submitReportability(reviewer, notReportable(id), f.deps)).rejects.toThrow(
+      'Reportability is recorded only for a complaint with an adverse-event fact of YES or UNKNOWN.',
+    );
   });
 });

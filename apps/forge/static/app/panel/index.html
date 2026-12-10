@@ -41,6 +41,22 @@
       }
       /* src/shared/Notice.tsx: the section message corner (ADS radius.large). */
       .nr-notice { border-radius: var(--ds-radius-large, 8px); overflow: hidden; }
+      /* src/panel/Reporting.tsx: the confirm summary, one field per line. */
+      .nr-confirm {
+        list-style: none; margin: 0; padding: 0;
+        display: grid; gap: var(--ds-space-050, 4px);
+      }
+      /* src/panel/Reporting.tsx: the confirm notice's heading takes focus when it opens. */
+      .nr-notice h4[tabindex="-1"]:focus { outline: none; }
+      .nr-notice h4[tabindex="-1"]:focus-visible {
+        outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: 2px;
+        border-radius: var(--ds-radius-small, 4px);
+      }
+      /* src/panel/Reporting.tsx: one row per reporting clock, no bullets. */
+      .nr-clocks {
+        list-style: none; margin: 0; padding: 0;
+        display: grid; gap: var(--ds-space-100, 8px);
+      }
       /* src/panel/Suggestion.tsx: the triage card, a sunken surface with the same corner. */
       .nr-card { border-radius: var(--ds-radius-large, 8px); overflow: hidden; }
       /* A triage result that arrives while the panel is open settles in (src/panel/motion.ts).

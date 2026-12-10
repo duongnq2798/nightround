@@ -20,6 +20,7 @@ import {
   toView,
 } from '../domain/determination';
 import { LOT_WINDOW_DAYS, lotIndexRows, summarizeLots } from '../domain/lots';
+import { reportingToday } from '../domain/reporting';
 import {
   gateActiveFor,
   isProtected,
@@ -32,6 +33,7 @@ import type { Deps } from '../ports';
 import { UserError, userParse } from './errors';
 import { queueTriage, verifyDetermination } from './events';
 import { isTrustedSeed } from './marks';
+import { recordReportability, reportingState } from './reporting';
 
 /** Review Focus 2: at most one queued re-triage per issue in this window, however often the panel loads. */
 export const PENDING_WINDOW_MS = 120_000;
@@ -39,6 +41,8 @@ export const PENDING_WINDOW_MS = 120_000;
 export interface PanelContext {
   issueKey: string;
   accountId: string;
+  /** The panel's local calendar date; the clocks use it within a day of UTC (fix round 1, I3). */
+  localToday?: unknown;
 }
 
 const FastPayloadSchema = z.object({
@@ -64,10 +68,12 @@ function readRecords(issueKey: string, deps: Deps) {
     deps.pending.get(issueKey),
     triageMark,
     deps.determinations.latestFor(issueKey),
-  ]).then(async ([marker, mark, latest]) => ({
+    deps.reportability.forIssue(issueKey),
+  ]).then(async ([marker, mark, latest, decisions]) => ({
     marker,
     triageMark: mark,
     latest,
+    decisions,
     decidedByName: latest ? await deps.issues.displayName(latest.decidedBy) : null,
   }));
   return { triageMark, all };
@@ -172,7 +178,7 @@ export async function getPanelState(ctx: PanelContext, deps: Deps): Promise<Pane
     recordsRead,
     lotsRead,
   ]);
-  const { marker, triageMark, latest, decidedByName } =
+  const { marker, triageMark, latest, decisions, decidedByName } =
     issue.key === ctx.issueKey ? early : await readRecords(issue.key, deps).all;
   const protectedProject = isProtected(settings, issue.projectKey);
   const segments = issueSegments(issue);
@@ -217,6 +223,13 @@ export async function getPanelState(ctx: PanelContext, deps: Deps): Promise<Pane
     },
     lots,
     today,
+    reporting: await reportingState(
+      latest,
+      decisions,
+      settings.reportingRegimes,
+      reportingToday(today, ctx.localToday),
+      deps,
+    ),
   };
 }
 
@@ -231,6 +244,29 @@ export async function requestRetriage(ctx: PanelContext, deps: Deps): Promise<Pa
     throw new UserError('A triage is already running for this request.');
   }
   await queueTriage(issue.key, 'rerun', deps, ctx.accountId);
+  return getPanelState(ctx, deps);
+}
+
+/**
+ * Spec 2026-12-11: the Record reportability form. A designated reviewer appends one decision for a
+ * regime; the panel answers with its new state, the clocks of that regime closed.
+ */
+export async function submitReportability(
+  ctx: PanelContext,
+  payload: unknown,
+  deps: Deps,
+): Promise<PanelState> {
+  const issue = await readIssue(ctx, deps);
+  const settings = await deps.settings.settings();
+  if (!isProtected(settings, issue.projectKey)) {
+    throw new UserError('Nightround is not active for this project.');
+  }
+  await recordReportability(
+    { issueKey: issue.key, accountId: ctx.accountId, localToday: ctx.localToday },
+    payload,
+    settings,
+    deps,
+  );
   return getPanelState(ctx, deps);
 }
 

@@ -24,14 +24,15 @@ In the app's Forge storage on your site:
 
 - **Determinations.** For each recorded determination: the issue key, the outcome, the quoted sentence, the deficiency categories, the adverse-event answers, day 0, an optional rationale, and the Atlassian account ID and time of the person who recorded it.
 - **Night rounds and findings.** For each round: the project, the window, the account ID of the person who started it, and the counts. For each finding: the issue key, the quoted sentences, the categories and lots, the account ID that closed the request, and the account ID and reason of a person who dismissed the finding.
+- **Reportability decisions.** For each decision a reviewer records: the issue key, the determination it answers, the regime (FDA or EU MDR), the outcome, the report date and reference or a rationale, and the Atlassian account ID (`decided_by`) and time of the reviewer. Rows are only added, never changed.
 - **Triage results.** The suggestion and its quotes for a request's text, keyed by a hash of that text.
 - **Devices and lots.** Device identifiers, lot numbers and complaint counts per lot.
-- **Settings.** The protected project keys, the account IDs of designated reviewers, the night round window and the daily caps.
+- **Settings.** The protected project keys, the account IDs of designated reviewers, the night round window, the reporting regimes and the daily caps.
 - **Health figures.** Daily counts of model calls and tokens, and error kinds (a class name and an HTTP status, never a message).
 
 Nightround also writes two issue properties on the requests it triages, which hold its suggestion and the determination. They are stored in Jira itself, like any issue property.
 
-Error kinds older than 30 days are deleted. Other records are kept so that a determination stays auditable. "Remove demo data" on the setup page deletes everything Nightround holds for the demo project. When the app is uninstalled, Atlassian deals with its Forge storage under the Forge platform's data retention rules.
+Error kinds older than 30 days are deleted. Other records are kept so that a determination stays auditable. "Remove demo data" on the setup page deletes everything Nightround holds for the demo project, its reportability decisions included. When the app is uninstalled, Atlassian deals with its Forge storage under the Forge platform's data retention rules.
 
 ## Personal data
 

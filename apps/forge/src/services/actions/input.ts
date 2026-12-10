@@ -10,6 +10,8 @@ export const MAX_ACTION_DAYS = 365;
 /** R1: no list in an answer holds more than this; `more` says how many were left out. */
 export const MAX_ACTION_ITEMS = 50;
 export const MAX_ACTION_TEXT = 20_000;
+/** M3: a reviewer's rationale can carry ticket text, so an answer cuts it like a quote. */
+export const MAX_RATIONALE_CHARS = 300;
 /** Every answer ends with the decision-support sentence (R1). */
 export const ACTION_NOTE = DECISION_SUPPORT;
 export const DAY_MS = 86_400_000;
@@ -64,7 +66,7 @@ const ScanIdInput = z.preprocess(
 );
 
 export const FindUnevaluatedInput = z.object({ projectKey: ProjectKeyInput, days: DaysInput });
-export const PendingInput = z.object({ projectKey: ProjectKeyInput, days: DaysInput });
+export const PendingInput = z.object({ projectKey: ProjectKeyInput });
 export const ResultsInput = z.object({ projectKey: ProjectKeyInput, scanId: ScanIdInput });
 export const LotSummaryInput = z.object({ days: DaysInput, lot: LotInput });
 export const IssueKeyOnly = z.object({ issueKey: IssueKeyInput });

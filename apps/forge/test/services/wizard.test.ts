@@ -814,11 +814,26 @@ describe('removeDemoData', () => {
     await f.findings.insert(finding('s-nrt', 'NRT-3'));
     await f.marks.markSeed('NRT-5');
     await f.marks.setTriageHash('CORV-9', 'h');
+    const decision = {
+      id: 'rd-1',
+      issueKey: 'CORV-3',
+      determinationId: 'rec-1',
+      regime: 'FDA' as const,
+      outcome: 'NOT_APPLICABLE' as const,
+      reportedOn: null,
+      reference: null,
+      rationale: null,
+      decidedBy: 'acc-reviewer',
+      decidedAt: '2026-12-01T09:00:00.000Z',
+    };
+    await f.reportability.insert(decision);
+    await f.reportability.insert({ ...decision, id: 'rd-2', issueKey: 'NRT-3' });
 
     const state = await removeDemoData(admin, f.deps);
 
     expect(f.demo.deletedProjects).toEqual(['CORV']);
     expect(f.determinations.rows).toEqual([]);
+    expect(f.reportability.rows.map((r) => r.issueKey)).toEqual(['NRT-3']);
     expect(f.lotIndex.rows).toEqual([]);
     expect([...f.scans.rows.keys()]).toEqual(['s-nrt']);
     expect(f.findings.rows.map((r) => r.issueKey)).toEqual(['NRT-3']);

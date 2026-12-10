@@ -80,18 +80,6 @@ export function mirrorMessage(state: MirrorState): { title: string; body: string
   }
 }
 
-const DAY_MS = 86_400_000;
-
-/** Whole days from one ISO date to another; 0 for a later or unreadable start. */
-export function daysBetween(from: string, to: string): number {
-  const ms = Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`);
-  return Number.isFinite(ms) ? Math.max(0, Math.round(ms / DAY_MS)) : 0;
-}
-
-export function reportabilityText(days: number): string {
-  return `Reportability assessment needed: FDA 21 CFR 803 / EU MDR Art. 87, ${days} ${days === 1 ? 'day' : 'days'} since day 0`;
-}
-
 /** The lots found in the text that no device line already shows (a device line names its own lot). */
 export function lotsBeyondDevices(lots: string[], udis: UdiRef[]): string[] {
   const shown = new Set(udis.map((udi) => udi.lot).filter(Boolean));
@@ -125,15 +113,19 @@ const EXTENSION_ARI = /^ari:cloud:ecosystem::extension\/([0-9a-f-]{8,})\/([0-9a-
 const ID = /^[0-9a-f-]{8,}$/i;
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]{1,9}$/;
 
-/** The Night round page's tabs. A route that ends in `/lots` opens the Lots tab. */
-export type NightRoundTab = 'findings' | 'lots';
+/**
+ * The Night round page's tabs. A route that ends in `/lots` opens the Lots tab, and one that ends
+ * in `/reporting` the Reporting tab.
+ */
+export type NightRoundTab = 'findings' | 'lots' | 'reporting';
 
 /**
  * The tab a Night round page route asks for (M-g). Jira serves the queue page for any route under
  * it, and the page reads the rest of the route from view.createHistory(): `/lots` opens Lots.
  */
 export function openTab(pathname: string | undefined): NightRoundTab {
-  return /^\/?lots\/?$/.test(pathname ?? '') ? 'lots' : 'findings';
+  const match = /^\/?(lots|reporting)\/?$/.exec(pathname ?? '');
+  return match?.[1] === 'lots' ? 'lots' : match?.[1] === 'reporting' ? 'reporting' : 'findings';
 }
 
 /**
@@ -151,7 +143,7 @@ export function nightRoundPath(
   if (!ids?.[1] || !environment || !ID.test(environment)) return null;
   if (typeof key !== 'string' || !PROJECT_KEY.test(key)) return null;
   const page = `/jira/servicedesk/projects/${key}/queues/apps/${ids[1]}/${environment}`;
-  return tab === 'lots' ? `${page}/lots` : page;
+  return tab === 'findings' ? page : `${page}/${tab}`;
 }
 
 export function udiLine(udi: UdiRef): string {

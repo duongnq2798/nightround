@@ -7,6 +7,7 @@ import {
   SqlFindings,
   SqlHealth,
   SqlLotIndex,
+  SqlReportability,
   type SqlRunner,
   SqlScans,
   SqlTriageCache,
@@ -63,6 +64,7 @@ describe('MIGRATIONS', () => {
       'v012_add_scan_skipped',
       'v013_create_health_count',
       'v014_create_app_error',
+      'v015_create_reportability_decision',
     ]);
   });
   it('add one CREATE TABLE IF NOT EXISTS statement per Plan 4 table', () => {
@@ -741,33 +743,56 @@ describe('SqlDeterminations history and project reads', () => {
     );
   });
 
-  it('keeps the newest record per issue of one project, binding the key as a LIKE value', async () => {
+  it('reads the flagged complaints of one project by their newest record, binding the key as a LIKE value (fix round 1, I2)', async () => {
     const { db, ready } = setup(() => [
       row('rec-3', 'MY_P-1', '2026-12-01T10:00:00.000Z'),
-      row('rec-1', 'MY_P-1', '2026-12-01T09:00:00.000Z'),
       row('rec-2', 'MY_P-2', '2026-12-01T08:00:00.000Z'),
     ]);
-    const latest = await new SqlDeterminations(db, ready).latestForProject('MY_P');
-    expect(latest.get('MY_P-1')?.id).toBe('rec-3');
-    expect(latest.get('MY_P-2')?.id).toBe('rec-2');
+    const read = await new SqlDeterminations(db, ready).flaggedComplaints('MY_P', [
+      'FDA',
+      'EU_MDR',
+    ]);
+    expect(read.records.map((r) => r.id)).toEqual(['rec-3', 'rec-2']);
+    expect(read.truncated).toBe(false);
+    // Fix round 2, N2: complaints decided for every tracked regime on their newest determination
+    // do not count toward the cap, and the oldest day 0 (the most urgent) comes first.
     expect(db.statements[0]?.statement).toBe(
-      'SELECT * FROM determination WHERE issue_key LIKE ? ORDER BY decided_at DESC, id DESC LIMIT 5000',
+      "SELECT id, issue_key, outcome, allegation_quote, categories, ae_death, ae_serious_injury, ae_malfunction, day_zero, day_zero_source, rationale, reportability_flag, path, triage_mode, decided_by, decided_at, supersedes_id, hash FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY issue_key ORDER BY decided_at DESC, id DESC) AS rn FROM determination WHERE issue_key LIKE ?) newest WHERE rn = 1 AND outcome = 'COMPLAINT' AND reportability_flag = 1 AND NOT (EXISTS (SELECT 1 FROM reportability_decision decided WHERE decided.issue_key = newest.issue_key AND decided.determination_id = newest.id AND decided.regime = ?) AND EXISTS (SELECT 1 FROM reportability_decision decided WHERE decided.issue_key = newest.issue_key AND decided.determination_id = newest.id AND decided.regime = ?)) ORDER BY day_zero, issue_key LIMIT 5001",
     );
-    expect(db.statements[0]?.params).toEqual(['MY\\_P-%']);
+    expect(db.statements[0]?.params).toEqual(['MY\\_P-%', 'FDA', 'EU_MDR']);
+  });
+
+  it('leaves out complaints decided for the one tracked regime', async () => {
+    const { db, ready } = setup(() => []);
+    await new SqlDeterminations(db, ready).flaggedComplaints('MY_P', ['EU_MDR']);
+    expect(db.statements[0]?.statement).toBe(
+      "SELECT id, issue_key, outcome, allegation_quote, categories, ae_death, ae_serious_injury, ae_malfunction, day_zero, day_zero_source, rationale, reportability_flag, path, triage_mode, decided_by, decided_at, supersedes_id, hash FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY issue_key ORDER BY decided_at DESC, id DESC) AS rn FROM determination WHERE issue_key LIKE ?) newest WHERE rn = 1 AND outcome = 'COMPLAINT' AND reportability_flag = 1 AND NOT (EXISTS (SELECT 1 FROM reportability_decision decided WHERE decided.issue_key = newest.issue_key AND decided.determination_id = newest.id AND decided.regime = ?)) ORDER BY day_zero, issue_key LIMIT 5001",
+    );
+    expect(db.statements[0]?.params).toEqual(['MY\\_P-%', 'EU_MDR']);
+  });
+
+  it('says when more flagged complaints exist than it read', async () => {
+    const rows = Array.from({ length: 5001 }, (_, i) =>
+      row(`rec-${i}`, `MY_P-${i}`, '2026-12-01T10:00:00.000Z'),
+    );
+    const { db, ready } = setup(() => rows);
+    const read = await new SqlDeterminations(db, ready).flaggedComplaints('MY_P', ['FDA']);
+    expect(read.records).toHaveLength(5000);
+    expect(read.truncated).toBe(true);
   });
 
   it('refuses a key that is not a project key, before any statement', async () => {
     const { db, ready } = setup();
-    await expect(new SqlDeterminations(db, ready).latestForProject("X' OR 1=1")).rejects.toThrow(
-      'Invalid project key.',
-    );
+    await expect(
+      new SqlDeterminations(db, ready).flaggedComplaints("X' OR 1=1", ['FDA']),
+    ).rejects.toThrow('Invalid project key.');
     expect(db.statements).toHaveLength(0);
   });
 });
 
 describe('Plan 6 migrations and SqlHealth', () => {
   it('Plan 6 adds two tables, append only', () => {
-    expect(MIGRATIONS.slice(12).map(([name]) => name)).toEqual([
+    expect(MIGRATIONS.slice(12, 14).map(([name]) => name)).toEqual([
       'v013_create_health_count',
       'v014_create_app_error',
     ]);
@@ -824,5 +849,122 @@ describe('Plan 6 migrations and SqlHealth', () => {
       statement: 'DELETE FROM app_error WHERE at < ?',
       params: ['2026-11-03T00:00:00.000Z'],
     });
+  });
+});
+
+describe('reporting clocks migration and SqlReportability (spec 2026-12-11)', () => {
+  const decision = {
+    id: 'rd-1',
+    issueKey: 'CORV-7',
+    determinationId: 'rec-1',
+    regime: 'FDA' as const,
+    outcome: 'REPORTED' as const,
+    reportedOn: '2026-12-01',
+    reference: 'MDR 3001234567-2026-00042',
+    rationale: null,
+    decidedBy: 'acc-reviewer',
+    decidedAt: '2026-12-01T09:00:00.000Z',
+  };
+
+  it('adds one table with every column of the spec, after the Plan 6 tables', () => {
+    expect(MIGRATIONS.slice(14)).toHaveLength(1);
+    const [name, ddl] = MIGRATIONS[14] ?? ['', ''];
+    expect(name).toBe('v015_create_reportability_decision');
+    expect(ddl.startsWith('CREATE TABLE IF NOT EXISTS reportability_decision (')).toBe(true);
+    expect(ddl).not.toContain(';');
+    for (const column of [
+      'id VARCHAR(64) NOT NULL PRIMARY KEY',
+      'issue_key VARCHAR(32) NOT NULL',
+      'determination_id VARCHAR(64) NOT NULL',
+      'regime VARCHAR(8) NOT NULL',
+      'outcome VARCHAR(16) NOT NULL',
+      'reported_on VARCHAR(10) NULL',
+      'reference VARCHAR(100) NULL',
+      'rationale TEXT NULL',
+      'decided_by VARCHAR(128) NOT NULL',
+      'decided_at VARCHAR(32) NOT NULL',
+      'KEY idx_reportability_issue (issue_key, decided_at)',
+    ]) {
+      expect(ddl).toContain(column);
+    }
+  });
+
+  it('only ever inserts: append only, every value bound', async () => {
+    const { db, ready, readyCalls } = setup();
+    await new SqlReportability(db, ready).insert(decision);
+    expect(readyCalls()).toBe(1);
+    expect(db.statements).toEqual([
+      {
+        statement:
+          'INSERT INTO reportability_decision (id, issue_key, determination_id, regime, outcome, reported_on, reference, rationale, decided_by, decided_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        params: [
+          'rd-1',
+          'CORV-7',
+          'rec-1',
+          'FDA',
+          'REPORTED',
+          '2026-12-01',
+          'MDR 3001234567-2026-00042',
+          null,
+          'acc-reviewer',
+          '2026-12-01T09:00:00.000Z',
+        ],
+      },
+    ]);
+    const store = new SqlReportability(db, ready) as unknown as Record<string, unknown>;
+    expect(store.update).toBeUndefined();
+    expect(store.delete).toBeUndefined();
+  });
+
+  it('reads one issue oldest first, and many issues in bound IN lists of 100, with no cap', async () => {
+    const row = {
+      id: 'rd-1',
+      issue_key: 'CORV-7',
+      determination_id: 'rec-1',
+      regime: 'FDA',
+      outcome: 'REPORTED',
+      reported_on: '2026-12-01',
+      reference: 'MDR 3001234567-2026-00042',
+      rationale: null,
+      decided_by: 'acc-reviewer',
+      decided_at: '2026-12-01T09:00:00.000Z',
+    };
+    const { db, ready } = setup(() => [row]);
+    const store = new SqlReportability(db, ready);
+    expect(await store.forIssue('CORV-7')).toEqual([decision]);
+    expect(db.statements).toEqual([
+      {
+        statement:
+          'SELECT * FROM reportability_decision WHERE issue_key = ? ORDER BY decided_at, id',
+        params: ['CORV-7'],
+      },
+    ]);
+    db.statements.length = 0;
+    const keys = Array.from({ length: 205 }, (_, i) => `CORV-${i + 1}`);
+    expect(await store.forIssues([...keys, 'CORV-1'])).toEqual([decision, decision, decision]);
+    expect(db.statements.map((s) => s.params.length)).toEqual([100, 100, 5]);
+    expect(db.statements[2]).toEqual({
+      statement:
+        'SELECT * FROM reportability_decision WHERE issue_key IN (?, ?, ?, ?, ?) ORDER BY decided_at, id',
+      params: ['CORV-201', 'CORV-202', 'CORV-203', 'CORV-204', 'CORV-205'],
+    });
+    db.statements.length = 0;
+    expect(await store.forIssues([])).toEqual([]);
+    expect(db.statements).toHaveLength(0);
+  });
+
+  it('deletes a demo project by a bound LIKE, and refuses a bad key before any statement', async () => {
+    const { db, ready } = setup();
+    db.changed = 2;
+    const store = new SqlReportability(db, ready);
+    expect(await store.deleteProject('CORV')).toBe(2);
+    expect(db.statements).toEqual([
+      {
+        statement: 'DELETE FROM reportability_decision WHERE issue_key LIKE ?',
+        params: ['CORV-%'],
+      },
+    ]);
+    await expect(store.deleteProject("CORV' OR '1'='1")).rejects.toThrow('Invalid project key');
+    expect(db.statements).toHaveLength(1);
   });
 });

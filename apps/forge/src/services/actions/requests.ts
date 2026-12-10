@@ -9,6 +9,7 @@ import {
   orderFindings,
   SCAN_BATCH,
 } from '../../domain/night-round';
+import { REGIME_LABEL } from '../../domain/reporting';
 import { trustedTriage } from '../../domain/triage-property';
 import type { Deps } from '../../ports';
 import { userParse } from '../errors';
@@ -18,14 +19,15 @@ import {
   capped,
   FindUnevaluatedInput,
   IssueKeyOnly,
+  MAX_RATIONALE_CHARS,
   namesAsUser,
   projectForCaller,
   today,
 } from './input';
+import { reportingAnswer, withClocksNote } from './reporting';
 import type { ComplaintFileAnswer, FindUnevaluatedAnswer, UnevaluatedItem } from './types';
 
-/** M3: the reviewer's rationale can carry ticket text, so it is cut like a quote. */
-export const MAX_RATIONALE_CHARS = 300;
+export { MAX_RATIONALE_CHARS } from './input';
 /** Other complaints on the same lots that a file lists. */
 export const MAX_SAME_LOT = 20;
 /** R1: each growing list gets its share of the 60,000 characters; the rest of the file needs about 20,000. */
@@ -121,10 +123,12 @@ export async function complaintFile(payload: unknown, deps: Deps): Promise<Compl
   if (!(await deps.search.visible([issueKey])).has(issueKey)) throw cannotView(issueKey);
   const issue = await deps.issues.read(issueKey, 'user');
   if (!issue) throw cannotView(issueKey);
-  const [history, mark, rounds] = await Promise.all([
+  const [history, mark, rounds, decisions, settings] = await Promise.all([
     deps.determinations.historyFor(issueKey),
     deps.marks.triageHash(issueKey),
     deps.findings.forIssue(issueKey),
+    deps.reportability.forIssue(issueKey),
+    deps.settings.settings(),
   ]);
   const triage = trustedTriage(issue.properties.triage, mark);
   const parsed = triage
@@ -165,15 +169,31 @@ export async function complaintFile(payload: unknown, deps: Deps): Promise<Compl
     }));
 
   const names = await namesAsUser(
-    [...history.map((r) => r.decidedBy), ...rounds.map((r) => r.row.actor)],
+    [
+      ...history.map((r) => r.decidedBy),
+      ...rounds.map((r) => r.row.actor),
+      ...decisions.map((d) => d.decidedBy),
+    ],
     deps,
   );
   const nameOf = (account: string | null) => (account ? (names.get(account) ?? null) : null);
   const current = history.at(-1) ?? null;
+  const reporting = await reportingAnswer(
+    current,
+    decisions,
+    settings.reportingRegimes,
+    today(deps),
+    deps,
+    names,
+  );
   const closedAt = rounds.find((r) => r.row.resolvedAt)?.row.resolvedAt ?? null;
   const timeline = [
     { at: issue.created, event: 'Request created' },
     ...history.map((r) => ({ at: r.decidedAt, event: `Recorded ${r.outcome} (${r.path} path)` })),
+    ...decisions.map((d) => ({
+      at: d.decidedAt,
+      event: `Recorded ${REGIME_LABEL[d.regime]} reportability: ${d.outcome}`,
+    })),
     ...(closedAt ? [{ at: closedAt, event: 'Closed' }] : []),
     ...rounds
       .filter((r) => r.row.status !== 'open')
@@ -236,6 +256,7 @@ export async function complaintFile(payload: unknown, deps: Deps): Promise<Compl
       rationale:
         current.rationale === null ? null : current.rationale.slice(0, MAX_RATIONALE_CHARS),
     },
+    ...reporting,
     revisions: revisions.items,
     revisionsMore: revisions.more,
     triage: triage && {
@@ -271,6 +292,6 @@ export async function complaintFile(payload: unknown, deps: Deps): Promise<Compl
     nightRoundsMore: nightRounds.more,
     timeline: timelinePage.items,
     timelineMore: timelinePage.more,
-    note: ACTION_NOTE,
+    note: withClocksNote(ACTION_NOTE, reporting.clocks),
   };
 }
