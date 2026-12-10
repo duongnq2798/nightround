@@ -29,6 +29,13 @@ describe('Runs on Atlassian (spec §14.1)', () => {
     expect(Object.keys(manifest.modules).filter((key) => key.startsWith('webtrigger'))).toEqual([]);
   });
 
+  it('runs its personal data report on a scheduled trigger, not a web trigger', () => {
+    const scheduled = manifest.modules.scheduledTrigger as { function: string; interval: string }[];
+    expect(scheduled).toEqual([
+      { key: 'personal-data-weekly', function: 'personal-data-fn', interval: 'week' },
+    ]);
+  });
+
   it('uses only Atlassian-hosted storage and LLM modules', () => {
     expect(Object.keys(manifest.modules)).not.toContain('containers');
   });

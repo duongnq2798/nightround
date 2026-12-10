@@ -2,6 +2,7 @@ import type { Category, DeterminationRecord, Evidence, Outcome } from '@nightrou
 import type { LlmPolicy, TriageResult } from '@nightround/screening';
 import type { DemoDevices } from '../domain/demo/dataset';
 import { DETERMINATION_COLUMNS, fromRow, toRow } from '../domain/determination-row';
+import { ERASED_ACCOUNT, isReportableAccount } from '../domain/personal-data';
 import {
   fromRow as decisionFromRow,
   toRow as decisionToRow,
@@ -10,6 +11,7 @@ import {
 import { normalizeRegimes, type Regime, type ReportabilityDecision } from '../domain/reporting';
 import { PROJECT_KEY_RE } from '../domain/settings';
 import type {
+  AccountStore,
   DeterminationStore,
   DeviceInfo,
   DeviceRegistry,
@@ -837,6 +839,57 @@ export class SqlLotIndex implements LotIndexPort {
     const like = projectLike(projectKey);
     await this.ready();
     return this.db.run('DELETE FROM complaint_index WHERE issue_key LIKE ?', [like]);
+  }
+}
+
+/**
+ * Every SQL column that holds an Atlassian account ID, with the column that says when the row was
+ * written (spec 2026-12-11, personal data reporting). A test checks that it lists every
+ * VARCHAR(128) column of MIGRATIONS, so a new account column cannot be missed.
+ */
+export const ACCOUNT_COLUMNS = [
+  { table: 'determination', column: 'decided_by', writtenAt: 'decided_at' },
+  { table: 'scan', column: 'started_by', writtenAt: 'started_at' },
+  { table: 'finding', column: 'closed_by', writtenAt: 'updated_at' },
+  { table: 'finding', column: 'actor', writtenAt: 'updated_at' },
+  { table: 'reportability_decision', column: 'decided_by', writtenAt: 'decided_at' },
+] as const;
+
+/**
+ * The account IDs in Forge SQL, for the weekly personal data report. Erasure is the only update
+ * ever made to the append-only tables, and it changes only the account column.
+ */
+export class SqlAccounts implements AccountStore {
+  constructor(
+    private readonly db: SqlRunner,
+    private readonly ready: Ready,
+  ) {}
+
+  async accounts(): Promise<{ accountId: string; updatedAt: string }[]> {
+    await this.ready();
+    const found: { accountId: string; updatedAt: string }[] = [];
+    for (const { table, column, writtenAt } of ACCOUNT_COLUMNS) {
+      const rows = await this.db.rows(
+        `SELECT ${column} AS account_id, MAX(${writtenAt}) AS updated_at FROM ${table} WHERE ${column} IS NOT NULL GROUP BY ${column}`,
+      );
+      for (const row of rows) {
+        found.push({ accountId: String(row.account_id), updatedAt: String(row.updated_at) });
+      }
+    }
+    return found;
+  }
+
+  async erase(accountId: string): Promise<number> {
+    if (!isReportableAccount(accountId)) return 0;
+    await this.ready();
+    let changed = 0;
+    for (const { table, column } of ACCOUNT_COLUMNS) {
+      changed += await this.db.run(`UPDATE ${table} SET ${column} = ? WHERE ${column} = ?`, [
+        ERASED_ACCOUNT,
+        accountId,
+      ]);
+    }
+    return changed;
   }
 }
 

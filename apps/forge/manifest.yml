@@ -28,6 +28,7 @@ permissions:
     - read:cmdb-object:jira
     - write:cmdb-object:jira
     - read:cmdb-icon:jira
+    - report:personal-data
   content:
     styles:
       - unsafe-inline
@@ -100,6 +101,10 @@ modules:
       events:
         - avi:forge:installed:app
         - avi:forge:upgraded:app
+  scheduledTrigger:
+    - key: personal-data-weekly
+      function: personal-data-fn
+      interval: week
   consumer:
     - key: triage-consumer
       queue: triage-queue
@@ -389,6 +394,8 @@ modules:
       handler: index.reportabilityPendingAction
     - key: auto-determination-fn
       handler: index.automationDeterminationAction
+    - key: personal-data-fn
+      handler: index.personalDataTrigger
 resources:
   - key: panel
     path: static/app/dist/panel

@@ -68,6 +68,23 @@ describe('manifest.yml', () => {
     }
   });
 
+  it('reports personal data weekly, with the scope, the function and the trigger (spec 2026-12-11)', () => {
+    expect(manifest).toContain('    - report:personal-data\n');
+    expect(manifest).toContain(
+      [
+        '  scheduledTrigger:',
+        '    - key: personal-data-weekly',
+        '      function: personal-data-fn',
+        '      interval: week',
+      ].join('\n'),
+    );
+    expect(manifest).toContain(
+      '    - key: personal-data-fn\n      handler: index.personalDataTrigger\n',
+    );
+    // One scheduled trigger only: the API asks that an account be reported at most once a cycle.
+    expect(manifest.match(/interval:/g)).toHaveLength(1);
+  });
+
   it('points every function at a handler its file exports', () => {
     const handlers = [...manifest.matchAll(/handler: ([\w-]+)\.(\w+)/g)];
     expect(handlers.length).toBeGreaterThanOrEqual(6);
@@ -88,7 +105,7 @@ describe('manifest.yml', () => {
   it('ignores the app’s own events and asks for no egress and no extra scope', () => {
     expect(manifest.match(/ignoreSelf: true/g)).toHaveLength(3);
     expect(manifest).not.toContain('external:');
-    const scopes = [...manifest.matchAll(/- ((?:read|write|manage|storage):[\w:-]+)/g)].map(
+    const scopes = [...manifest.matchAll(/- ((?:read|write|manage|storage|report):[\w:-]+)/g)].map(
       (m) => m[1],
     );
     // Plan 4: project create and delete (R13), the Assets device registry (R15) and its workspace.
@@ -103,6 +120,8 @@ describe('manifest.yml', () => {
       'read:jira-user',
       'read:jira-work',
       'read:servicedesk-request',
+      // Spec 2026-12-11: the weekly personal data report.
+      'report:personal-data',
       'storage:app',
       'write:cmdb-attribute:jira',
       'write:cmdb-object:jira',

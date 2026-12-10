@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { getAppContext } from '@forge/api';
-import type { Deps, Logger } from '../ports';
+import type { Deps, Logger, PersonalDataDeps } from '../ports';
 import { AssetsRegistry } from './assets';
 import { ForgeDemo } from './demo';
 import { ensureSchema, forgeSql } from './forge-sql';
@@ -8,10 +8,12 @@ import { ForgeIssues } from './issues';
 import { jiraAs } from './jira';
 import { KvsMarks, KvsPending, KvsReports, KvsSettings } from './kvs';
 import { forgeLlm } from './llm';
+import { forgeAccountReporter } from './privacy';
 import { forgeQueue } from './queue';
 import { ForgeRealtime } from './realtime';
 import { ForgeSearch } from './search';
 import {
+  SqlAccounts,
   SqlDeterminations,
   SqlDeviceRegistry,
   SqlFindings,
@@ -71,5 +73,16 @@ export function forgeDeps(): Deps {
     ids: () => randomUUID(),
     clock: () => new Date(),
     log: consoleLog,
+  };
+}
+
+/** The weekly personal data report: the SQL account columns, the API, and the settings. */
+export function personalDataDeps(deps: Pick<Deps, 'settings' | 'clock' | 'log'>): PersonalDataDeps {
+  return {
+    accounts: new SqlAccounts(forgeSql, ensureSchema),
+    reporter: forgeAccountReporter,
+    settings: deps.settings,
+    clock: deps.clock,
+    log: deps.log,
   };
 }

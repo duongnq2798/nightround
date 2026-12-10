@@ -14,6 +14,7 @@ import type { DemoDevices } from './domain/demo/dataset';
 import type { WorkflowBundle, WorkflowUsage } from './domain/gate';
 import type { EvalJob, ScanJob, TriageJob } from './domain/jobs';
 import type { Json } from './domain/json';
+import type { AccountUpdate, ReportedAccount } from './domain/personal-data';
 import type { Regime, ReportabilityDecision } from './domain/reporting';
 import type { TransitionOption } from './domain/safety-net';
 import type { GateRecord, Settings, Setup } from './domain/settings';
@@ -478,6 +479,32 @@ export interface Deps {
   demo: DemoPort;
   app: AppPort;
   ids: () => string;
+  clock: () => Date;
+  log: Logger;
+}
+
+/** Every SQL column that holds an account ID (spec 2026-12-11, personal data reporting). */
+export interface AccountStore {
+  /** One entry per (column, account), with the newest time in that column's rows; not merged. */
+  accounts(): Promise<{ accountId: string; updatedAt: string }[]>;
+  /**
+   * Replaces the account ID with the erasure marker in every account column, only in the rows
+   * that hold it; resolves to the rows changed. A second call changes nothing.
+   */
+  erase(accountId: string): Promise<number>;
+}
+
+/** Atlassian's Personal data reporting API, called with at most REPORT_BATCH accounts. */
+export interface AccountReporter {
+  /** The accounts Atlassian answers for; rejects with the Response on a status but 200 or 204. */
+  report(accounts: ReportedAccount[]): Promise<AccountUpdate[]>;
+}
+
+/** What the weekly report needs; it reads no Jira. */
+export interface PersonalDataDeps {
+  accounts: AccountStore;
+  reporter: AccountReporter;
+  settings: Pick<SettingsPort, 'settings' | 'saveSettings'>;
   clock: () => Date;
   log: Logger;
 }
