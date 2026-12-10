@@ -3,7 +3,12 @@ import { forgeDeps } from '../infra/deps';
 import type { Deps } from '../ports';
 import { respond } from '../services/errors';
 import { noteError } from '../services/health';
-import { getPanelState, requestRetriage, submitDetermination } from '../services/panel';
+import {
+  getPanelState,
+  requestRetriage,
+  submitDetermination,
+  submitReportability,
+} from '../services/panel';
 import { panelContext } from './context';
 
 const resolver = new Resolver();
@@ -28,6 +33,10 @@ resolver.define('rerun', ({ context }) =>
 
 resolver.define('submit', ({ payload, context }) =>
   run('submit', (deps) => submitDetermination(panelContext(context), payload, deps)),
+);
+
+resolver.define('recordReportability', ({ payload, context }) =>
+  run('recordReportability', (deps) => submitReportability(panelContext(context), payload, deps)),
 );
 
 export const panelResolver = resolver.getDefinitions();

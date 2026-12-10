@@ -18,6 +18,7 @@ import {
   type WorkflowBundle,
 } from '../domain/gate';
 import { EVAL_SETS } from '../domain/jobs';
+import { normalizeRegimes, REGIMES } from '../domain/reporting';
 import { PROJECT_KEY_RE, SCAN_WINDOWS } from '../domain/settings';
 import type { Deps, ProjectInfo } from '../ports';
 import { UserError, userParse } from './errors';
@@ -50,6 +51,7 @@ export async function getAdminState(deps: Deps): Promise<AdminState> {
       dailyLlmCap: settings.dailyLlmCap,
       scanWindowDays: settings.scanWindowDays,
       lotThreshold: settings.lotThreshold,
+      reportingRegimes: settings.reportingRegimes,
     },
     llm: {
       enabled: llmEnabled(deps.llm.flag()),
@@ -61,6 +63,8 @@ export async function getAdminState(deps: Deps): Promise<AdminState> {
     gates: await deps.settings.gates(),
   };
 }
+
+const REPORTING_REGIMES_PROBLEM = 'Choose the reporting regimes: FDA, EU MDR or both.';
 
 const SettingsInputSchema = z.object({
   protectedProjects: z
@@ -81,6 +85,10 @@ const SettingsInputSchema = z.object({
     .int('The lot threshold is a whole number from 1 to 50.')
     .min(1, 'The lot threshold is a whole number from 1 to 50.')
     .max(50, 'The lot threshold is a whole number from 1 to 50.')
+    .optional(),
+  reportingRegimes: z
+    .array(z.enum(REGIMES, REPORTING_REGIMES_PROBLEM), REPORTING_REGIMES_PROBLEM)
+    .min(1, REPORTING_REGIMES_PROBLEM)
     .optional(),
 });
 
@@ -115,6 +123,9 @@ export async function saveSettings(
     dailyLlmCap: parsed.dailyLlmCap,
     scanWindowDays: parsed.scanWindowDays ?? current.scanWindowDays,
     lotThreshold: parsed.lotThreshold ?? current.lotThreshold,
+    reportingRegimes: parsed.reportingRegimes
+      ? normalizeRegimes(parsed.reportingRegimes)
+      : current.reportingRegimes,
   });
   deps.log.info('settings saved', { projects: projects.length, reviewers: reviewers.length });
   return getAdminState(deps);

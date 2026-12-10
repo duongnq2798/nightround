@@ -107,6 +107,25 @@ describe('settings', () => {
     );
   });
 
+  it('shows and saves the Reporting regimes, FDA, EU MDR or both (spec 2026-12-11)', async () => {
+    const f = setup();
+    const base = { protectedProjects: ['NRT'], reviewers: ['acc-reviewer'], dailyLlmCap: 300 };
+    expect((await getAdminState(f.deps)).settings.reportingRegimes).toEqual(['FDA', 'EU_MDR']);
+    const state = await saveSettings(admin, { ...base, reportingRegimes: ['EU_MDR'] }, f.deps);
+    expect(state.settings.reportingRegimes).toEqual(['EU_MDR']);
+    expect(f.settings.value.reportingRegimes).toEqual(['EU_MDR']);
+    // A save without it keeps what was saved; a save lists both in the FDA, EU MDR order.
+    await saveSettings(admin, base, f.deps);
+    expect(f.settings.value.reportingRegimes).toEqual(['EU_MDR']);
+    await saveSettings(admin, { ...base, reportingRegimes: ['EU_MDR', 'FDA', 'FDA'] }, f.deps);
+    expect(f.settings.value.reportingRegimes).toEqual(['FDA', 'EU_MDR']);
+    for (const bad of [[], ['TGA'], 'FDA']) {
+      await expect(saveSettings(admin, { ...base, reportingRegimes: bad }, f.deps)).rejects.toThrow(
+        'Choose the reporting regimes: FDA, EU MDR or both.',
+      );
+    }
+  });
+
   // Final review I4: an unprotected project keeps Jira's gate but loses the panel that records.
   it('refuses to stop protecting a project whose gate is still attached', async () => {
     const f = setup();
