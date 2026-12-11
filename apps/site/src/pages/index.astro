@@ -1,13 +1,11 @@
 ---
+import Base from '../layouts/Base.astro';
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Nightround</title>
-  </head>
-  <body>
+<Base
+  title="Nightround: find the complaints hidden in Jira Service Management requests"
+  description="Nightround reads Jira Service Management requests, finds the ones that describe a medical device complaint, and quotes the sentence that makes each one a complaint."
+>
+  <main id="main" class="frame section">
     <h1>Is this support request a complaint?</h1>
-  </body>
-</html>
+  </main>
+</Base>

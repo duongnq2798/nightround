@@ -6,14 +6,17 @@
   "description": "The Nightround landing page: a static Astro site with one demo island.",
   "license": "MIT",
   "scripts": {
-    "build": "tsc -p tsconfig.json --noEmit && astro build",
-    "dev": "astro dev"
+    "build": "node scripts/copy-assets.ts && tsc -p tsconfig.json --noEmit && astro build",
+    "dev": "node scripts/copy-assets.ts && astro dev"
   },
   "dependencies": {
     "@nightround/screening": "*",
     "@nightround/udi": "*"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource-variable/newsreader": "5.3.1",
     "astro": "7.5.0",
     "sharp": "0.35.6"
   }
