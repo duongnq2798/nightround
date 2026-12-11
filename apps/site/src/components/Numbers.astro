@@ -1,0 +1,65 @@
+---
+import { FIGURES, SYNTHETIC_NOTE } from '../data/figures';
+import { blob } from '../data/links';
+
+const rows = FIGURES.map((f) => {
+  const at = f.value.indexOf(f.marked);
+  return { ...f, before: f.value.slice(0, at), after: f.value.slice(at + f.marked.length) };
+});
+---
+<section id="numbers" class="section frame" aria-labelledby="numbers-title">
+  <h2 id="numbers-title">Measured, with the misses</h2>
+  <dl class="figures">
+    {rows.map((f) => (
+      <div class="figure" data-figure={f.id}>
+        <dt>{f.label}</dt>
+        <dd class="figure__value">{f.before}<mark class="m m--solid">{f.marked}</mark>{f.after}</dd>
+        <dd class="figure__detail">
+          {f.detail}{' '}
+          {f.sources.map((s, i) => (
+            <>{i > 0 ? ' · ' : ''}<a href={blob(s.path)}>{s.label}</a></>
+          ))}
+        </dd>
+      </div>
+    ))}
+  </dl>
+  <p class="figures__note">{SYNTHETIC_NOTE}</p>
+</section>
+
+<style>
+  .figures {
+    display: grid;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .figure {
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+  }
+  @media (min-width: 48rem) {
+    .figure {
+      display: grid;
+      grid-template-columns: 16rem minmax(0, 1fr);
+      column-gap: 2rem;
+    }
+    .figure__detail {
+      grid-column: 2;
+    }
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd {
+    margin: 0;
+  }
+  .figure__value {
+    font: 1.125rem/1.5 var(--font-ledger);
+  }
+  .figure__detail {
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
+  }
+  .figures__note {
+    font-weight: 600;
+  }
+</style>

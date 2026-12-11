@@ -1,0 +1,113 @@
+---
+import { Picture } from 'astro:assets';
+import quote from '../assets/marketplace/highlight-1-quote.png';
+import clocks from '../assets/marketplace/highlight-2-clocks.png';
+import night from '../assets/marketplace/highlight-3-night-round.png';
+import { NIGHT_ROUND } from '../data/figures';
+
+const shots = [
+  {
+    id: 'quote',
+    image: quote,
+    title: 'The quote, not a score.',
+    caption:
+      'The panel shows the exact sentence that alleges a device deficiency, its ISO 13485 category, harm signals, the device and its lot.',
+    alt: 'The Complaint determination panel on a Jira request, quoting the sentence about glucose rising after repeated occlusion alarms.',
+  },
+  {
+    id: 'clocks',
+    image: clocks,
+    title: 'Nothing closes unevaluated.',
+    caption:
+      'A request cannot stay resolved until a person records complaint or not a complaint, and a complaint gets its reporting clocks counted from day 0.',
+    alt: 'Reporting clocks for FDA and EU MDR on a request recorded as a complaint, each with its due date.',
+  },
+  {
+    id: 'night',
+    image: night,
+    title: 'The night round.',
+    caption:
+      'One button reviews the requests closed in the last 30, 90 or 365 days and lists the possible missed complaints, each with its quote.',
+    alt: `The Night round page: ${NIGHT_ROUND.reviewed} closed requests reviewed, ${NIGHT_ROUND.missed} possible missed complaints and ${NIGHT_ROUND.harmHeld} harm mentions held for a person.`,
+  },
+];
+---
+<section id="in-jira" class="section frame" aria-labelledby="in-jira-title">
+  <h2 id="in-jira-title">In Jira</h2>
+  <div class="shots">
+    {shots.map((s) => (
+      <figure class="shot">
+        <div class="shot__frame">
+          <Picture
+            src={s.image}
+            alt={s.alt}
+            formats={['avif', 'webp']}
+            fallbackFormat="webp"
+            widths={[480, 960, 1840]}
+            sizes="(min-width: 72rem) 34rem, (min-width: 48rem) 45vw, 92vw"
+          />
+          <span class={`shot__mark shot__mark--${s.id}`} aria-hidden="true"></span>
+        </div>
+        <figcaption>
+          <strong>{s.title}</strong> {s.caption}
+        </figcaption>
+      </figure>
+    ))}
+  </div>
+</section>
+
+<style>
+  .shots {
+    display: grid;
+    gap: 2rem;
+  }
+  @media (min-width: 48rem) {
+    .shots {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .shot {
+    margin: 0;
+  }
+  .shot__frame {
+    position: relative;
+    aspect-ratio: 1840 / 900;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-l);
+    background: var(--surface);
+  }
+  .shot__frame :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .shot__mark {
+    position: absolute;
+    background: var(--mark);
+    mix-blend-mode: multiply;
+    border-radius: var(--radius-s);
+  }
+  .shot__mark--quote {
+    left: 20.4%;
+    top: 53.1%;
+    width: 31.2%;
+    height: 3.3%;
+  }
+  .shot__mark--clocks {
+    left: 19.8%;
+    top: 31.4%;
+    width: 17.3%;
+    height: 3.4%;
+  }
+  .shot__mark--night {
+    left: 24.9%;
+    top: 73.2%;
+    width: 25%;
+    height: 3.4%;
+  }
+  figcaption {
+    margin-top: 0.75rem;
+    max-width: 65ch;
+  }
+</style>

@@ -87,3 +87,42 @@ describe('JavaScript budgets', () => {
     expect(scripts().some((f) => /[\\/]island\.[^\\/]+\.js$/.test(f))).toBe(true);
   });
 });
+
+describe('page structure', () => {
+  it('orders the sections as the spec does', () => {
+    const html = indexHtml();
+    const order = [
+      'class="proof"',
+      'class="site-header"',
+      'id="hero-title"',
+      'id="problem"',
+      'id="in-jira"',
+      'id="night-round"',
+      'id="numbers"',
+      'id="trust"',
+      'id="install"',
+      'class="site-footer"',
+    ];
+    const at = order.map((needle) => html.indexOf(needle));
+    for (const [i, pos] of at.entries()) expect(pos, order[i]).toBeGreaterThan(-1);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+
+  it('links every figure to its source on GitHub', () => {
+    const rows = indexHtml().split('data-figure=').slice(1);
+    expect(rows.length).toBe(4);
+    for (const row of rows)
+      expect(row).toMatch(/href="https:\/\/github\.com\/[^"]+\/blob\/main\/docs\//);
+  });
+
+  it('serves the screenshots as AVIF and WebP with explicit sizes', () => {
+    const html = indexHtml();
+    expect(html.match(/type="image\/avif"/g)?.length).toBe(3);
+    expect(html.match(/type="image\/webp"/g)?.length).toBeGreaterThanOrEqual(3);
+    for (const img of html.match(/<img [^>]+>/g) ?? []) {
+      expect(img).toMatch(/\bwidth="\d+"/);
+      expect(img).toMatch(/\bheight="\d+"/);
+      expect(img).toMatch(/\balt="[^"]+"/);
+    }
+  });
+});

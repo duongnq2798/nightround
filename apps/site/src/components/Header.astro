@@ -1,0 +1,74 @@
+---
+import { LINKS } from '../data/links';
+---
+<header class="site-header">
+  <div class="frame site-header__inner">
+    <a class="wordmark" href="/">Nightround</a>
+    <nav aria-label="Page">
+      <ul class="nav">
+        <li><a href="#in-jira">How it works</a></li>
+        <li><a href="#numbers">Numbers</a></li>
+        <li><a href="#trust">Privacy</a></li>
+        <li><a href={LINKS.repo}>GitHub</a></li>
+      </ul>
+    </nav>
+    <a class="button button--primary" href="#install">Install</a>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--paper);
+    border-bottom: 1px solid var(--border);
+  }
+  .site-header__inner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: var(--header-h);
+  }
+  .wordmark {
+    position: relative;
+    color: var(--ink);
+    font: 600 1.25rem/1 var(--font-proclaim);
+    text-decoration: none;
+    padding-bottom: 0.2rem;
+  }
+  .wordmark::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 35%;
+    bottom: 0;
+    height: 0.3rem;
+    background: var(--mark);
+    border-radius: var(--radius-s);
+  }
+  nav {
+    margin-left: auto;
+  }
+  .nav {
+    display: none;
+    gap: 1.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .nav a {
+    color: var(--ink);
+    font-size: 0.9375rem;
+  }
+  @media (min-width: 48rem) {
+    .nav {
+      display: flex;
+    }
+  }
+  @media (max-width: 47.99rem) {
+    .site-header__inner > .button {
+      margin-left: auto;
+    }
+  }
+</style>

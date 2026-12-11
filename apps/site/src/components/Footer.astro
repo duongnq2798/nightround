@@ -1,0 +1,39 @@
+---
+import { LINKS } from '../data/links';
+---
+<footer class="site-footer">
+  <div class="frame">
+    <p class="site-footer__promise">No trackers · No cookies.</p>
+    <ul class="site-footer__links">
+      <li><a href="#in-jira">How it works</a></li>
+      <li><a href="#numbers">Numbers</a></li>
+      <li><a href="#trust">Privacy</a></li>
+      <li><a href={LINKS.repo}>GitHub</a></li>
+      <li><a href={LINKS.licence}>MIT licence</a></li>
+      <li><a href={LINKS.devpost}>Devpost</a></li>
+      <li><a href={LINKS.video}>Video</a></li>
+    </ul>
+    <p>Built for Codegeist 2026.</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--border);
+    padding-block: 2rem;
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
+  }
+  .site-footer__promise {
+    color: var(--ink);
+    font: 0.875rem/1.4 var(--font-ledger);
+  }
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+  }
+</style>
