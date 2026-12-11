@@ -6,8 +6,8 @@
   "description": "The Nightround landing page: a static Astro site with one demo island.",
   "license": "MIT",
   "scripts": {
-    "build": "node scripts/copy-assets.ts && tsc -p tsconfig.json --noEmit && astro build && node scripts/csp.ts",
-    "dev": "node scripts/copy-assets.ts && astro dev",
+    "build": "node scripts/copy-assets.ts && tsc -p tsconfig.json --noEmit && node scripts/astro.ts build && node scripts/csp.ts",
+    "dev": "node scripts/copy-assets.ts && node scripts/astro.ts dev",
     "samples": "node scripts/pick-samples.ts",
     "serve": "node scripts/serve.ts",
     "e2e": "playwright test",

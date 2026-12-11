@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { ALLOWED_HOSTS } from '../src/data/links.ts';
+import { ALLOWED_HOSTS, SITE_URL } from '../src/data/links.ts';
 import { BUILD_FIRST, distDir, files, indexHtml, siteDir } from './helpers.ts';
 
 describe('built site', () => {
@@ -14,6 +14,14 @@ describe('built site', () => {
 
   it('has a 404 page', () => {
     expect(existsSync(join(distDir, '404.html')), BUILD_FIRST).toBe(true);
+  });
+
+  it('keeps the 404 page out of search results and gives it no canonical link', () => {
+    const html = readFileSync(join(distDir, '404.html'), 'utf8');
+    expect(html).toContain('<meta name="robots" content="noindex"');
+    expect(html).not.toContain('rel="canonical"');
+    expect(indexHtml()).toContain(`rel="canonical" href="${SITE_URL}/"`);
+    expect(indexHtml()).not.toContain('noindex');
   });
 
   it('self-hosts the three fonts as woff2 and preloads only two', () => {

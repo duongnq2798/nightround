@@ -10,6 +10,7 @@ interface Parts {
   result: HTMLElement;
   live: HTMLElement;
   count: HTMLElement;
+  caption: HTMLElement | null;
   errorTemplate: HTMLTemplateElement;
 }
 
@@ -55,6 +56,10 @@ function run(p: Parts, input: DemoInput): void {
   if (ledger) void sweep(ledger);
 }
 
+function showCaption(p: Parts, text: string | undefined): void {
+  if (p.caption) p.caption.textContent = text ?? p.caption.dataset.default ?? '';
+}
+
 function press(p: Parts, pressed: Element | null): void {
   for (const b of p.root.querySelectorAll('[data-sample]')) {
     b.setAttribute('aria-pressed', String(b === pressed));
@@ -66,17 +71,21 @@ function act(p: Parts, button: HTMLElement): void {
     const sample = samples[Number(button.dataset.sample)];
     if (!sample) return;
     press(p, button);
+    showCaption(p, sample.caption);
     run(p, { summary: sample.summary, description: sample.description });
     return;
   }
   if (button.hasAttribute('data-run')) {
     const text = p.input.value;
     if (text.trim().length === 0) {
-      p.result.innerHTML = '<p class="demo__hint">Paste a message first, or pick a sample.</p>';
+      const hint = 'Paste a message first, or pick a sample.';
+      p.result.innerHTML = `<p class="demo__hint">${hint}</p>`;
+      announce(p.live, hint);
       p.input.focus();
       return;
     }
     press(p, null);
+    showCaption(p, undefined);
     run(p, { description: text });
   }
 }
@@ -88,6 +97,7 @@ function wire(root: HTMLElement): Parts {
     result: find(root, '[data-result]'),
     live: find(root, '[data-live]'),
     count: find(root, '[data-count]'),
+    caption: root.querySelector<HTMLElement>('[data-caption]'),
     errorTemplate: find(root, '[data-error-template]'),
   };
   root.addEventListener('click', (event) => {

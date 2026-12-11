@@ -3,6 +3,7 @@ import { DEMO_NOTE } from '../data/figures';
 import { MAX_INPUT } from '../demo/adapter';
 import samples from '../demo/samples.json';
 
+const CAPTION_DEFAULT = 'Pick a sample to see what it shows.';
 const max = MAX_INPUT.toLocaleString('en-US');
 ---
 <section class="demo" id="demo" aria-labelledby="demo-title" data-demo>
@@ -15,6 +16,7 @@ const max = MAX_INPUT.toLocaleString('en-US');
       </button>
     ))}
   </div>
+  <p class="demo__caption" data-caption data-default={CAPTION_DEFAULT}>{CAPTION_DEFAULT}</p>
   <label class="demo__label" for="demo-text">Or paste a support message</label>
   <textarea
     id="demo-text"
@@ -32,7 +34,8 @@ const max = MAX_INPUT.toLocaleString('en-US');
   <div class="demo__result" data-result tabindex="-1">
     <p class="demo__hint">Pick a sample or paste a message, then press Screen it.</p>
   </div>
-  <p class="demo__note">{DEMO_NOTE}</p>
+  <p class="demo__note">{DEMO_NOTE} <a href="#numbers">Sources</a></p>
+  <noscript><p class="demo__note">The demo needs JavaScript. The rest of this page works without it.</p></noscript>
   <div class="visually-hidden" aria-live="polite" data-live></div>
   <template data-error-template>
     <h3 class="result__verdict" data-error-heading tabindex="-1">Screening failed</h3>
@@ -59,6 +62,7 @@ const max = MAX_INPUT.toLocaleString('en-US');
     margin-bottom: 0.25rem;
   }
   .demo__privacy,
+  .demo__caption,
   .demo__note,
   .demo__count {
     color: var(--ink-muted);
@@ -71,7 +75,11 @@ const max = MAX_INPUT.toLocaleString('en-US');
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.5rem;
+  }
+  .demo__caption {
+    margin: 0 0 0.75rem;
+    min-height: 1.5em;
   }
   .demo__chip[aria-pressed='true'] {
     background: var(--mark);
