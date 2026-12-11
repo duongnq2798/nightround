@@ -1,8 +1,10 @@
+import { execSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { BUILD_FIRST, distDir, files, indexHtml } from './helpers.ts';
+import { ALLOWED_HOSTS } from '../src/data/links.ts';
+import { BUILD_FIRST, distDir, files, indexHtml, siteDir } from './helpers.ts';
 
 describe('built site', () => {
   it('has an English index page', () => {
@@ -123,6 +125,56 @@ describe('page structure', () => {
       expect(img).toMatch(/\bwidth="\d+"/);
       expect(img).toMatch(/\bheight="\d+"/);
       expect(img).toMatch(/\balt="[^"]+"/);
+    }
+  });
+});
+
+const TEXT = /\.(html|js|css|json|txt|xml|svg)$/;
+
+describe('repo checks on the build', () => {
+  it('links only to allowed hosts and loads nothing from another host', () => {
+    const html = indexHtml();
+    for (const m of html.matchAll(/href="(https?:[^"]+)"/g)) {
+      expect(ALLOWED_HOSTS, m[1]).toContain(new URL(m[1] as string).host);
+    }
+    expect(html).not.toMatch(/\ssrc="https?:/);
+    expect(html).not.toMatch(/srcset="[^"]*https?:/);
+  });
+
+  it('contains no private data', () => {
+    const patterns: [string, RegExp][] = [
+      ['site hostname', /[a-z0-9-]+\.atlassian\.net/i],
+      ['web trigger URL', /atlassian-dev\.net/i],
+      ['account ID', /\d{6}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i],
+      ['legacy account ID', /\b[0-9a-f]{24}\b/],
+      ['email address', /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/],
+    ];
+    const terms = (process.env.NIGHTROUND_PRIVATE_TERMS ?? '').split(',');
+    try {
+      terms.push(execSync('git config user.name', { encoding: 'utf8' }));
+    } catch {
+      // no git identity here (CI): the patterns still run
+    }
+    const names = terms.map((t) => t.trim()).filter((t) => t.length >= 3);
+    for (const file of files(distDir).filter((f) => TEXT.test(f))) {
+      const text = readFileSync(file, 'utf8');
+      for (const [what, re] of patterns) expect(re.test(text), `${what} in ${file}`).toBe(false);
+      for (const name of names)
+        expect(text.includes(name), `a private name in ${file}`).toBe(false);
+    }
+  });
+
+  it('is English only (no Vietnamese letters in sources or output)', () => {
+    // Written as escapes so this file holds no Vietnamese itself: the letters with a breve,
+    // circumflex or horn, d with stroke, and the Latin Extended Additional block of Vietnamese tones.
+    const vietnamese =
+      /[\u0102\u0103\u00C2\u00E2\u0110\u0111\u00CA\u00EA\u00D4\u00F4\u01A0\u01A1\u01AF\u01B0\u1EA0-\u1EF9]/;
+    const roots = ['src', 'scripts', 'test'].map((d) => join(siteDir, d));
+    const sources = roots
+      .flatMap((r) => files(r))
+      .filter((f) => /\.(ts|astro|css|json|mjs|md)$/.test(f));
+    for (const file of [...sources, ...files(distDir).filter((f) => f.endsWith('.html'))]) {
+      expect(vietnamese.test(readFileSync(file, 'utf8')), file).toBe(false);
     }
   });
 });
