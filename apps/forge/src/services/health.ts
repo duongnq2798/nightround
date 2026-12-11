@@ -2,6 +2,7 @@ import type { HealthState } from '../api-types';
 import { utcDay } from '../domain/budget';
 import { errorKind, type TriageSource, triageMetrics } from '../domain/health';
 import { MAX_SCANS_PER_DAY } from '../domain/night-round';
+import { daysSince, type ErasureState, type LastReport } from '../domain/personal-data';
 import type { Deps } from '../ports';
 import { requireAdmin } from './admin';
 import { RateLimitError, UserError } from './errors';
@@ -46,13 +47,22 @@ export async function noteError(
 ): Promise<void> {
   // A refusal or a Jira 429 is not an error of the app.
   if (error instanceof UserError || error instanceof RateLimitError) return;
+  await noteKind(deps, source, errorKind(error));
+}
+
+/** Records a kind the caller names (a notice, not a thrown error) in the Latest errors list. */
+export async function noteKind(
+  deps: Pick<Deps, 'health' | 'clock' | 'log' | 'ids'>,
+  source: string,
+  kind: string,
+): Promise<void> {
   try {
     const now = deps.clock();
     await deps.health.recordError({
       id: deps.ids(),
       at: now.toISOString(),
       source,
-      kind: errorKind(error),
+      kind: kind.slice(0, 64),
     });
     await deps.health.pruneErrors(new Date(now.getTime() - ERROR_DAYS * 86_400_000).toISOString());
   } catch (failure) {
@@ -70,15 +80,18 @@ export async function getHealth(deps: Deps): Promise<HealthState> {
   const now = deps.clock();
   const today = utcDay(now);
   const from = utcDay(new Date(now.getTime() - (HEALTH_DAYS - 1) * DAY_MS));
-  const [usage, counts, scans, errors, llmCalls, rounds, settings] = await Promise.all([
-    deps.usage.daysSince(from),
-    deps.health.countsSince(from),
-    deps.scans.recent(10),
-    deps.health.recentErrors(20),
-    deps.usage.callsOn(today),
-    deps.usage.scansOn(today),
-    deps.settings.settings(),
-  ]);
+  const [usage, counts, scans, errors, llmCalls, rounds, settings, lastReport, erasure] =
+    await Promise.all([
+      deps.usage.daysSince(from),
+      deps.health.countsSince(from),
+      deps.scans.recent(10),
+      deps.health.recentErrors(20),
+      deps.usage.callsOn(today),
+      deps.usage.scansOn(today),
+      deps.settings.settings(),
+      deps.personalData.lastReport(),
+      deps.personalData.erasure(),
+    ]);
   const usageByDay = new Map(usage.map((u) => [u.day, u]));
   const metric = (day: string, name: string) =>
     counts.find((c) => c.day === day && c.metric === name)?.n ?? 0;
@@ -136,5 +149,30 @@ export async function getHealth(deps: Deps): Promise<HealthState> {
       llmCalls: s.llmCalls,
     })),
     errors,
+    personalData: personalDataHealth(
+      lastReport.value,
+      erasure.value,
+      settings.reviewers.length,
+      now,
+    ),
+  };
+}
+
+/** The personal data run as counts and times, never an account ID or an issue key. */
+export function personalDataHealth(
+  last: LastReport | null,
+  erasure: ErasureState,
+  reviewers: number,
+  now: Date,
+): HealthState['personalData'] {
+  const firstSeen = erasure.accounts.map((a) => a.firstSeen).sort();
+  return {
+    reportedAt: last?.reportedAt ?? null,
+    lastAttempt: last?.attemptedAt ? { at: last.attemptedAt, ...last.result } : null,
+    waitingAccounts: erasure.accounts.length,
+    oldestWaitingDays: firstSeen[0] === undefined ? null : daysSince(firstSeen[0], now),
+    waitingRequests: erasure.accounts.reduce((n, a) => n + a.blockedCount, 0),
+    unreachableProperties: erasure.unreachableProperties,
+    reviewersEmptied: erasure.reviewersEmptiedAt !== null && reviewers === 0,
   };
 }

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { RateLimitError, UserError } from '../../src/services/errors';
-import { getHealth, noteError, noteTriage, noteTriageCounts } from '../../src/services/health';
+import {
+  getHealth,
+  noteError,
+  noteKind,
+  noteTriage,
+  noteTriageCounts,
+} from '../../src/services/health';
 import { fakeDeps } from '../fakes';
 
 describe('noteTriage', () => {
@@ -223,5 +229,91 @@ describe('getHealth', () => {
       source: 'getAdmin',
       kind: 'JiraError 403',
     });
+  });
+});
+
+describe('noteKind', () => {
+  it('records a named kind with its source, cut to 64 characters', async () => {
+    const f = fakeDeps();
+    await noteKind(f.deps, 'personalData', 'ReportRefused 403');
+    await noteKind(f.deps, 'personalData', 'x'.repeat(80));
+    expect(f.health.errors.map((e) => [e.source, e.kind])).toEqual([
+      ['personalData', 'ReportRefused 403'],
+      ['personalData', 'x'.repeat(64)],
+    ]);
+  });
+});
+
+describe('getHealth: personal data (spec 2026-12-11, fix round I3)', () => {
+  it('reads nothing yet before the first run', async () => {
+    const f = fakeDeps();
+    const health = await getHealth(f.deps);
+    expect(health.personalData).toEqual({
+      reportedAt: null,
+      lastAttempt: null,
+      waitingAccounts: 0,
+      oldestWaitingDays: null,
+      waitingRequests: 0,
+      unreachableProperties: 0,
+      reviewersEmptied: false,
+    });
+  });
+
+  it('shows the last report, the work list and its age, in counts only', async () => {
+    const f = fakeDeps();
+    f.time.now = new Date('2026-12-11T00:00:00.000Z');
+    f.personalData.last = {
+      reportedAt: '2026-12-04T00:00:00.000Z',
+      attemptedAt: '2026-12-11T00:00:00.000Z',
+      result: { accounts: 9, reported: 0, closed: 0, updated: 0, failedBatches: 1, status: 403 },
+      cycle: { startedAt: '2026-12-11T00:00:00.000Z', after: null },
+    };
+    f.personalData.state = {
+      accounts: [
+        {
+          accountId: 'acc-a',
+          firstSeen: '2026-12-01T00:00:00.000Z',
+          blockedSince: '2026-12-02T00:00:00.000Z',
+          blockedCount: 3,
+        },
+        {
+          accountId: 'acc-b',
+          firstSeen: '2026-12-09T00:00:00.000Z',
+          blockedSince: null,
+          blockedCount: 0,
+        },
+      ],
+      unreachableProperties: 2,
+      reviewersEmptiedAt: '2026-12-10T00:00:00.000Z',
+    };
+    f.settings.value = { ...f.settings.value, reviewers: [] };
+    const health = await getHealth(f.deps);
+    expect(health.personalData).toEqual({
+      reportedAt: '2026-12-04T00:00:00.000Z',
+      lastAttempt: {
+        at: '2026-12-11T00:00:00.000Z',
+        accounts: 9,
+        reported: 0,
+        closed: 0,
+        updated: 0,
+        failedBatches: 1,
+        status: 403,
+      },
+      waitingAccounts: 2,
+      oldestWaitingDays: 10,
+      waitingRequests: 3,
+      unreachableProperties: 2,
+      reviewersEmptied: true,
+    });
+    expect(JSON.stringify(health.personalData)).not.toMatch(/acc-|NRT-/);
+  });
+
+  it('drops the reviewers notice once an admin names a reviewer again', async () => {
+    const f = fakeDeps();
+    f.personalData.state = {
+      ...f.personalData.state,
+      reviewersEmptiedAt: '2026-11-29T00:00:00.000Z',
+    };
+    expect((await getHealth(f.deps)).personalData.reviewersEmptied).toBe(false);
   });
 });

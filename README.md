@@ -102,7 +102,7 @@ Nightround was built for the Codegeist 2026 hackathon, and it is meant to outliv
 
 - **If you run support or complaint handling for a device maker**, [open an issue](https://github.com/duongnq2798/nightround/issues/new?title=Pilot&labels=question) or start with the CLI on your own export: `npx nightround scan` runs locally and sends nothing anywhere ([try it](#try-the-engine-now-without-jira)). Tell us how many of its findings were real complaints and how many were noise; counts are enough, no ticket text.
 - **If something breaks or reads wrong**, [file a bug](https://github.com/duongnq2798/nightround/issues/new?labels=bug). For a barrier that affects people with disabilities, use the `accessibility` label.
-- **What comes next**, in this order: a pilot that measures recall and false alarms on a real team's closed tickets, with the blind set kept as the guard; personal data reporting and a Marketplace listing, so a regulated company can install through its usual procurement; a night round over email and chat requests as well; and trend views per device and lot over time.
+- **What comes next**, in this order: a pilot that measures recall and false alarms on a real team's closed tickets, with the blind set kept as the guard; a Marketplace listing, so a regulated company can install through its usual procurement; a night round over email and chat requests as well; and trend views per device and lot over time.
 
 ## Try the engine now, without Jira
 
@@ -354,6 +354,7 @@ S6, the Rovo agent reading a determination through the probe's action:
 ## Safety, privacy and data
 
 - **Patient data stays small.** Nightround stores keys, dates and short quotes of at most 300 characters. It stores no names, addresses or phone numbers. When the app is uninstalled, Forge deletes its data.
+- **Closed accounts are erased.** Once every 7 days Nightround reports the account IDs it stores through Atlassian's Personal data reporting API, and a daily run erases each account Atlassian says is closed ([privacy notes](docs/privacy.md#closed-accounts)).
 - **No egress.** Forge LLM keeps ticket text inside Atlassian; there is no external model and no external server. A custom REST API through a web trigger was cut: the data contract, MCP and Automation cover integrations, and dynamic web triggers are not eligible for Runs on Atlassian ([spec §13](docs/superpowers/specs/2026-11-18-nightround-design.md#13-settled-decisions)).
 - **Runs on Atlassian is guarded.** `apps/forge/test/runs-on-atlassian.test.ts` fails when the manifest declares egress, a remote, an endpoint, a web trigger or containers.
 - **Permissions are respected.** Rovo and MCP actions run as the caller and filter every result with JQL under the caller's permissions.

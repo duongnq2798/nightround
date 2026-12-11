@@ -14,6 +14,13 @@ import type { DemoDevices } from './domain/demo/dataset';
 import type { WorkflowBundle, WorkflowUsage } from './domain/gate';
 import type { EvalJob, ScanJob, TriageJob } from './domain/jobs';
 import type { Json } from './domain/json';
+import type {
+  AccountUpdate,
+  ErasureState,
+  LastReport,
+  ReportedAccount,
+  Stored,
+} from './domain/personal-data';
 import type { Regime, ReportabilityDecision } from './domain/reporting';
 import type { TransitionOption } from './domain/safety-net';
 import type { GateRecord, Settings, Setup } from './domain/settings';
@@ -55,6 +62,8 @@ export interface IssuePort {
 export interface DeterminationStore {
   insert(record: DeterminationRecord, hash: string): Promise<void>;
   byId(id: string): Promise<DeterminationRecord | null>;
+  /** The hash written with the record; null when no record has the id. */
+  hashOf(id: string): Promise<string | null>;
   /** The newest record of the issue by decidedAt, then id. */
   latestFor(issueKey: string): Promise<DeterminationRecord | null>;
   /** The newest record per key, by decidedAt then id; keys with no record are absent. */
@@ -476,7 +485,66 @@ export interface Deps {
   search: SearchPort;
   realtime: RealtimePort;
   demo: DemoPort;
+  /** The personal data run's state, for the Health tab. */
+  personalData: PersonalDataStatePort;
   app: AppPort;
+  ids: () => string;
+  clock: () => Date;
+  log: Logger;
+}
+
+/** Every SQL column that holds an account ID (spec 2026-12-11, personal data reporting). */
+export interface AccountStore {
+  /** One entry per (column, account), with the newest time in that column's rows; not merged. */
+  accounts(): Promise<{ accountId: string; updatedAt: string }[]>;
+  /**
+   * The determination rows that still name the account, by request then id. They define what is
+   * left to erase: a run that stops partway resumes from them.
+   */
+  determinationRows(accountId: string): Promise<{ issueKey: string; id: string }[]>;
+  /** Erases the account from one request's determination rows only; resolves to the rows changed. */
+  eraseDetermination(accountId: string, issueKey: string): Promise<number>;
+  /**
+   * Replaces the account ID with the erasure marker in every account column but
+   * determination.decided_by, which is erased request by request; only in the rows that hold it.
+   * Resolves to the rows changed. A second call changes nothing.
+   */
+  eraseOthers(accountId: string): Promise<number>;
+}
+
+/** Atlassian's Personal data reporting API, called with at most REPORT_BATCH accounts. */
+export interface AccountReporter {
+  /** The accounts Atlassian answers for; rejects with the Response on a status but 200 or 204. */
+  report(accounts: ReportedAccount[]): Promise<AccountUpdate[]>;
+}
+
+/** The determination issue property, as the app: the daily personal data run has no user. */
+export interface DeterminationPropertyPort {
+  /**
+   * The property value; null on a 404, which means no property, no request, or a request the app
+   * cannot see: it is not proof that the request was deleted.
+   */
+  determinationAsApp(issueKey: string): Promise<unknown>;
+  /** Writes the property; false on a 404. */
+  setDeterminationAsApp(issueKey: string, value: DeterminationProperty): Promise<boolean>;
+}
+
+/** KVS `personal-data:last-report` and `personal-data:pending-erasure`. */
+export interface PersonalDataStatePort {
+  lastReport(): Promise<Stored<LastReport | null>>;
+  saveLastReport(report: LastReport): Promise<void>;
+  erasure(): Promise<Stored<ErasureState>>;
+  saveErasure(state: ErasureState): Promise<void>;
+}
+
+/** What the daily personal data run needs. */
+export interface PersonalDataDeps {
+  accounts: AccountStore;
+  reporter: AccountReporter;
+  properties: DeterminationPropertyPort;
+  state: PersonalDataStatePort;
+  settings: Pick<SettingsPort, 'settings' | 'saveSettings'>;
+  health: HealthPort;
   ids: () => string;
   clock: () => Date;
   log: Logger;

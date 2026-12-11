@@ -19,7 +19,8 @@ describe('app.rovo metadata', () => {
   });
 
   it('keeps to the documented limits', () => {
-    const rovo = manifest.app.rovo!;
+    const rovo = manifest.app.rovo;
+    if (!rovo) throw new Error('app.rovo is missing from the manifest');
     expect(rovo.tag.length).toBeGreaterThan(0);
     expect(rovo.tag.length).toBeLessThanOrEqual(8);
     expect(rovo.tag).toMatch(/^[a-z][a-z0-9]*$/);

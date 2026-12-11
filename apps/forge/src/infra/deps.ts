@@ -1,17 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { getAppContext } from '@forge/api';
-import type { Deps, Logger } from '../ports';
+import type { Deps, Logger, PersonalDataDeps } from '../ports';
 import { AssetsRegistry } from './assets';
 import { ForgeDemo } from './demo';
 import { ensureSchema, forgeSql } from './forge-sql';
 import { ForgeIssues } from './issues';
 import { jiraAs } from './jira';
-import { KvsMarks, KvsPending, KvsReports, KvsSettings } from './kvs';
+import { KvsMarks, KvsPending, KvsPersonalData, KvsReports, KvsSettings } from './kvs';
 import { forgeLlm } from './llm';
+import { forgeAccountReporter } from './privacy';
 import { forgeQueue } from './queue';
 import { ForgeRealtime } from './realtime';
 import { ForgeSearch } from './search';
 import {
+  SqlAccounts,
   SqlDeterminations,
   SqlDeviceRegistry,
   SqlFindings,
@@ -58,6 +60,7 @@ export function forgeDeps(): Deps {
     search: new ForgeSearch(issues, jiraAs, consoleLog),
     realtime: new ForgeRealtime(consoleLog),
     demo: new ForgeDemo(issues, jiraAs, consoleLog),
+    personalData: new KvsPersonalData(),
     app: {
       info: () => {
         const context = getAppContext();
@@ -71,5 +74,20 @@ export function forgeDeps(): Deps {
     ids: () => randomUUID(),
     clock: () => new Date(),
     log: consoleLog,
+  };
+}
+
+/** The daily personal data run: the SQL account columns, the API, the properties and the state. */
+export function personalDataDeps(deps: Deps): PersonalDataDeps {
+  return {
+    accounts: new SqlAccounts(forgeSql, ensureSchema),
+    reporter: forgeAccountReporter,
+    properties: new ForgeIssues(),
+    state: deps.personalData,
+    settings: deps.settings,
+    health: deps.health,
+    ids: deps.ids,
+    clock: deps.clock,
+    log: deps.log,
   };
 }

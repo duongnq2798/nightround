@@ -23,7 +23,8 @@
     "decidedBy": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 128
+      "maxLength": 128,
+      "description": "The Atlassian account ID of the person who recorded the determination, or `erased-account` once that account was closed and erased. `erased-account` is not an account: do not look it up as a user."
     },
     "decidedAt": {
       "type": "string",
@@ -37,7 +38,8 @@
     },
     "hash": {
       "type": "string",
-      "pattern": "^[0-9a-f]{64}$"
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "sha256 of the canonical JSON of the determination record as it was first written. Erasing a closed account does not change it, so it cannot be recomputed from an erased record."
     }
   },
   "required": [

@@ -12,6 +12,7 @@ import type { DemoDevices } from '../src/domain/demo/dataset';
 import type { WorkflowBundle, WorkflowUsage } from '../src/domain/gate';
 import type { EvalJob, ScanJob, TriageJob } from '../src/domain/jobs';
 import type { Json } from '../src/domain/json';
+import { type ErasureState, type LastReport, parseErasureState } from '../src/domain/personal-data';
 import type { Regime, ReportabilityDecision } from '../src/domain/reporting';
 import type { TransitionOption } from '../src/domain/safety-net';
 import {
@@ -43,6 +44,7 @@ import type {
   LotIndexRow,
   MarksPort,
   PendingPort,
+  PersonalDataStatePort,
   ProjectInfo,
   QueuePort,
   RealtimePort,
@@ -156,6 +158,9 @@ export class FakeDeterminations implements DeterminationStore {
   }
   async byId(id: string) {
     return this.rows.find((r) => r.record.id === id)?.record ?? null;
+  }
+  async hashOf(id: string) {
+    return this.rows.find((r) => r.record.id === id)?.hash ?? null;
   }
   async latestFor(issueKey: string) {
     const records = this.rows.map((r) => r.record).filter((r) => r.issueKey === issueKey);
@@ -997,6 +1002,36 @@ export class FakeDemo implements DemoPort {
   }
 }
 
+/** KVS `personal-data:last-report` and `personal-data:pending-erasure`. */
+export class FakePersonalDataState implements PersonalDataStatePort {
+  last: LastReport | null = null;
+  state: ErasureState = parseErasureState(undefined).value;
+  /** A stored value that does not fit its shape; a save replaces it. */
+  broken = { last: false, state: false };
+  /** The JSON size of every value saved, by key. */
+  saved: { key: 'last' | 'state'; bytes: number }[] = [];
+  async lastReport() {
+    if (this.broken.last) return { value: null, unreadable: true };
+    return { value: structuredClone(this.last), unreadable: false };
+  }
+  async saveLastReport(report: LastReport) {
+    this.last = structuredClone(report);
+    this.broken.last = false;
+    this.saved.push({ key: 'last', bytes: JSON.stringify(report).length });
+  }
+  async erasure() {
+    if (this.broken.state) {
+      return { value: parseErasureState(undefined).value, unreadable: true };
+    }
+    return { value: structuredClone(this.state), unreadable: false };
+  }
+  async saveErasure(state: ErasureState) {
+    this.state = structuredClone(state);
+    this.broken.state = false;
+    this.saved.push({ key: 'state', bytes: JSON.stringify(state).length });
+  }
+}
+
 export class MemoryLog implements Logger {
   lines: { level: 'info' | 'warn'; message: string; data?: Record<string, unknown> }[] = [];
   info(message: string, data?: Record<string, unknown>) {
@@ -1037,6 +1072,7 @@ export function fakeDeps() {
     search: new FakeSearch(),
     realtime: new FakeRealtime(),
     demo: new FakeDemo(),
+    personalData: new FakePersonalDataState(),
     log: new MemoryLog(),
     time: new FakeClock(),
   };
@@ -1062,6 +1098,7 @@ export function fakeDeps() {
     search: fakes.search,
     realtime: fakes.realtime,
     demo: fakes.demo,
+    personalData: fakes.personalData,
     log: fakes.log,
     app: {
       info: () => ({ appId: 'app-1', environmentId: 'env-1', environmentType: 'DEVELOPMENT' }),

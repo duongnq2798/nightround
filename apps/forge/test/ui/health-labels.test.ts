@@ -14,6 +14,7 @@ describe('health labels', () => {
       fallbacks: 'Why triage ran on the rules alone',
       scans: 'Night rounds',
       errors: 'Latest errors',
+      personalData: 'Personal data',
     });
     expect(HEALTH.errorsNote).toBe(
       'Kinds only. Messages stay in the app logs (forge logs), because they can quote a ticket.',
@@ -65,6 +66,58 @@ describe('health labels', () => {
     expect(durationText(59.9)).toBe('59.9 s');
     expect(durationText(84)).toBe('1 min 24 s');
     expect(durationText(120)).toBe('2 min 0 s');
+  });
+});
+
+describe('personal data lines (spec 2026-12-11, fix round I3)', () => {
+  const lines = HEALTH.personalData;
+  it('say when the last report went, and what its last attempt found', () => {
+    expect(lines.reported(null)).toBe(
+      'No complete report to Atlassian yet. The daily run sends it, going on where a refused request stopped.',
+    );
+    expect(lines.reported('2026-12-11T03:00:12.000Z')).toBe(
+      'Last complete report to Atlassian: 2026-12-11 03:00 UTC. The next one starts 7 days later.',
+    );
+    const attempt = {
+      at: '2026-12-11T03:00:12.000Z',
+      accounts: 1200,
+      reported: 1110,
+      closed: 2,
+      updated: 1,
+      failedBatches: 1,
+      status: 503,
+    };
+    expect(lines.attempt(attempt)).toBe(
+      'Last attempt 2026-12-11 03:00 UTC: 1,110 of 1,200 accounts reported, 2 closed, 1 updated; 1 request refused (HTTP 503), sent again on the next daily run.',
+    );
+    expect(lines.attempt({ ...attempt, failedBatches: 0, reported: 1200 })).toBe(
+      'Last attempt 2026-12-11 03:00 UTC: 1,200 of 1,200 accounts reported, 2 closed, 1 updated.',
+    );
+    expect(lines.attempt({ ...attempt, failedBatches: 2, status: null })).toContain(
+      '2 requests refused (no answer), sent again on the next daily run',
+    );
+    expect(lines.attempt({ ...attempt, status: 429 })).toContain(
+      '1 request refused (HTTP 429), sent again on the next daily run.',
+    );
+    expect(lines.attempt({ ...attempt, failedBatches: 2, status: 400 })).toContain(
+      '2 requests refused (HTTP 400), skipped until the next cycle.',
+    );
+  });
+  it('count what waits for erasure, and warn when no reviewer is left', () => {
+    expect(lines.waiting(0, null)).toBe('No closed account is waiting to be erased.');
+    expect(lines.waiting(1, 1)).toBe(
+      '1 closed account is waiting to be erased, the oldest for 1 day.',
+    );
+    expect(lines.waiting(3, 12)).toBe(
+      '3 closed accounts are waiting to be erased, the oldest for 12 days.',
+    );
+    expect(lines.waitingRequests(2)).toBe(
+      '2 requests are waiting because the app cannot reach the determination property. They are tried again every day, and erased anyway 28 days after the first one for that account.',
+    );
+    expect(lines.unreachable(1)).toBe(
+      '1 request was erased after 28 days with the determination property still unreachable.',
+    );
+    expect(lines.noReviewerTitle).toBe('Warning: no designated reviewer');
   });
 });
 

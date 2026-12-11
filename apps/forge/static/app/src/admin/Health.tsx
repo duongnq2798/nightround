@@ -6,6 +6,7 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import type { HealthState } from '../../../../src/api-types';
 import { call, messageOf } from '../shared/api';
 import { LoadFailed } from '../shared/LoadFailed';
+import { Notice } from '../shared/Notice';
 import {
   durationText,
   fallbackLabel,
@@ -69,6 +70,41 @@ function Table({
 }
 
 const count = (n: number) => <td className="nr-count">{figure(n)}</td>;
+
+/** The daily personal data run: lines of counts, and a warning when no reviewer is left. */
+function PersonalData({ data }: { data: HealthState['personalData'] }) {
+  const lines = HEALTH.personalData;
+  return (
+    <Stack space="space.100">
+      {data.reviewersEmptied && (
+        <Notice tone="warning" title={lines.noReviewerTitle} headingLevel="h3">
+          <Text>{lines.reviewersEmptied}</Text>
+        </Notice>
+      )}
+      <Text>{lines.reported(data.reportedAt)}</Text>
+      {data.lastAttempt && (
+        <Text>
+          <span className="nr-tabular">{lines.attempt(data.lastAttempt)}</span>
+        </Text>
+      )}
+      <Text>
+        <span className="nr-tabular">
+          {lines.waiting(data.waitingAccounts, data.oldestWaitingDays)}
+        </span>
+      </Text>
+      {data.waitingRequests > 0 && (
+        <Text>
+          <span className="nr-tabular">{lines.waitingRequests(data.waitingRequests)}</span>
+        </Text>
+      )}
+      {data.unreachableProperties > 0 && (
+        <Text>
+          <span className="nr-tabular">{lines.unreachable(data.unreachableProperties)}</span>
+        </Text>
+      )}
+    </Stack>
+  );
+}
 
 function Figures({ health }: { health: HealthState }) {
   const { today } = health;
@@ -156,6 +192,9 @@ function Figures({ health }: { health: HealthState }) {
             ))}
           </Table>
         )}
+      </Section>
+      <Section id="nr-health-personal-data" title={HEALTH.headings.personalData}>
+        <PersonalData data={health.personalData} />
       </Section>
       <Section id="nr-health-errors" title={HEALTH.headings.errors}>
         <Text size="small" color="color.text.subtle">

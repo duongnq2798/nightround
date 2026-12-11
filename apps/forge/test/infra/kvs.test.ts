@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { KVS_KEYS, KvsMarks } from '../../src/infra/kvs';
+import { KVS_KEYS, KvsMarks, KvsPersonalData } from '../../src/infra/kvs';
 import { FakeKvs } from './fake-kvs';
 
 const holder = vi.hoisted(() => ({ fake: undefined as unknown as FakeKvs }));
@@ -7,6 +7,7 @@ vi.mock('@forge/kvs', () => ({
   kvs: {
     batchGet: (items: { key: string }[]) => holder.fake.batchGet(items),
     batchDelete: (items: { key: string }[]) => holder.fake.batchDelete(items),
+    get: async (key: string) => holder.fake.store.get(key),
     set: (key: string, value: unknown) => holder.fake.set(key, value),
     delete: (key: string) => holder.fake.delete(key),
     query: () => holder.fake.query(),
@@ -18,6 +19,49 @@ let fake: FakeKvs;
 beforeEach(() => {
   fake = new FakeKvs();
   holder.fake = fake;
+});
+
+describe('KvsPersonalData (personal data run state)', () => {
+  it('keeps the last report and the erasure work list under their own keys', async () => {
+    const store = new KvsPersonalData();
+    expect(await store.lastReport()).toEqual({ value: null, unreadable: false });
+    expect(await store.erasure()).toEqual({
+      value: { accounts: [], unreachableProperties: 0, reviewersEmptiedAt: null },
+      unreadable: false,
+    });
+    const report = {
+      reportedAt: '2026-12-11T00:00:00.000Z',
+      attemptedAt: '2026-12-11T00:00:00.000Z',
+      result: { accounts: 3, reported: 3, closed: 1, updated: 0, failedBatches: 0, status: null },
+      cycle: null,
+    };
+    await store.saveLastReport(report);
+    const state = {
+      accounts: [
+        {
+          accountId: 'acc-a',
+          firstSeen: '2026-12-11T00:00:00.000Z',
+          blockedSince: null,
+          blockedCount: 0,
+        },
+      ],
+      unreachableProperties: 2,
+      reviewersEmptiedAt: null,
+    };
+    await store.saveErasure(state);
+    expect(fake.store.get('personal-data:last-report')).toEqual(report);
+    expect(fake.store.get('personal-data:pending-erasure')).toEqual(state);
+    expect(await store.lastReport()).toEqual({ value: report, unreadable: false });
+    expect(await store.erasure()).toEqual({ value: state, unreadable: false });
+  });
+
+  it('N6: tells a value that does not fit its shape apart from a missing one', async () => {
+    const store = new KvsPersonalData();
+    fake.store.set('personal-data:last-report', { reportedAt: 7 });
+    fake.store.set('personal-data:pending-erasure', { accounts: 'broken' });
+    expect(await store.lastReport()).toMatchObject({ value: null, unreadable: true });
+    expect(await store.erasure()).toMatchObject({ unreadable: true });
+  });
 });
 
 describe('KvsMarks.demoDone', () => {

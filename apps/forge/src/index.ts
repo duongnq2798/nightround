@@ -12,6 +12,7 @@ export {
 export { adminResolver } from './handlers/admin-resolver';
 export { scanConsumer, triageConsumer } from './handlers/consumers';
 export { panelResolver } from './handlers/panel-resolver';
+export { personalDataTrigger } from './handlers/personal-data';
 export { queueResolver } from './handlers/queue-resolver';
 export {
   onAppLifecycle,
