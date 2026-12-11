@@ -1,5 +1,18 @@
-# Masks the Vercel team or account name in CLI output: dashboard paths, deployment hostnames
-# and "scope" lines. The production alias nightround.vercel.app is not masked.
-s#vercel\.com/[A-Za-z0-9_.-]+/#vercel.com/<team>/#g
-s#(nightround-[a-z0-9]+)-[a-z0-9-]+\.vercel\.app#\1-<team>.vercel.app#g
-s#((Linked to|scope|Scope|as) )[A-Za-z0-9_.-]+#\1<team>#g
+# Masks the Vercel team, account and scope names in CLI output (dashboard paths, deployment
+# hostnames, "Linked to"/"Deploying" lines, scope lines and the "logged in as" line).
+# The production alias nightround.vercel.app is kept; every other nightround-* host is masked.
+# Covered by apps/site/test/mask.test.ts.
+
+# Deployment hostnames: nightround-<anything>.vercel.app
+s#nightround-[A-Za-z0-9._-]+\.vercel\.app#nightround-<team>.vercel.app#g
+# Dashboard paths: vercel.com/<slug>, with or without a trailing slash
+s#vercel\.com/[A-Za-z0-9_.-]+#vercel.com/<team>#g
+s#(vercel\.com/<team>)/([[:space:]]|$)#\1\2#g
+# Project links: <slug>/nightround
+s#[A-Za-z0-9_.-]+/nightround#<team>/nightround#g
+# Scope lines, anchored to the start of the line (optional > or ? prefix)
+s#^([[:space:]]*[>?]?[[:space:]]*(Scope|scope):[[:space:]]+).*$#\1<team>#
+s#^([[:space:]]*[>?]?[[:space:]]*scope[[:space:]]+)[A-Za-z0-9_.-]+[[:space:]]*$#\1<team>#
+s#^([[:space:]]*[>?][[:space:]]*Which scope should contain your project\?[[:space:]]*›[[:space:]]*).*$#\1<team>#
+# Logged-in user: only the trailing word(s) after " as " on the status lines
+s#^(.*(logged in|Success|Vercel CLI).* as )[A-Za-z0-9_.-]+( [A-Za-z0-9_.-]+)*[[:space:]]*$#\1<team>#
