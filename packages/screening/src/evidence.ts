@@ -75,10 +75,31 @@ export function verifyEvidence(
 
 const SENTENCE_STOPS = ['.', '!', '?', '\n'];
 
-function sentenceAround(text: string, start: number, end: number): string {
+/** The untrimmed sentence around [start, end): after the last stop before it, through the first stop at or after its end. */
+function rawSentence(text: string, start: number, end: number): { left: number; right: number } {
   const left = Math.max(...SENTENCE_STOPS.map((c) => text.lastIndexOf(c, start - 1))) + 1;
   const stops = SENTENCE_STOPS.map((c) => text.indexOf(c, end)).filter((i) => i !== -1);
   const right = stops.length > 0 ? Math.min(...stops) + 1 : text.length;
+  return { left, right };
+}
+
+/**
+ * The sentence around a match, as offsets into the same normalized text the match indexes, without
+ * surrounding whitespace. evidenceFromMatches quotes this span, clipped to 300 characters.
+ */
+export function sentenceBounds(
+  text: string,
+  start: number,
+  end: number,
+): { start: number; end: number } {
+  let { left, right } = rawSentence(text, start, end);
+  while (left < right && /\s/.test(text.charAt(left))) left++;
+  while (right > left && /\s/.test(text.charAt(right - 1))) right--;
+  return { start: left, end: right };
+}
+
+function sentenceAround(text: string, start: number, end: number): string {
+  const { left, right } = rawSentence(text, start, end);
   let sentence = text.slice(left, right).trim();
   if (sentence.length > MAX_QUOTE) {
     const from = Math.max(0, start - left - 120);

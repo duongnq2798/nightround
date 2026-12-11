@@ -2,6 +2,7 @@ import {
   evidenceFromMatches,
   normalizeSegments,
   screenRules,
+  sentenceBounds,
   verifyEvidence,
 } from '@nightround/screening';
 import { describe, expect, it } from 'vitest';
@@ -149,5 +150,48 @@ describe('evidence from raw, un-normalized segments', () => {
       raw,
     );
     expect(out).toEqual([{ quote: 'yesterday.\nThe cartridge leaked', source: 'description' }]);
+  });
+});
+
+describe('sentenceBounds', () => {
+  const span = (text: string, word: string) => {
+    const start = text.indexOf(word);
+    const b = sentenceBounds(text, start, start + word.length);
+    return text.slice(b.start, b.end);
+  };
+
+  it('returns the trimmed sentence around a match', () => {
+    expect(span('First line. The cartridge leaked twice! Last part', 'leaked')).toBe(
+      'The cartridge leaked twice!',
+    );
+  });
+
+  it('runs to the end of the text when no stop follows', () => {
+    expect(span('Hello. The pump stopped', 'stopped')).toBe('The pump stopped');
+  });
+
+  it('stops at a line break', () => {
+    expect(span('Box label: X\nThe alarm went off\nThanks', 'alarm')).toBe('The alarm went off');
+  });
+
+  it('gives the span evidenceFromMatches quotes', () => {
+    const raw = [
+      {
+        source: 'description',
+        text: 'Hi.\n\nThe occlusion alarm went off and my glucose went up to 320. Can you help?',
+      },
+    ];
+    const result = screenRules(raw);
+    const [segment] = normalizeSegments(raw);
+    if (!segment) throw new Error('no segment');
+    const quotes = evidenceFromMatches(result.matches, raw).map((e) => e.quote);
+    const spans = result.matches
+      .filter((m) => !m.negated)
+      .map((m) => {
+        const b = sentenceBounds(segment.text, m.start, m.end);
+        return segment.text.slice(b.start, b.end);
+      });
+    expect(quotes.length).toBeGreaterThan(0);
+    for (const quote of quotes) expect(spans).toContain(quote);
   });
 });

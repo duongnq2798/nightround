@@ -7,7 +7,7 @@ export {
   type EvalRow,
   runEval,
 } from './eval.js';
-export { evidenceFromMatches, verifyEvidence } from './evidence.js';
+export { evidenceFromMatches, sentenceBounds, verifyEvidence } from './evidence.js';
 export { LEXICON } from './lexicon.js';
 export {
   buildUserPrompt,
