@@ -9,16 +9,19 @@
     "build": "node scripts/copy-assets.ts && tsc -p tsconfig.json --noEmit && astro build && node scripts/csp.ts",
     "dev": "node scripts/copy-assets.ts && astro dev",
     "samples": "node scripts/pick-samples.ts",
-    "serve": "node scripts/serve.ts"
+    "serve": "node scripts/serve.ts",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@nightround/screening": "*",
     "@nightround/udi": "*"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@fontsource-variable/inter": "5.3.1",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@fontsource-variable/newsreader": "5.3.1",
+    "@playwright/test": "1.66.0",
     "astro": "7.5.0",
     "sharp": "0.35.6"
   }

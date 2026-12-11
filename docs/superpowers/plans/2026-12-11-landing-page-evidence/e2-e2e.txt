@@ -1,0 +1,41 @@
+=== 2026-12-11T19:29:22Z
+# Playwright and axe on the production build (npm run site:e2e)
+
+> site:e2e
+> npm run e2e -w @nightround/site
+
+
+> @nightround/site@0.1.0 e2e
+> playwright test
+
+
+Running 25 tests using 4 workers
+
+  ok  2 test\e2e\demo.spec.ts:10:1 › shows the empty state before the first run, axe clean (1.7s)
+  ok  3 test\e2e\demo.spec.ts:17:3 › sample 3 (corv-w-02) shows the engine's verdict, axe clean (2.1s)
+  ok  4 test\e2e\demo.spec.ts:17:3 › sample 2 (corv-h-02) shows the engine's verdict, axe clean (2.0s)
+  ok  1 test\e2e\demo.spec.ts:17:3 › sample 1 (corv-o-01) shows the engine's verdict, axe clean (2.2s)
+  ok  6 test\e2e\demo.spec.ts:33:1 › pasted text runs, with a negated mention struck through (439ms)
+  ok  7 test\e2e\demo.spec.ts:43:1 › pasted HTML is shown as text and never runs (435ms)
+  ok  9 test\e2e\demo.spec.ts:73:1 › asks for text when Screen it is pressed on an empty box (355ms)
+  ok 10 test\e2e\demo.spec.ts:80:1 › caps the box at 4,000 characters and still runs (383ms)
+  ok  5 test\e2e\demo.spec.ts:17:3 › sample 4 (corv-h-01) shows the engine's verdict, axe clean (1.4s)
+  ok  8 test\e2e\demo.spec.ts:55:1 › keeps the text in the browser: no request, no storage, no URL change, no cookie (1.1s)
+  ok 11 test\e2e\demo.spec.ts:91:1 › works from the keyboard alone (483ms)
+  ok 12 test\e2e\demo.spec.ts:107:1 › sweeps with transform only, and fades in 120 ms under reduced motion (527ms)
+  ok 13 test\e2e\demo.spec.ts:135:1 › click before load: the sample runs exactly once when the island arrives (464ms)
+  ok 16 test\e2e\page.spec.ts:18:5 › at 390 x 844 › keeps every focused element visible and out from under the sticky header (509ms)
+  ok 14 test\e2e\demo.spec.ts:153:1 › island fails: shows the error state with a retry and keeps the text (1.2s)
+  ok 18 test\e2e\page.spec.ts:18:5 › at 768 x 1024 › keeps every focused element visible and out from under the sticky header (498ms)
+  ok 15 test\e2e\page.spec.ts:8:5 › at 390 x 844 › loads clean: no foreign request, no console error, no horizontal scroll, axe clean (1.3s)
+  ok 17 test\e2e\page.spec.ts:8:5 › at 768 x 1024 › loads clean: no foreign request, no console error, no horizontal scroll, axe clean (1.4s)
+  ok 21 test\e2e\page.spec.ts:44:5 › first viewport › shows the demo and its Screen it button at 390 x 844 (348ms)
+  ok 19 test\e2e\page.spec.ts:18:5 › at 1440 x 900 › keeps every focused element visible and out from under the sticky header (577ms)
+  ok 22 test\e2e\page.spec.ts:44:5 › first viewport › shows the demo and its Screen it button at 1440 x 900 (366ms)
+  ok 24 test\e2e\page.spec.ts:68:1 › links every figure to its source (353ms)
+  ok 25 test\e2e\page.spec.ts:78:1 › long token: a pasted unbroken string does not scroll the page sideways at 390 px (345ms)
+  ok 20 test\e2e\page.spec.ts:8:5 › at 1440 x 900 › loads clean: no foreign request, no console error, no horizontal scroll, axe clean (1.4s)
+  ok 23 test\e2e\page.spec.ts:56:1 › loads no engine before intent, then loads it on pointer (894ms)
+
+  25 passed (8.1s)
+
