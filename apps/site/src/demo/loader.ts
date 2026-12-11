@@ -22,16 +22,23 @@ export function watch(root: HTMLElement): void {
   const { signal } = controller;
   let loading: Promise<Island> | null = null;
 
+  // The button the visitor pressed stays wanted until the island has mounted, so a retry (or a
+  // later passive start, such as the scroll check) never loses the click that asked for a result.
+  let wanted: HTMLElement | undefined;
+
   const start = (trigger?: HTMLElement) => {
+    if (trigger) wanted = trigger;
     loading ??= import('./island.ts');
     loading.then(
       (island) => {
         controller.abort();
-        island.mount(root, trigger);
+        const press = wanted;
+        wanted = undefined;
+        island.mount(root, press);
       },
       () => {
         loading = null;
-        showLoadError(root, () => start(trigger), trigger !== undefined);
+        showLoadError(root, () => start(), wanted !== undefined);
       },
     );
   };
