@@ -1,0 +1,37 @@
+---
+import Demo from './Demo.astro';
+---
+<section class="hero frame" aria-labelledby="hero-title">
+  <div class="hero__lead">
+    <h1 id="hero-title">Is this support request a complaint?</h1>
+    <p>
+      Nightround reads Jira Service Management requests and finds the ones that describe a medical
+      device complaint. It quotes the sentence that makes each one a complaint, so a person can
+      decide quickly. Try the rules engine here; in Jira, Forge LLM confirms each verdict.
+    </p>
+  </div>
+  <Demo />
+</section>
+
+<style>
+  .hero {
+    display: grid;
+    gap: 1rem;
+    padding-block: 1rem 3rem;
+  }
+  .hero__lead p {
+    font-size: 1rem;
+    margin: 0;
+  }
+  @media (min-width: 64rem) {
+    .hero {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+      gap: 3rem;
+      padding-block: 3rem 4rem;
+    }
+    .hero__lead p {
+      font-size: 1.125rem;
+    }
+  }
+</style>

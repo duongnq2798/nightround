@@ -1,5 +1,6 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { BUILD_FIRST, distDir, files, indexHtml } from './helpers.ts';
 
@@ -20,5 +21,63 @@ describe('built site', () => {
       indexHtml().match(/<link(?=[^>]*rel="preload")(?=[^>]*as="font")[^>]*>/g) ?? [];
     expect(preloads.length).toBe(2);
     expect(indexHtml()).not.toMatch(/fonts\.(googleapis|gstatic)\.com|fontsource\.org/);
+  });
+});
+
+const gz = (text: string | Buffer) => gzipSync(text).length;
+const scripts = () => files(distDir).filter((f) => f.endsWith('.js'));
+
+/** Static imports only (relative or root paths): `import(` (dynamic) is the island, loaded on intent. */
+const staticImports = (code: string) =>
+  [...code.matchAll(/(?:\bfrom\s*|\bimport\s*)["']((?:\.{1,2})?\/[^"']+\.js)["']/g)].map(
+    (m) => m[1] as string,
+  );
+const resolveImport = (from: string, spec: string) =>
+  spec.startsWith('/') ? join(distDir, spec) : join(dirname(from), spec);
+
+function firstLoadBytes(): number {
+  const html = indexHtml();
+  let total = 0;
+  const queue: string[] = [];
+  for (const m of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+    const code = m[1] ?? '';
+    total += gz(code);
+    for (const spec of staticImports(code))
+      queue.push(resolveImport(join(distDir, 'index.html'), spec));
+  }
+  queue.push(
+    ...[...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map((m) => join(distDir, m[1] as string)),
+    ...[...html.matchAll(/<link[^>]*rel="modulepreload"[^>]*href="([^"]+)"/g)].map((m) =>
+      join(distDir, m[1] as string),
+    ),
+  );
+  const seen = new Set<string>();
+  while (queue.length > 0) {
+    const file = queue.shift() as string;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const code = readFileSync(file, 'utf8');
+    total += gz(code);
+    for (const spec of staticImports(code)) queue.push(resolveImport(file, spec));
+  }
+  return total;
+}
+
+describe('JavaScript budgets', () => {
+  it('ships no Node-only import in any script', () => {
+    for (const file of scripts()) expect(readFileSync(file, 'utf8'), file).not.toContain('node:');
+  });
+
+  it('keeps first-load JavaScript within 1.5 kB gzip and never preloads the engine', () => {
+    expect(firstLoadBytes()).toBeLessThanOrEqual(1536);
+  });
+
+  it('keeps all JavaScript of the build within 60 kB gzip', () => {
+    const total = scripts().reduce((sum, f) => sum + gz(readFileSync(f)), 0);
+    expect(total).toBeLessThanOrEqual(60 * 1024);
+  });
+
+  it('builds the island as its own chunk', () => {
+    expect(scripts().some((f) => /[\\/]island\.[^\\/]+\.js$/.test(f))).toBe(true);
   });
 });

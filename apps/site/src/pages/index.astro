@@ -1,11 +1,12 @@
 ---
+import Hero from '../components/Hero.astro';
 import Base from '../layouts/Base.astro';
 ---
 <Base
   title="Nightround: find the complaints hidden in Jira Service Management requests"
   description="Nightround reads Jira Service Management requests, finds the ones that describe a medical device complaint, and quotes the sentence that makes each one a complaint."
 >
-  <main id="main" class="frame section">
-    <h1>Is this support request a complaint?</h1>
+  <main id="main">
+    <Hero />
   </main>
 </Base>

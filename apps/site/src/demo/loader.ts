@@ -1,0 +1,59 @@
+// The only script on first load. It imports the engine island on the first sign of intent inside
+// the demo (pointer, focus or a click), or when the demo is in view after the first real scroll.
+// A click that arrives before the island is replayed once it has loaded.
+type Island = typeof import('./island.ts');
+
+function showLoadError(root: HTMLElement, retry: () => void): void {
+  const result = root.querySelector<HTMLElement>('[data-result]');
+  const template = root.querySelector<HTMLTemplateElement>('[data-error-template]');
+  if (!result || !template) return;
+  result.replaceChildren(template.content.cloneNode(true));
+  result.querySelector('[data-retry]')?.addEventListener('click', retry, { once: true });
+  result.querySelector<HTMLElement>('[data-error-heading]')?.focus();
+}
+
+export function watch(root: HTMLElement): void {
+  const controller = new AbortController();
+  const { signal } = controller;
+  let loading: Promise<Island> | null = null;
+
+  const start = (trigger?: HTMLElement) => {
+    loading ??= import('./island.ts');
+    loading.then(
+      (island) => {
+        controller.abort();
+        island.mount(root, trigger);
+      },
+      () => {
+        loading = null;
+        showLoadError(root, () => start(trigger));
+      },
+    );
+  };
+
+  root.addEventListener('pointerover', () => start(), { once: true, signal });
+  root.addEventListener('focusin', () => start(), { once: true, signal });
+  root.addEventListener(
+    'click',
+    (event) => {
+      const button = (event.target as Element | null)?.closest<HTMLElement>(
+        'button[data-sample], button[data-run]',
+      );
+      if (button) start(button);
+    },
+    { signal },
+  );
+  window.addEventListener(
+    'scroll',
+    () => {
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          observer.disconnect();
+          start();
+        }
+      });
+      observer.observe(root);
+    },
+    { once: true, passive: true, signal },
+  );
+}
