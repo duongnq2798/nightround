@@ -1,0 +1,33 @@
+=== 2026-12-11T03:00:52Z | exit 0
+$ bash scripts/deploy-listing.sh production
+Codegeist entry app: 7d76671e-1b94-44a5-a0b5-78e5950f669b (untouched)
+Listing app:         c289e5e3-73b8-4bb5-a90a-f7df5669caf0 -> environment production
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.1.0.
+
+Deploying your app to the production environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying Nightround to production...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed Nightround to the production environment.
+To install on a site that you're an admin of, run forge install.
+To install on any other site, generate an installation link in the developer console and share it with the site admin: https://developer.atlassian.com/console/myapps/c289e5e3-73b8-4bb5-a90a-f7df5669caf0/manage/distribution
+
+We've detected new scopes or egress URLs in your app.
+Run forge install --upgrade and restart your tunnel to put them into effect.
+
+ℹ The version of your app [2.0.0] that was just deployed to [production] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+

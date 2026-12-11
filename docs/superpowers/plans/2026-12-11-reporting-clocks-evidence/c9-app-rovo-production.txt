@@ -1,0 +1,78 @@
+=== 2026-12-10T19:45:38Z | exit 1
+$ forge deploy -e production --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.1.0.
+
+Deploying your app to the production environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+Error: The deploy failed due to errors in the app code. Fix the errors before rerunning forge deploy, or run forge deploy --no-verify to skip the linter.
+
+E:\1Hackathon2026\atlassian-hackathon\apps\forge\manifest.yml
+0:0     error    Agent not allowed  MANIFEST_INVALID_RULE
+
+X 1 issue (1 error, 0 warnings, 0 approvals)
+  Issue found is not automatically fixable with forge lint.
+Rerunning the command with --verbose may give more details.
+
+=== 2026-12-10T19:45:42Z | exit 0
+$ forge install list
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.1.0.
+
+
+Showing all the current installations and connections for your app.
+┌──────────────────────────────────────┬─────────────┬──────────────┬───────────────────────────────────────────┬─────────┬────────────┐
+│ Installation ID                      │ Environment │ Installed in │ Connected to                              │ Version │ Status     │
+├──────────────────────────────────────┼─────────────┼──────────────┼───────────────────────────────────────────┼─────────┼────────────┤
+│ 0bf3e571-3127-418d-8454-9cc3a59aa511 │ development │ Site         │ <demo-site>: Jira        │ 3       │ Up-to-date │
+├──────────────────────────────────────┼─────────────┼──────────────┼───────────────────────────────────────────┼─────────┼────────────┤
+│ 0d38ad8c-98a7-463d-b929-940e7e09e15c │ production  │ Site         │ <demo-site>: Jira │ 2       │ Up-to-date │
+└──────────────────────────────────────┴─────────────┴──────────────┴───────────────────────────────────────────┴─────────┴────────────┘
+
+View the full list in the developer console: https://developer.atlassian.com/console/myapps/7d76671e-1b94-44a5-a0b5-78e5950f669b/monitoring/installations
+
+=== 2026-12-10T19:48:13Z | exit 0
+$ forge deploy -e production --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.1.0.
+
+Deploying your app to the production environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to production...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the production environment.
+
+ℹ The version of your app [2.4.0] that was just deployed to [production] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-12-10T19:48:17Z | exit 0
+$ forge install list
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.1.0.
+
+
+Showing all the current installations and connections for your app.
+┌──────────────────────────────────────┬─────────────┬──────────────┬───────────────────────────────────────────┬─────────┬────────────┐
+│ Installation ID                      │ Environment │ Installed in │ Connected to                              │ Version │ Status     │
+├──────────────────────────────────────┼─────────────┼──────────────┼───────────────────────────────────────────┼─────────┼────────────┤
+│ 0bf3e571-3127-418d-8454-9cc3a59aa511 │ development │ Site         │ <demo-site>: Jira        │ 3       │ Up-to-date │
+├──────────────────────────────────────┼─────────────┼──────────────┼───────────────────────────────────────────┼─────────┼────────────┤
+│ 0d38ad8c-98a7-463d-b929-940e7e09e15c │ production  │ Site         │ <demo-site>: Jira │ 2       │ Up-to-date │
+└──────────────────────────────────────┴─────────────┴──────────────┴───────────────────────────────────────────┴─────────┴────────────┘
+
+View the full list in the developer console: https://developer.atlassian.com/console/myapps/7d76671e-1b94-44a5-a0b5-78e5950f669b/monitoring/installations
+
