@@ -59,8 +59,9 @@ test('keeps the text in the browser: no request, no storage, no URL change, no c
   context,
 }) => {
   await page.goto('/');
-  await page.locator('[data-demo]').hover();
-  await page.waitForLoadState('networkidle');
+  // A first run proves the island and every chunk it needs have loaded before we listen.
+  await page.locator('[data-sample="0"]').click();
+  await expect(page.locator('[data-result-heading]')).toBeVisible();
   const requests: string[] = [];
   page.on('request', (r) => requests.push(r.url()));
   const before = page.url();
@@ -110,25 +111,39 @@ test('works from the keyboard alone', async ({ page }) => {
 });
 
 test('sweeps with transform only, and fades in 120 ms under reduced motion', async ({ page }) => {
-  const props = () =>
+  // Record every animation the sweep starts, so short ones cannot finish before we read them.
+  await page.addInitScript(() => {
+    const log: { cls: string; keys: string[]; duration: number }[] = [];
+    (window as unknown as { __anims: typeof log }).__anims = log;
+    const original = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, keyframes, options) {
+      const frames = (Array.isArray(keyframes) ? keyframes : []) as Keyframe[];
+      const keys = Object.keys(frames[0] ?? {}).filter((k) => k !== 'offset' && k !== 'easing');
+      const duration = typeof options === 'number' ? options : Number(options?.duration);
+      log.push({ cls: this.className, keys, duration });
+      return original.call(this, keyframes, options);
+    };
+  });
+  const recorded = () =>
     page.evaluate(() =>
-      document.getAnimations().map((a) => {
-        const effect = a.effect as KeyframeEffect;
-        const keys = Object.keys(effect.getKeyframes()[0] ?? {}).filter(
-          (k) => !['offset', 'computedOffset', 'easing', 'composite'].includes(k),
-        );
-        return { keys, duration: Number(effect.getTiming().duration) };
-      }),
+      (
+        window as unknown as { __anims: { cls: string; keys: string[]; duration: number }[] }
+      ).__anims.filter((a) => a.cls.split(' ').includes('sweep')),
     );
   await page.goto('/');
   await page.locator('[data-sample="0"]').click();
-  await expect(page.locator('[data-result-heading]')).toBeVisible();
-  for (const a of await props()) expect(a.keys).toEqual(['transform']);
+  await expect(page.locator('[data-result] .sweep').first()).toBeAttached();
+  const normal = await recorded();
+  expect(normal.length).toBeGreaterThan(0);
+  for (const a of normal) expect(a.keys).toEqual(['transform']);
 
+  await page.evaluate(() => {
+    (window as unknown as { __anims: unknown[] }).__anims.length = 0;
+  });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('[data-sample="1"]').click();
-  await expect(page.locator('[data-result-heading]')).toBeVisible();
-  const reduced = await props();
+  await expect(page.locator('[data-result] .sweep').first()).toBeAttached();
+  const reduced = await recorded();
   expect(reduced.length).toBeGreaterThan(0);
   for (const a of reduced) {
     expect(a.keys).toEqual(['opacity']);
@@ -144,26 +159,54 @@ test('click before load: the sample runs exactly once when the island arrives', 
   const gate = new Promise<void>((ok) => {
     release = ok;
   });
+  let held: () => void = () => {};
+  const entered = new Promise<void>((ok) => {
+    held = ok;
+  });
   await page.route(/\/island\.[^/]+\.js$/, async (route) => {
+    held();
     await gate;
     await route.continue();
   });
   await page.goto('/');
+  // Pointing at the demo starts the island request; wait until it is really held.
+  await page.locator('[data-sample="0"]').hover();
+  await entered;
   await page.locator('[data-sample="0"]').click();
   await expect(page.locator('[data-result-heading]')).toHaveCount(0);
   release();
-  await expect(page.locator('[data-result-heading]')).toHaveCount(1);
-  await expect(page.locator('[data-result-heading]')).toBeFocused();
+  const first = samples[0];
+  if (!first) throw new Error('no samples');
+  const expected = toView({ summary: first.summary, description: first.description });
+  const heading = page.locator('[data-result-heading]');
+  await expect(heading).toHaveCount(1);
+  await expect(heading).toHaveText(expected.verdictLabel);
+  await expect(heading).toBeFocused();
+  await expect(page.locator('[data-sample="0"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(heading).toHaveCount(1);
 });
 
 // Review Focus 3: the island fails to load.
-test('island fails: shows the error state with a retry and keeps the text', async ({ page }) => {
-  await page.route(/\/island\.[^/]+\.js$/, (route) => route.abort());
+test('island fails: shows the error state, keeps the text, and retry recovers', async ({
+  page,
+}) => {
+  const pattern = /\/island\.[^/]+\.js$/;
+  await page.route(pattern, (route) => route.abort());
   await page.goto('/');
   await page.locator('[data-input]').fill('The cartridge leaked.');
   await page.getByRole('button', { name: 'Screen it' }).click();
   await expect(page.locator('[data-error-heading]')).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page.locator('[data-error-heading]')).toHaveText('Screening failed');
+  await expect(page.locator('[data-result]')).toContainText(
+    'Something went wrong while screening this text. Your text is still in the box.',
+  );
   await expect(page.locator('[data-input]')).toHaveValue('The cartridge leaked.');
   await expectAxeClean(page);
+
+  await page.unroute(pattern);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('[data-result-heading]')).toHaveCount(1);
+  await expect(page.locator('[data-result-heading]')).not.toHaveText('Screening failed');
+  await expect(page.locator('[data-error-heading]')).toHaveCount(0);
+  await expect(page.locator('[data-input]')).toHaveValue('The cartridge leaked.');
 });
