@@ -1,0 +1,22 @@
+=== 2026-12-11T19:36:42Z
+# Lighthouse mobile, median of 3, local production build with the vercel.json headers
+
+> site:lighthouse
+> npm run lighthouse -w @nightround/site --
+
+
+> @nightround/site@0.1.0 lighthouse
+> node scripts/lighthouse.ts
+
+{
+  "target": "local production build",
+  "runs": 3,
+  "performance": 100,
+  "accessibility": 100,
+  "best-practices": 100,
+  "seo": 100,
+  "lcpMs": 706,
+  "cls": 0,
+  "tbtMs": 38
+}
+
