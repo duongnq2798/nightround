@@ -7,7 +7,8 @@
   "license": "MIT",
   "scripts": {
     "build": "node scripts/copy-assets.ts && tsc -p tsconfig.json --noEmit && astro build",
-    "dev": "node scripts/copy-assets.ts && astro dev"
+    "dev": "node scripts/copy-assets.ts && astro dev",
+    "samples": "node scripts/pick-samples.ts"
   },
   "dependencies": {
     "@nightround/screening": "*",

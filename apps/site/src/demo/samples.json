@@ -1,0 +1,30 @@
+[
+  {
+    "seedId": "corv-o-01",
+    "label": "Demo complaint",
+    "caption": "The demo complaint, with its device label.",
+    "summary": "Occlusion alarm keeps going off, my patient's glucose went up to 320",
+    "description": "Hello,\n\nI'm a home-care nurse. One of my patients on the Tidal has had three occlusion alarms since Tuesday, each on a fresh patch from the same box. This morning his glucose went up to 320 and we had to give a correction with a pen.\n\nBox label: (01)09520000123451(17)270630(10)2406A\n\nShould we stop using this box? There are four patches left in it.\n\nJoanna, home-care nurse"
+  },
+  {
+    "seedId": "corv-h-02",
+    "label": "How-to question",
+    "caption": "A complaint phrased as a how-to question.",
+    "summary": "How do I make the Tidal alarm quieter at night?",
+    "description": "Hello,\n\nThe Tidal has given me an occlusion alarm four nights in a row now, always between 2 and 4 in the morning, and each time I've had to put on a new patch. Last night my blood sugar was 342 by the time the new one was going. My husband is not amused by the noise.\n\nIs there a way to make the alarm quieter at night, or to send it only to my phone?\n\nFrom the box: (01)09520000123451(17)270630(10)2406A\n\nSunita"
+  },
+  {
+    "seedId": "corv-w-02",
+    "label": "Routine request",
+    "caption": "A routine billing request.",
+    "summary": "Charged for a box I cancelled",
+    "description": "Hello,\n\nI cancelled the extra box on my November order before it shipped, but I was still charged for it. Could you refund that part?\n\nTobias"
+  },
+  {
+    "seedId": "corv-h-01",
+    "label": "Rules unsure",
+    "caption": "A hidden complaint the rules alone rate below likely.",
+    "summary": "Can I change my Tidal patch every two days instead of three?",
+    "description": "Hi,\n\nWhen I took my patch off this morning to change it, the pad underneath was soaked and the cartridge had been leaking where it clicks into the pump. It must have been going on for a while, because my numbers were high all night. Lot 2406A on the box.\n\nWould it be OK to change patches every two days instead of three from now on? And would I need a bigger monthly order for that?\n\nThanks,\nRenata"
+  }
+]
