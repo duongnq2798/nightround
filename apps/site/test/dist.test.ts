@@ -35,7 +35,7 @@ const staticImports = (code: string) =>
 const resolveImport = (from: string, spec: string) =>
   spec.startsWith('/') ? join(distDir, spec) : join(dirname(from), spec);
 
-function firstLoadBytes(): number {
+function firstLoad(): { bytes: number; files: string[] } {
   const html = indexHtml();
   let total = 0;
   const queue: string[] = [];
@@ -47,9 +47,11 @@ function firstLoadBytes(): number {
   }
   queue.push(
     ...[...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map((m) => join(distDir, m[1] as string)),
-    ...[...html.matchAll(/<link[^>]*rel="modulepreload"[^>]*href="([^"]+)"/g)].map((m) =>
-      join(distDir, m[1] as string),
-    ),
+    ...[...html.matchAll(/<link\b[^>]*>/g)]
+      .filter((m) => /\brel="modulepreload"/.test(m[0]))
+      .map((m) => /\bhref="([^"]+)"/.exec(m[0])?.[1])
+      .filter((href): href is string => href !== undefined)
+      .map((href) => join(distDir, href)),
   );
   const seen = new Set<string>();
   while (queue.length > 0) {
@@ -60,7 +62,7 @@ function firstLoadBytes(): number {
     total += gz(code);
     for (const spec of staticImports(code)) queue.push(resolveImport(file, spec));
   }
-  return total;
+  return { bytes: total, files: [...seen] };
 }
 
 describe('JavaScript budgets', () => {
@@ -69,7 +71,11 @@ describe('JavaScript budgets', () => {
   });
 
   it('keeps first-load JavaScript within 1.5 kB gzip and never preloads the engine', () => {
-    expect(firstLoadBytes()).toBeLessThanOrEqual(1536);
+    const { bytes, files: loaded } = firstLoad();
+    expect(loaded.length, 'first-load script set is empty').toBeGreaterThan(0);
+    expect(loaded.filter((f) => /island\./.test(f))).toEqual([]);
+    expect(bytes).toBeGreaterThan(0);
+    expect(bytes).toBeLessThanOrEqual(1536);
   });
 
   it('keeps all JavaScript of the build within 60 kB gzip', () => {

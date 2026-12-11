@@ -3,13 +3,18 @@
 // A click that arrives before the island is replayed once it has loaded.
 type Island = typeof import('./island.ts');
 
-function showLoadError(root: HTMLElement, retry: () => void): void {
+function showLoadError(root: HTMLElement, retry: () => void, focus: boolean): void {
   const result = root.querySelector<HTMLElement>('[data-result]');
   const template = root.querySelector<HTMLTemplateElement>('[data-error-template]');
   if (!result || !template) return;
   result.replaceChildren(template.content.cloneNode(true));
   result.querySelector('[data-retry]')?.addEventListener('click', retry, { once: true });
-  result.querySelector<HTMLElement>('[data-error-heading]')?.focus();
+  if (focus) {
+    result.querySelector<HTMLElement>('[data-error-heading]')?.focus();
+  } else {
+    const live = root.querySelector<HTMLElement>('[data-live]');
+    if (live) live.textContent = 'Screening failed to load. Try again.';
+  }
 }
 
 export function watch(root: HTMLElement): void {
@@ -26,7 +31,7 @@ export function watch(root: HTMLElement): void {
       },
       () => {
         loading = null;
-        showLoadError(root, () => start(trigger));
+        showLoadError(root, () => start(trigger), trigger !== undefined);
       },
     );
   };
