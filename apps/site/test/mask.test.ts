@@ -14,16 +14,24 @@ const itWithSed = hasSed ? it : it.skip;
 const CASES = [
   // Dashboard paths: the team slug is masked; the project and deployment id stay.
   [
-    'Inspect: https://vercel.com/acme-team/nightround/AbC123',
-    'Inspect: https://vercel.com/<team>/nightround/AbC123',
+    'Inspect: https://vercel.com/acme-team/nightround-app/AbC123',
+    'Inspect: https://vercel.com/<team>/nightround-app/AbC123',
   ],
   [
-    '> Inspect: https://vercel.com/acme-team/nightround/AbC123',
-    '> Inspect: https://vercel.com/<team>/nightround/AbC123',
+    '> Inspect: https://vercel.com/acme-team/nightround-app/AbC123',
+    '> Inspect: https://vercel.com/<team>/nightround-app/AbC123',
   ],
   ['https://vercel.com/acme-team/', 'https://vercel.com/<team>'],
   ['https://vercel.com/acme-team', 'https://vercel.com/<team>'],
   // Deployment hostnames: every nightround-* host is masked, the production alias is kept.
+  [
+    'Preview: https://nightround-app-abc123-acme-team.vercel.app',
+    'Preview: https://nightround-<team>.vercel.app',
+  ],
+  [
+    'Preview: https://nightround-app-acme-team.vercel.app',
+    'Preview: https://nightround-<team>.vercel.app',
+  ],
   [
     'Preview: https://nightround-abc123-acme-team.vercel.app',
     'Preview: https://nightround-<team>.vercel.app',
@@ -36,10 +44,17 @@ const CASES = [
     'Preview: https://nightround-acme-team.vercel.app',
     'Preview: https://nightround-<team>.vercel.app',
   ],
-  ['Production: https://nightround.vercel.app', 'Production: https://nightround.vercel.app'],
+  [
+    'Production: https://nightround-app.vercel.app',
+    'Production: https://nightround-app.vercel.app',
+  ],
+  [
+    'Aliased: https://nightround-app.vercel.app [3s] https://nightround-app-abc123-acme-team.vercel.app',
+    'Aliased: https://nightround-app.vercel.app [3s] https://nightround-<team>.vercel.app',
+  ],
   // Project links.
-  ['Linked to acme-team/nightround', 'Linked to <team>/nightround'],
-  ['Deploying acme-team/nightround', 'Deploying <team>/nightround'],
+  ['Linked to acme-team/nightround-app', 'Linked to <team>/nightround-app'],
+  ['Deploying acme-team/nightround-app', 'Deploying <team>/nightround-app'],
   // Scope lines: colon form, bare form and the interactive prompt with a display name.
   ['Scope: acme-team', 'Scope: <team>'],
   ['scope acme-team', 'scope <team>'],
@@ -49,6 +64,7 @@ const CASES = [
   ],
   // Logged-in user: only the trailing name after " as " is masked.
   ['Vercel CLI 50.1.0 - logged in as acme-team', 'Vercel CLI 50.1.0 - logged in as <team>'],
+  ['Vercel CLI 50.1.0 - Logged In As acme-team', 'Vercel CLI 50.1.0 - Logged In As <team>'],
   ['> Success! Linked as Acme Team', '> Success! Linked as <team>'],
   // Ordinary prose is left alone.
   ['Please check which scope should contain it.', 'Please check which scope should contain it.'],

@@ -1,3 +1,7 @@
+/** The one place that names the site's own host. Derived from it: astro.config.mjs `site`, ALLOWED_HOSTS, the deploy mask keep-rule (checked in test/host.test.ts). */
+export const SITE_HOST = 'nightround-app.vercel.app';
+export const SITE_URL = `https://${SITE_HOST}`;
+
 /** Every outside link on the page. Test: test/figures.test.ts and the built-site host check. */
 export const REPO = 'https://github.com/duongnq2798/nightround';
 
@@ -23,5 +27,5 @@ export const ALLOWED_HOSTS: readonly string[] = [
   'youtu.be',
   'www.fda.gov',
   'marketplace.atlassian.com',
-  'nightround.vercel.app',
+  SITE_HOST,
 ];

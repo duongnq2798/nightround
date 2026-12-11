@@ -1,11 +1,12 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, fontProviders } from 'astro/config';
+import { SITE_URL } from './src/data/links.ts';
 
 const file = (path) => fileURLToPath(new URL(`../../packages/${path}`, import.meta.url));
 const src = (name) => file(`${name}/src/index.ts`);
 
 export default defineConfig({
-  site: 'https://nightround.vercel.app',
+  site: SITE_URL,
   output: 'static',
   compressHTML: true,
   devToolbar: { enabled: false },
