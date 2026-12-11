@@ -129,7 +129,17 @@ describe('page structure', () => {
   });
 });
 
-const TEXT = /\.(html|js|css|json|txt|xml|svg)$/;
+const TEXT = /\.(html|js|css|json|txt|xml|svg|ts|astro|mjs|md)$/;
+const BUILT_TEXT = /\.(html|js|css|json|txt|xml|svg)$/;
+
+/** The committed text files of the site (not node_modules, dist or .astro), plus its root config. */
+const committedText = () => {
+  const roots = ['src', 'scripts', 'test', 'public'].map((d) => join(siteDir, d));
+  const config = ['package.json', 'astro.config.mjs', 'tsconfig.json', 'vercel.json'].map((f) =>
+    join(siteDir, f),
+  );
+  return [...roots.flatMap((r) => files(r)), ...config].filter((f) => TEXT.test(f));
+};
 
 describe('repo checks on the build', () => {
   it('links only to allowed hosts and loads nothing from another host', () => {
@@ -156,7 +166,7 @@ describe('repo checks on the build', () => {
       // no git identity here (CI): the patterns still run
     }
     const names = terms.map((t) => t.trim()).filter((t) => t.length >= 3);
-    for (const file of files(distDir).filter((f) => TEXT.test(f))) {
+    for (const file of [...files(distDir).filter((f) => BUILT_TEXT.test(f)), ...committedText()]) {
       const text = readFileSync(file, 'utf8');
       for (const [what, re] of patterns) expect(re.test(text), `${what} in ${file}`).toBe(false);
       for (const name of names)
@@ -166,14 +176,12 @@ describe('repo checks on the build', () => {
 
   it('is English only (no Vietnamese letters in sources or output)', () => {
     // Written as escapes so this file holds no Vietnamese itself: the letters with a breve,
-    // circumflex or horn, d with stroke, and the Latin Extended Additional block of Vietnamese tones.
+    // circumflex or horn, d with stroke, the Latin Extended Additional block of Vietnamese tones,
+    // and the combining marks (so decomposed text is caught too).
     const vietnamese =
-      /[\u0102\u0103\u00C2\u00E2\u0110\u0111\u00CA\u00EA\u00D4\u00F4\u01A0\u01A1\u01AF\u01B0\u1EA0-\u1EF9]/;
-    const roots = ['src', 'scripts', 'test'].map((d) => join(siteDir, d));
-    const sources = roots
-      .flatMap((r) => files(r))
-      .filter((f) => /\.(ts|astro|css|json|mjs|md)$/.test(f));
-    for (const file of [...sources, ...files(distDir).filter((f) => f.endsWith('.html'))]) {
+      /[\u0102\u0103\u00C2\u00E2\u0110\u0111\u00CA\u00EA\u00D4\u00F4\u01A0\u01A1\u01AF\u01B0\u1EA0-\u1EF9]|[\u0300-\u036F]/;
+    const built = files(distDir).filter((f) => BUILT_TEXT.test(f));
+    for (const file of [...committedText(), ...built]) {
       expect(vietnamese.test(readFileSync(file, 'utf8')), file).toBe(false);
     }
   });

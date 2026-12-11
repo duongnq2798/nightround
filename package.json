@@ -18,7 +18,8 @@
     "eval:blind": "node packages/cli/dist/index.js eval eval/blind/cases.json --summary",
     "eval:dev": "node packages/cli/dist/index.js eval eval/dev/cases.json --min-recall 0.85",
     "eval:dev2": "node packages/cli/dist/index.js eval eval/dev2/cases.json --min-recall 0.85",
-    "check": "npm run lint && npm run build && npm run test && npm run eval:dev && npm run eval:dev2"
+    "check:csp": "git diff --exit-code -- apps/site/vercel.json || (echo \"vercel.json CSP is stale: commit the rebuilt apps/site/vercel.json\" && exit 1)",
+    "check": "npm run lint && npm run build && npm run check:csp && npm run test && npm run eval:dev && npm run eval:dev2"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
