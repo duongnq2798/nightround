@@ -4,4 +4,6 @@
 - `e2-e2e.txt`: Playwright and axe on the production build at 390, 768 and 1440 px.
 - `e3-lighthouse-local.txt`: Lighthouse mobile, median of 3 runs, local production build.
 - `s-390.png`, `s-768.png`, `s-1440.png`: full-page screenshots, reviewed by eye.
-- Deploy proof (`d1`, `d2`, `e4`, `e5`) is added after the first production deploy.
+- `d1-deploy-preview.txt`: the first deploy (`vercel deploy`, masked). It was meant as a preview, but Vercel assigns a new project's first deployment to production, so this deploy is the live site at https://nightround-app.vercel.app. No separate `d2` production deploy was needed.
+- `e4-lighthouse-prod.txt`: Lighthouse mobile, median of 3 runs, against production.
+- `e5-headers-prod.txt`: response headers of the production page (CSP, Permissions-Policy, Referrer-Policy, HSTS, nosniff).
