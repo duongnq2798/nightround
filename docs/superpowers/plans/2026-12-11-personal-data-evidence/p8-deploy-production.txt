@@ -1,0 +1,59 @@
+=== 2026-12-12T02:32:39Z | exit 0
+$ forge deploy -e production --approve MAJOR_VERSION_RULE --non-interactive
+Deploying your app to the production environment.
+Press Ctrl+C to cancel.
+
+Running forge lint...
+No issues found.
+
+Deploying nightround to production...
+
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+
+✔ Deployed
+
+Deployed nightround to the production environment with 1 approval acknowledged.
+
+We've detected new scopes or egress URLs in your app.
+Run forge install --upgrade and restart your tunnel to put them into effect.
+
+ℹ The version of your app [3.0.0] that was just deployed to [production] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+
+=== 2026-12-12T02:35:01Z | exit 0
+$ forge install --upgrade -e production --site <demo-site> --product jira --non-interactive
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.1.0.
+
+
+Upgrading your app on the Atlassian site.
+
+Your app will be upgraded with the following additional scopes:
+- report:personal-data
+
+Upgrading your app in production...
+✔ Upgrade complete!
+
+Your app in the production environment is now the latest in Jira on <demo-site>.
+
+=== 2026-12-12T02:37:06Z | exit 0
+$ forge install list
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.1.0.
+
+
+Showing all the current installations and connections for your app.
+┌──────────────────────────────────────┬─────────────┬──────────────┬───────────────────────────────────────────┬─────────┬────────────┐
+│ Installation ID                      │ Environment │ Installed in │ Connected to                              │ Version │ Status     │
+├──────────────────────────────────────┼─────────────┼──────────────┼───────────────────────────────────────────┼─────────┼────────────┤
+│ 0bf3e571-3127-418d-8454-9cc3a59aa511 │ development │ Site         │ <demo-site>: Jira        │ 4       │ Up-to-date │
+├──────────────────────────────────────┼─────────────┼──────────────┼───────────────────────────────────────────┼─────────┼────────────┤
+│ 0d38ad8c-98a7-463d-b929-940e7e09e15c │ production  │ Site         │ <demo-site>: Jira │ 3       │ Up-to-date │
+└──────────────────────────────────────┴─────────────┴──────────────┴───────────────────────────────────────────┴─────────┴────────────┘
+
+View the full list in the developer console: https://developer.atlassian.com/console/myapps/7d76671e-1b94-44a5-a0b5-78e5950f669b/monitoring/installations
+
