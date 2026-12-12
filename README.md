@@ -80,7 +80,7 @@ The demo is built around one moment (Plan 4): on the fictional Corvane Medical p
 
 ## Use Nightround on your own site
 
-Nightround is not on the Atlassian Marketplace yet. Until it is, it installs from a Forge installation link: [ask for one](https://github.com/duongnq2798/nightround/issues/new?title=Installation%20link&labels=question) and say which kind of site you will try it on. The app is free, and nothing leaves Atlassian ([Safety, privacy and data](#safety-privacy-and-data), [privacy notes](docs/privacy.md)).
+Nightround is not on the Atlassian Marketplace yet: a free listing was submitted on 11 Dec and is pending Atlassian approval. Until it is approved, it installs from a Forge installation link: [ask for one](https://github.com/duongnq2798/nightround/issues/new?title=Installation%20link&labels=question) and say which kind of site you will try it on. The app is free, and nothing leaves Atlassian ([Safety, privacy and data](#safety-privacy-and-data), [privacy notes](docs/privacy.md)).
 
 **You need** a Jira Service Management Cloud site where you are a site admin. Nightround has been tried only on sites with Rovo turned on; Rovo is what the Complaint Auditor agent and the MCP tools run in.
 
@@ -220,7 +220,7 @@ What these numbers mean:
 | Demo video | **Published**: a live recording in Jira and Rovo, 4 min 04 s | [YouTube](https://youtu.be/ZVhrakYph78), [script](docs/submission/video-script.md) |
 | Codegeist submission | **Submitted** on Devpost, 4 Dec; the deadline is 22 Dec 2026, 12:00 PT | [Draft](docs/submission/devpost-draft.md) |
 | Public repository | **Public**, MIT | This repository |
-| Atlassian Marketplace listing, npm publish | Not yet; planned after the contest ([early users wanted](#early-users-wanted)) | |
+| Atlassian Marketplace listing, npm publish | Listing **submitted** on 11 Dec as a free app, pending Atlassian approval; until it is approved, Nightround installs from a link. npm publish: not yet, planned after the contest ([early users wanted](#early-users-wanted)) | [l3-submitted](docs/superpowers/plans/2026-12-11-listing-evidence/l3-submitted.md) |
 
 ## How it works
 
