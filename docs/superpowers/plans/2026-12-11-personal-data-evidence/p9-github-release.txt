@@ -1,0 +1,6 @@
+=== 2026-12-12T02:48:33Z
+# GitHub release v3.0.0 for production 3.0.0 (user approved in chat)
+{"isDraft":false,"isPrerelease":false,"name":"Nightround 3.0.0","publishedAt":"2026-12-12T02:47:48Z","tagName":"v3.0.0","targetCommitish":"4d933aa40c712a156d323112d88e90d0ec434a51","url":"https://github.com/duongnq2798/nightround/releases/tag/v3.0.0"}
+
+4d933aa40c712a156d323112d88e90d0ec434a51	refs/tags/v3.0.0
+
