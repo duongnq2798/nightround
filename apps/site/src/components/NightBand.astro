@@ -1,0 +1,124 @@
+---
+import { NIGHT_ROUND, NIGHT_ROUND_SOURCE } from '../data/figures';
+import { blob } from '../data/links';
+
+const { reviewed, missed, harmHeld } = NIGHT_ROUND;
+const PER_ROW = 60;
+const W = 4;
+const GAP = 2;
+const H = 10;
+const ROW = 18;
+// Positions are spread evenly for the drawing; the counts are the real demo run.
+const spread = (count: number, offset: number) =>
+  new Set(Array.from({ length: count }, (_, i) => Math.floor(((i + offset) / count) * reviewed)));
+const missedAt = spread(missed, 0.5);
+const harmAt = spread(harmHeld, 0.2);
+const ticks = Array.from({ length: reviewed }, (_, i) => ({
+  x: (i % PER_ROW) * (W + GAP),
+  y: Math.floor(i / PER_ROW) * ROW,
+  kind: missedAt.has(i) ? 'missed' : harmAt.has(i) ? 'harm' : 'reviewed',
+}));
+const width = PER_ROW * (W + GAP);
+const height = Math.ceil(reviewed / PER_ROW) * ROW;
+const label = `${reviewed} closed requests reviewed, ${missed} possible missed complaints, ${harmHeld} harm mentions held for a person.`;
+---
+<section id="night-round" class="night" aria-labelledby="night-title">
+  <div class="frame section">
+    <h2 id="night-title">The night round</h2>
+    <p>
+      The night round rereads requests that were closed without a complaint evaluation and lists the
+      ones that may be complaints, each with its quote. Harm mentions are held for a person; the
+      model never clears harm on its own.
+    </p>
+    <svg class="night__ticks" viewBox={`0 0 ${width} ${height}`} role="img" aria-labelledby="night-ticks-title">
+      <title id="night-ticks-title">{label}</title>
+      {ticks.map((t) =>
+        t.kind === 'missed' ? (
+          <rect x={t.x - 1} y={t.y - 3} width={W + 2} height={H + 6} rx="1" class="t-missed" />
+        ) : t.kind === 'harm' ? (
+          <rect x={t.x} y={t.y - 2} width={W} height={H + 4} rx="1" class="t-harm" />
+        ) : (
+          <rect x={t.x} y={t.y + 3} width={W} height={H - 6} class="t-reviewed" />
+        ),
+      )}
+    </svg>
+    <p class="night__count">
+      <strong>{reviewed}</strong> closed requests reviewed → <mark class="m m--solid">{missed} possible missed complaints</mark> · {harmHeld} harm mentions held for a person
+    </p>
+    <ul class="night__legend">
+      <li><span class="key key--missed"></span>Possible missed complaint</li>
+      <li><span class="key key--harm"></span>Harm mention held for a person</li>
+      <li><span class="key key--reviewed"></span>Reviewed</li>
+    </ul>
+    <p class="night__note">
+      A demo result on synthetic data, not accuracy. <a href={blob(NIGHT_ROUND_SOURCE.path)}>{NIGHT_ROUND_SOURCE.label}</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .night {
+    background: var(--night);
+    color: var(--night-ink);
+  }
+  .night a {
+    color: var(--night-ink);
+  }
+  .night :focus-visible {
+    outline-color: var(--mark);
+  }
+  .night__ticks {
+    display: block;
+    width: 100%;
+    max-width: 40rem;
+    height: auto;
+    margin-block: 1.5rem;
+  }
+  .t-reviewed {
+    fill: var(--night-muted);
+  }
+  .t-missed {
+    fill: var(--mark);
+  }
+  .t-harm {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 1.2;
+  }
+  .night__count .m {
+    color: var(--ink);
+  }
+  .night__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+    color: var(--night-muted);
+    font-size: 0.875rem;
+  }
+  .key {
+    display: inline-block;
+    width: 0.375rem;
+    height: 0.875rem;
+    margin-right: 0.375rem;
+    vertical-align: -0.1em;
+    border-radius: 1px;
+  }
+  .key--missed {
+    background: var(--mark);
+  }
+  .key--harm {
+    box-shadow: inset 0 0 0 1.5px var(--mark);
+  }
+  .key--reviewed {
+    background: var(--night-muted);
+    height: 0.375rem;
+    vertical-align: 0.1em;
+  }
+  .night__note {
+    color: var(--night-muted);
+    font-size: 0.875rem;
+  }
+</style>

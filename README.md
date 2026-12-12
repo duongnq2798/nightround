@@ -27,6 +27,8 @@ Nightround reads the whole ticket, comments included, and flags it with the exac
 >
 > Nightround is **decision support**. It is not validated software, it does not replace the person responsible for complaint handling, and it files nothing with any regulator.
 
+**Website:** [nightround-app.vercel.app](https://nightround-app.vercel.app) (the rules engine runs in your browser; nothing is sent).
+
 ## Contents
 
 - [Why this matters](#why-this-matters)

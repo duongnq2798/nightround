@@ -1,0 +1,43 @@
+=== 2026-12-11T19:36:15Z
+# npm run check (lint, build with the site, all unit tests, evals), tail
+> test
+> vitest run
+
+
+ RUN  v5.1.0 E:/1Hackathon2026/atlassian-hackathon/.claude/worktrees/landing-page
+
+
+ Test Files  128 passed (128)
+      Tests  2019 passed (2019)
+   Start at  02:36:26
+   Duration  10.83s (import 51%, tests 33%, transform 12%, worker 3%)
+
+    Isolate  128 workers spawned · ~263ms startup each (spawn + environment, per file)
+             at least ~4.54s faster with isolate: false — reuses workers across files instead of one per file
+
+
+> eval:dev
+> node packages/cli/dist/index.js eval eval/dev/cases.json --min-recall 0.85
+
+Cases 18 (10 complaints, 8 not complaints)
+Recall 100.0% (10/10)
+False alarm rate 25.0% (2/8)
+Precision 83.3%
+Recall on harm cases 100.0%
+False alarm: D06 (Hypothetical leak question for training)
+False alarm: D11 (Unrelated hospitalization, pause subscription)
+
+> eval:dev2
+> node packages/cli/dist/index.js eval eval/dev2/cases.json --min-recall 0.85
+
+Cases 40 (24 complaints, 16 not complaints)
+Recall 91.7% (22/24)
+False alarm rate 18.8% (3/16)
+Precision 88.0%
+Recall on harm cases 100.0%
+Missed: E16 (B: dose-history export thread; in a later rambling comment the user reports one button press logged as two 8-unit boluses (software reliability))
+Missed: E26 (E: warranty question; Pulse battery now lasts about 3 hours against a stated 24 (durability))
+False alarm: E08 (K: customer broke a wrist falling off a ladder and the ER removed a working pod; asks for early pods; injury unrelated to the device)
+False alarm: E25 (K: home health coordinator says the patient fell over a rug and broke her hip; asks to collect the Pulse and pause supplies; injury unrelated to the device)
+False alarm: E34 (I: planning a first flight, user asks whether cabin pressure could make the cartridge leak or over-deliver; hypothetical)
+

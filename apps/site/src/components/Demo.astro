@@ -1,0 +1,201 @@
+---
+import { DEMO_NOTE } from '../data/figures';
+import { MAX_INPUT } from '../demo/adapter';
+import samples from '../demo/samples.json';
+
+const CAPTION_DEFAULT = 'Pick a sample to see what it shows.';
+const max = MAX_INPUT.toLocaleString('en-US');
+---
+<section class="demo" id="demo" aria-labelledby="demo-title" data-demo>
+  <h2 id="demo-title" class="demo__title">Try the rules engine</h2>
+  <p class="demo__privacy">Runs in your browser. Nothing you type is sent or stored.</p>
+  <div class="demo__samples" role="group" aria-label="Sample requests from the demo data">
+    {samples.map((s, i) => (
+      <button type="button" class="button demo__chip" data-sample={i} aria-pressed="false" title={s.caption}>
+        {s.label}
+      </button>
+    ))}
+  </div>
+  <p class="demo__caption" data-caption data-default={CAPTION_DEFAULT}>{CAPTION_DEFAULT}</p>
+  <label class="demo__label" for="demo-text">Or paste a support message</label>
+  <textarea
+    id="demo-text"
+    class="demo__input"
+    data-input
+    rows="4"
+    maxlength={MAX_INPUT}
+    autocomplete="off"
+    spellcheck="false"
+  ></textarea>
+  <div class="demo__actions">
+    <button type="button" class="button button--primary" data-run>Screen it</button>
+    <span class="demo__count" data-count>0 / {max}</span>
+  </div>
+  <div class="demo__result" data-result tabindex="-1">
+    <p class="demo__hint">Pick a sample or paste a message, then press Screen it.</p>
+  </div>
+  <p class="demo__note">{DEMO_NOTE} <a href="#numbers">Sources</a></p>
+  <noscript><p class="demo__note">The demo needs JavaScript. The rest of this page works without it.</p></noscript>
+  <div class="visually-hidden" aria-live="polite" data-live></div>
+  <template data-error-template>
+    <h3 class="result__verdict" data-error-heading tabindex="-1">Screening failed</h3>
+    <p>Something went wrong while screening this text. Your text is still in the box.</p>
+    <button type="button" class="button" data-retry>Try again</button>
+  </template>
+</section>
+
+<script>
+  import { watch } from '../demo/loader';
+  const root = document.querySelector<HTMLElement>('[data-demo]');
+  if (root) watch(root);
+</script>
+
+<style is:global>
+  .demo {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-l);
+    padding: 1rem;
+  }
+  .demo__title {
+    font-size: 1.25rem;
+    margin-bottom: 0.25rem;
+  }
+  .demo__privacy,
+  .demo__caption,
+  .demo__note,
+  .demo__count {
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+  .demo__privacy {
+    margin-bottom: 0.75rem;
+  }
+  .demo__samples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .demo__caption {
+    margin: 0 0 0.75rem;
+    min-height: 1.5em;
+  }
+  .demo__chip[aria-pressed='true'] {
+    background: var(--mark);
+    border-color: var(--mark-line);
+  }
+  .demo__label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.875rem;
+    margin-bottom: 0.25rem;
+  }
+  .demo__input {
+    display: block;
+    width: 100%;
+    min-height: 5.5rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-s);
+    background: var(--paper);
+    color: var(--ink);
+    font: 0.875rem/1.5 var(--font-ledger);
+    resize: vertical;
+  }
+  .demo__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-block: 0.75rem;
+  }
+  .demo__result {
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
+  }
+  .demo__result:focus {
+    outline: none;
+  }
+  .demo__note {
+    margin: 0.75rem 0 0;
+  }
+  .result__verdict {
+    font-size: 1.375rem;
+    margin-bottom: 0.5rem;
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    list-style: none;
+    margin: 0 0 0.75rem;
+    padding: 0;
+  }
+  .badge,
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-s);
+    padding: 0.125rem 0.375rem;
+    font: 600 0.75rem/1.4 var(--font-interface);
+  }
+  .badge--harm,
+  .tag--harm {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  .badge--device {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-family: var(--font-ledger);
+    font-weight: 400;
+  }
+  .tag {
+    margin-inline: 0.25rem;
+    vertical-align: 0.1em;
+  }
+  .ledger {
+    position: relative;
+    isolation: isolate;
+    font: 0.875rem/1.7 var(--font-ledger);
+    overflow-wrap: anywhere;
+  }
+  .ledger__label {
+    margin: 0;
+    color: var(--ink-muted);
+    font: 600 0.75rem/1.4 var(--font-interface);
+  }
+  .ledger__text {
+    margin: 0 0 0.75rem;
+    white-space: pre-wrap;
+    max-width: none;
+  }
+  .ledger__seg--summary .ledger__text {
+    font-weight: 700;
+  }
+  .howto {
+    text-decoration: underline dashed var(--mark-line);
+    text-underline-offset: 0.2em;
+  }
+  .neg {
+    text-decoration-thickness: 1px;
+  }
+  .m--pending {
+    background: transparent;
+    box-shadow: none;
+  }
+  .sweep {
+    position: absolute;
+    z-index: -1;
+    background: var(--mark);
+    border-radius: var(--radius-s);
+    transform-origin: left center;
+    pointer-events: none;
+  }
+  .sweep--hollow {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--mark-line);
+  }
+</style>

@@ -1,0 +1,31 @@
+{
+  "name": "@nightround/site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Nightround landing page: a static Astro site with one demo island.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/copy-assets.ts && tsc -p tsconfig.json --noEmit && node scripts/astro.ts build && node scripts/csp.ts",
+    "dev": "node scripts/copy-assets.ts && node scripts/astro.ts dev",
+    "samples": "node scripts/pick-samples.ts",
+    "serve": "node scripts/serve.ts",
+    "e2e": "playwright test",
+    "lighthouse": "node scripts/lighthouse.ts",
+    "deploy": "bash scripts/deploy.sh"
+  },
+  "dependencies": {
+    "@nightround/screening": "*",
+    "@nightround/udi": "*"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@fontsource-variable/inter": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource-variable/newsreader": "5.3.1",
+    "@playwright/test": "1.66.0",
+    "astro": "7.5.0",
+    "lighthouse": "13.8.0",
+    "sharp": "0.35.6"
+  }
+}

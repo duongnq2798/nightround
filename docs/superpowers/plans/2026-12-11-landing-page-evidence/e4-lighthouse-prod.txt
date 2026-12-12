@@ -1,0 +1,22 @@
+=== 2026-12-12T02:04:49Z
+# Lighthouse mobile, median of 3, production
+
+> site:lighthouse
+> npm run lighthouse -w @nightround/site -- https://nightround-app.vercel.app/
+
+
+> @nightround/site@0.1.0 lighthouse
+> node scripts/lighthouse.ts https://nightround-app.vercel.app/
+
+{
+  "target": "https://nightround-app.vercel.app/",
+  "runs": 3,
+  "performance": 100,
+  "accessibility": 100,
+  "best-practices": 100,
+  "seo": 100,
+  "lcpMs": 1280,
+  "cls": 0,
+  "tbtMs": 0
+}
+

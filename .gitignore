@@ -16,3 +16,13 @@ prompts/
 
 # Eval sets copied in by the Forge build (scripts/copy-eval.mjs)
 apps/forge/src/eval/data/
+
+# Landing page build inputs and outputs (apps/site)
+apps/site/.astro/
+apps/site/.deploy/
+apps/site/src/assets/fonts/
+apps/site/src/assets/marketplace/
+apps/site/public/favicon.png
+apps/site/public/og.png
+apps/site/test-results/
+apps/site/playwright-report/

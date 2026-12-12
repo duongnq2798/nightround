@@ -1,0 +1,161 @@
+=== 2026-12-11T20:05:21Z
+# First preview deploy (vercel deploy, masked)
+
+> build
+> tsc -b && npm run build -w @nightround/forge && npm run build -w @nightround/site
+
+
+> @nightround/forge@0.1.0 build
+> node scripts/copy-eval.mjs && tsc -p tsconfig.json --noEmit && tsc -p static/app/tsconfig.json && npm run build:ui
+
+copied 3 eval sets to src/eval/data
+
+> @nightround/forge@0.1.0 build:ui
+> vite build --config static/app/vite.config.ts --mode panel && vite build --config static/app/vite.config.ts --mode admin && vite build --config static/app/vite.config.ts --mode queue
+
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (static/app/vite.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+[36mvite v8.3.8 [32mbuilding client environment for panel...[36m[39m
+transforming...
+✓ 454 modules transformed.
+rendering chunks...
+computing gzip size...
+static/app/dist/panel/index.html                           2.25 kB │ gzip:   0.97 kB
+static/app/dist/panel/assets/index-DZ5sTFOK.css           60.29 kB │ gzip:  11.42 kB
+static/app/dist/panel/assets/iframe-resizer-DcmYoZhS.js   29.18 kB │ gzip:  10.27 kB
+static/app/dist/panel/assets/index-Da2Ib-JX.js           377.78 kB │ gzip: 113.53 kB
+
+[32m✓ built in 242ms[39m
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (static/app/vite.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+[36mvite v8.3.8 [32mbuilding client environment for admin...[36m[39m
+transforming...
+✓ 448 modules transformed.
+rendering chunks...
+computing gzip size...
+static/app/dist/admin/index.html                           5.81 kB │ gzip:   1.84 kB
+static/app/dist/admin/assets/index-CLnJOibm.css           52.83 kB │ gzip:  10.13 kB
+static/app/dist/admin/assets/iframe-resizer-_VCI7kmy.js   29.18 kB │ gzip:  10.27 kB
+static/app/dist/admin/assets/index-CsYaQWxH.js           384.67 kB │ gzip: 116.76 kB
+
+[32m✓ built in 257ms[39m
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (static/app/vite.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+[36mvite v8.3.8 [32mbuilding client environment for queue...[36m[39m
+transforming...
+✓ 460 modules transformed.
+rendering chunks...
+computing gzip size...
+static/app/dist/queue/index.html                           5.53 kB │ gzip:   1.75 kB
+static/app/dist/queue/assets/index-DlciBeGE.css           56.90 kB │ gzip:  11.02 kB
+static/app/dist/queue/assets/iframe-resizer-B7qTMKF3.js   29.18 kB │ gzip:  10.27 kB
+static/app/dist/queue/assets/index-CUlFUjmf.js           380.20 kB │ gzip: 115.13 kB
+
+[32m✓ built in 244ms[39m
+
+> @nightround/site@0.1.0 build
+> node scripts/copy-assets.ts && tsc -p tsconfig.json --noEmit && node scripts/astro.ts build && node scripts/csp.ts
+
+copy-assets: 8 files
+[2m03:05:30[22m [34m[vite][39m Re-optimizing dependencies because lockfile has changed
+[2m03:05:31[22m [34m[types][39m Generated [2m268ms[22m
+[2m03:05:31[22m [34m[build][39m output: [34m"static"[39m
+[2m03:05:31[22m [34m[build][39m mode: [34m"static"[39m
+[2m03:05:31[22m [34m[build][39m directory: [34mE:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\landing-page\apps\site\dist\[39m
+[2m03:05:31[22m [34m[build][39m Collecting build info...
+[2m03:05:31[22m [34m[build][39m [32m✓ Completed in 313ms.[39m
+[2m03:05:31[22m [34m[build][39m Building static entrypoints...
+[2m03:05:31[22m [34m[assets][39m Copying fonts (3 files)...
+[2m03:05:31[22m [34m[vite][39m [32m✓ built in 824ms[39m
+[2m03:05:32[22m [34m[vite][39m [32m✓ built in 167ms[39m
+[2m03:05:32[22m [34m[build][39m Rearranging server assets...
+
+[42m[30m generating static routes [39m[49m
+[2m03:05:32[22m   [34m├─[39m [2m/404.html[22m [2m(+22ms)[22m 
+[2m03:05:32[22m   [34m├─[39m [2m/index.html[22m [2m(+33ms)[22m 
+[2m03:05:32[22m [32m✓ Completed in 80ms.
+[39m
+[42m[30m generating optimized images [39m[49m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-2-clocks.DoYJl8ra_Z1YdLac.avif [2m(reused cache entry)[22m [2m(+4ms)[22m [2m(1/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-1-quote.Bfbu4qlR_E7rPP.avif [2m(reused cache entry)[22m [2m(+5ms)[22m [2m(2/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-3-night-round.CnteVWyC_OOy4k.avif [2m(reused cache entry)[22m [2m(+4ms)[22m [2m(3/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-2-clocks.DoYJl8ra_foAIU.avif [2m(reused cache entry)[22m [2m(+1ms)[22m [2m(4/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-1-quote.Bfbu4qlR_Z2hCtHb.avif [2m(reused cache entry)[22m [2m(+1ms)[22m [2m(5/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-3-night-round.CnteVWyC_Z1WVV3u.avif [2m(reused cache entry)[22m [2m(+1ms)[22m [2m(6/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-2-clocks.DoYJl8ra_Z15Smp4.avif [2m(reused cache entry)[22m [2m(+1ms)[22m [2m(7/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-3-night-round.CnteVWyC_Z65AIv.avif [2m(reused cache entry)[22m [2m(+1ms)[22m [2m(8/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-1-quote.Bfbu4qlR_Z1dOnun.avif [2m(reused cache entry)[22m [2m(+1ms)[22m [2m(9/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-2-clocks.DoYJl8ra_Z8TviJ.webp [2m(reused cache entry)[22m [2m(+1ms)[22m [2m(10/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-3-night-round.CnteVWyC_rC6Mx.webp [2m(reused cache entry)[22m [2m(+1ms)[22m [2m(11/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-1-quote.Bfbu4qlR_2lNnkr.webp [2m(reused cache entry)[22m [2m(+1ms)[22m [2m(12/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-2-clocks.DoYJl8ra_25HQAn.webp [2m(reused cache entry)[22m [2m(+1ms)[22m [2m(13/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-1-quote.Bfbu4qlR_ZzVydz.webp [2m(reused cache entry)[22m [2m(+1ms)[22m [2m(14/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-3-night-round.CnteVWyC_Z2l9nkh.webp [2m(reused cache entry)[22m [2m(+1ms)[22m [2m(15/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-1-quote.Bfbu4qlR_BtRm5.webp [2m(reused cache entry)[22m [2m(+1ms)[22m [2m(16/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-2-clocks.DoYJl8ra_2H6eS.webp [2m(reused cache entry)[22m [2m(+2ms)[22m [2m(17/18)[22m
+[2m03:05:32[22m   [32m▶[39m /_astro/highlight-3-night-round.CnteVWyC_Z1I1aC2.webp [2m(reused cache entry)[22m [2m(+1ms)[22m [2m(18/18)[22m
+[2m03:05:32[22m [32m✓ Completed in 13ms.
+[39m
+[2m03:05:32[22m [34m[build][39m [32m✓ Completed in 1.20s.[39m
+[2m03:05:32[22m [34m[build][39m 2 page(s) built in [1m1.52s[22m
+[2m03:05:32[22m [34m[build][39m [1mComplete![22m
+csp: vercel.json updated
+
+  Directory       E:\1Hackathon2026\atlassian-hackathon\.claude\worktrees\landing-page\apps\site\.deploy
+
+
+  Detected static site
+
+✓ Created         <team>/nightround-app
+> Connecting GitHub repository: https://github.com/<team>/nightround
+> Connected
+
+> Downloading a fresh `VERCEL_OIDC_TOKEN` for nightround-app
+
+✓ Created         .env.local file and added it to .gitignore
+  Inspect         https://vercel.com/<team>/nightround-app/FhGzEczksDN21HUtLuKJFQX2uJqD
+  Production      https://nightround-<team>.vercel.app
+▲ Aliased         https://nightround-app.vercel.app
+{
+  "status": "ok",
+  "deployment": {
+    "id": "dpl_FhGzEczksDN21HUtLuKJFQX2uJqD",
+    "url": "https://nightround-<team>.vercel.app",
+    "productionUrl": "https://nightround-app.vercel.app",
+    "inspectorUrl": "https://vercel.com/<team>/nightround-app/FhGzEczksDN21HUtLuKJFQX2uJqD",
+    "readyState": "READY",
+    "target": "production",
+    "environment": "production",
+    "deploymentApiUrl": "https://api.vercel.com/<team>/deployments/dpl_FhGzEczksDN21HUtLuKJFQX2uJqD",
+    "buildMachine": {
+      "cores": 4,
+      "memory": 8192,
+      "machine": "standard",
+      "selectionType": "fixed",
+      "selectionSource": "plan-default"
+    },
+    "deploymentProtection": [
+      "vercel_authentication"
+    ]
+  },
+  "message": "Deployment nightround-<team>.vercel.app ready. Production URL: https://nightround-app.vercel.app",
+  "hint": "This is the project’s first deployment, so it was assigned to production. Future deployments will be preview deployments unless you use --prod.",
+  "next": [
+    {
+      "command": "vercel curl https://nightround-app.vercel.app",
+      "when": "Verify deployment, including when Deployment Protection is enabled"
+    },
+    {
+      "command": "vercel inspect nightround-<team>.vercel.app --cwd .deploy",
+      "when": "Inspect deployment"
+    },
+    {
+      "command": "vercel remove dpl_FhGzEczksDN21HUtLuKJFQX2uJqD --cwd .deploy",
+      "when": "Delete this deployment and its production alias. The command stops and asks for a person's approval first."
+    }
+  ]
+}
+

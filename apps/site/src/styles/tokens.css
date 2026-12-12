@@ -1,0 +1,23 @@
+/* The visual tokens. Every pair used for text or controls is checked in test/tokens.test.ts. */
+:root {
+  --paper: #f7f3ea;
+  --surface: #fffdf8;
+  --ink: #1c1b18;
+  --ink-muted: #4a463e;
+  --accent: #1d4f91;
+  --accent-strong: #163e73;
+  --on-accent: #ffffff;
+  --mark: #f5d872;
+  --mark-line: #8a6a00;
+  --border: #857d6e;
+  --danger: #9e2a1f;
+  --night: #121722;
+  --night-ink: #ece6d8;
+  --night-muted: #b9b2a3;
+
+  --radius-s: 4px;
+  --radius-l: 10px;
+  --frame: 72rem;
+  --header-h: 3.5rem;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}

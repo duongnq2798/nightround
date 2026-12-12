@@ -1,0 +1,32 @@
+---
+import { PRIVACY, STORE } from '../data/figures';
+import { LINKS } from '../data/links';
+---
+<section id="trust" class="section frame" aria-labelledby="trust-title">
+  <h2 id="trust-title">What it does with your data</h2>
+  <ul class="trust">
+    <li><strong>Runs on Atlassian.</strong> Nightround is a Forge app: request text stays in Atlassian, and the only model it calls is Forge LLM. No egress, no outside model.</li>
+    <li><strong>Stores little.</strong> Issue keys, dates, Atlassian account IDs and quotes of at most {STORE.quoteMax} characters. No names, email addresses or profile data.</li>
+    <li><strong>Reports personal data.</strong> Every {PRIVACY.reportDays} days it reports the account IDs it stores to Atlassian, and erases closed accounts.</li>
+    <li><strong>Open source.</strong> MIT licence; <a href={LINKS.repo}>read every line on GitHub</a>.</li>
+  </ul>
+  <p class="trust__statement">
+    Nightround is decision support. It is not validated software, it does not replace the person
+    responsible for complaint handling, and it files nothing with any regulator.
+  </p>
+  <p><a href={LINKS.privacy}>Privacy notes</a> · <a href={LINKS.repo}>Source code</a></p>
+</section>
+
+<style>
+  .trust {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 65ch;
+    padding-left: 1.25rem;
+  }
+  .trust__statement {
+    border-left: 0.3rem solid var(--mark);
+    padding-left: 1rem;
+    font-weight: 600;
+  }
+</style>
