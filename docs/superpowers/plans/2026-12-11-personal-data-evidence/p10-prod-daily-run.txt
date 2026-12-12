@@ -1,0 +1,50 @@
+=== 2026-12-12T20:01:20Z | exit 0
+$ forge logs -e production -f personal-data-fn --since 2026-12-12T02:30:00Z -n 200 -g
+invocation: ef2b651d-985d-466a-9468-ebf6f8b949a6
+INFO    02:35:51.613Z {"level":"info","message":"personal data erasure","accountsDone":0,"accountsWaiting":0,"propertiesErased":0,"propertiesLeft":0,"propertiesBlocked":0,"unreachable":0,"erasedRows":0,"reviewersRemoved":0,"failures":0,"deferred":false}
+INFO    02:35:51.612Z {"level":"info","message":"personal data reported","accounts":1,"reported":1,"closed":0,"updated":0,"failedBatches":0,"complete":true}
+INFO    02:35:50.360Z {"level":"info","message":"migrations applied","names":["v016_index_determination_decided_by","v017_index_scan_started_by","v018_index_finding_closed_by","v019_index_finding_actor","v020_index_reportability_decided_by"]}
+
+
+=== 2026-12-12T20:01:24Z | exit 0
+$ forge logs -e production --since 2026-12-12T02:30:00Z -n 1000
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.1.0.
+
+INFO    2026-12-12T02:35:50.360Z ef2b651d-985d-466a-9468-ebf6f8b949a6 {"level":"info","message":"migrations applied","names":["v016_index_determination_decided_by","v017_index_scan_started_by","v018_index_finding_closed_by","v019_index_finding_actor","v020_index_reportability_decided_by"]}
+INFO    2026-12-12T02:35:50.644Z e1af481e-6de6-443c-a820-1f904d39a736 {"level":"info","message":"migrations applied","names":["v019_index_finding_actor","v020_index_reportability_decided_by"]}
+INFO    2026-12-12T02:35:50.645Z e1af481e-6de6-443c-a820-1f904d39a736 {"level":"info","message":"schema ready"}
+INFO    2026-12-12T02:35:51.612Z ef2b651d-985d-466a-9468-ebf6f8b949a6 {"level":"info","message":"personal data reported","accounts":1,"reported":1,"closed":0,"updated":0,"failedBatches":0,"complete":true}
+INFO    2026-12-12T02:35:51.613Z ef2b651d-985d-466a-9468-ebf6f8b949a6 {"level":"info","message":"personal data erasure","accountsDone":0,"accountsWaiting":0,"propertiesErased":0,"propertiesLeft":0,"propertiesBlocked":0,"unreachable":0,"erasedRows":0,"reviewersRemoved":0,"failures":0,"deferred":false}
+
+=== 2026-12-12T20:01:35Z | exit 0
+$ forge logs -e production -f personal-data-fn --since 2026-12-12T03:00:00Z -n 200 -g
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.1.0.
+
+
+=== 2026-12-12T20:01:42Z | exit 1
+$ forge install list -e production
+
+Error: unknown option '-e'
+
+Rerunning the command with --verbose may give more details.
+
+=== 2026-12-12T20:01:48Z | exit 0
+$ forge install list
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.1.0.
+
+
+Showing all the current installations and connections for your app.
+┌──────────────────────────────────────┬─────────────┬──────────────┬───────────────────────────────────────────┬─────────┬────────────┐
+│ Installation ID                      │ Environment │ Installed in │ Connected to                              │ Version │ Status     │
+├──────────────────────────────────────┼─────────────┼──────────────┼───────────────────────────────────────────┼─────────┼────────────┤
+│ 0bf3e571-3127-418d-8454-9cc3a59aa511 │ development │ Site         │ <demo-site>: Jira        │ 4       │ Up-to-date │
+├──────────────────────────────────────┼─────────────┼──────────────┼───────────────────────────────────────────┼─────────┼────────────┤
+│ 0d38ad8c-98a7-463d-b929-940e7e09e15c │ production  │ Site         │ <demo-site>: Jira │ 3       │ Up-to-date │
+└──────────────────────────────────────┴─────────────┴──────────────┴───────────────────────────────────────────┴─────────┴────────────┘
+
+View the full list in the developer console: https://developer.atlassian.com/console/myapps/7d76671e-1b94-44a5-a0b5-78e5950f669b/monitoring/installations
+
+Verdict: HEALTHY. First production run of personal-data-fn (scheduledTrigger personal-data-daily) on production 3.0.0 at 2026-12-12T02:35:51Z, right after the 02:35Z install upgrade that added report:personal-data (invocation ef2b651d): reported 1 account to the Atlassian personal data reporting API, complete true, 0 failed batches, 0 closed, 0 updated; erasure pass found nothing to erase, 0 failures, not deferred. Migrations v016-v020 applied in the same window, schema ready, no WARN or ERROR line in production since 2026-12-12T02:30Z. Production install is on major 3, Up-to-date. As of the check at 2026-12-12T20:01Z no second run had appeared since 03:00Z (the daily slot appears anchored to the 02:35Z upgrade, so the next run is expected around 2026-12-13T02:35Z); a later re-check can confirm the daily cadence.
