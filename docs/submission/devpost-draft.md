@@ -1,12 +1,13 @@
 # Devpost submission draft: Nightround (Codegeist 2026)
 
-Working draft of the Devpost fields. The Devpost project "Nightround" holds these as a saved draft since 4 Dec 2026; it is not submitted. Every figure links to its proof in the repository; nothing here is rounded up. Fields marked **Needs** are not ready yet.
+Working copy of the Devpost fields. The Devpost project "Nightround" was saved as a draft on 4 Dec 2026 and is now submitted; Devpost allows edits until the deadline, 22 Dec 2026, 12:00 pm Pacific Time. Every figure links to its proof in the repository; nothing here is rounded up. Fields marked **Needs** are not ready yet.
 
 ## Basics
 
 - **Project name:** Nightround
 - **Category:** Apps for Specialized Industries
-- **Bonus prize:** Best app with Atlassian MCP
+- **Bonus prize:** Best app with Atlassian MCP. The Devpost form takes one bonus prize; the rules allow one bonus prize win per submission.
+- **Best Marketplace published app Bonus Prize URL** (an optional field of its own): the Marketplace review ticket ECOHELP-196013, added on 12 Dec 2026 ([proof](https://github.com/duongnq2798/nightround/blob/main/docs/superpowers/plans/2026-12-11-listing-evidence/l4-devpost-marketplace-url.md)).
 - **Elevator pitch (under 200 characters):** Finds the medical device complaints a support desk closed as ordinary tickets, and stops new ones from closing unevaluated. Forge, Rovo agent, MCP tools, one tested engine.
 - **Built with:** forge, jira-service-management, rovo, mcp, forge-llm, forge-sql, forge-kvs, forge-realtime, jira-assets, jira-automation, typescript, react, node.js
 - **Try it out:** the GitHub repository (public, MIT), https://github.com/duongnq2798/nightround, and the Forge installation link for Jira: production environment, version 2.0.0, shared with anyone from the developer console's Distribution page on 4 Dec ([proof](https://github.com/duongnq2798/nightround/blob/main/docs/superpowers/plans/2026-12-03-nightround-plan-6-evidence/t13-console.txt)). The link carries a signature, so it is copied from the console into the Devpost field and not stored in the repository.
@@ -84,7 +85,7 @@ Saved in the Devpost draft on 4 Dec 2026. Left for the builder: country of resid
 
 - **Submitter type:** Individual. **Organization:** N/A. **Started:** November 18, 2026 (first commit). **New or existing:** New.
 - **App ID:** `ari:cloud:ecosystem::app/7d76671e-1b94-44a5-a0b5-78e5950f669b`.
-- **Category:** Apps for Specialized Industries. **Bonus prize:** Best app with Atlassian MCP.
+- **Category:** Apps for Specialized Industries. **Bonus prize:** Best app with Atlassian MCP. **Best Marketplace published app Bonus Prize URL:** the review ticket ECOHELP-196013 (since 12 Dec 2026).
 
 ### How the project meets the main technology requirement
 
