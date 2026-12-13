@@ -1,0 +1,306 @@
+=== 2026-12-12T20:01:20Z | exit 0
+$ forge logs -e production -f personal-data-fn --since 2026-12-12T02:30:00Z -n 200 -g
+invocation: ef2b651d-985d-466a-9468-ebf6f8b949a6
+INFO    02:35:51.613Z {"level":"info","message":"personal data erasure","accountsDone":0,"accountsWaiting":0,"propertiesErased":0,"propertiesLeft":0,"propertiesBlocked":0,"unreachable":0,"erasedRows":0,"reviewersRemoved":0,"failures":0,"deferred":false}
+INFO    02:35:51.612Z {"level":"info","message":"personal data reported","accounts":1,"reported":1,"closed":0,"updated":0,"failedBatches":0,"complete":true}
+INFO    02:35:50.360Z {"level":"info","message":"migrations applied","names":["v016_index_determination_decided_by","v017_index_scan_started_by","v018_index_finding_closed_by","v019_index_finding_actor","v020_index_reportability_decided_by"]}
+
+
+=== 2026-12-12T20:01:24Z | exit 0
+$ forge logs -e production --since 2026-12-12T02:30:00Z -n 1000
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.1.0.
+
+INFO    2026-12-12T02:35:50.360Z ef2b651d-985d-466a-9468-ebf6f8b949a6 {"level":"info","message":"migrations applied","names":["v016_index_determination_decided_by","v017_index_scan_started_by","v018_index_finding_closed_by","v019_index_finding_actor","v020_index_reportability_decided_by"]}
+INFO    2026-12-12T02:35:50.644Z e1af481e-6de6-443c-a820-1f904d39a736 {"level":"info","message":"migrations applied","names":["v019_index_finding_actor","v020_index_reportability_decided_by"]}
+INFO    2026-12-12T02:35:50.645Z e1af481e-6de6-443c-a820-1f904d39a736 {"level":"info","message":"schema ready"}
+INFO    2026-12-12T02:35:51.612Z ef2b651d-985d-466a-9468-ebf6f8b949a6 {"level":"info","message":"personal data reported","accounts":1,"reported":1,"closed":0,"updated":0,"failedBatches":0,"complete":true}
+INFO    2026-12-12T02:35:51.613Z ef2b651d-985d-466a-9468-ebf6f8b949a6 {"level":"info","message":"personal data erasure","accountsDone":0,"accountsWaiting":0,"propertiesErased":0,"propertiesLeft":0,"propertiesBlocked":0,"unreachable":0,"erasedRows":0,"reviewersRemoved":0,"failures":0,"deferred":false}
+
+=== 2026-12-12T20:01:35Z | exit 0
+$ forge logs -e production -f personal-data-fn --since 2026-12-12T03:00:00Z -n 200 -g
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.1.0.
+
+
+=== 2026-12-12T20:01:42Z | exit 1
+$ forge install list -e production
+
+Error: unknown option '-e'
+
+Rerunning the command with --verbose may give more details.
+
+=== 2026-12-12T20:01:48Z | exit 0
+$ forge install list
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.1.0.
+
+
+Showing all the current installations and connections for your app.
+┌──────────────────────────────────────┬─────────────┬──────────────┬───────────────────────────────────────────┬─────────┬────────────┐
+│ Installation ID                      │ Environment │ Installed in │ Connected to                              │ Version │ Status     │
+├──────────────────────────────────────┼─────────────┼──────────────┼───────────────────────────────────────────┼─────────┼────────────┤
+│ 0bf3e571-3127-418d-8454-9cc3a59aa511 │ development │ Site         │ <demo-site>: Jira        │ 4       │ Up-to-date │
+├──────────────────────────────────────┼─────────────┼──────────────┼───────────────────────────────────────────┼─────────┼────────────┤
+│ 0d38ad8c-98a7-463d-b929-940e7e09e15c │ production  │ Site         │ <demo-site>: Jira │ 3       │ Up-to-date │
+└──────────────────────────────────────┴─────────────┴──────────────┴───────────────────────────────────────────┴─────────┴────────────┘
+
+View the full list in the developer console: https://developer.atlassian.com/console/myapps/7d76671e-1b94-44a5-a0b5-78e5950f669b/monitoring/installations
+
+Verdict: HEALTHY. First production run of personal-data-fn (scheduledTrigger personal-data-daily) on production 3.0.0 at 2026-12-12T02:35:51Z, right after the 02:35Z install upgrade that added report:personal-data (invocation ef2b651d): reported 1 account to the Atlassian personal data reporting API, complete true, 0 failed batches, 0 closed, 0 updated; erasure pass found nothing to erase, 0 failures, not deferred. Migrations v016-v020 applied in the same window, schema ready, no WARN or ERROR line in production since 2026-12-12T02:30Z. Production install is on major 3, Up-to-date. As of the check at 2026-12-12T20:01Z no second run had appeared since 03:00Z (the daily slot appears anchored to the 02:35Z upgrade, so the next run is expected around 2026-12-13T02:35Z); a later re-check can confirm the daily cadence.
+=== 2026-12-13T02:36:41Z | exit 0
+$ forge logs -e production -f personal-data-fn --since 2026-12-12T02:30:00Z -n 200 --verbose
+Warning: Your version of Forge CLI is out of date. We recommend you update to the latest version to get the latest features and bug fixes.
+Run npm install -g @forge/cli@latest to update from version 15.1.0 to 16.1.0.
+
+▶️  GraphQL https://api.atlassian.com/graphql
+Query: 
+    query forge_cli_getApplicationEnvironmentId($id: ID!, $key: String!) {
+  app(id: $id) {
+    environmentByKey(key: $key) {
+      id
+    }
+  }
+}
+    
+Variables: {
+  "id": "ari:cloud:ecosystem::app/7d76671e-1b94-44a5-a0b5-78e5950f669b",
+  "key": "production"
+}
+◀️  GraphQL
+Request ID: 9fd5d849dc354e1eb598714df63c78d9
+Result: {
+  "app": {
+    "environmentByKey": {
+      "id": "4fbda8ab-4c5f-4012-ad3e-e8a570cd1b21"
+    }
+  }
+}
+▶️  GraphQL https://api.atlassian.com/graphql
+Query: 
+    query forge_cli_getApplicationLogsV2($appId: String!, $environmentId: String!, $dateSearchInput: DateSearchInput, $offset: Int!, $limit: Int!, $queryStartTime: String!, $runtime: String, $functionKeys: [String], $containers: [String], $instances: [String], $services: [String], $placements: [String]) {
+  appLogsWithMetaData(
+    appId: $appId
+    environmentId: $environmentId
+    limit: $limit
+    offset: $offset
+    queryStartTime: $queryStartTime
+    query: {dates: $dateSearchInput, runtime: $runtime, functionKeys: $functionKeys, containers: $containers, instances: $instances, services: $services, placements: $placements}
+  ) {
+    appLogs {
+      appId
+      appVersion
+      message
+      environmentId
+      invocationId
+      functionKey
+      lvl
+      error
+      other
+      ts
+      browserName
+      browserVersion
+      errorType
+      extensionType
+      installationId
+      logSource
+      osName
+      renderType
+      userAgent
+    }
+    appLogsFilterBuckets {
+      containers {
+        key
+        count
+        __typename
+      }
+      services {
+        key
+        count
+        __typename
+      }
+      functionKeys {
+        key
+        count
+        __typename
+      }
+      __typename
+    }
+    hasNextPage
+    totalLogs
+    __typename
+  }
+}
+    
+Variables: {
+  "appId": "7d76671e-1b94-44a5-a0b5-78e5950f669b",
+  "environmentId": "4fbda8ab-4c5f-4012-ad3e-e8a570cd1b21",
+  "limit": 200,
+  "startTime": "2026-12-12T02:30:00.000Z",
+  "grouped": false,
+  "containers": [],
+  "instances": [],
+  "services": [],
+  "functionKeys": [
+    "personal-data-fn"
+  ],
+  "placements": [],
+  "offset": 0,
+  "dateSearchInput": {
+    "earliestStart": "2026-12-12T02:30:00.000Z",
+    "latestStart": "2026-12-13T02:36:39.638Z"
+  },
+  "queryStartTime": "2026-12-12T02:30:00.000Z",
+  "maxLimit": 200
+}
+◀️  GraphQL
+Request ID: bbae82945a584a0aa9ce0ae560c43534
+Result: {
+  "appLogsWithMetaData": {
+    "appLogs": [
+      {
+        "appId": "7d76671e-1b94-44a5-a0b5-78e5950f669b",
+        "appVersion": "3.0.0",
+        "message": "{\"level\":\"info\",\"message\":\"personal data erasure\",\"accountsDone\":0,\"accountsWaiting\":0,\"propertiesErased\":0,\"propertiesLeft\":0,\"propertiesBlocked\":0,\"unreachable\":0,\"erasedRows\":0,\"reviewersRemoved\":0,\"failures\":0,\"deferred\":false}",
+        "environmentId": "4fbda8ab-4c5f-4012-ad3e-e8a570cd1b21",
+        "invocationId": "9bd15858-6dda-4bcc-aebd-6763ffe67191",
+        "functionKey": "personal-data-fn",
+        "lvl": "30",
+        "error": null,
+        "other": "[]",
+        "ts": "2026-12-13T02:35:33.359Z",
+        "browserName": null,
+        "browserVersion": null,
+        "errorType": null,
+        "extensionType": null,
+        "installationId": null,
+        "logSource": null,
+        "osName": null,
+        "renderType": null,
+        "userAgent": null
+      },
+      {
+        "appId": "7d76671e-1b94-44a5-a0b5-78e5950f669b",
+        "appVersion": "3.0.0",
+        "message": "{\"level\":\"info\",\"message\":\"personal data erasure\",\"accountsDone\":0,\"accountsWaiting\":0,\"propertiesErased\":0,\"propertiesLeft\":0,\"propertiesBlocked\":0,\"unreachable\":0,\"erasedRows\":0,\"reviewersRemoved\":0,\"failures\":0,\"deferred\":false}",
+        "environmentId": "4fbda8ab-4c5f-4012-ad3e-e8a570cd1b21",
+        "invocationId": "ef2b651d-985d-466a-9468-ebf6f8b949a6",
+        "functionKey": "personal-data-fn",
+        "lvl": "30",
+        "error": null,
+        "other": "[]",
+        "ts": "2026-12-12T02:35:51.613Z",
+        "browserName": null,
+        "browserVersion": null,
+        "errorType": null,
+        "extensionType": null,
+        "installationId": null,
+        "logSource": null,
+        "osName": null,
+        "renderType": null,
+        "userAgent": null
+      },
+      {
+        "appId": "7d76671e-1b94-44a5-a0b5-78e5950f669b",
+        "appVersion": "3.0.0",
+        "message": "{\"level\":\"info\",\"message\":\"personal data reported\",\"accounts\":1,\"reported\":1,\"closed\":0,\"updated\":0,\"failedBatches\":0,\"complete\":true}",
+        "environmentId": "4fbda8ab-4c5f-4012-ad3e-e8a570cd1b21",
+        "invocationId": "ef2b651d-985d-466a-9468-ebf6f8b949a6",
+        "functionKey": "personal-data-fn",
+        "lvl": "30",
+        "error": null,
+        "other": "[]",
+        "ts": "2026-12-12T02:35:51.612Z",
+        "browserName": null,
+        "browserVersion": null,
+        "errorType": null,
+        "extensionType": null,
+        "installationId": null,
+        "logSource": null,
+        "osName": null,
+        "renderType": null,
+        "userAgent": null
+      },
+      {
+        "appId": "7d76671e-1b94-44a5-a0b5-78e5950f669b",
+        "appVersion": "3.0.0",
+        "message": "{\"level\":\"info\",\"message\":\"migrations applied\",\"names\":[\"v016_index_determination_decided_by\",\"v017_index_scan_started_by\",\"v018_index_finding_closed_by\",\"v019_index_finding_actor\",\"v020_index_reportability_decided_by\"]}",
+        "environmentId": "4fbda8ab-4c5f-4012-ad3e-e8a570cd1b21",
+        "invocationId": "ef2b651d-985d-466a-9468-ebf6f8b949a6",
+        "functionKey": "personal-data-fn",
+        "lvl": "30",
+        "error": null,
+        "other": "[]",
+        "ts": "2026-12-12T02:35:50.360Z",
+        "browserName": null,
+        "browserVersion": null,
+        "errorType": null,
+        "extensionType": null,
+        "installationId": null,
+        "logSource": null,
+        "osName": null,
+        "renderType": null,
+        "userAgent": null
+      }
+    ],
+    "appLogsFilterBuckets": {
+      "containers": [],
+      "services": [],
+      "functionKeys": [
+        {
+          "key": "admin-resolver-fn",
+          "count": null,
+          "__typename": "BucketField"
+        },
+        {
+          "key": "triage-consumer-fn",
+          "count": null,
+          "__typename": "BucketField"
+        },
+        {
+          "key": "scan-consumer-fn",
+          "count": null,
+          "__typename": "BucketField"
+        },
+        {
+          "key": "on-lifecycle-fn",
+          "count": null,
+          "__typename": "BucketField"
+        },
+        {
+          "key": "personal-data-fn",
+          "count": null,
+          "__typename": "BucketField"
+        },
+        {
+          "key": "queue-resolver-fn",
+          "count": null,
+          "__typename": "BucketField"
+        },
+        {
+          "key": "panel-resolver-fn",
+          "count": null,
+          "__typename": "BucketField"
+        }
+      ],
+      "__typename": "AppLogsFilterBuckets"
+    },
+    "hasNextPage": false,
+    "totalLogs": 4,
+    "__typename": "AppLogsWithMetaDataResponse"
+  }
+}
+INFO    2026-12-12T02:35:50.360Z ef2b651d-985d-466a-9468-ebf6f8b949a6 {"level":"info","message":"migrations applied","names":["v016_index_determination_decided_by","v017_index_scan_started_by","v018_index_finding_closed_by","v019_index_finding_actor","v020_index_reportability_decided_by"]}
+    App version: 3.0.0
+    Function name: personal-data-fn
+INFO    2026-12-12T02:35:51.612Z ef2b651d-985d-466a-9468-ebf6f8b949a6 {"level":"info","message":"personal data reported","accounts":1,"reported":1,"closed":0,"updated":0,"failedBatches":0,"complete":true}
+    App version: 3.0.0
+    Function name: personal-data-fn
+INFO    2026-12-12T02:35:51.613Z ef2b651d-985d-466a-9468-ebf6f8b949a6 {"level":"info","message":"personal data erasure","accountsDone":0,"accountsWaiting":0,"propertiesErased":0,"propertiesLeft":0,"propertiesBlocked":0,"unreachable":0,"erasedRows":0,"reviewersRemoved":0,"failures":0,"deferred":false}
+    App version: 3.0.0
+    Function name: personal-data-fn
+INFO    2026-12-13T02:35:33.359Z 9bd15858-6dda-4bcc-aebd-6763ffe67191 {"level":"info","message":"personal data erasure","accountsDone":0,"accountsWaiting":0,"propertiesErased":0,"propertiesLeft":0,"propertiesBlocked":0,"unreachable":0,"erasedRows":0,"reviewersRemoved":0,"failures":0,"deferred":false}
+    App version: 3.0.0
+    Function name: personal-data-fn
+
+Verdict (re-check 2026-12-13T02:36Z): HEALTHY, daily cadence confirmed. Second scheduled run of personal-data-fn on production 3.0.0 at 2026-12-13T02:35:33Z (about 24 h after the first at 2026-12-12T02:35:51Z): erasure pass failures 0, accountsWaiting 0, deferred false. No "personal data reported" line on this run, as designed: reporting runs every REPORT_CYCLE_DAYS = 7 (apps/forge/src/domain/personal-data.ts), last complete report 2026-12-12T02:35:51Z (1 account, failedBatches 0, complete true), so the next report is due on the run around 2026-12-19T02:35Z. totalLogs 4, all INFO, no WARN or ERROR.
