@@ -70,3 +70,42 @@ Nightround is built for the quality and support teams of medical device makers t
 | Egress | None |
 | Logs | Issue keys, counts and error kinds; never ticket text |
 | Data deletion | Forge deletes the app's data when the app is uninstalled |
+
+## Marketplace security questionnaire
+
+Submitted for review on 17 Dec 2026 in the approval ticket's Marketplace Security panel. Every answer is honest for a one-person partner; a "No" means the practice is not in place today.
+
+Partner (34 of 34 answered):
+
+| Topic | Answer |
+|---|---|
+| Company size; ever banned | 1 to 9 people; No |
+| Endpoint protection; full disk encryption; patch management | Yes; No; No |
+| Password manager; MFA on all accounts; MFA on source control | Yes; Yes; Yes |
+| Logging | App event logs only |
+| Pull requests required; peer approval | Yes; No (one person) |
+| OWASP Top 10 reviewed; security testing in development; dependency checks | Yes; Yes; Yes |
+| Key rotation | No (the app holds no keys or secrets) |
+| Incident response plan | Yes, in [SECURITY.md](../../SECURITY.md) |
+| Bug bounty; penetration testing; certifications; external audits | No; No; No; No |
+| Scans | SCA (`npm audit` in CI) |
+| Bug fix policy, notification templates, incident guide read; security contact named | Yes |
+
+Partner - Extended (14 of 14 answered): Yes for testing before release, restricted access to logs and use of AI (Forge LLM only, decision support, no egress). No for formal policies, access reviews, incident plan drills, OS end-of-life process, infrastructure scans, backup encryption, BCP and DR tests, compliance assessments, supplier certifications and SBOM reviews.
+
+Forge (22 of 22 answered):
+
+| Question | Answer |
+|---|---|
+| User interactions; asUser() for user actions | Yes; Yes |
+| Forge remote; web triggers; display conditions; egress | No; No; No; No |
+| Permission checks before asApp() user-scoped work | Yes |
+| Least privilege scopes | Yes |
+| Sensitive data in logs | No |
+| Input validation | Yes: zod schemas on every resolver, Rovo action and stored record; text rendered as text, never HTML; no URLs from user input |
+| Dependency review | Yes |
+| Collects Atlassian or third-party credentials; exposes secrets | No; No; No |
+| Vulnerability scans | Yes, SCA |
+| Bug fix policy, notification, incident guide, security contact | Yes |
+
+Contacts: the partner's support address for all four roles. Vulnerabilities panel: no vulnerabilities found.
